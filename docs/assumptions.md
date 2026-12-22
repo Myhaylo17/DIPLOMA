@@ -130,7 +130,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 ## A-020: price in the elasticity model
 - Question: KB §4.3 regresses on "the price in effect" `P_sm` without saying whether that is the tariff or the realised price.
 - Decision: `P = revenue / rented days` per segment and month, the decomposition's price factor `P_i` (profile `whatif.elasticity`). It is defined for any profile with revenue and quantity, with no join to a tariff table.
-- Reason: smallest generic choice. A probe on `S-42-92bad0d5` with the day-weighted tariff instead gave the same verdict: 4 of 5 classes covered, SUV out; the estimates differ by at most 0.048 (VAN −0.839 against −0.791).
+- Reason: smallest generic choice. An exploratory probe with the day-weighted tariff instead of the realised price gave the same verdict on `S-42-92bad0d5` (SUV out, the other four in). It is not part of the repository runs, so no figures are quoted.
 - Date: 2026-12-22
 - Status: open
 
@@ -143,7 +143,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 ## A-022: what "outside the historical range" means
 - Question: KB §4.3 flags a lever "outside the range of historical changes the model was estimated on" (example: SUV +18 % against ±12 %).
 - Decision: for each class, the minimum and maximum of `ln P` net of the segment and month effects (the residual of `ln P` on the model's dummies). A price lever value `p` is extrapolation when `ln(1+p)` is outside that range, intersected over the classes it applies to. On S-42 the SUV range is −9.5 % to +10.7 %, so SUV +18 % is flagged. Only price levers carry the flag: demand, fleet and cost levers have no estimated parameter.
-- Reason: the fixed effects absorb the segment level and the common inflation drift, so the residual range is the variation that identifies the slope. The raw within-segment span is about ±30 % on S-42 and flags almost nothing.
+- Reason: the fixed effects absorb the segment level and the common inflation drift, so the residual range is the variation that identifies the slope. Raw `ln P` also includes the segment level and the inflation drift, so its range would be wider and flag less.
 - Date: 2026-12-22
 - Status: open
 
@@ -171,7 +171,8 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
   - On `S-42-92bad0d5` the SUV estimate is −0.06 against a true −0.90 (4.8 SE): G4 (SUV demand ×1.20, ECON ×0.95 from month 17) follows G1 (SUV price +8 % from month 14). ECON is biased the other way.
   - Coverage with the KB model: 4 of 5 classes on S-42, S-1, S-2 and S-4; 3 of 5 on S-3 and M-42.
   - Class × month effects (sensitivity option) cover 4, 2, 3, 5, 3 and 5 of 5 on the same runs: unbiased for G4, but attenuated on tier S. ADR-0016 has the table.
-  - Also measured: with about 10 clusters per class the clustered standard errors are about a fifth too small (coverage 0.89 on synthetic panels).
+  - With about 10 clusters per class the clustered standard errors are too small; on synthetic panels the coverage is below 95 % (the engine test bounds it at 0.82).
+  - The SUV estimate is near 0 or positive on every run (from −0.061 to +0.168), so in the demo a SUV price rise shows no volume loss.
 - Reason: the human accepted 4/5 with the SUV explanation at the Phase 4 plan. Controlling for the planted events themselves would use ground truth.
 - Date: 2026-12-22
 - Status: open, for the human. Is the gate judged on the demo tier S only? Should E4 and tier M use class × month effects? For the thesis, it is a limitation.

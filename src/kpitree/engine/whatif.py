@@ -11,18 +11,22 @@ scenario applies levers as fractions (``0.10`` is +10 %) per segment:
 
 For one Monte Carlo draw ``j``:
 
-    D_b = R0 * n            D_s = R0 * n * (1 + p)^eps_j * (1 + d)       (demand)
-    cap = max(u_cap, R0 / A0)                                            (utilisation cap)
-    R_b = min(D_b, cap * A0)   R_s = min(D_s, cap * A0 * (1 + f))         (rented days)
+    D = R0 * (1 + p)^eps_j * (1 + d)                     (expected demand, scenario)
+    cap = max(u_cap, R0 / A0)                             (utilisation cap)
+    R_b = R0 * n               R_s = min(D, cap * A0 * (1 + f)) * n       (rented days)
     Rev = R * P0 (1 + p)
     VC  = (c * R + m * Rev + o) (1 + k)       FC = r * A (1 + k)
     Profit = Rev - VC - FC
 
 ``n = exp(u - sigma^2 / 2)`` with ``u ~ N(0, sigma^2)`` independent per draw, segment and month
-(the residual of the elasticity model is at that level), so ``E[n] = 1``. ``eps_j`` is drawn
-from the multivariate normal ``N(eps_hat, Sigma)`` of the fit. The baseline (no levers) and the
-scenario of a draw share ``n``, so the reported ``delta = scenario - baseline`` is exactly zero
-without levers. ``c`` is the variable cost per rented day without the revenue-share part,
+(the residual of the elasticity model is at that level), so ``E[n] = 1``. The noise multiplies
+the capped expectation: the model's residual is measured on realised rented days, and a noise
+draw applied before the cap would let extra fleet "release" demand that only the noise pushed
+over the cap (reviewer, Phase 4). ``eps_j`` is drawn from the multivariate normal
+``N(eps_hat, Sigma)`` of the fit. The baseline (no levers) and the scenario of a draw share
+``n``, so the reported ``delta = scenario - baseline`` is exactly zero without levers and zero
+for revenue when only the fleet grows; the baseline's mean is the history.
+``c`` is the variable cost per rented day without the revenue-share part,
 ``m`` the revenue share (maintenance), ``o`` cost in cells without rentals or fleet, ``r``
 fixed cost per available day.
 
@@ -281,16 +285,16 @@ def _evaluate(
     ``noise`` has shape (draws, segments, months) or is ``None`` (point estimate, n = 1).
     """
     a0, r0 = base.available[None], base.rented[None]
-    demand0 = r0 if noise is None else r0 * noise
     mult = ((1 + levers.price)[None, :] ** eps * (1 + levers.demand)[None, :])[:, :, None]
-    demand1 = demand0 * mult
+    demand = r0 * mult
     a1 = a0 * (1 + levers.capacity)[None, :, None]
     if cap_on:
         cap = np.maximum(u_cap, base.cap_utilization)[None]
-        r_b = np.minimum(demand0, cap * a0)
-        r_s = np.minimum(demand1, cap * a1)
+        expected = np.minimum(demand, cap * a1)
     else:
-        r_b, r_s = demand0 * np.ones_like(demand1), demand1
+        expected = demand
+    n = np.ones_like(expected) if noise is None else noise
+    r_b, r_s = r0 * n, expected * n
     price0 = base.price[None]
     rev_b = r_b * price0
     rev_s = r_s * price0 * (1 + levers.price)[None, :, None]

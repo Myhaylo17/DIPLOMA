@@ -308,3 +308,25 @@ def test_disabled_profile_refuses(
         fit_model(gold, cat)
     with pytest.raises(RequestError, match="disabled"):
         simulate_scenario(gold, cat, WhatIfRequest(), model)
+
+
+def test_seed_differs_between_selections_and_idle_keys_are_noted(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    suv = run(gold, catalog, model, levers={"price": {"*": 0.1}}, filters={"class": ["SUV"]})
+    econ = run(gold, catalog, model, levers={"price": {"*": 0.1}}, filters={"class": ["ECON"]})
+    assert suv.seed != econ.seed
+    idle = run(gold, catalog, model, levers={"price": {"ECON": 0.1}}, filters={"class": ["SUV"]})
+    assert idle.revenue.point == 0.0
+    notice = next(n for n in idle.notices if n.code == "lever_outside_filter")
+    assert notice.context["levers"] == ["price:ECON"]
+
+
+def test_fleet_alone_adds_no_revenue_in_the_service(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model, levers={"fleet": {"*": 0.5}})
+    assert r.revenue.point == 0.0 and r.revenue.change.quantiles[0.975] == 0.0
+    assert r.revenue.change.quantiles[0.025] == 0.0
+    fan_baseline = sum(f.baseline for f in r.fan_revenue)
+    assert fan_baseline == pytest.approx(r.revenue.baseline, rel=0.01)

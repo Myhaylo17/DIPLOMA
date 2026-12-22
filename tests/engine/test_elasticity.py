@@ -49,7 +49,7 @@ def test_noisy_data_estimate_near_truth(seed: int) -> None:
     fit = estimate_elasticity(_panel(seed))
     lo, hi = fit.interval(0.95)
     assert np.all(lo < hi)
-    # sampling sd of the estimate is about 0.03 here (200 panels); 0.2 is a bias, not bad luck
+    # 0.2 is several sampling sd in this design: a miss is a bias, not bad luck
     assert np.all(np.abs(fit.estimate - TRUE) < 0.2)
     assert fit.sigma == pytest.approx(0.05, rel=0.25)
     np.testing.assert_allclose(fit.cov, fit.cov.T)
@@ -58,9 +58,8 @@ def test_noisy_data_estimate_near_truth(seed: int) -> None:
 def test_coverage_over_many_panels() -> None:
     """Share of 95 % intervals that cover the truth over 60 panels x 3 groups.
 
-    Cluster-robust errors with 10 clusters per group are too small by about a fifth in this
-    design (measured over 200 panels: sd of (estimate - truth) / se = 1.23, coverage 0.89), the
-    known few-clusters effect. The bound checks that coverage stays near that, not at 0.95.
+    Cluster-robust errors with 10 clusters per group are too small (the known few-clusters
+    effect), so coverage is below 0.95; the bound checks it does not fall far below.
     """
     hits = 0
     for seed in range(60):
@@ -128,3 +127,14 @@ def test_group_period_effects_absorb_a_group_specific_demand_shift() -> None:
     assert kb.estimate[0] - TRUE[0] > 0.1  # biased towards zero, as SUV on tier S
     np.testing.assert_allclose(by_group.estimate, TRUE, atol=1e-8)
     assert by_group.n_periods == 24
+
+
+def test_residual_correlations_detect_persistent_noise() -> None:
+    iid = estimate_elasticity(_panel(6, sigma=0.1))
+    assert abs(iid.residual_lag1) < 0.15 and abs(iid.residual_cross) < 0.1
+    p = _panel(6, sigma=0.0)
+    rng = np.random.default_rng(6)
+    walk = rng.normal(0, 0.1, (30, 24)).cumsum(axis=1).ravel()  # persistent within segment
+    q = p.quantity * np.exp(walk)
+    persistent = estimate_elasticity(Panel(p.segment, p.period, p.group, q, p.price, p.groups))
+    assert persistent.residual_lag1 > 0.5

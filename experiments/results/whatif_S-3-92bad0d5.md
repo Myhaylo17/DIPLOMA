@@ -1,6 +1,8 @@
 # What-If check, S-3-92bad0d5 (Synthetic (calibrated))
 
-Model: `ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment`; 1620 cells, 45 clusters, 36 months, sigma 0.1170.
+Model: `ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment`; 1620 cells, 45 clusters, 36 months, sigma 0.1170; residual correlation lag 1 +0.055, between segments -0.021.
+
+Baseline (no levers) vs gold since 2025-01-01: revenue 509,167,402.52 vs 509,167,402.52, profit 39,392,186.44 vs 39,392,186.44.
 
 | class | true | estimate | SE | 95% CI | inside | (est - true) / SE |
 |---|---|---|---|---|---|---|
@@ -24,8 +26,8 @@ Covered with class x month effects: 5 of 5.
 
 Covered: 3 of 5 (gate: >= 4): FAIL.
 
-Determinism: SUV +8 % twice, sha256 9e788806795b7ab2 / 9e788806795b7ab2, identical True; seed changes with the lever True.
+Determinism: SUV +8 % twice, sha256 39d3d17a2900f4f3 / 39d3d17a2900f4f3, identical True; seed changes with the lever True.
 
-Demo (SUV +8 %): revenue delta median 12,889,960 UAH, 95% CI [10,390,149, 15,275,679]; profit delta median 11,718,806, P(profit delta > 0) 1.000.
+Demo (SUV +8 %): revenue delta median 13,037,664 UAH, 95% CI [10,229,742, 15,843,033]; profit delta median 11,850,713, P(profit delta > 0) 1.000.
 
-Latency: fit median 35.8 ms; simulate median 37.3 ms, p95 41.1 ms (30 runs, 45 segments; target < 300 ms).
+Latency: fit median 36.5 ms; simulate median 37.6 ms, p95 40.4 ms (30 runs, 45 segments; target < 300 ms).

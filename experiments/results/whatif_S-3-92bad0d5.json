@@ -2,7 +2,7 @@
   "experiment": "phase4_whatif_check",
   "run_id": "S-3-92bad0d5",
   "data_label": "Synthetic (calibrated)",
-  "generated_at": "2026-12-22T20:56:01+00:00",
+  "generated_at": "2026-12-22T21:02:45+00:00",
   "model": {
     "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
     "window": [
@@ -13,7 +13,16 @@
     "dropped": 0,
     "clusters": 45,
     "months": 36,
-    "sigma": 0.1169736695823173
+    "sigma": 0.1169736695823173,
+    "residual_lag1": 0.05499712129417007,
+    "residual_cross": -0.0206843495598277
+  },
+  "baseline_vs_gold": {
+    "months_from": "2025-01-01",
+    "revenue_baseline": 509167402.52,
+    "revenue_gold": 509167402.52,
+    "profit_baseline": 39392186.44,
+    "profit_gold": 39392186.44
   },
   "elasticity": [
     {
@@ -160,35 +169,35 @@
         "SUV": 0.08
       }
     },
-    "seed": 7501465597102450876,
-    "sha256_run1": "9e788806795b7ab24c370dbeafd9ca1a5d86f88f0952caf1c924198975bf6d5b",
-    "sha256_run2": "9e788806795b7ab24c370dbeafd9ca1a5d86f88f0952caf1c924198975bf6d5b",
+    "seed": 2778369580783160835,
+    "sha256_run1": "39d3d17a2900f4f37ff95161664661639c56b44887a38de582b26703a1b957e5",
+    "sha256_run2": "39d3d17a2900f4f37ff95161664661639c56b44887a38de582b26703a1b957e5",
     "identical": true,
     "seed_changes_with_lever": true
   },
   "demo_scenario": {
     "revenue_baseline": 509167402.52,
-    "revenue_delta_median": 12889959.834084693,
+    "revenue_delta_median": 13037663.580195874,
     "revenue_delta_ci95": [
-      10390149.283354312,
-      15275678.643418813
+      10229742.253682742,
+      15843033.400862927
     ],
-    "profit_delta_median": 11718805.821315836,
+    "profit_delta_median": 11850713.225711547,
     "profit_delta_ci95": [
-      9495716.704503475,
-      13852237.682570105
+      9350246.418508578,
+      14344531.47320497
     ],
     "probability_profit_delta_positive": 1.0,
     "extrapolation_risk": false
   },
   "latency": {
     "fit": {
-      "median_ms": 35.816899966448545,
-      "p95_ms": 38.43921998050064
+      "median_ms": 36.535900027956814,
+      "p95_ms": 38.57710002921522
     },
     "simulate": {
-      "median_ms": 37.292149994755164,
-      "p95_ms": 41.10482998075895,
+      "median_ms": 37.58279999601655,
+      "p95_ms": 40.37625502096489,
       "runs": 30,
       "segments": 45
     },

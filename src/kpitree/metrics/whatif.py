@@ -483,8 +483,9 @@ def simulate_scenario(
 ) -> WhatIfResult:
     """Monte Carlo of a scenario against the baseline (KB §4.3).
 
-    ``salt`` (e.g. the data version) enters the seed together with the profile id and the
-    lever values, so the same scenario on the same data always gives the same result.
+    ``salt`` (e.g. the data version) enters the seed together with the profile id, the
+    selected segments and the lever values, so the same scenario on the same data always gives
+    the same result and two selections never share draws.
 
     Raises:
         RequestError: for a profile without What-If, an unknown lever or key, a value out of
@@ -507,7 +508,7 @@ def simulate_scenario(
         levers,
         n_draws=w.n_draws,
         use_elasticity=request.use_elasticity,
-        salt=f"{catalog.profile.id}|{salt}",
+        salt="|".join([catalog.profile.id, salt, *("/".join(seg) for seg in segments)]),
     )
     sim = simulate(
         base,
@@ -527,6 +528,15 @@ def simulate_scenario(
         profit = OutcomeSummary(_history_profit(base), d_profit, summarize(sim.profit.total_delta))
         fan_profit = _fan(months, horizon, sim.profit)
     checks = _extrapolation(w, base, model.fit, items) if request.use_elasticity else ()
+    idle = [f"{lid}:{key}" for lid, key, _, mask in items if not mask.any()]
+    if idle:
+        notices.append(
+            Notice(
+                "lever_outside_filter",
+                "Lever values that apply to no segment of the selection have no effect.",
+                {"levers": idle},
+            )
+        )
     if not request.use_elasticity:
         notices.append(Notice("elasticity_off", "Demand does not respond to price."))
     if any(c.extrapolation for c in checks):

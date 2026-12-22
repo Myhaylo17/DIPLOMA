@@ -149,6 +149,20 @@ def check(
         for k, g in enumerate(alt.groups)
     ]
 
+    zero = simulate_scenario(con, catalog, WhatIfRequest(), model, salt=run_id)
+    start = zero.baseline_months[0]
+    gold_rev, gold_profit = con.execute(
+        "SELECT sum(revenue)::DOUBLE, sum(profit)::DOUBLE FROM gold_kpi_agg WHERE period >= $s",
+        {"s": start},
+    ).fetchall()[0]
+    assert zero.profit is not None
+    baseline_check = {
+        "months_from": start.isoformat(),
+        "revenue_baseline": zero.revenue.baseline,
+        "revenue_gold": gold_rev,
+        "profit_baseline": zero.profit.baseline,
+        "profit_gold": gold_profit,
+    }
     demo = WhatIfRequest(levers={"price": {"SUV": 0.08}})
     first = simulate_scenario(con, catalog, demo, model, salt=run_id)
     second = simulate_scenario(con, catalog, demo, model, salt=run_id)
@@ -179,7 +193,10 @@ def check(
             "clusters": fit.n_clusters,
             "months": fit.n_periods,
             "sigma": fit.sigma,
+            "residual_lag1": fit.residual_lag1,
+            "residual_cross": fit.residual_cross,
         },
+        "baseline_vs_gold": baseline_check,
         "elasticity": classes,
         "covered": covered,
         "gate_pass": covered >= GATE_MIN_COVERED,
@@ -219,7 +236,13 @@ def _markdown(o: dict[str, Any]) -> str:
         "",
         f"Model: `{o['model']['formula']}`; {o['model']['cells']} cells, "
         f"{o['model']['clusters']} clusters, {o['model']['months']} months, "
-        f"sigma {o['model']['sigma']:.4f}.",
+        f"sigma {o['model']['sigma']:.4f}; residual correlation lag 1 "
+        f"{o['model']['residual_lag1']:+.3f}, between segments {o['model']['residual_cross']:+.3f}.",
+        "",
+        f"Baseline (no levers) vs gold since {o['baseline_vs_gold']['months_from']}: revenue "
+        f"{o['baseline_vs_gold']['revenue_baseline']:,.2f} vs {o['baseline_vs_gold']['revenue_gold']:,.2f}, "
+        f"profit {o['baseline_vs_gold']['profit_baseline']:,.2f} vs "
+        f"{o['baseline_vs_gold']['profit_gold']:,.2f}.",
         "",
         "| class | true | estimate | SE | 95% CI | inside | (est - true) / SE |",
         "|---|---|---|---|---|---|---|",

@@ -121,25 +121,53 @@ def test_fleet_without_demand_lowers_utilization_and_profit() -> None:
     assert d_profit == pytest.approx(-(base.fixed_rate * base.available * 0.2).sum(), rel=1e-12)
 
 
-def test_cap_never_below_baseline_utilization() -> None:
+def _hot() -> Baseline:
     base = _baseline()
     rented = base.rented.copy()
     rented[0, 0] = base.available[0, 0] * 0.97  # above u_cap in history
-    hot = Baseline(
+    revenue = base.revenue.copy()
+    revenue[0, 0] = rented[0, 0] * base.price[0, 0]
+    return Baseline(
         group=base.group,
         available=base.available,
         rented=rented,
-        revenue=base.revenue,
+        revenue=revenue,
         unit_cost=base.unit_cost,
         revenue_share=base.revenue_share,
         fixed_rate=base.fixed_rate,
         other_cost=base.other_cost,
     )
-    # no levers: the over-cap cell is not cut back
-    sim = simulate(hot, _levers(), MODEL, n_draws=50, seed=3)
+
+
+def test_cap_never_below_baseline_utilization() -> None:
+    """A month above u_cap in history is kept; more demand cannot grow it, nor is it cut."""
+    hot = _hot()
+    exact = Model(MODEL.elasticity, MODEL.cov, 0.0, MODEL.u_cap)
+    base_only = simulate(hot, _levers(), exact, n_draws=3, seed=3)
+    np.testing.assert_allclose(base_only.revenue.baseline[0], hot.revenue.sum(axis=0), rtol=1e-12)
+    np.testing.assert_allclose(base_only.revenue.scenario[0], hot.revenue.sum(axis=0), rtol=1e-12)
+    grown = simulate(hot, _levers(demand=0.1), exact, n_draws=1, seed=3)
+    rented = grown.rented[0]
+    cap = np.maximum(MODEL.u_cap, hot.rented / hot.available) * hot.available
+    expected = np.minimum(hot.rented * 1.1, cap).sum(axis=0)
+    np.testing.assert_allclose(rented, expected, rtol=1e-12)
+    # the hot cell itself stays at its history (0.97), it is not cut to 0.92
+    assert expected[0] >= hot.rented[:, 0].sum()
+
+
+def test_fleet_alone_never_adds_revenue_in_any_draw() -> None:
+    """Noise must not let extra fleet release demand that only the noise pushed over the cap."""
+    hot = _hot()
+    sim = simulate(hot, _levers(capacity=0.5), MODEL, n_draws=500, seed=11)
     assert np.all(sim.revenue.delta == 0.0)
-    d_rev, _ = point_delta(hot, _levers(), MODEL)
-    assert d_rev == 0.0
+    assert sim.profit is not None and np.all(sim.profit.delta < 0)
+
+
+def test_monte_carlo_baseline_is_the_history_on_average() -> None:
+    hot = _hot()
+    sim = simulate(hot, _levers(), MODEL, n_draws=4000, seed=12)
+    ratio = sim.revenue.baseline.sum(axis=1).mean() / hot.revenue.sum()
+    assert ratio == pytest.approx(1.0, abs=0.005)
 
 
 def test_cost_lever_changes_profit_only() -> None:
@@ -232,8 +260,11 @@ def test_properties(seed: int, price: float, capacity: float, demand: float, cos
     np.testing.assert_allclose(
         a.profit.scenario - a.profit.baseline, a.profit.delta, rtol=1e-9, atol=1e-6
     )
+    # the expectation (sigma = 0) never exceeds the cap of each cell
+    exact = Model(MODEL.elasticity, MODEL.cov, 0.0, MODEL.u_cap)
+    e = simulate(base, lev, exact, n_draws=5, seed=seed)
     cap = np.maximum(MODEL.u_cap, base.rented / base.available) * base.available * (1 + capacity)
-    assert np.all(a.rented <= cap.sum(axis=0)[None, :] * (1 + 1e-12))
+    assert np.all(e.rented <= cap.sum(axis=0)[None, :] * (1 + 1e-12))
     # cost lever never moves revenue
     no_cost = simulate(
         base, _levers(price=price, capacity=capacity, demand=demand), MODEL, n_draws=30, seed=seed

@@ -79,6 +79,10 @@ class ElasticityFit:
         n_dropped: Cells left out (zero quantity or price).
         n_clusters: Segments in the fit (clusters of the standard errors).
         n_periods: Months in the fit.
+        residual_lag1: Correlation of residuals of the same segment in consecutive months.
+        residual_cross: Mean pairwise correlation of residual series between segments (over
+            segments with every month present). Both check the Monte Carlo's assumption of
+            independent noise per segment and month (ADR-0016); NaN when undefined.
     """
 
     groups: tuple[str, ...]
@@ -91,6 +95,8 @@ class ElasticityFit:
     n_dropped: int
     n_clusters: int
     n_periods: int
+    residual_lag1: float = float("nan")
+    residual_cross: float = float("nan")
 
     @property
     def se(self) -> Array:
@@ -134,6 +140,23 @@ def _price_range(
     low = np.array([net[group == g].min() for g in range(n_groups)])
     high = np.array([net[group == g].max() for g in range(n_groups)])
     return low, high
+
+
+def _residual_correlations(seg: IntArray, per: IntArray, resid: Array) -> tuple[float, float]:
+    """Lag-1 correlation within segments and mean correlation between segments."""
+    segs, si = np.unique(seg, return_inverse=True)
+    pers, pi = np.unique(per, return_inverse=True)
+    grid = np.full((segs.size, pers.size), np.nan)
+    grid[si, pi] = resid
+    a, b = grid[:, :-1].ravel(), grid[:, 1:].ravel()
+    ok = ~(np.isnan(a) | np.isnan(b))
+    lag1 = float(np.corrcoef(a[ok], b[ok])[0, 1]) if ok.sum() > 2 else float("nan")
+    full = grid[~np.isnan(grid).any(axis=1)]
+    if full.shape[0] < 2 or full.shape[1] < 3:
+        return lag1, float("nan")
+    c = np.corrcoef(full)
+    cross = float(c[np.triu_indices(full.shape[0], 1)].mean())
+    return lag1, cross
 
 
 def _group_period_dummies(grp: IntArray, per: IntArray) -> tuple[Array, int]:
@@ -200,6 +223,7 @@ def estimate_elasticity(panel: Panel, time_effects: TimeEffects = "period") -> E
     resid = ln_r - x @ params
     sigma = float(np.sqrt(resid @ resid / (x.shape[0] - x.shape[1])))
     low, high = _price_range(x[:, n_groups:], grp, ln_p, n_groups)
+    lag1, cross = _residual_correlations(seg, per, resid)
     return ElasticityFit(
         groups=panel.groups,
         estimate=params[:n_groups].copy(),
@@ -211,6 +235,8 @@ def estimate_elasticity(panel: Panel, time_effects: TimeEffects = "period") -> E
         n_dropped=int((~keep).sum()),
         n_clusters=n_seg,
         n_periods=n_per,
+        residual_lag1=lag1,
+        residual_cross=cross,
     )
 
 

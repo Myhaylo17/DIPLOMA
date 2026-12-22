@@ -1,5 +1,58 @@
 # Progress
 
+## Phase 4: What-If (branch `phase/4-whatif`)
+Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 5.
+
+Done:
+- Engine (pure):
+  - `elasticity.py`: KB §4.3 fixed-effects log-log fit, one slope per class. Cluster-robust covariance by segment (statsmodels on NumPy arrays), residual sigma, residual correlations, and the price range net of the fixed effects for the extrapolation flag. Option `time_effects="group_period"` (class × month), used only for the sensitivity check.
+  - `whatif.py`: demand with elasticity and a demand lever; cap `max(u_cap, U0)` applied the same way to baseline and scenario; cost split `(c · R + m · Rev + o)(1+k) + r · A · (1+k)` with `c` excluding maintenance; 1,000 draws (multivariate normal elasticities, mean-one log-normal noise on the capped expectation, common random numbers); seed from a SHA-256 of the levers; quantiles, intervals (50/90/95 %) and `P(Δ > 0)`.
+- Metrics layer:
+  - Profile `whatif:` section, Pydantic-validated: levers with kind, `by`, range and `affects`; `u_cap`; elasticity spec; cost fields optional for a revenue-only profile.
+  - SQL generators `segment_series_query` and `monthly_rate_query` (PIT rate per day, averaged per month).
+  - `metrics/whatif.py`: baseline = last 12 complete months, horizon = the same months next year; levers `{id: {value | "*": fraction}}`; monthly fan; tornado ±10 % with revenue and profit, ranked; extrapolation checks; notices; `ModelCache` per data version.
+- `experiments/whatif_check.py` (also in `make experiments`): elasticity recovery, sensitivity with class × month effects, residual correlations, baseline vs gold, determinism, latency.
+- ADR-0016; assumptions A-020..A-025.
+
+Evidence (runs on this machine):
+- `make check`: ruff, format, actionlint, mypy (58 files), import-linter (6 kept), pytest 363 passed, web checks green. Engine and metrics tests also pass with hypothesis seeds 1, 7 and 123 (139 each).
+- Gate on the demo run `S-42-92bad0d5` (`experiments/results/whatif_S-42-92bad0d5.md`): the true elasticity is inside the 95 % CI for 4 of 5 classes.
+  - COMP −1.292 [−1.551, −1.033] (true −1.10); ECON −1.508 [−1.846, −1.170] (−1.30); PREM −0.645 [−1.011, −0.278] (−0.70); VAN −0.791 [−1.147, −0.434] (−0.80).
+  - SUV −0.061 [−0.401, +0.279] against a true −0.90: out, +4.84 SE. Cause: G4 (SUV demand ×1.20, ECON ×0.95 from month 17) follows G1 (SUV +8 %, month 14), and the month effects are shared by all classes (ADR-0016, A-025).
+- Robustness, truth covered out of 5:
+  - KB model: S-1 4, S-2 4, S-3 3 (SUV, PREM out), S-4 4, M-42 3 (SUV, ECON out).
+  - Class × month effects: S-42 4, S-1 2, S-2 3, S-3 5, S-4 3, M-42 5.
+  - The SUV estimate is from −0.061 to +0.168 on all six runs.
+- Determinism: SUV +8 % run twice gives sha256 `b0c0124ea1e27f55…` both times; a 0.1 pp lever change changes the seed; two filter selections get different seeds (test).
+- Baseline without levers equals gold on every run (S-42: revenue 492,841,962.50 = 492,841,962.50; profit 32,250,626.81 = 32,250,626.81).
+- Latency, fit cached, 30 requests over 6 scenarios:
+  - S-42 (45 segments): simulate median 36.8 ms, p95 41.9 ms; fit median 36.1 ms.
+  - M-42 (125 segments): simulate median 88.0 ms, p95 96.9 ms; fit 118.4 ms.
+  - KB target < 300 ms.
+- Demo SUV +8 % on S-42: Δ revenue median 11,297,039 UAH, 95 % CI [7,363,391; 15,661,577]; Δ profit median 10,288,598, P(Δ profit > 0) 1.000. Optimistic because the SUV elasticity is biased to 0. SUV +18 % is flagged as extrapolation (SUV range −9.5 % to +10.7 %).
+- Residual correlation (independence check for the noise): lag 1 within a segment −0.009 to +0.134; between segments −0.021 to −0.008.
+
+Reviewer findings (6, one blocking) and how each was closed:
+1. Blocking: the noise was applied before the cap, so a fleet-only scenario gained revenue in the Monte Carlo although its point estimate was 0. The noise now multiplies the capped expectation. Fleet-only gives revenue Δ = 0 in every draw, and the MC baseline mean equals the history; three new tests fail on the old engine and pass now.
+2. The cap test could not fail: it now checks that a month above `u_cap` keeps its history level and cannot grow; the ADR's reason for rejecting a pure `u_cap` cap was corrected.
+3. The seed ignored the filter selection: the selected segments are now part of the hash (test).
+4. Lever keys removed by the filters were silent: notice `lever_outside_filter` (test).
+5. ADR wording on the bias: SUV is near 0 or positive on every run, and ECON is biased away from 0 on five of six runs. Corrected.
+6. Numbers without a source run (residual correlations, tariff probe, raw price span, profit match): now in the results files or removed from the docs.
+Found by our own runs before the review: the raw `ln P` span (inflation drift included) flagged SUV +18 % as fine, so the range is now net of the fixed effects. A first class × month probe reported rank deficiency, but the cause was duplicated dummies in the probe; with a full-rank design it works (sensitivity table).
+
+Deviations and findings:
+- The gate (≥ 4 of 5) holds on the demo run S-42 and on S-1, S-2, S-4. It fails on S-3 and M-42 (3 of 5). Question for the human (A-025).
+- Clustered SEs with 9 segments per class are too small. On synthetic panels the coverage is below 95 % (the test bounds it at 0.82).
+- The What-If uses the KB's hard cap, not the generator's Erlang-B (ADR-0016, ADR-0011).
+
+Not verified:
+- E4 (WAPE backtest) not run (Phase 8). Scenario storage (SQLite) and the endpoint come in Phase 5.
+- Robustness databases (`data/tmp/whatif/`) are local; the results files record their run ids.
+- CI status on GitHub not checked (`gh` is not installed here); this branch is not pushed.
+
+Next: wait for the human's "go" for Phase 5 (API).
+
 ## Phase 3: Metrics + Engine (branch `phase/3-engine`)
 Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 4.
 
