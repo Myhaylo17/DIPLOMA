@@ -13,7 +13,7 @@ from hypothesis import strategies as st
 
 from kpitree.common.errors import EngineError
 from kpitree.engine import lmdi
-from kpitree.engine.lmdi import DELTA, RESIDUAL_RTOL, decompose, log_mean
+from kpitree.engine.lmdi import RESIDUAL_RTOL, decompose, log_mean
 
 FACTORS = ("A", "U", "S", "P")
 
@@ -58,15 +58,6 @@ def naive_lmdi(x0: np.ndarray, x1: np.ndarray) -> np.ndarray:
         for k in range(x0.shape[1]):
             out[i, k] = weight * math.log(x1[i, k] / x0[i, k])
     return out
-
-
-def substitution_bound(x0: np.ndarray, x1: np.ndarray) -> float:
-    """How far replacing zeros by delta moves the segment values (the delta-mode residual)."""
-    y0, y1 = np.where(x0 == 0, DELTA, x0), np.where(x1 == 0, DELTA, x1)
-    return float(
-        np.abs(y0.prod(axis=1) - x0.prod(axis=1)).sum()
-        + np.abs(y1.prod(axis=1) - x1.prod(axis=1)).sum()
-    )
 
 
 @settings(max_examples=300)
@@ -120,8 +111,7 @@ def test_residual_is_zero_in_both_modes_with_zeros_and_negatives(
     entry_exit = decompose(x0, x1, names, "entry_exit")
     assert entry_exit.relative_residual <= RESIDUAL_RTOL
     delta = decompose(x0, x1, names, "delta")
-    # The delta residual is the substitution itself, bounded as Ang & Liu (2007) state.
-    assert abs(delta.residual) <= RESIDUAL_RTOL * delta.scale + 2 * substitution_bound(x0, x1)
+    assert delta.relative_residual <= RESIDUAL_RTOL
 
 
 def test_entry_and_exit_segments_are_reported_whole() -> None:
@@ -135,17 +125,16 @@ def test_entry_and_exit_segments_are_reported_whole() -> None:
     assert d.residual == pytest.approx(0.0, abs=1e-12)
 
 
-def test_delta_mode_decomposes_an_entering_segment_and_stays_negligible() -> None:
+def test_delta_mode_decomposes_an_entering_segment_exactly() -> None:
     # Car-rental magnitudes: A = 30,000 days, U = 0.6, S = 0 -> 0.05, P = 1,200 UAH per day.
     x0 = np.array([[30_000.0, 0.6, 0.0, 1_200.0]])
     x1 = np.array([[30_000.0, 0.6, 0.05, 1_200.0]])
     d = decompose(x0, x1, FACTORS, "delta")
     assert d.decomposed.tolist() == [True] and d.entry_exit.tolist() == [0.0]
-    substituted_v0 = 30_000.0 * 0.6 * DELTA * 1_200.0  # 0.00216 UAH
-    # all of the change is mix, measured from the substituted base value
+    # all of the change is mix; the substitution of 0.00216 UAH is scaled out exactly
     assert d.effects[0].tolist()[:2] == [0.0, 0.0] and d.effects[0, 3] == 0.0
-    assert d.effects[0, 2] == pytest.approx(1_080_000.0 - substituted_v0, rel=1e-14)
-    assert d.residual == pytest.approx(substituted_v0, rel=1e-6)  # "Residual: 0.00 UAH"
+    assert d.effects[0, 2] == pytest.approx(1_080_000.0, rel=1e-14)
+    assert d.residual == pytest.approx(0.0, abs=1e-9)
 
 
 def test_a_sign_change_cannot_be_decomposed_in_either_mode() -> None:

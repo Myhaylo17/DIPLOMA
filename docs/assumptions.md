@@ -106,3 +106,23 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: a vehicle in maintenance cannot be rented, so utilisation over calendar days would mix demand and maintenance. Proposed KB wording for the human: "A = in-service vehicle-days (fleet x calendar days minus maintenance)".
 - Date: 2026-12-22
 - Status: closed 2026-12-22, accepted by the human at the Phase 2 gate; KB §4.1 is to say "A = available in-service vehicle-days (Total Fleet-Days minus Maintenance-Days)" and that U is the operational utilisation of the available fleet.
+
+## A-017: Laspeyres and Paasche as single-factor substitutions
+- Question: KB §4.2 calls Laspeyres and Paasche "path dependent".
+- Decision: Laspeyres switches one factor at a time from the base (`V(x_k^T, x_-k^0) − V^0`), Paasche one factor at a time back from the comparison period. Both leave the interaction as a residual and do not depend on the order of factors (E3: largest 24-order spread 2.4e-13 and 1.2e-12 of the scale). The path-dependent method is sequential (chain) substitution, which E3 reports separately (largest 24-order spread 7.9e3 of the scale with zeros).
+- Reason: these are the textbook index-decomposition definitions (Ang 2004); the path dependence the KB means belongs to chain substitution.
+- Date: 2026-12-22
+- Status: open, for the human (wording in KB §4.2 and the thesis).
+
+## A-018: E1 event mapping and normalisation
+- Decision: each planted event is compared as "month before the event start" versus "first event month", on the metric, factor and scope its `factor_affected` names (G1 price SUV x BR01-03, G2 capacity BR01, G3 utilization BR03, G4 demand mix all, G6 profit price PREM x BR03-04, G7 profit variable rate all). G5 (seasonality) is the background of every comparison and is not scored. The KB error `|found − planted| / |dV|` is reported, and next to it the error relative to the planted effect.
+- Reason: with offsetting factors `|dV|` can be far smaller than the event's effect (G7: effect −1.53M, dV −94k), which inflates the KB ratio although the effect is recovered (1.78% of the effect).
+- Measured (preliminary, `S-42-92bad0d5`): KB ratio G1 1.20%, G2 38.47%, G3 11.23%, G4 1.73%, G6 14.81%, G7 28.77%; relative to the effect 2.99%, 7.74%, 13.83%, 21.81%, 7.57%, 1.78%; sign right for all six. G2: the planted fleet matches (256.26 vehicles in August in both), but `expected_gold` subtracts the expected maintenance share while gold subtracts realised maintenance (BR01 available days July 4,191 vs 4,082, August 7,526 vs 7,626), so part of the gap is maintenance noise (A-016).
+- Date: 2026-12-22
+- Status: open, for the human: which normalisation the thesis uses, and whether E1 should use YoY months or several months per event.
+
+## A-019: PIT audit scope in Phase 3
+- Decision: the engine and the metrics layer implement the PIT audit for "quantity x versioned rate" (tariffs: billing days x price per day, completed bookings, by booking date). Audits of `dim_fleet` (segment attribution) and `dim_cost_rules` come with the `/audit/pit` endpoint in Phase 5.
+- Reason: E2 needs the tariff audit; the other two have a different shape and no consumer before the API.
+- Date: 2026-12-22
+- Status: open

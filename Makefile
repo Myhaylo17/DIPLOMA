@@ -52,8 +52,9 @@ etl:
 bench:
 	@echo "make bench: not implemented (Phase 2+)"; exit 1
 
-experiments:
-	@echo "make experiments: not implemented (Phase 8)"; exit 1
+experiments:  ## E3 (methods, synthetic scenarios) and preliminary E1 on the published tier
+	uv run python experiments/e3_methods.py
+	uv run python experiments/e1_events.py --tier $(TIER) --seed $(SEED)
 
 run:
 	@echo "make run: not implemented (Phase 5/6)"; exit 1

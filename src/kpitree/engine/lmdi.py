@@ -15,9 +15,13 @@ modes handle segments that do not (KB §4.2):
 * ``entry_exit`` (default): such a segment (it appears, disappears or a factor changes sign) is
   not decomposed; its whole change ``V_i^T - V_i^0`` is reported in ``entry_exit``.
 * ``delta``: zeros are replaced by ``DELTA = 1e-10`` and the segment is decomposed with the
-  substituted values (Ang & Liu 2007). The substitution changes ``V`` by a negligible amount, so
-  the residual is not exactly zero; it is reported and bounded relative to the scale of ``V``.
-  A sign change cannot be handled by a substitution and still goes to ``entry_exit``.
+  substituted values (Ang & Liu 2007). The substitution moves ``V_i`` by ``O(delta)``, so the
+  segment's effects are then scaled by ``dV_i / dV_i'`` (actual over substituted change; the
+  factor differs from 1 by ``O(delta)``) and add up to the actual change exactly. As
+  ``delta -> 0`` the unscaled effects converge to the same split, so the scaling only removes
+  the substitution error. A sign change cannot be handled by a substitution and goes to
+  ``entry_exit``, as does a segment whose substituted change has the wrong sign (``|V_i|``
+  below ``O(delta)``).
 
 Negative values are allowed when a factor keeps its sign: for ``a, b`` of the same sign the log
 mean generalises to ``(a - b) / (ln|a| - ln|b|)``, which keeps the identity exact.
@@ -199,6 +203,15 @@ def decompose(
         w0, w1 = segment_values(y0[ok]), segment_values(y1[ok])
         weight = log_mean(w1, w0)
         effects[ok] = weight[:, None] * _log_ratio(y1[ok], y0[ok])
+    if mode == "delta":
+        substituted = np.any(x0 != y0, axis=1) | np.any(x1 != y1, axis=1)
+        change = v1 - v0
+        change_sub = segment_values(y1) - segment_values(y0)
+        scalable = ok & substituted & (change_sub != 0.0) & (np.sign(change_sub) == np.sign(change))
+        scale = np.divide(change, change_sub, out=np.ones_like(change), where=scalable)
+        effects *= scale[:, None]
+        ok = ok & (~substituted | scalable)
+        effects[~ok] = 0.0
     entry_exit = np.where(ok | both_zero, 0.0, v1 - v0)
     return Decomposition(
         factors=tuple(factors),

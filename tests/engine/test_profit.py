@@ -14,7 +14,7 @@ from hypothesis import strategies as st
 from kpitree.common.errors import EngineError
 from kpitree.engine import composite, factors
 from kpitree.engine.factors import FactorSpec, ProductSpec, Term
-from kpitree.engine.lmdi import DELTA, RESIDUAL_RTOL, ZERO_MODES
+from kpitree.engine.lmdi import RESIDUAL_RTOL, ZERO_MODES
 
 SEG, TOT = "segment", "total"
 CAPACITY = FactorSpec("capacity", Term("available_days", TOT))
@@ -85,18 +85,6 @@ def periods(draw: st.DrawFn) -> tuple[Measures, Measures]:
     return period(), period()
 
 
-def substitution(m0: Measures, m1: Measures, mode: str) -> float:
-    """How far delta mode moves the component values (0 in entry_exit mode): its residual."""
-    if mode != "delta":
-        return 0.0
-    total = 0.0
-    for spec, _ in PROFIT:
-        for m in (m0, m1):
-            x = factors.factor_matrix(spec, m)
-            total += float(np.abs(np.where(x == 0, DELTA, x).prod(axis=1) - x.prod(axis=1)).sum())
-    return 2 * total
-
-
 def profit_decomposition(m0: Measures, m1: Measures, mode: str) -> composite.CompositeDecomposition:
     terms = [
         composite.Component(spec.metric, sign, factors.decompose_product(spec, m0, m1, mode))  # type: ignore[arg-type]
@@ -123,7 +111,7 @@ def test_profit_residual_is_zero_in_both_modes(p: tuple[Measures, Measures]) -> 
             assert d.total_change == pytest.approx(
                 profit_of(m1) - profit_of(m0), abs=1e-9 * d.scale
             )
-            assert abs(d.residual) <= RESIDUAL_RTOL * d.scale + substitution(m0, m1, mode)
+            assert d.relative_residual <= RESIDUAL_RTOL
 
 
 @settings(max_examples=200, deadline=None)
