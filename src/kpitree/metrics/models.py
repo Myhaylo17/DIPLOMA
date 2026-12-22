@@ -159,6 +159,9 @@ class VersionedRateAudit(_Strict):
     versions_table: Identifier
     rate_column: Identifier
     current_column: Identifier
+    version_column: Identifier
+    valid_from_column: Identifier
+    valid_to_column: Identifier
     keys: list[Identifier]
 
 
@@ -232,6 +235,53 @@ class WhatIf(_Strict):
     levers: dict[Identifier, Lever]
 
 
+KpiUnit = Literal["money", "share", "days", "count"]
+
+
+class KpiDef(_Strict):
+    """An Overview card: a signed sum of measures, or a ratio of two such sums.
+
+    Terms are measure ids; a leading ``-`` subtracts (``-variable_costs``).
+    """
+
+    id: Identifier
+    label: str
+    unit: KpiUnit
+    numerator: list[str] = Field(min_length=1)
+    denominator: list[str] | None = None
+    higher_is_better: bool = True
+
+
+class Quadrants(_Strict):
+    """Names of the four quadrants of the matrix (x, y high or low against the medians)."""
+
+    high_high: str
+    high_low: str
+    low_high: str
+    low_low: str
+
+
+class MatrixDef(_Strict):
+    """Overview bubble matrix: KPI ids on the axes and for the bubble size."""
+
+    x: Identifier
+    y: Identifier
+    size: Identifier
+    quadrants: Quadrants
+
+
+class Overview(_Strict):
+    """Overview page (KB §6.4): cards, headline metric and the matrix."""
+
+    kpis: list[KpiDef] = Field(min_length=1, max_length=6)
+    matrix: MatrixDef | None = None
+
+
+def split_term(term: str) -> tuple[int, str]:
+    """``"-fixed_costs"`` becomes ``(-1, "fixed_costs")``; ``"revenue"`` becomes ``(1, ...)``."""
+    return (-1, term[1:]) if term.startswith("-") else (1, term)
+
+
 class Profile(_Strict):
     """``profiles/<id>.yaml``."""
 
@@ -246,6 +296,7 @@ class Profile(_Strict):
     capabilities: Capabilities
     audit: dict[Identifier, VersionedRateAudit] = {}
     whatif: WhatIf | None = None
+    overview: Overview | None = None
 
     @model_validator(mode="after")
     def _internal(self) -> Profile:
@@ -268,7 +319,23 @@ class Profile(_Strict):
             raise ValueError("whatif capability needs a whatif section")
         if self.whatif is not None:
             self._check_whatif(self.whatif)
+        if self.overview is not None:
+            self._check_overview(self.overview)
         return self
+
+    def _check_overview(self, o: Overview) -> None:
+        ids = [k.id for k in o.kpis]
+        if len(set(ids)) != len(ids):
+            raise ValueError("overview: KPI ids must be distinct")
+        for k in o.kpis:
+            terms = [*k.numerator, *(k.denominator or [])]
+            unknown = [t for t in terms if split_term(t)[1] not in self.source.measures]
+            if unknown:
+                raise ValueError(f"overview KPI {k.id}: measures without a column: {unknown}")
+        if o.matrix is not None:
+            missing = [m for m in (o.matrix.x, o.matrix.y, o.matrix.size) if m not in ids]
+            if missing:
+                raise ValueError(f"overview matrix: unknown KPI ids {missing}")
 
     def _check_whatif(self, w: WhatIf) -> None:
         e, c = w.elasticity, w.costs
@@ -430,6 +497,9 @@ class Catalog:
                 a.versions_table,
                 a.rate_column,
                 a.current_column,
+                a.version_column,
+                a.valid_from_column,
+                a.valid_to_column,
             }
             if a.row_filter is not None:
                 names.add(a.row_filter.column)

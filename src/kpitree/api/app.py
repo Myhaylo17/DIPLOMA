@@ -1,0 +1,72 @@
+"""Application factory (ADR-0005, ADR-0008, ADR-0017)."""
+
+from __future__ import annotations
+
+import logging
+import uuid
+from collections.abc import Awaitable, Callable
+
+from fastapi import FastAPI, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.routing import APIRoute
+
+from kpitree.api.context import AppState, load_catalogs
+from kpitree.api.errors import install_error_handlers
+from kpitree.api.routes import decomposition, health, lineage, meta
+from kpitree.common.logging import configure_logging
+from kpitree.common.settings import Settings
+
+API_PREFIX = "/api/v1"
+log = logging.getLogger("kpitree.api")
+
+
+def _operation_id(route: APIRoute) -> str:
+    return route.name
+
+
+def create_app(settings: Settings | None = None) -> FastAPI:
+    """Build the API: loads and validates every profile now, opens no database.
+
+    Args:
+        settings: Settings (defaults to the environment).
+
+    Raises:
+        ConfigError: if a profile is invalid or the default profile does not exist.
+    """
+    cfg = settings or Settings()
+    configure_logging(cfg.log_level)
+    app = FastAPI(
+        title="KPI Tree & What-If Simulator API",
+        version="1.0.0",
+        description=(
+            "Local API of the KPI tree: LMDI decomposition, What-If, SCD2 point-in-time audit "
+            "and data quality. Periods are half-open `[from, to)` in business dates "
+            "(Europe/Kyiv). Every number is `{value, explain_key}`."
+        ),
+        generate_unique_id_function=_operation_id,
+    )
+    app.state.kpitree = AppState(cfg, load_catalogs(cfg))
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=cfg.cors_origin_list,
+        allow_methods=["GET", "POST"],
+        allow_headers=["*"],
+        expose_headers=["X-Trace-Id"],
+    )
+
+    @app.middleware("http")
+    async def trace(
+        request: Request, call_next: Callable[[Request], Awaitable[Response]]
+    ) -> Response:
+        trace_id = uuid.uuid4().hex
+        request.state.trace_id = trace_id
+        response = await call_next(request)
+        response.headers["X-Trace-Id"] = trace_id
+        return response
+
+    install_error_handlers(app)
+    app.include_router(health.router, prefix=API_PREFIX)
+    app.include_router(meta.router, prefix=API_PREFIX)
+    app.include_router(decomposition.router, prefix=API_PREFIX)
+    app.include_router(lineage.router, prefix=API_PREFIX)
+    return app

@@ -216,3 +216,17 @@ def test_a_fleet_only_segment_that_starts_renting_moves_demand_mix_not_price(mod
             assert d.effects[1, mix] != 0.0
         else:
             assert d.entry_exit.tolist() == [0.0, d.v1[1]]
+
+
+def test_factor_inputs_feed_lmdi_and_reproduce_the_segment_values() -> None:
+    m0 = measures([100, 50, 0], [60, 20, 0], [10, 20, 0], [2, 3, 0], [1, 1, 0])
+    m1 = measures([110, 40, 30], [70, 10, 15], [11, 19, 12], [2, 3, 4], [1, 1, 1])
+    x0, x1 = factors.factor_inputs(REVENUE, m0, m1)
+    assert x0.shape == x1.shape == (3, 4)
+    np.testing.assert_allclose(x0.prod(axis=1), m0["revenue"], atol=1e-9)
+    np.testing.assert_allclose(x1.prod(axis=1), m1["revenue"], atol=1e-9)
+    direct = factors.decompose_product(REVENUE, m0, m1, "entry_exit")
+    from kpitree.engine.lmdi import decompose
+
+    again = decompose(x0, x1, REVENUE.factor_ids, "entry_exit")
+    np.testing.assert_array_equal(direct.effects, again.effects)

@@ -1,0 +1,271 @@
+"""Per-request context: profile, read-only DuckDB connection and data version (ADR-0008/0014).
+
+The analytic file is opened read-only for the duration of one request and closed afterwards;
+nothing holds it between requests, so the ETL can replace it atomically (``os.replace`` fails on
+Windows while a reader has the file open). ``data_version`` is derived from the file's
+modification time and size: a replaced file always has another one.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import threading
+import time
+from collections.abc import Iterator, Mapping, Sequence
+from contextlib import contextmanager
+from dataclasses import dataclass, field
+from datetime import date
+from pathlib import Path
+from typing import Annotated, Any
+
+import duckdb
+from fastapi import Depends, Query, Request
+
+from kpitree.api.errors import ApiError
+from kpitree.common import db
+from kpitree.common.errors import ConfigError
+from kpitree.common.settings import Settings
+from kpitree.metrics.meta import latest_complete_month
+from kpitree.metrics.models import Catalog
+from kpitree.metrics.sql import Period
+from kpitree.metrics.whatif import ModelCache
+
+log = logging.getLogger("kpitree.api")
+_OPEN_ATTEMPTS = 3
+
+
+@dataclass
+class AppState:
+    """Process-wide, read-mostly state: settings, catalogs and the What-If fit cache."""
+
+    settings: Settings
+    catalogs: dict[str, Catalog]
+    cache: ModelCache = field(default_factory=ModelCache)
+    fit_lock: threading.Lock = field(default_factory=threading.Lock)
+
+
+def load_catalogs(settings: Settings) -> dict[str, Catalog]:
+    """Every profile of ``profiles_dir`` checked against the registry (fails at startup).
+
+    Raises:
+        ConfigError: if a profile is invalid, ids repeat, or the default profile is missing.
+    """
+    catalogs: dict[str, Catalog] = {}
+    for path in sorted(settings.profiles_dir.glob("*.yaml")):
+        catalog = Catalog.load(settings.registry_path, path)
+        if catalog.profile.id in catalogs:
+            raise ConfigError("duplicate profile id", profile=catalog.profile.id)
+        catalogs[catalog.profile.id] = catalog
+    if settings.profile not in catalogs:
+        raise ConfigError("default profile not found", profile=settings.profile)
+    return catalogs
+
+
+def analytic_path(settings: Settings, profile_id: str) -> Path:
+    """Database file of a profile: the configured file for the default profile.
+
+    A further profile with its own data (``hotel_bookings``, Phase 7) is published next to it as
+    ``analytic_<profile>.duckdb``.
+    """
+    if profile_id == settings.profile:
+        return settings.analytic_db
+    return settings.analytic_db.with_name(f"analytic_{profile_id}.duckdb")
+
+
+def data_version(path: Path) -> str:
+    """Version string of the published file (changes whenever the ETL replaces it).
+
+    Raises:
+        ApiError: 503 ``data_unavailable`` if the file does not exist.
+    """
+    try:
+        st = path.stat()
+    except OSError as exc:
+        raise ApiError(
+            503,
+            "data_unavailable",
+            "The analytic database is not published yet. Run the ETL.",
+            headers={"Retry-After": "5"},
+        ) from exc
+    return f"{st.st_mtime_ns:x}-{st.st_size:x}"
+
+
+def open_readonly(settings: Settings, path: Path) -> duckdb.DuckDBPyConnection:
+    """Open the file read-only, retrying briefly while it is being replaced.
+
+    Raises:
+        ApiError: 503 ``data_unavailable`` if it cannot be opened.
+    """
+    last: Exception | None = None
+    for attempt in range(_OPEN_ATTEMPTS):
+        try:
+            data_version(path)
+            return db.connect(path, read_only=True, settings=settings)
+        except (duckdb.Error, ApiError) as exc:
+            last = exc
+            time.sleep(0.05 * (attempt + 1))
+    if isinstance(last, ApiError):
+        raise last
+    log.warning("cannot open the analytic database", extra={"error": str(last)})
+    raise ApiError(
+        503,
+        "data_unavailable",
+        "The analytic database cannot be opened right now. Retry shortly.",
+        headers={"Retry-After": "1"},
+    )
+
+
+@dataclass
+class Ctx:
+    """What an endpoint needs: its profile's catalog, a connection and the data version."""
+
+    state: AppState
+    catalog: Catalog
+    con: duckdb.DuckDBPyConnection
+    data_version: str
+
+    @property
+    def settings(self) -> Settings:
+        """Application settings."""
+        return self.state.settings
+
+    @property
+    def seed_salt(self) -> str:
+        """Content hash of the published data (stable across re-publishing the same data)."""
+        row = self.con.execute("SELECT value FROM etl_meta WHERE key = 'content_hash'").fetchall()
+        return str(row[0][0]) if row else self.data_version
+
+
+def get_state(request: Request) -> AppState:
+    """The application state."""
+    state: AppState = request.app.state.kpitree
+    return state
+
+
+def profile_catalog(state: AppState, profile: str | None) -> Catalog:
+    """Catalog of ``profile`` (the default one when omitted).
+
+    Raises:
+        ApiError: 404 ``unknown_profile``.
+    """
+    pid = profile or state.settings.profile
+    if pid not in state.catalogs:
+        raise ApiError(404, "unknown_profile", "No such profile.", details={"profile": pid})
+    return state.catalogs[pid]
+
+
+ProfileParam = Annotated[
+    str | None, Query(description="Profile id; the default profile when omitted.")
+]
+
+
+@contextmanager
+def open_ctx(state: AppState, profile: str | None) -> Iterator[Ctx]:
+    """Open the profile's analytic database read-only; it is closed when the block ends."""
+    catalog = profile_catalog(state, profile)
+    path = analytic_path(state.settings, catalog.profile.id)
+    con = open_readonly(state.settings, path)
+    try:
+        yield Ctx(state, catalog, con, data_version(path))
+    finally:
+        con.close()
+
+
+def get_ctx(
+    state: Annotated[AppState, Depends(get_state)], profile: ProfileParam = None
+) -> Iterator[Ctx]:
+    """Dependency: one read-only connection for the duration of one request."""
+    with open_ctx(state, profile) as ctx:
+        yield ctx
+
+
+CtxDep = Annotated[Ctx, Depends(get_ctx)]
+
+
+def parse_filters(text: str | None) -> dict[str, list[str]]:
+    """``filters`` query parameter: a JSON object ``{"class": ["SUV"], ...}``.
+
+    Raises:
+        ApiError: 422 ``invalid_filters``.
+    """
+    if not text:
+        return {}
+    bad = ApiError(
+        422, "invalid_filters", 'filters must be a JSON object such as {"class": ["SUV"]}.'
+    )
+    try:
+        data: Any = json.loads(text)
+    except ValueError as exc:
+        raise bad from exc
+    if not isinstance(data, dict):
+        raise bad
+    out: dict[str, list[str]] = {}
+    for dim, values in data.items():
+        if not isinstance(dim, str) or not isinstance(values, list) or not values:
+            raise bad
+        if not all(isinstance(v, str) and v for v in values):
+            raise bad
+        out[dim] = [str(v) for v in values]
+    return out
+
+
+FiltersParam = Annotated[
+    str | None,
+    Query(description='Filters as JSON, e.g. {"class": ["SUV"], "branch": ["BR01"]}.'),
+]
+
+
+@dataclass(frozen=True)
+class PeriodPair:
+    """Base (P0) and comparison (P1) periods of a request."""
+
+    base: Period
+    comparison: Period
+
+
+def resolve_periods(
+    ctx: Ctx,
+    base_from: date | None,
+    base_to: date | None,
+    period_from: date | None,
+    period_to: date | None,
+) -> PeriodPair:
+    """P0 = ``[base_from, base_to)``, P1 = ``[period_from, period_to)`` (half-open).
+
+    Missing dates default to the last complete month (P1) and the month before it (P0); giving
+    only part of a period is an error.
+
+    Raises:
+        ApiError: 422 ``invalid_period``.
+    """
+    given = [d is not None for d in (base_from, base_to, period_from, period_to)]
+    if given[0] != given[1] or given[2] != given[3]:
+        raise ApiError(
+            422, "invalid_period", "Give both ends of a period (from and to), or neither."
+        )
+    if base_from and base_to and period_from and period_to:
+        return PeriodPair(Period(base_from, base_to), Period(period_from, period_to))
+    last = latest_complete_month(ctx.con, ctx.catalog)
+    previous = date(last.year - (last.month == 1), (last.month - 2) % 12 + 1, 1)
+    cmp_default = Period.month(last)
+    base_default = Period.month(previous)
+    return PeriodPair(
+        Period(base_from, base_to) if base_from and base_to else base_default,
+        Period(period_from, period_to) if period_from and period_to else cmp_default,
+    )
+
+
+def check_metric(catalog: Catalog, metric_id: str | None) -> str:
+    """``metric_id`` or the profile default; 422 ``unknown_metric`` if it is not a metric."""
+    mid = metric_id or catalog.profile.default_metric
+    if mid not in catalog.profile.metrics:
+        raise ApiError(
+            422, "unknown_metric", "The profile has no such metric.", details={"metric": mid}
+        )
+    return mid
+
+
+def filters_text(filters: Mapping[str, Sequence[str]]) -> str:
+    """Stable text of a filter selection (for logs and notices)."""
+    return json.dumps({k: sorted(set(v)) for k, v in sorted(filters.items())})

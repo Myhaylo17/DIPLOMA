@@ -164,6 +164,30 @@ def _check_reproduces(
         )
 
 
+def factor_inputs(
+    spec: ProductSpec, base: Mapping[str, Values], comparison: Mapping[str, Values]
+) -> tuple[Array, Array]:
+    """Factor matrices ``(x0, x1)`` of two periods, ready for any decomposition method.
+
+    ``x[i, k]`` is factor ``k`` of segment ``i`` with ``prod_k x[i, k] = V_i`` (the factors
+    telescope, checked here). A ratio with a zero segment-scope denominator is undefined, not
+    zero: it takes the other period's value (see :func:`_fill_undefined`). All methods
+    (LMDI, Laspeyres, Paasche, Shapley, sequential) are fed the same matrices, so their
+    effects are comparable.
+
+    Raises:
+        EngineError: if the factors do not telescope or do not reproduce the measure, or the
+            periods list different segments.
+    """
+    check_telescopes(spec)
+    x0, x1 = factor_matrix(spec, base), factor_matrix(spec, comparison)
+    if x0.shape != x1.shape:
+        raise EngineError("periods list different segments", metric=spec.metric)
+    _check_reproduces(spec, base, x0, "base")
+    _check_reproduces(spec, comparison, x1, "comparison")
+    return _fill_undefined(spec, base, comparison, x0, x1)
+
+
 def decompose_product(
     spec: ProductSpec,
     base: Mapping[str, Values],
@@ -178,13 +202,7 @@ def decompose_product(
     Raises:
         EngineError: if the factors do not telescope or do not reproduce the measure.
     """
-    check_telescopes(spec)
-    x0, x1 = factor_matrix(spec, base), factor_matrix(spec, comparison)
-    if x0.shape != x1.shape:
-        raise EngineError("periods list different segments", metric=spec.metric)
-    _check_reproduces(spec, base, x0, "base")
-    _check_reproduces(spec, comparison, x1, "comparison")
-    x0, x1 = _fill_undefined(spec, base, comparison, x0, x1)
+    x0, x1 = factor_inputs(spec, base, comparison)
     return decompose(x0, x1, spec.factor_ids, mode)
 
 
