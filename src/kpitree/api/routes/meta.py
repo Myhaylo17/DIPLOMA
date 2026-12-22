@@ -1,0 +1,269 @@
+"""``GET /api/v1/meta/schema``: the active profile for the shell (KB §5).
+
+Every label and domain name the UI shows comes from here; nothing in the UI hard-codes a class
+or branch name (master prompt, frontend standards).
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from fastapi import APIRouter
+from pydantic import BaseModel
+
+from kpitree.api.context import CtxDep, analytic_path
+from kpitree.api.errors import ERROR_RESPONSES
+from kpitree.metrics.meta import (
+    data_span,
+    dimension_values,
+    factor_formula,
+    metric_tree,
+)
+from kpitree.metrics.models import ProductMetric
+
+router = APIRouter(tags=["meta"], responses=ERROR_RESPONSES)
+
+ZERO_MODES = (
+    ("entry_exit", "Entry/Exit"),
+    ("delta", "δ = 1e-10"),
+)
+
+
+class ProfileRef(BaseModel):
+    """Profile id with its labels."""
+
+    id: str
+    label: str
+    data_label: str
+
+
+class DimensionOut(BaseModel):
+    """A filter dimension and its values."""
+
+    id: str
+    label: str
+    values: list[str]
+
+
+class FactorOut(BaseModel):
+    """A factor of the KPI tree."""
+
+    id: str
+    label: str
+    symbol: str
+    description: str
+    formula: str
+
+
+class TermOut(BaseModel):
+    """A signed term of an additive metric."""
+
+    metric: str
+    sign: int
+
+
+class MetricOut(BaseModel):
+    """A metric of the profile."""
+
+    id: str
+    label: str
+    unit: str
+    kind: Literal["product", "sum"]
+    factors: list[str]
+    terms: list[TermOut]
+
+
+class TreeNodeOut(BaseModel):
+    """A node of the KPI tree."""
+
+    id: str
+    label: str
+    parent: str | None
+    kind: Literal["metric", "factor"]
+    metric: str
+    sign: int
+    formula: str
+
+
+class LeverOut(BaseModel):
+    """A What-If slider (values are fractions; 0.10 is +10 %)."""
+
+    id: str
+    label: str
+    kind: str
+    by: str | None
+    min: float
+    max: float
+    step: float
+    affects: list[str]
+
+
+class WhatIfMeta(BaseModel):
+    """What-If settings of the profile."""
+
+    levers: list[LeverOut]
+    u_cap: float
+    n_draws: int
+    tornado_step: float
+    baseline_months: int
+    has_costs: bool
+
+
+class AuditMeta(BaseModel):
+    """A point-in-time audit of the profile."""
+
+    id: str
+    label: str
+    keys: list[str]
+
+
+class KpiMeta(BaseModel):
+    """An Overview card."""
+
+    id: str
+    label: str
+    unit: str
+    higher_is_better: bool
+
+
+class CapabilitiesOut(BaseModel):
+    """What the profile supports (pages are disabled when a flag is false)."""
+
+    whatif: bool
+    capacity_cap: bool
+    scd2_audit: bool
+
+
+class DataSpanOut(BaseModel):
+    """Dates covered by the data (periods are half-open)."""
+
+    first_month: date
+    last_month: date
+    months_end: date
+    first_day: date | None
+    last_day: date | None
+
+
+class ZeroModeOut(BaseModel):
+    """An LMDI zero-handling mode."""
+
+    id: str
+    label: str
+
+
+class MetaSchema(BaseModel):
+    """Everything the shell needs to render the active profile."""
+
+    profile: ProfileRef
+    profiles: list[ProfileRef]
+    data_version: str
+    dimensions: list[DimensionOut]
+    segment_by: list[str]
+    default_metric: str
+    metrics: list[MetricOut]
+    factors: list[FactorOut]
+    tree: list[TreeNodeOut]
+    capabilities: CapabilitiesOut
+    whatif: WhatIfMeta | None
+    audits: list[AuditMeta]
+    kpis: list[KpiMeta]
+    matrix_axes: dict[str, str] | None
+    zero_modes: list[ZeroModeOut]
+    data_span: DataSpanOut
+
+
+@router.get("/meta/schema", operation_id="meta_schema", response_model=MetaSchema)
+def meta_schema(ctx: CtxDep) -> MetaSchema:
+    """The active profile: dimensions, filters, factors, tree nodes, levers and capabilities."""
+    cat = ctx.catalog
+    p, reg = cat.profile, cat.registry
+    values = dimension_values(ctx.con, cat)
+    span = data_span(ctx.con, cat)
+    used = {f for m in p.metrics.values() if isinstance(m, ProductMetric) for f in m.factors}
+    w = p.whatif
+    o = p.overview
+    return MetaSchema(
+        profile=ProfileRef(id=p.id, label=p.label, data_label=p.data_label),
+        profiles=[
+            ProfileRef(id=c.profile.id, label=c.profile.label, data_label=c.profile.data_label)
+            for c in ctx.state.catalogs.values()
+            if analytic_path(ctx.settings, c.profile.id).exists()
+        ],
+        data_version=ctx.data_version,
+        dimensions=[
+            DimensionOut(id=d, label=dim.label, values=values[d]) for d, dim in p.dimensions.items()
+        ],
+        segment_by=list(p.segment_by),
+        default_metric=p.default_metric,
+        metrics=[
+            MetricOut(
+                id=mid,
+                label=reg.metrics[mid].label,
+                unit=reg.metrics[mid].unit,
+                kind="product" if isinstance(m, ProductMetric) else "sum",
+                factors=list(m.factors) if isinstance(m, ProductMetric) else [],
+                terms=[]
+                if isinstance(m, ProductMetric)
+                else [TermOut(metric=t.metric, sign=t.sign) for t in m.terms],
+            )
+            for mid, m in p.metrics.items()
+        ],
+        factors=[
+            FactorOut(
+                id=fid,
+                label=f.label,
+                symbol=f.symbol,
+                description=f.description,
+                formula=factor_formula(cat, fid),
+            )
+            for fid, f in reg.factors.items()
+            if fid in used
+        ],
+        tree=[TreeNodeOut(**vars(n)) for n in metric_tree(cat)],
+        capabilities=CapabilitiesOut(
+            whatif=p.capabilities.whatif,
+            capacity_cap=p.capabilities.capacity_cap,
+            scd2_audit=p.capabilities.scd2_audit,
+        ),
+        whatif=None
+        if w is None
+        else WhatIfMeta(
+            levers=[
+                LeverOut(
+                    id=lid,
+                    label=lv.label,
+                    kind=lv.kind,
+                    by=lv.by,
+                    min=lv.min,
+                    max=lv.max,
+                    step=lv.step,
+                    affects=list(lv.affects),
+                )
+                for lid, lv in w.levers.items()
+            ],
+            u_cap=w.u_cap,
+            n_draws=w.n_draws,
+            tornado_step=w.tornado_step,
+            baseline_months=w.baseline_months,
+            has_costs=w.costs.any,
+        ),
+        audits=[AuditMeta(id=aid, label=a.label, keys=list(a.keys)) for aid, a in p.audit.items()],
+        kpis=[]
+        if o is None
+        else [
+            KpiMeta(id=k.id, label=k.label, unit=k.unit, higher_is_better=k.higher_is_better)
+            for k in o.kpis
+        ],
+        matrix_axes=None
+        if o is None or o.matrix is None
+        else {"x": o.matrix.x, "y": o.matrix.y, "size": o.matrix.size},
+        zero_modes=[ZeroModeOut(id=i, label=lbl) for i, lbl in ZERO_MODES],
+        data_span=DataSpanOut(
+            first_month=span.first_month,
+            last_month=span.last_month,
+            months_end=span.months_end,
+            first_day=span.first_day,
+            last_day=span.last_day,
+        ),
+    )

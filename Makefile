@@ -1,4 +1,4 @@
-.PHONY: setup check check-fast lint typecheck imports test test-fast web-check data etl run bench experiments
+.PHONY: setup check check-fast lint typecheck imports test test-fast web-check data etl run bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -49,13 +49,23 @@ STEP ?= quarter
 etl:
 	uv run kpitree-etl run --tier $(TIER) --seed $(SEED) --mode full $(if $(STEP),--step $(STEP),) --verify
 
+# Latency of every API endpoint on the published database (real HTTP, writes experiments/results/).
 bench:
-	@echo "make bench: not implemented (Phase 2+)"; exit 1
+	uv run python experiments/api_latency.py
 
 experiments:  ## E3 (methods, synthetic scenarios), preliminary E1 and the What-If check on the published tier
 	uv run python experiments/e3_methods.py
 	uv run python experiments/e1_events.py --tier $(TIER) --seed $(SEED)
 	uv run python experiments/whatif_check.py
 
+# API on :8000 (the web app joins in Phase 6).
 run:
-	@echo "make run: not implemented (Phase 5/6)"; exit 1
+	uv run kpitree-api
+
+# Write docs/openapi.json from the application (the drift test compares against it).
+openapi:
+	uv run python -m kpitree.api.openapi
+
+# Regenerate web/src/api/generated/ from docs/openapi.json (run in Phase 6, never edit by hand).
+api-types:
+	pnpm --dir $(WEB_DIR) exec openapi-typescript ../docs/openapi.json -o src/api/generated/schema.d.ts

@@ -269,3 +269,91 @@ def monthly_rate_query(catalog: Catalog, rate: VersionedRate, period: Period) ->
         "GROUP BY ALL\nORDER BY ALL"
     )
     return Query(sql, {"start": period.start, "end": period.end})
+
+
+def audit_timeline_query(
+    catalog: Catalog, audit_id: str, period: Period, filters: Mapping[str, Sequence[str]]
+) -> Query:
+    """Versions of the audited table with the bookings each one priced in ``period``.
+
+    Columns: ``<keys>, version, rate, valid_from, valid_to, is_current, bookings, quantity``. A
+    version without bookings in the period is kept (zeros). The join is point-in-time:
+    ``date >= valid_from AND date < valid_to``.
+
+    Raises:
+        RequestError: if the profile has no such audit, or for a bad filter.
+    """
+    p = catalog.profile
+    if audit_id not in p.audit:
+        raise RequestError("unknown audit", profile=p.id, audit=audit_id)
+    a: VersionedRateAudit = p.audit[audit_id]
+    cols = {k: ident(p.dimensions[k].column) for k in a.keys}
+    keys = ", ".join(f"v.{c} AS {ident(k)}" for k, c in cols.items())
+    on = " AND ".join(f"f.{c} = v.{c}" for c in cols.values())
+    d = f"f.{ident(a.date_column)}"
+    qty = f"CAST(f.{ident(a.quantity_column)} AS DECIMAL(38, 12))"
+    joins = [on, f"{d} >= v.{ident(a.valid_from_column)}", f"{d} < v.{ident(a.valid_to_column)}"]
+    joins += [f"{d} >= $start", f"{d} < $end"]
+    params: dict[str, object] = {"start": period.start, "end": period.end}
+    if a.row_filter is not None:
+        joins.append(f"f.{ident(a.row_filter.column)} = $row_value")
+        params["row_value"] = a.row_filter.equals
+    where, fparams = _filters(catalog, filters, prefix="v.")
+    params |= fparams
+    sql = (
+        f"SELECT {keys}, v.{ident(a.version_column)} AS version,\n"
+        f"       v.{ident(a.rate_column)} AS rate, v.{ident(a.valid_from_column)} AS valid_from,\n"
+        f"       v.{ident(a.valid_to_column)} AS valid_to,\n"
+        f"       v.{ident(a.current_column)} AS is_current,\n"
+        f"       count({d}) AS bookings, coalesce(sum({qty}), 0) AS quantity\n"
+        f"FROM {ident(a.versions_table)} v\n"
+        f"LEFT JOIN {ident(a.fact_table)} f ON {' AND '.join(joins)}\n"
+        + (f"WHERE {' AND '.join(where)}\n" if where else "")
+        + "GROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, params)
+
+
+Bucket = Literal["day", "week", "month"]
+
+
+def series_query(
+    catalog: Catalog,
+    measures: Sequence[str],
+    period: Period,
+    filters: Mapping[str, Sequence[str]],
+    bucket: Bucket,
+) -> Query:
+    """Measures summed per time bucket over all segments: ``bucket, <measures>``.
+
+    ``day`` and ``week`` read the daily table (a week is 7 days counted from ``period.start``;
+    ``bucket`` is its 0-based index); ``month`` reads the monthly table (``bucket`` is the
+    month). Sums are exact (decimal).
+
+    Raises:
+        ConfigError: for a measure without a column.
+        RequestError: for a bad filter, or ``day``/``week`` on a profile without a daily table.
+    """
+    p = catalog.profile
+    unknown = [m for m in measures if m not in p.source.measures]
+    if unknown:
+        raise ConfigError("measures without a column", measures=unknown)
+    if bucket == "month":
+        table = p.source.monthly
+    elif p.source.daily is None:
+        raise RequestError("this profile has whole-month data only", profile=p.id)
+    else:
+        table = p.source.daily
+    t = ident(table.time_column)
+    key = t
+    if bucket == "week":
+        key = f"CAST(floor(date_diff('day', CAST($start AS DATE), {t}) / 7) AS INTEGER)"
+    sums = [f"{_SUM.format(col=ident(p.source.measures[m]))} AS {ident(m)}" for m in measures]
+    where, params = _filters(catalog, filters)
+    conds = [f"{t} >= $start", f"{t} < $end", *where]
+    params |= {"start": period.start, "end": period.end}
+    sql = (
+        f"SELECT {key} AS bucket, {', '.join(sums)}\n"
+        f"FROM {ident(table.table)}\nWHERE {' AND '.join(conds)}\nGROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, params)

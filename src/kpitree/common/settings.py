@@ -28,6 +28,7 @@ class Settings(BaseSettings):
     registry_path: Path = Path("metrics/registry.yaml")
     profiles_dir: Path = Path("profiles")
     profile: str = "car_rental"
+    results_dir: Path = Path("experiments/results")
 
     @property
     def cors_origin_list(self) -> list[str]:

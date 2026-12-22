@@ -1,0 +1,112 @@
+"""What-If simulation, scenarios and their explain keys on tier-T data."""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api.conftest import API
+
+BODY = {"levers": {"price": {"*": 0.04}, "costs": {"*": 0.02}}, "use_elasticity": True}
+
+
+def _post(client: TestClient, body: dict[str, Any] | None = None) -> Any:
+    r = client.post(f"{API}/whatif/simulate", json=BODY if body is None else body)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def test_simulate_returns_intervals_fan_tornado(client: TestClient) -> None:
+    out = _post(client)
+    assert out["n_draws"] == 1000 and out["u_cap"]["value"] == pytest.approx(0.92)
+    for name in ("revenue", "profit"):
+        o = out[name]
+        q = {k: v["value"] for k, v in o["quantiles"].items()}
+        assert list(q) == sorted(q, key=float)
+        assert q["0.025"] <= q["0.25"] <= q["0.5"] <= q["0.75"] <= q["0.975"]
+        assert 0.0 <= o["probability_positive"]["value"] <= 1.0
+        assert {i["coverage"] for i in o["intervals"]} == {0.5, 0.9, 0.95}
+        assert o["median"]["value"] == pytest.approx(q["0.5"])
+    assert len(out["fan_revenue"]) == len(out["horizon"]) == 12
+    assert out["tornado"][0]["rank"] == 1
+    assert {e["group"] for e in out["elasticity"]} >= {"SUV"}
+    assert out["profit"] is not None and out["fan_profit"] is not None
+
+
+def test_same_levers_same_numbers_other_levers_other_seed(client: TestClient) -> None:
+    a, b = _post(client), _post(client)
+    assert a == b
+    c = _post(client, {"levers": {"price": {"*": 0.041}}})
+    assert c["seed"] != a["seed"]
+
+
+def test_zero_levers_change_nothing(client: TestClient) -> None:
+    out = _post(client, {"levers": {}})
+    assert out["revenue"]["point"]["value"] == pytest.approx(0.0, abs=1e-6)
+    assert out["revenue"]["probability_positive"]["value"] == 0.0
+
+
+def test_bad_levers_are_422(client: TestClient) -> None:
+    for body, code in [
+        ({"levers": {"nope": {"*": 0.1}}}, "invalid_request"),
+        ({"levers": {"price": {"*": 5.0}}}, "invalid_request"),
+        ({"levers": {"price": {"*": "x"}}}, "validation_error"),
+        ({"levers": {"price": {"*": 0.1}}, "filters": {"class": []}}, "invalid_request"),
+    ]:
+        r = client.post(f"{API}/whatif/simulate", json=body)
+        assert r.status_code == 422 and r.json()["code"] == code, (body, r.text)
+
+
+def test_explain_whatif_numbers(client: TestClient) -> None:
+    out = _post(client)
+    for num in (
+        out["revenue"]["median"],
+        out["profit"]["probability_positive"],
+        out["fan_revenue"][3]["change"]["0.5"],
+        out["tornado"][0]["revenue_high"],
+        out["elasticity"][0]["estimate"],
+    ):
+        e = client.get(f"{API}/lineage/explain/{num['explain_key']}").json()
+        assert e["value"] == pytest.approx(num["value"]), num["explain_key"]
+        assert "SHA-256" in e["formula"] and e["queries"]
+        assert e["lineage"][0]["layer"] == "raw"
+
+
+def test_scenarios_save_list_and_duplicate(client: TestClient) -> None:
+    assert client.get(f"{API}/whatif/scenarios").json() == {"scenarios": []}
+    r = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "  Price +4 %  "})
+    assert r.status_code == 201, r.text
+    saved = r.json()
+    assert saved["name"] == "Price +4 %" and saved["stale"] is False
+    assert (
+        saved["result"]["revenue"]["median"]["value"] == _post(client)["revenue"]["median"]["value"]
+    )
+    dup = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
+    assert dup.status_code == 409 and dup.json()["code"] == "scenario_name_exists"
+    client.post(f"{API}/whatif/scenarios", json={"levers": {}, "name": "Baseline"})
+    names = [s["name"] for s in client.get(f"{API}/whatif/scenarios").json()["scenarios"]]
+    assert names == ["Price +4 %", "Baseline"]
+    assert client.post(f"{API}/whatif/scenarios", json={**BODY, "name": " "}).status_code == 422
+
+
+def test_scenarios_survive_a_restart_and_go_stale_with_new_data(
+    client: TestClient, api_cfg: Any, tmp_path: Any
+) -> None:
+    from kpitree.api.app import create_app
+
+    cfg = api_cfg.model_copy(update={"app_state_db": tmp_path / "s.sqlite"})
+    with TestClient(create_app(cfg)) as first:
+        first.post(f"{API}/whatif/scenarios", json={**BODY, "name": "A"})
+    with TestClient(create_app(cfg)) as second:
+        listed = second.get(f"{API}/whatif/scenarios").json()["scenarios"]
+        assert [s["name"] for s in listed] == ["A"] and listed[0]["stale"] is False
+        assert json.loads(json.dumps(listed[0]["levers"])) == BODY["levers"]
+    import sqlite3
+
+    with sqlite3.connect(cfg.app_state_db) as con:
+        con.execute("UPDATE scenarios SET data_version = 'old'")
+    with TestClient(create_app(cfg)) as third:
+        assert third.get(f"{API}/whatif/scenarios").json()["scenarios"][0]["stale"] is True

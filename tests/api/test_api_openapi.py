@@ -1,0 +1,131 @@
+"""The API contract: committed snapshot, error model and ``explain_key`` on every number."""
+
+from __future__ import annotations
+
+from typing import Any
+
+from fastapi.testclient import TestClient
+
+from _support import ROOT
+from kpitree.api.app import create_app
+from kpitree.api.openapi import render
+from kpitree.common.settings import Settings
+
+# Numeric fields that are not indicators: counts of rows or draws, indexes, configuration of a
+# slider or a coverage level. Everything else in a response must be a ``Num`` (KB §5).
+EXEMPT: dict[str, str] = {
+    "Num.value": "the wrapper itself",
+    "MethodOut.elapsed_us": "measured wall time of a method; differs on every call",
+    "PeriodOut.days": "length of a period in days",
+    "WeekOut.index": "week index",
+    "WeekOut.base_days": "days of the week inside the period",
+    "WeekOut.comparison_days": "days of the week inside the period",
+    "MethodOut.permutations": "number of factor orders tried",
+    "WhatIfResponse.n_draws": "number of Monte Carlo draws",
+    "IntervalOut.coverage": "nominal coverage of an interval",
+    "TornadoOut.rank": "rank",
+    "ModelInfo.n_cells": "size of the fit",
+    "ModelInfo.n_dropped": "size of the fit",
+    "ModelInfo.n_clusters": "size of the fit",
+    "ModelInfo.n_periods": "size of the fit",
+    "VersionOut.version": "version number",
+    "QuarantineItem.extract_seq": "watermark of the source row",
+    "QuarantineItem.booking_id": "identifier of the source row",
+    "QuarantineResponse.total": "pagination",
+    "QuarantineResponse.limit": "pagination",
+    "QuarantineResponse.offset": "pagination",
+    "LeverOut.min": "slider range (configuration)",
+    "LeverOut.max": "slider range (configuration)",
+    "LeverOut.step": "slider step (configuration)",
+    "WhatIfMeta.u_cap": "configuration of the profile",
+    "WhatIfMeta.n_draws": "configuration of the profile",
+    "WhatIfMeta.tornado_step": "configuration of the profile",
+    "WhatIfMeta.baseline_months": "configuration of the profile",
+    "TermOut.sign": "sign of a term",
+    "TreeNodeOut.sign": "sign of a term",
+    "TreeValueOut.sign": "sign of a term",
+    "ExplainInput.value": "a substituted value shown in the drawer (the drawer explains numbers)",
+    "ExplainResponse.value": "the number being explained",
+    "ErrorResponse.details": "error details",
+    "RunOut.payload": "stored experiment result, as written by the script",
+    "NoticeOut.context": "context of a notice",
+    "QueryOut.parameters": "bound query parameters",
+}
+NUMERIC = {"number", "integer"}
+
+
+def _is_numeric(prop: dict[str, Any]) -> bool:
+    if prop.get("type") in NUMERIC:
+        return True
+    return any(x.get("type") in NUMERIC for x in prop.get("anyOf", []))
+
+
+def _unwrapped_numbers(spec: dict[str, Any]) -> list[str]:
+    bad = []
+    for name, schema in spec["components"]["schemas"].items():
+        for prop, body in schema.get("properties", {}).items():
+            items = body.get("items", {})
+            if (_is_numeric(body) or _is_numeric(items)) and f"{name}.{prop}" not in EXEMPT:
+                bad.append(f"{name}.{prop}")
+    return bad
+
+
+def test_snapshot_matches_the_application(api_cfg: Settings) -> None:
+    committed = (ROOT / "docs" / "openapi.json").read_text(encoding="utf-8")
+    assert committed == render(create_app(api_cfg)), (
+        "run `make openapi` and commit docs/openapi.json"
+    )
+
+
+def test_every_number_of_a_response_is_a_num(api_cfg: Settings) -> None:
+    spec = create_app(api_cfg).openapi()
+    assert _unwrapped_numbers(spec) == []
+    assert {"Num", "ErrorResponse"} <= set(spec["components"]["schemas"])
+    assert spec["components"]["schemas"]["Num"]["required"] == ["value", "explain_key"]
+
+
+def test_exemptions_are_used(api_cfg: Settings) -> None:
+    spec = create_app(api_cfg).openapi()
+    present = {
+        f"{n}.{p}"
+        for n, s in spec["components"]["schemas"].items()
+        for p in s.get("properties", {})
+    }
+    assert sorted(set(EXEMPT) - present) == [], "remove exemptions of fields that no longer exist"
+
+
+def test_every_operation_documents_the_error_model_and_has_a_unique_id(api_cfg: Settings) -> None:
+    spec = create_app(api_cfg).openapi()
+    ids = []
+    for path, ops in spec["paths"].items():
+        for method, op in ops.items():
+            ids.append(op["operationId"])
+            assert "422" in op["responses"], (method, path)
+            body = op["responses"]["422"]["content"]["application/json"]["schema"]
+            assert body["$ref"].endswith("/ErrorResponse"), (method, path)
+    assert len(ids) == len(set(ids)) == 14
+
+
+def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
+    paths = set(create_app(api_cfg).openapi()["paths"])
+    assert {
+        "/api/v1/health",
+        "/api/v1/meta/schema",
+        "/api/v1/overview",
+        "/api/v1/decomposition",
+        "/api/v1/decomposition/compare",
+        "/api/v1/whatif/simulate",
+        "/api/v1/whatif/scenarios",
+        "/api/v1/audit/pit",
+        "/api/v1/quality/summary",
+        "/api/v1/quality/quarantine",
+        "/api/v1/lineage",
+        "/api/v1/lineage/explain/{key}",
+        "/api/v1/benchmarks",
+    } <= paths
+    assert not any("ingest" in p or "batches" in p for p in paths)  # Could, not approved
+
+
+def test_a_422_validation_error_has_the_error_shape(client: TestClient) -> None:
+    body = client.get("/api/v1/decomposition", params={"zero_mode": "x"}).json()
+    assert set(body) == {"code", "message", "trace_id", "details"}

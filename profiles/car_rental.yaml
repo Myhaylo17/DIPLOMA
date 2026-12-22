@@ -45,7 +45,23 @@ audit:
     versions_table: dim_tariffs
     rate_column: price_per_day
     current_column: is_current
+    version_column: version
+    valid_from_column: valid_from
+    valid_to_column: valid_to
     keys: [class, branch]
+
+# Overview page (KB §6.4). A KPI is a signed sum of measures, or a ratio of two sums.
+overview:
+  kpis:
+    - {id: revenue, label: Revenue, unit: money, numerator: [revenue]}
+    - {id: profit, label: Profit, unit: money, numerator: [revenue, -variable_costs, -fixed_costs]}
+    - {id: utilization, label: Utilization, unit: share, numerator: [rented_days], denominator: [available_days]}
+    - {id: margin, label: Margin, unit: share, numerator: [revenue, -variable_costs, -fixed_costs], denominator: [revenue]}
+  matrix:
+    x: utilization
+    y: margin
+    size: revenue
+    quadrants: {high_high: Stars, high_low: Volume Trap, low_high: Underused Potential, low_low: Laggards}
 
 # What-If (KB §4.3). Lever values are fractions (0.10 = +10 %) per value of `by`.
 whatif:
