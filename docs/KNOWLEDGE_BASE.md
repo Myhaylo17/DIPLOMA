@@ -265,6 +265,7 @@ $$V = \sum_{i} \prod_{k} x_{i,k}$$
 | `dim_cost_rules` | Silver / SCD2 | Версія витрат | `class_id`, `branch_id`, `dpu_per_day`, `fixed_daily_overhead`, `variable_cost_per_rental`, `maintenance_pct`, `valid_from`, `valid_to` |
 | `dim_class`, `dim_branch`, `dim_date` | Gold / виміри | Клас, філія, дата | `class_id`/`branch_id`/`date`, назви, атрибути календаря (⚠️ розшифровку `dpu_per_day` уточнити в описі джерела; у v1 вона не пояснена) |
 | `gold_kpi_agg` | Gold / вітрина | період × клас × філія | `period`, `class_id`, `branch_id`, `fleet_count`, `available_days`, `rented_days`, `bookings_count`, `revenue`, `variable_costs`, `fixed_costs`, `profit` |
+| `gold_kpi_daily` | Gold / вітрина | доба × клас × філія | `date`, `class_id`, `branch_id`, `fleet_count`, `available_days`, `rented_days`, `bookings_count`, `cancelled_count`, `revenue`, `variable_costs`, `fixed_costs`, `profit`; джерело денних рядів і спарклайнів (A-014) |
 | `quarantine_records` | DQ / службова | 1 відхилений рядок | `batch_id`, `source_table`, `rule_name`, `severity`, `reason`, `raw_payload`, `detected_at` |
 | `batches` | Службова (SQLite) | 1 запуск ETL | `batch_id`, `source_file`, `mode` (incremental/full), `status`, `started_at`, `rows_in`, `rows_ok`, `rows_quarantined`, `health_score` |
 | `scenarios` | Службова (SQLite) | 1 сценарій | `scenario_id`, `name`, `profile`, `levers_json`, `results_json`, `created_at` |
@@ -275,7 +276,7 @@ $$V = \sum_{i} \prod_{k} x_{i,k}$$
 * **Proration:** багатоденне бронювання ділиться по календарних добах у `vehicle_days` (29 січня – 3 лютого розподіляється між двома місяцями).
 * **Ідемпотентність:** `_row_hash` + watermark; повторний запуск на тих самих даних дає ідентичний результат, а не дублікати.
 * **Детермінізм:** генератор із фіксованим `seed`; одна й та сама команда дає ті самі файли.
-* **Продуктивність DuckDB:** уникати `list()`, `string_agg()` і `PIVOT` на сирих рядках, бо вони можуть вичерпати пам'ять; UI та LMDI читають попередньо пораховані агрегати `gold_kpi_agg`.
+* **Продуктивність DuckDB:** уникати `list()`, `string_agg()` і `PIVOT` на сирих рядках, бо вони можуть вичерпати пам'ять; UI та LMDI читають попередньо пораховані агрегати `gold_kpi_agg`, денні ряди та спарклайни — `gold_kpi_daily`.
 
 ### 3.11 Каталог DQ-правил 📌
 
@@ -320,7 +321,7 @@ $$V = \sum_{i} \prod_{k} x_{i,k}$$
 
 $$V = \sum_{i} A \cdot U \cdot S_i \cdot P_i$$
 
-  де $A$ — доступні авто-доби (флот × календарні доби в періоді), $U$ — загальна завантаженість (орендні доби ÷ доступні), $S_i$ — частка орендних діб сегмента $i$ (структура / mix), $P_i$ — середня ціна орендної доби в сегменті $i$ (тариф).
+  де $A$ — доступні авто-доби в сервісі (Total Fleet-Days мінус Maintenance-Days), $U$ — операційна завантаженість доступного флоту (орендні доби ÷ доступні; авто на обслуговуванні не входить у знаменник, A-016), $S_i$ — частка орендних діб сегмента $i$ (структура / mix), $P_i$ — середня ціна орендної доби в сегменті $i$ (тариф).
 * **Сегмент i** за замовчуванням = пара «клас × філія». Внески LMDI адитивні по $i$, тому UI агрегує їх за будь-яким виміром (клас, філія) без повторного розрахунку.
 * **Порівнювані періоди мають однакову довжину** (місяць до того ж місяця) або фактор $A$ включає календарні доби; тоді «ефект потужності» містить і довжину періоду. Якщо розділити флот $F$ і доби $D$, факторів стане п'ять і перестановок Shapley буде 120 замість 24 📌.
 * **Адитивний рівень:** $\text{Прибуток} = \text{Виручка} - \text{Змінні витрати} - \text{Постійні витрати}$.
