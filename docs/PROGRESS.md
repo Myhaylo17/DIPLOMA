@@ -1,5 +1,35 @@
 # Progress
 
+## Phase 1: Contracts and Generator (branch `phase/1-generator`)
+Status: implemented, gate green locally (2026-12-22). Awaiting the reviewer pass and the human's "go" for Phase 2.
+
+Done:
+- `kpitree.contracts`: one Arrow `TableSpec` per table (7 raw, 6 ground-truth), `schema_hash`, `SCHEMA_VERSION`; `docs/data_dictionary.md` is generated from it (`kpitree-gen describe`, in-sync test).
+- `kpitree.generator`: config (strict Pydantic, tier files T/S/M/L over `base.yaml`, calibration provenance), named RNG streams, Kyiv clock, world (fleet events, SCD2 tariffs/costs), fluid model (Erlang-B blocking, bisection for the demand scale, per-class margin solve, G6 depth search), day-by-day vectorised simulation, defect injection R01-R07 (appended rows), streaming Parquet writer with row-group-independent content hash, manifests, `verify` (V1-V11), `calibrate`, CLI `kpitree-gen` (`generate [--verify]`, `verify`, `describe`, `fluid`, `calibrate`). `make data TIER=.. SEED=..` generates and verifies.
+- Tests: 116 passed (contracts, config, clock/RNG, tier-T pipeline incl. verify, determinism, defect rows trip only their own rules, Erlang-B vs exact recurrence with hypothesis, contracts do no I/O).
+- Assumptions A-002..A-008 in `docs/assumptions.md`.
+
+Evidence (runs on this machine, seed in the run id):
+- Tier T, seed 1: completed 2090 vs target 2000 (+4.5%, tolerance 10%), utilisation 0.681 (target 0.65, tolerance 0.05); V1-V11 pass. Seeds 1-5 give 2061-2112 completed.
+- Tier S, seed 42 (`S-42-92bad0d5`): completed 206,774 vs 200,000 (+3.4%, tolerance 5%), utilisation 0.651 (tolerance 0.03), 242,560 clean rows, 7,278 defects (3.00%), V1-V11 pass. Two runs give identical content hashes (raw `a80c10ca...`, truth `9a160c6f...`); seed 43 differs.
+- Tier M, seed 42 (`M-42-f1f021f5`): 10.8 s, 0.43 GiB peak working set, 5,114,030 completed (+2.3%), utilisation 0.644, 5,980,014 clean rows, V1-V11 pass. Tier L not run (not required).
+- V9: G1 step x1.080, G2 fleet growth, G3 relative utilisation x0.77, G4 SUV share up, G6 negative-margin segment-months (S: 5, M: 2), G7 maintenance step +0.04.
+- `make check`: ruff, format, actionlint, mypy (29 files), import-linter (6 kept), pytest (116), web checks: green.
+
+Deviations and findings:
+- Pandera schemas deferred to Phase 2 (A-006); Arrow schemas plus V1 cover Phase 1.
+- Tier T realises 3-6% more rentals than the fluid expectation (small segments, integer fleet; A-008). Tier T fleet set to 57 vehicles so the result sits inside the tolerance for every tested seed.
+- A hard capacity cap (`u_cap`) was replaced by Erlang-B after tier T missed V7 (utilisation 0.57); the config field was removed.
+- DuckDB views over the partitioned bookings needed `hive_partitioning=false` (the partition column leaked into `SELECT *`).
+- The first content hash depended on chunk boundaries; it now hashes per-column streams (validity, values or lengths and payload).
+
+Not verified:
+- All calibrated parameters are `assumed`; `calibrate` has not run on real Munich/Hotel files (none are available here), only argument errors are exercised.
+- Tier L was not generated. No reviewer pass yet on the Phase 1 diff.
+- CI has still never run.
+
+Next: reviewer on the Phase 1 diff, fix findings, then wait for "go" for Phase 2 (ETL).
+
 ## Phase 0: Bootstrap (branch `phase/0-bootstrap`)
 Status: gate passed locally (2026-12-22). CI itself has not run yet (no remote), see "Not verified".
 

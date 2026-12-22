@@ -1,0 +1,18 @@
+tier: T
+months: 6
+n_vehicles: 57
+branch_counts: {airport: 1, city_center: 1, station: 1, suburban: 0}
+target_bookings: 2000
+target_utilization: 0.65
+utilization_tolerance: 0.05
+bookings_tolerance: 0.10
+baseline_months: 2
+partition: year
+row_group_size: 100000
+events:
+  G1: {month: 3}
+  G2: {month: 4}
+  G3: {month_from: 4, month_to: 5}
+  G4: {month: 3}
+  G6: {month_from: 4, month_to: 5, n_branches: 2}
+  G7: {month: 5}

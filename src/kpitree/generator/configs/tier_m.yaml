@@ -1,0 +1,11 @@
+tier: M
+months: 36
+n_vehicles: 25000
+branch_counts: {airport: 6, city_center: 8, station: 5, suburban: 6}
+target_bookings: 5000000
+target_utilization: 0.65
+utilization_tolerance: 0.03
+bookings_tolerance: 0.05
+baseline_months: 6
+partition: month
+row_group_size: 500000

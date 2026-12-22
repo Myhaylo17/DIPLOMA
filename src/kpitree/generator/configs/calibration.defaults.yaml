@@ -1,0 +1,47 @@
+# Calibration parameters with provenance. `assumed` values are replaced by `real` ones when
+# `kpitree-gen calibrate` is run on files placed in data/external/ by the human.
+seasonality:
+  source: assumed
+  dataset: null
+  rows_used: null
+  date: "2026-12-22"
+  value: [0.86, 0.85, 0.92, 0.97, 1.04, 1.12, 1.18, 1.16, 1.04, 0.96, 0.90, 0.96]
+weekday:
+  source: assumed
+  dataset: null
+  rows_used: null
+  date: "2026-12-22"
+  value: [0.95, 0.92, 0.95, 1.00, 1.12, 1.10, 0.96]   # Monday..Sunday
+hourly_pickup:
+  source: assumed
+  dataset: null
+  rows_used: null
+  date: "2026-12-22"
+  value: [0.1, 0.05, 0.05, 0.05, 0.2, 0.6, 1.5, 3.5, 6.5, 8.0, 8.5, 8.0, 7.5, 7.0, 7.0, 7.5, 8.0, 7.5, 5.5, 3.5, 2.0, 1.0, 0.5, 0.2]
+holidays:
+  source: assumed
+  dataset: null
+  rows_used: null
+  date: "2026-12-22"
+  # (from month-day, to month-day, demand multiplier)
+  value:
+    - {from_md: "01-01", to_md: "01-07", mult: 1.15}
+    - {from_md: "03-08", to_md: "03-08", mult: 1.10}
+    - {from_md: "05-01", to_md: "05-03", mult: 1.12}
+    - {from_md: "08-24", to_md: "08-24", mult: 1.10}
+    - {from_md: "12-24", to_md: "12-31", mult: 1.20}
+lead_time:
+  source: assumed
+  dataset: null
+  rows_used: null
+  date: "2026-12-22"
+  median_days: 6.0
+  sigma: 1.0
+cancellation:
+  source: assumed
+  dataset: null
+  rows_used: null
+  date: "2026-12-22"
+  # P(cancel | lead) = sigmoid(intercept + slope * ln(1 + lead_days))
+  intercept: -3.2
+  slope: 0.62

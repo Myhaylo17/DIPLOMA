@@ -36,8 +36,10 @@ check-fast: lint typecheck imports test-fast
 check: lint typecheck imports test web-check
 
 # Phase 1+ targets: fail loudly until implemented, never pretend.
+SEED ?= 42
+
 data:
-	@echo "make data TIER=$(TIER): not implemented (Phase 1)"; exit 1
+	uv run kpitree-gen generate --tier $(TIER) --seed $(SEED) --force --verify
 
 etl:
 	@echo "make etl TIER=$(TIER): not implemented (Phase 2)"; exit 1

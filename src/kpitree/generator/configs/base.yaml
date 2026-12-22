@@ -1,0 +1,50 @@
+# Defaults shared by all tiers. Every number here is an ASSUMPTION unless a calibration file
+# says otherwise (see docs/assumptions.md). Tier files override single keys.
+domain:
+  currency: UAH
+  classes:
+    - {class_id: ECON, name: Economy, initial_price: 1100, elasticity: -1.30, fleet_share: 0.30, dpu_per_day: 140, target_margin: 0.12}
+    - {class_id: COMP, name: Compact, initial_price: 1400, elasticity: -1.10, fleet_share: 0.28, dpu_per_day: 170, target_margin: 0.15}
+    - {class_id: SUV, name: SUV, initial_price: 2300, elasticity: -0.90, fleet_share: 0.22, dpu_per_day: 260, target_margin: 0.18}
+    - {class_id: PREM, name: Premium, initial_price: 3800, elasticity: -0.70, fleet_share: 0.08, dpu_per_day: 520, target_margin: 0.14}
+    - {class_id: VAN, name: Van, initial_price: 2600, elasticity: -0.80, fleet_share: 0.12, dpu_per_day: 300, target_margin: 0.15}
+  branch_types:
+    airport: {price_factor: 1.15, demand_factor: 1.30}
+    city_center: {price_factor: 1.00, demand_factor: 1.00}
+    station: {price_factor: 0.90, demand_factor: 0.85}
+    suburban: {price_factor: 0.80, demand_factor: 0.60}
+  cities: [Kyiv, Lviv, Odesa, Dnipro, Kharkiv, Zaporizhzhia, Vinnytsia, Poltava, Chernivtsi, Ivano-Frankivsk]
+
+model:
+  dispersion: 8.0                 # NegBin size phi for daily requests
+  fleet_branch_weight_exponent: 0.6   # fleet per branch ~ demand_factor ** this
+  duration: {extra_mean: 2.5, extra_size: 3.0, min_days: 1, max_days: 30}   # D = 1 + NegBin
+  return_delta_hours: {values: [-2, -1, 0, 1, 2, 3], weights: [0.10, 0.20, 0.35, 0.20, 0.10, 0.05]}
+  turnaround_hours: 1
+  maintenance: {start_prob_per_idle_day: 0.035, min_days: 1, max_days: 5, assumed_share: 0.04}
+  promo: {share_without: 0.85, min_pct: 5, max_pct: 15}
+  overrides: {share: 0.005, min_pct: 30, max_pct: 50}
+  no_show_rate: 0.01
+  max_lead_days: 120
+  trend_annual_growth: 0.03
+  fleet:
+    removal_rate_per_year: 0.015
+    transfer_rate_per_year: 0.01
+    reclassify_rate_per_year: 0.01
+    replacement_prob: 0.85
+    replacement_delay_days: 14
+  tariff: {interval_months_min: 3, interval_months_max: 6, change_pct_min: 2.0, change_pct_max: 5.0, positive_share: 0.75}
+  costs: {variable_cost_per_rental: 180, maintenance_pct: 0.06, annual_inflation: 0.045}
+  solver: {tolerance: 0.0005, max_iter: 80}
+
+events:
+  G1: {month: 14, class_id: SUV, city_branches: 1, price_factor: 1.08}
+  G2: {month: 20, fleet_fraction: 0.12}
+  G3: {month_from: 26, month_to: 28, demand_mult: 0.78}
+  G4: {month: 17, demand_mult: {SUV: 1.20, ECON: 0.95}}
+  G6: {month_from: 23, month_to: 25, class_id: PREM, n_branches: 2, price_factor: 0.70, min_price_factor: 0.55}
+  G7: {month: 28, maintenance_pct_add: 0.04}
+
+defects:
+  rate: 0.03
+  shares: {R01: 0.20, R02: 0.10, R03: 0.25, R04: 0.10, R05: 0.10, R06: 0.10, R07: 0.15}
