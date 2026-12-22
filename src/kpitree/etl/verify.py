@@ -24,10 +24,11 @@ import duckdb
 
 from kpitree.common import db
 from kpitree.common.db import fetch_one, scalar
+from kpitree.common.sql import ident
 from kpitree.contracts import pipeline as pc
 from kpitree.contracts import schemas
 from kpitree.contracts.schemas import TableSpec
-from kpitree.etl.io import hash_query, ident, select_ordered
+from kpitree.etl.io import hash_query, select_ordered
 from kpitree.etl.paths import RunPaths
 
 TARGET = 0.99

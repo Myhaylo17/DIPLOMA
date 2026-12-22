@@ -7,30 +7,9 @@ from pathlib import Path
 import duckdb
 import pytest
 
+from _support import make_settings
 from kpitree.common.settings import Settings
 from kpitree.etl.paths import RunPaths, resolve_run
-from kpitree.generator.run import generate
-
-
-def make_settings(root: Path) -> Settings:
-    """Settings that keep every file of a test under ``root``."""
-    return Settings(
-        data_dir=root,
-        analytic_db=root / "gold" / "analytic.duckdb",
-        app_state_db=root / "app_state" / "app_state.sqlite",
-        duckdb_temp_dir=root / "tmp",
-        duckdb_memory_limit="1GB",
-        duckdb_threads=2,
-    )
-
-
-@pytest.fixture(scope="session")
-def tier_t(tmp_path_factory: pytest.TempPathFactory) -> tuple[RunPaths, Settings]:
-    """Tier T, seed 1, generated once per session (read-only for tests)."""
-    root = tmp_path_factory.mktemp("etl_data")
-    result = generate("T", 1, out=root)
-    settings = make_settings(root)
-    return resolve_run(root, settings.analytic_db, run_id=result.run_id), settings
 
 
 @pytest.fixture

@@ -1,0 +1,215 @@
+"""SQL generated from a profile (ADR-0007): identifiers from the allow-list, values bound.
+
+Every query is a :class:`Query` whose text never contains a request value; ``render()`` prints
+the text with the parameters listed separately for the Explain drawer.
+
+Period routing: a period is half-open ``[start, end)`` in business dates. When both periods
+start and end on the 1st of a month they are read from the profile's monthly table (complete
+months only); any other range is read from the daily table. The monthly table is the sum of the
+daily one (gold), so a whole-month range gives the same sums from either.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+from typing import Literal
+
+from kpitree.common.errors import ConfigError, RequestError
+from kpitree.common.sql import ident
+from kpitree.metrics.models import Catalog, TableSource, VersionedRateAudit
+
+Grain = Literal["monthly", "daily"]
+# Sums are exact and independent of row order: doubles are summed as decimals (ADR-0013).
+_SUM = "sum(CAST({col} AS DECIMAL(38, 12)))"
+
+
+@dataclass(frozen=True)
+class Period:
+    """Half-open range of business dates ``[start, end)``."""
+
+    start: date
+    end: date
+
+    def __post_init__(self) -> None:
+        if self.end <= self.start:
+            raise RequestError("a period must end after it starts", start=self.start, end=self.end)
+
+    @property
+    def days(self) -> int:
+        """Number of calendar days."""
+        return (self.end - self.start).days
+
+    @property
+    def whole_months(self) -> bool:
+        """Starts and ends on the 1st of a month."""
+        return self.start.day == 1 and self.end.day == 1
+
+    @classmethod
+    def month(cls, first: date) -> Period:
+        """The calendar month starting at ``first``."""
+        if first.day != 1:
+            raise RequestError("a month starts on the 1st", start=first)
+        nxt = date(first.year + first.month // 12, first.month % 12 + 1, 1)
+        return cls(first, nxt)
+
+
+@dataclass(frozen=True)
+class Query:
+    """SQL text and its bound parameters."""
+
+    sql: str
+    params: Mapping[str, object] = field(default_factory=dict)
+
+    def render(self) -> str:
+        """Text for the Explain drawer: the SQL, then the parameters as JSON."""
+        shown = {k: v.isoformat() if isinstance(v, date) else v for k, v in self.params.items()}
+        return f"{self.sql}\n-- parameters: {json.dumps(shown, sort_keys=True, default=str)}"
+
+
+def grain_for(catalog: Catalog, periods: Sequence[Period]) -> tuple[Grain, TableSource]:
+    """Monthly table when every period is whole months, else the daily table.
+
+    Raises:
+        RequestError: if a daily range is asked for and the profile has no daily table.
+    """
+    source = catalog.profile.source
+    if all(p.whole_months for p in periods):
+        return "monthly", source.monthly
+    if source.daily is None:
+        raise RequestError("this profile has whole-month data only", profile=catalog.profile.id)
+    return "daily", source.daily
+
+
+def coverage_query(table: TableSource) -> Query:
+    """First and last time value of a table."""
+    t = ident(table.time_column)
+    return Query(f"SELECT min({t}) AS first, max({t}) AS last FROM {ident(table.table)}")
+
+
+def check_coverage(
+    grain: Grain, first: date | None, last: date | None, periods: Sequence[Period]
+) -> None:
+    """Every period lies inside the table's data.
+
+    For the monthly table ``last`` is the first day of the last complete month.
+
+    Raises:
+        RequestError: if a period starts before the data or ends after it.
+    """
+    if first is None or last is None:
+        raise RequestError("the source table is empty", grain=grain)
+    end = Period.month(last).end if grain == "monthly" else last + timedelta(days=1)
+    for p in periods:
+        if p.start < first or p.end > end:
+            raise RequestError(
+                "period is outside the data",
+                grain=grain,
+                start=p.start,
+                end=p.end,
+                data_from=first,
+                data_to_exclusive=end,
+            )
+
+
+def _filters(
+    catalog: Catalog, filters: Mapping[str, Sequence[str]], prefix: str = ""
+) -> tuple[list[str], dict[str, object]]:
+    """``list_contains($f_dim, column)`` per filtered dimension.
+
+    Raises:
+        RequestError: for an unknown dimension or an empty value list.
+    """
+    clauses: list[str] = []
+    params: dict[str, object] = {}
+    for dim in sorted(filters):
+        if dim not in catalog.profile.dimensions:
+            raise RequestError("unknown filter dimension", dimension=dim)
+        values = list(filters[dim])
+        if not values or not all(isinstance(v, str) for v in values):
+            raise RequestError("a filter needs one or more string values", dimension=dim)
+        name = f"f_{dim}"
+        clauses.append(
+            f"list_contains(${name}, {prefix}{ident(catalog.profile.dimensions[dim].column)})"
+        )
+        params[name] = sorted(set(values))
+    return clauses, params
+
+
+def segment_measures_query(
+    catalog: Catalog,
+    measures: Sequence[str],
+    periods: Sequence[Period],
+    filters: Mapping[str, Sequence[str]],
+    table: TableSource,
+) -> Query:
+    """Measures per segment for each period: ``period_index, <segment dims>, <measures>``.
+
+    One ``SELECT`` per period joined by ``UNION ALL`` (periods may overlap).
+    """
+    p = catalog.profile
+    unknown = [m for m in measures if m not in p.source.measures]
+    if unknown:
+        raise ConfigError("measures without a column", measures=unknown)
+    dims = [f"{ident(p.dimensions[d].column)} AS {ident(d)}" for d in p.segment_by]
+    sums = [f"{_SUM.format(col=ident(p.source.measures[m]))} AS {ident(m)}" for m in measures]
+    where, params = _filters(catalog, filters)
+    t = ident(table.time_column)
+    parts = []
+    for i, _ in enumerate(periods):
+        conds = [f"{t} >= $start_{i}", f"{t} < $end_{i}", *where]
+        parts.append(
+            f"SELECT {i} AS period_index, {', '.join(dims)}, {', '.join(sums)}\n"
+            f"FROM {ident(table.table)}\nWHERE {' AND '.join(conds)}\nGROUP BY ALL"
+        )
+    for i, period in enumerate(periods):
+        params[f"start_{i}"] = period.start
+        params[f"end_{i}"] = period.end
+    keys = ", ".join(["period_index", *(ident(d) for d in p.segment_by)])
+    return Query("\nUNION ALL\n".join(parts) + f"\nORDER BY {keys}", params)
+
+
+def audit_query(
+    catalog: Catalog, audit_id: str, period: Period, filters: Mapping[str, Sequence[str]]
+) -> Query:
+    """PIT and naive valuation per month and key.
+
+    Columns: ``month, <keys>, quantity, pit, naive, unmatched_quantity``; a key without a
+    current version has no naive value (``naive`` NULL) and its quantity is reported.
+
+    ``pit = sum(quantity x rate of the version valid on the business date)`` (stored on the
+    fact) and ``naive = sum(quantity x rate of the current version)``.
+
+    Raises:
+        RequestError: if the profile has no such audit.
+    """
+    p = catalog.profile
+    if audit_id not in p.audit:
+        raise RequestError("unknown audit", profile=p.id, audit=audit_id)
+    a: VersionedRateAudit = p.audit[audit_id]
+    cols = {k: ident(p.dimensions[k].column) for k in a.keys}
+    keys = ", ".join(f"f.{c} AS {ident(k)}" for k, c in cols.items())
+    on = " AND ".join(f"v.{c} = f.{c}" for c in cols.values())
+    qty = f"CAST(f.{ident(a.quantity_column)} AS DECIMAL(38, 12))"
+    d = f"f.{ident(a.date_column)}"
+    where, params = _filters(catalog, filters, prefix="f.")
+    conds = [f"{d} >= $start", f"{d} < $end", *where]
+    if a.row_filter is not None:
+        conds.append(f"f.{ident(a.row_filter.column)} = $row_value")
+        params["row_value"] = a.row_filter.equals
+    params |= {"start": period.start, "end": period.end}
+    sql = (
+        f"SELECT CAST(date_trunc('month', {d}) AS DATE) AS month, {keys},\n"
+        f"       sum({qty}) AS quantity,\n"
+        f"       sum({qty} * f.{ident(a.pit_rate_column)}) AS pit,\n"
+        f"       sum({qty} * v.{ident(a.rate_column)}) AS naive,\n"
+        f"       sum(CASE WHEN v.{ident(a.rate_column)} IS NULL THEN {qty} ELSE 0 END)"
+        " AS unmatched_quantity\n"
+        f"FROM {ident(a.fact_table)} f\n"
+        f"LEFT JOIN {ident(a.versions_table)} v ON {on} AND v.{ident(a.current_column)}\n"
+        f"WHERE {' AND '.join(conds)}\n"
+        f"GROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, params)

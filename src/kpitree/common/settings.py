@@ -25,6 +25,9 @@ class Settings(BaseSettings):
     api_port: int = Field(default=8000, ge=1, le=65535)
     cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
     log_level: str = "INFO"
+    registry_path: Path = Path("metrics/registry.yaml")
+    profiles_dir: Path = Path("profiles")
+    profile: str = "car_rental"
 
     @property
     def cors_origin_list(self) -> list[str]:

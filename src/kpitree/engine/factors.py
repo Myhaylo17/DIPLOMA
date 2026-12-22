@@ -20,6 +20,7 @@ from __future__ import annotations
 from collections import Counter
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
+from decimal import Decimal
 from typing import Literal
 
 import numpy as np
@@ -35,6 +36,8 @@ from kpitree.engine.lmdi import (
 )
 
 Scope = Literal["segment", "total"]
+# Measures may arrive as Decimal (money from DuckDB); they become float64 here, inside the engine.
+Values = Array | Sequence[Decimal] | Sequence[float]
 
 
 @dataclass(frozen=True)
@@ -104,7 +107,7 @@ def check_telescopes(spec: ProductSpec) -> None:
         )
 
 
-def _term(values: Mapping[str, Array], term: Term) -> Array:
+def _term(values: Mapping[str, Values], term: Term) -> Array:
     if term.measure not in values:
         raise EngineError("measure missing", measure=term.measure)
     v = np.asarray(values[term.measure], dtype=np.float64)
@@ -113,7 +116,7 @@ def _term(values: Mapping[str, Array], term: Term) -> Array:
     return v
 
 
-def factor_matrix(spec: ProductSpec, values: Mapping[str, Array]) -> Array:
+def factor_matrix(spec: ProductSpec, values: Mapping[str, Values]) -> Array:
     """Factor values of one period, shape ``(segments, factors)``; ``x / 0`` is set to 0.
 
     Args:
@@ -123,7 +126,7 @@ def factor_matrix(spec: ProductSpec, values: Mapping[str, Array]) -> Array:
     Raises:
         EngineError: if a measure is missing, not finite, or segments differ in length.
     """
-    lengths = {np.asarray(values[m]).shape for m in spec.measures if m in values}
+    lengths = {np.asarray(values[m], dtype=np.float64).shape for m in spec.measures if m in values}
     if len(lengths) > 1:
         raise EngineError("measures differ in length", metric=spec.metric)
     columns = []
@@ -140,7 +143,7 @@ def factor_matrix(spec: ProductSpec, values: Mapping[str, Array]) -> Array:
 
 
 def _check_reproduces(
-    spec: ProductSpec, values: Mapping[str, Array], x: Array, period: str
+    spec: ProductSpec, values: Mapping[str, Values], x: Array, period: str
 ) -> None:
     target = np.asarray(values[spec.measure], dtype=np.float64)
     got = segment_values(x)
@@ -160,8 +163,8 @@ def _check_reproduces(
 
 def decompose_product(
     spec: ProductSpec,
-    base: Mapping[str, Array],
-    comparison: Mapping[str, Array],
+    base: Mapping[str, Values],
+    comparison: Mapping[str, Values],
     mode: ZeroMode = "entry_exit",
 ) -> Decomposition:
     """LMDI-I of one product metric from the segment measures of two periods.

@@ -37,3 +37,7 @@ class DataQualityError(KpiTreeError):
 
 class EngineError(KpiTreeError):
     """Invalid input to the analytics engine (e.g. shape mismatch)."""
+
+
+class RequestError(KpiTreeError):
+    """A request cannot be served: unknown metric or dimension, period without data."""

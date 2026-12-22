@@ -27,7 +27,7 @@ from kpitree.common.db import BUSINESS_TZ, connect, fetch_one, scalar
 from kpitree.common.errors import DataQualityError, KpiTreeError
 from kpitree.common.hashing import file_sha256
 from kpitree.common.settings import Settings
-from kpitree.common.sql import statement
+from kpitree.common.sql import ident, statement
 from kpitree.contracts import pipeline as pc
 from kpitree.contracts import schemas
 from kpitree.contracts.schemas import TableSpec
@@ -36,7 +36,6 @@ from kpitree.etl.config import EtlConfig
 from kpitree.etl.io import (
     bind_table,
     hash_query,
-    ident,
     reader,
     select_ordered,
     write_json,

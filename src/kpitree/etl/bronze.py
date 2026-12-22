@@ -31,11 +31,12 @@ import pyarrow as pa
 
 from kpitree.common.db import BUSINESS_TZ, scalar
 from kpitree.common.errors import ContractError
+from kpitree.common.sql import ident
 from kpitree.contracts import schemas
 from kpitree.contracts.pipeline import BRONZE_BY_SOURCE
 from kpitree.contracts.schemas import TableSpec
 from kpitree.etl.config import EtlConfig
-from kpitree.etl.io import ident, reader, view_over, write_stream
+from kpitree.etl.io import reader, view_over, write_stream
 from kpitree.etl.paths import RunPaths
 from kpitree.quality.contracts import validate_batch
 

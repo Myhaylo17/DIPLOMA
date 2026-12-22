@@ -1,0 +1,95 @@
+# Metric registry (ADR-0007). Domain-neutral definitions: measures, factors and metrics.
+# A profile (profiles/*.yaml) maps measures to columns and chooses, per metric, the factor
+# chain (KB §1.1: "the profile only declares the list of factors and the segment dimension").
+#
+# A factor is numerator / denominator; each term is a measure summed within the segment
+# (scope: segment) or over all segments of the period (scope: total). The factors of a product
+# metric must telescope to the metric's measure; this is checked when the profile is loaded.
+version: 1
+
+measures:
+  available_days:
+    label: Available vehicle-days
+    unit: days
+    description: In-service vehicle-days, fleet days minus maintenance days (A-016).
+  rented_days:
+    label: Rented days
+    unit: days
+    description: Rented vehicle-days, prorated by local day.
+  revenue:
+    label: Revenue
+    unit: money
+    description: Prorated revenue of completed rentals.
+  variable_costs:
+    label: Variable costs
+    unit: money
+    description: Per-rental costs plus maintenance share of revenue.
+  fixed_costs:
+    label: Fixed costs
+    unit: money
+    description: Depreciation and overhead per available vehicle-day (A-001).
+
+factors:
+  capacity:
+    label: Capacity
+    symbol: A
+    description: Available vehicle-days in the period, summed over the selected segments.
+    numerator: {measure: available_days, scope: total}
+  utilization:
+    label: Utilization
+    symbol: U
+    description: Rented days divided by available days (operational utilization, A-016).
+    numerator: {measure: rented_days, scope: total}
+    denominator: {measure: available_days, scope: total}
+  volume:
+    label: Volume
+    symbol: N
+    description: Units sold in the period (for profiles without capacity).
+    numerator: {measure: rented_days, scope: total}
+  demand_mix:
+    label: Demand mix
+    symbol: S_i
+    description: Segment share of rented days (structure of demand).
+    numerator: {measure: rented_days, scope: segment}
+    denominator: {measure: rented_days, scope: total}
+  price:
+    label: Price
+    symbol: P_i
+    description: Revenue per rented day in the segment.
+    numerator: {measure: revenue, scope: segment}
+    denominator: {measure: rented_days, scope: segment}
+  variable_rate:
+    label: Variable cost rate
+    symbol: c_i
+    description: Variable costs per rented day in the segment.
+    numerator: {measure: variable_costs, scope: segment}
+    denominator: {measure: rented_days, scope: segment}
+  fleet_mix:
+    label: Fleet mix
+    symbol: a_i
+    description: Segment share of available days (structure of the fleet).
+    numerator: {measure: available_days, scope: segment}
+    denominator: {measure: available_days, scope: total}
+  overhead_rate:
+    label: Overhead rate
+    symbol: f_i
+    description: Fixed costs per available day in the segment.
+    numerator: {measure: fixed_costs, scope: segment}
+    denominator: {measure: available_days, scope: segment}
+
+metrics:
+  revenue:
+    label: Revenue
+    unit: money
+    measure: revenue
+  variable_costs:
+    label: Variable costs
+    unit: money
+    measure: variable_costs
+  fixed_costs:
+    label: Fixed costs
+    unit: money
+    measure: fixed_costs
+  profit:
+    label: Profit
+    unit: money

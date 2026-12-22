@@ -11,8 +11,9 @@ import re
 from functools import cache
 from importlib import resources
 
-from kpitree.common.errors import ConfigError
+from kpitree.common.errors import ConfigError, ContractError
 
+_IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 _NAME = re.compile(r"^--\s*name:\s*([a-z_][a-z0-9_]*)\s*$", re.MULTILINE)
 
 
@@ -50,3 +51,14 @@ def statement(package: str, filename: str, name: str) -> str:
     if name not in stmts:
         raise ConfigError("unknown SQL statement", file=filename, name=name)
     return stmts[name]
+
+
+def ident(name: str) -> str:
+    """Quote an identifier taken from an allow-list (contracts, profile YAML), never from input.
+
+    Raises:
+        ContractError: if the name is not a plain identifier.
+    """
+    if not _IDENT.fullmatch(name):
+        raise ContractError("not a plain identifier", name=name)
+    return f'"{name}"'

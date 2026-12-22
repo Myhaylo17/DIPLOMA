@@ -17,6 +17,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from kpitree.common.errors import EngineError
+from kpitree.engine.factors import Values
 from kpitree.engine.lmdi import Array
 
 
@@ -66,8 +67,8 @@ class AuditComparison:
         return order[:n]
 
 
-def compare(pit: Array, naive: Array) -> AuditComparison:
-    """Pair PIT and naive values cell by cell.
+def compare(pit: Values, naive: Values) -> AuditComparison:
+    """Pair PIT and naive values cell by cell (Decimal money becomes float64 here).
 
     Raises:
         EngineError: if the arrays differ in shape or are not finite.

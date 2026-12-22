@@ -14,6 +14,7 @@ import pyarrow.parquet as pq
 
 from kpitree.common.errors import ContractError
 from kpitree.common.hashing import ContentHasher
+from kpitree.common.sql import ident
 from kpitree.contracts.schemas import TableSpec
 
 Params = Mapping[str, object] | None
@@ -134,17 +135,6 @@ def hash_query(
         batch = conform(raw, spec)
         hasher.update(pa.Table.from_batches([batch]).select(spec.hashed_schema.names))
     return hasher.hexdigest(), hasher.rows
-
-
-def ident(name: str) -> str:
-    """Quote an identifier taken from the contracts (the allow-list), never from input.
-
-    Raises:
-        ContractError: if the name is not a plain identifier.
-    """
-    if not name.replace("_", "a").isalnum() or name[0].isdigit():
-        raise ContractError("not a plain identifier", name=name)
-    return f'"{name}"'
 
 
 def select_ordered(spec: TableSpec, relation: str) -> str:

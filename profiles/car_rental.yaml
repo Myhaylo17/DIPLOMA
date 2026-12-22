@@ -1,0 +1,48 @@
+# Car-rental profile (KB §1.1, §4.1). Identifiers below form the SQL allow-list (ADR-0007).
+id: car_rental
+label: Car Rental (Full)
+data_label: Synthetic (calibrated)
+
+source:
+  monthly: {table: gold_kpi_agg, time_column: period}  # complete months only
+  daily: {table: gold_kpi_daily, time_column: date}     # any date range
+  measures:
+    available_days: available_days
+    rented_days: rented_days
+    revenue: revenue
+    variable_costs: variable_costs
+    fixed_costs: fixed_costs
+
+dimensions:
+  class: {column: class_id, label: Class}
+  branch: {column: branch_id, label: Branch}
+segment_by: [class, branch]
+
+default_metric: revenue
+metrics:
+  revenue: {factors: [capacity, utilization, demand_mix, price]}
+  variable_costs: {factors: [capacity, utilization, demand_mix, variable_rate]}
+  fixed_costs: {factors: [capacity, fleet_mix, overhead_rate]}
+  profit:
+    terms:
+      - {metric: revenue, sign: 1}
+      - {metric: variable_costs, sign: -1}
+      - {metric: fixed_costs, sign: -1}
+
+capabilities:
+  scd2_audit: true
+  whatif: true
+  capacity_cap: true
+
+audit:
+  tariffs:
+    label: Tariffs
+    fact_table: fact_bookings
+    date_column: booking_date
+    quantity_column: billing_days
+    pit_rate_column: tariff_price_per_day
+    row_filter: {column: status, equals: completed}
+    versions_table: dim_tariffs
+    rate_column: price_per_day
+    current_column: is_current
+    keys: [class, branch]
