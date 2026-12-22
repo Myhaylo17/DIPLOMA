@@ -1,7 +1,7 @@
 # Progress
 
 ## Phase 5: API (branch `phase/5-api`)
-Status: gate report sent, waiting for the human's decision.
+Status: gate accepted by the human (2026-12-23), merged into `main`.
 
 Done:
 - FastAPI app factory (`kpitree.api`), 14 operations under `/api/v1`: health, meta/schema, overview, decomposition, decomposition/compare, whatif/simulate, whatif/scenarios (GET, POST), audit/pit, quality/summary, quality/quarantine, lineage, lineage/explain/{key}, benchmarks. Could endpoints (`ingest/upload`, `batches`) are not built (A-033).
@@ -34,6 +34,8 @@ Left as stated by the reviewer: What-If with fewer than 12 months of data was no
 Not verified:
 - The browser side: `make api-types` and the UI are Phase 6; clients must URL-encode explain keys.
 - Real-data profile (`hotel_bookings`): Phase 7; the profile switch exists but only `car_rental` has a database.
+
+Human decisions at the gate (2026-12-23): A-027 (half-open periods) and A-028 (`filters` as one JSON parameter) are the final contract for Phase 6. A-029: `/audit/pit` stays tariffs only; the agreed naive methods for later are `dim_cost_rules` joined to the current (`is_current`) rule and `dim_fleet` attributed to the current `class_id`/`branch_id`.
 
 Deviations: none from the plan. The three open questions of the plan were closed as proposed (A-026, A-029, A-033).
 

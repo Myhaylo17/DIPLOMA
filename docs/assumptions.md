@@ -194,13 +194,15 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Decision: P1 is `[period_from, period_to)` and P0 is `[base_from, base_to)`, both half-open dates in `Europe/Kyiv`. Without dates P1 is the last complete month and P0 the month before. A period given with only one end is an error (`invalid_period`).
 - Reason: the smallest extension of the KB names; half-open matches the metrics layer and avoids inclusive end-of-month arithmetic.
 - Date: 2026-12-22
-- Status: open
+- Human decision (2026-12-23, Phase 5 gate): confirmed, final contract for Phase 6.
+- Status: closed
 
 ## A-028: filters as a JSON query parameter
 - Decision: `filters` is one query parameter holding a JSON object `{"class": ["SUV"]}`; keys of the profile's dimensions only. In an explain key the same selection is written `class@SUV,ECON+branch@BR01` with percent-encoded values.
 - Reason: `Record<string, string[]>` has no native form in a query string; one JSON parameter keeps the OpenAPI contract and the URL search params of the UI simple.
 - Date: 2026-12-22
-- Status: open
+- Human decision (2026-12-23, Phase 5 gate): confirmed, final contract for Phase 6.
+- Status: closed
 
 ## A-029: the PIT audit covers tariffs only in Phase 5
 - Question: what is the "naive" value for `dim_fleet` (segment attribution) and `dim_cost_rules`?
@@ -208,7 +210,10 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: A-019; a definition invented here would be an unchecked number on a Must page.
 - Date: 2026-12-22
 - Human decision (2026-12-22, Phase 5 plan): tariffs only, accepted with "go".
-- Status: closed for Phase 5; the definition is open for Phase 8
+- Human decision (2026-12-23, Phase 5 gate): no code for the other two audits in Phase 5. The agreed "naive" method for later:
+  - `dim_cost_rules`: join every historical booking to the current rule (`is_current = true`) as of the report date, instead of the point-in-time version on the booking date.
+  - `dim_fleet`: attribute historical bookings and vehicle availability to the vehicle's current (`is_current = true`) `class_id` and `branch_id`, instead of the point-in-time state on the rental date.
+- Status: closed for Phase 5; the two audits are implemented in a later phase with the definitions above
 
 ## A-030: scenarios are append-only
 - Decision: `POST /whatif/scenarios` simulates and stores the result with the data version; a name is unique within a profile (409 otherwise). There is no update or delete endpoint.
