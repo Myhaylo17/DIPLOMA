@@ -1,5 +1,39 @@
 # Progress
 
+## Phase 3: Metrics + Engine (branch `phase/3-engine`)
+Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 4.
+
+Done:
+- Engine (pure, float64): `lmdi.py` LMDI-I with `entry_exit` and `delta` (1e-10, rescaled so the residual is exact), generalised log mean for same-sign negatives, stable near `a = b` and for far-apart values; `baselines.py` Laspeyres, Paasche, sequential substitution, exact Shapley (subset formula), 24-order spread; `factors.py` factors as ratios of segment/total measures with a symbolic telescoping check, undefined ratios (zero segment denominator) taken from the other period; `composite.py` profit as signed sum of non-negative component LMDIs (no log of profit; `demand_mix` and `fleet_mix` separate); `audit.py` PIT vs naive.
+- Metrics layer: `metrics/registry.yaml`, `profiles/car_rental.yaml`; Pydantic models (`extra=forbid`), `Catalog` cross-check and allow-list; SQL generator (quoted allow-listed identifiers, bound values, `render()` for Explain); whole months from `gold_kpi_agg`, other ranges from `gold_kpi_daily`; coverage check; decomposition service with `period_length_mismatch` notice; PIT tariff audit service.
+- Every DuckDB connection goes through `common.db.connect` (test `tests/test_db_connections.py`).
+- KB updated by the human (A = in-service vehicle-days; `gold_kpi_daily` official). ADR-0015; assumptions A-017..A-019 (A-014, A-016 closed).
+- `make experiments` runs E3 and preliminary E1.
+
+Evidence (runs on this machine):
+- `make check`: ruff, format, actionlint, mypy (55 files), import-linter (6 kept), pytest 302 passed, web checks green. Engine and metrics tests also pass with hypothesis seeds 1, 7 and 123.
+- E3 (`experiments/results/e3_methods.json`, 10,000 seeded scenarios, 1,977 with zeros, 84 s): largest relative residual LMDI 1.51e-15 (both modes), Shapley 2.96e-13, sequential 6.48e-14, Laspeyres 1.19e+03, Paasche 7.88e+03; largest 24-order spread LMDI 2.49e-15, Shapley 5.91e-13, sequential 7.88e+03; median time per call LMDI 51 us, delta 72 us, Shapley 104 us, others 23 us; with zeros LMDI `entry_exit` leaves a median 77.9% of the change to entry/exit, the other methods 0%.
+- E1 preliminary on `S-42-92bad0d5` (`experiments/results/e1_events_S-42-92bad0d5.md`): KB error `|found - planted| / |dV|` G1 1.20%, G2 38.47%, G3 11.23%, G4 1.73%, G6 14.81%, G7 28.77%; relative to the planted effect 2.99%, 7.74%, 13.83%, 21.81%, 7.57%, 1.78%; sign right for all six. Target 1-2% met for G1 and G4 by the KB ratio (A-018). DQ recall and precision 1.0000 (7,278/7,278).
+- Tier-T gold: residual within 1e-9 of scale and under 0.005 UAH for revenue, variable costs, fixed costs and profit in both modes; whole months give the same sums from the monthly and the daily table.
+- Decomposition latency on tier S (median of 30, 45 segments): revenue month 3.5 ms, profit month 5.4 ms, profit quarter 5.5 ms, profit daily range 6.5 ms (KB §5 target < 500 ms).
+
+Reviewer findings (3, none blocking) and how each was closed:
+1. Delta mode attributed part of an entering segment's revenue to price (P_i = 0 became delta): undefined ratios take the other period's value; test reproduces the reviewer's case (old code: 42,651 to price, new: 0).
+2. ADR-0015 quoted an unreproducible trial figure: replaced by the reason.
+3. E3 residual hid how much LMDI leaves to entry/exit: share now reported.
+Found by our own tests before the review: log mean lost digits for far-apart values (5.8e8 vs 1), and overflowed on subnormal inputs; delta-mode residual up to 4e-8 of scale before rescaling.
+
+Deviations and findings:
+- Laspeyres and Paasche are order-free single-factor substitutions with a residual; the path-dependent method is sequential substitution (A-017, wording in KB §4.2 for the human).
+- E1 normalisation by |dV| is large when factors offset the event (A-018, question for the human). Part of the G2 gap is realised maintenance vs expected maintenance (A-016).
+- PIT audit covers tariffs; fleet and cost-rule audits come with the endpoint (A-019).
+
+Not verified:
+- E1 on tier M (final E1 is Phase 8); E2 numbers not produced yet (audit code exists).
+- CI has still never run (no remote).
+
+Next: wait for the human's "go" for Phase 4.
+
 ## Phase 2: ETL + DQ (branch `phase/2-etl`)
 Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 3.
 

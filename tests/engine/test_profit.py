@@ -196,3 +196,23 @@ def test_combine_rejects_misaligned_components() -> None:
     )
     with pytest.raises(EngineError):
         composite.combine("profit", [a, b])
+
+
+@pytest.mark.parametrize("mode", ZERO_MODES)
+def test_a_fleet_only_segment_that_starts_renting_moves_demand_mix_not_price(mode: str) -> None:
+    # Segment 1 has fleet but no rentals in the base period; its price there is undefined.
+    m0 = measures([900.0, 300.0], [600.0, 0.0], [1_200.0, 0.0], [150.0, 0.0], [700.0, 650.0])
+    m1 = measures([900.0, 300.0], [600.0, 60.0], [1_200.0, 1_200.0], [150.0, 100.0], [700.0, 650.0])
+    for spec in (REVENUE, VARIABLE):
+        d = factors.decompose_product(spec, m0, m1, mode)  # type: ignore[arg-type]
+        rate = d.factors.index("price" if spec is REVENUE else "variable_rate")
+        assert d.effects[:, rate].tolist() == [0.0, 0.0]
+        assert d.relative_residual <= RESIDUAL_RTOL
+        if mode == "delta":
+            assert d.decomposed.all()
+            mix = d.factors.index("demand_mix")
+            # all of segment 1's change is mix; utilization and mix of segment 0 share the rest
+            assert d.effects[1].sum() == pytest.approx(d.v1[1] - d.v0[1], rel=1e-12)
+            assert d.effects[1, mix] != 0.0
+        else:
+            assert d.entry_exit.tolist() == [0.0, d.v1[1]]

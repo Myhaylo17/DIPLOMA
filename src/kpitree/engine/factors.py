@@ -10,9 +10,11 @@ so the product telescopes to the segment measure. :func:`check_telescopes` verif
 symbolically when a profile is loaded, :func:`factor_matrix` evaluates the factors and
 :func:`decompose_product` checks that they reproduce the measure before running LMDI.
 
-A ratio whose denominator is zero is set to 0, never divided: a segment with fleet but no
-rentals has ``R_i = 0`` and therefore ``S_i = 0``, ``P_i = 0`` and ``c_i = 0``; its revenue and
-variable costs are 0 as well, so the product still equals the measure.
+A ratio whose denominator is zero is never divided. :func:`factor_matrix` writes 0; for the
+decomposition, a ratio with a zero segment denominator (``P_i``, ``c_i`` of a segment without
+rentals) is undefined and takes the segment's value from the other period (0 if it is undefined
+there too), so that only the share ``S_i = 0`` moves. Either way the product still equals the
+measure, because the zero denominator measure is also the numerator of another factor.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ from decimal import Decimal
 from typing import Literal
 
 import numpy as np
+from numpy.typing import NDArray
 
 from kpitree.common.errors import EngineError
 from kpitree.engine.lmdi import (
@@ -181,7 +184,41 @@ def decompose_product(
         raise EngineError("periods list different segments", metric=spec.metric)
     _check_reproduces(spec, base, x0, "base")
     _check_reproduces(spec, comparison, x1, "comparison")
+    x0, x1 = _fill_undefined(spec, base, comparison, x0, x1)
     return decompose(x0, x1, spec.factor_ids, mode)
+
+
+def undefined(spec: ProductSpec, values: Mapping[str, Values]) -> NDArray[np.bool_]:
+    """Cells whose ratio has a zero segment-scope denominator (e.g. ``P_i`` with ``R_i = 0``)."""
+    columns = []
+    for f in spec.factors:
+        den = f.denominator
+        if den is None or den.scope == "total":
+            columns.append(np.zeros(len(np.asarray(values[f.numerator.measure])), dtype=bool))
+        else:
+            columns.append(_term(values, den) == 0)
+    return np.stack(columns, axis=1)
+
+
+def _fill_undefined(
+    spec: ProductSpec,
+    base: Mapping[str, Values],
+    comparison: Mapping[str, Values],
+    x0: Array,
+    x1: Array,
+) -> tuple[Array, Array]:
+    """Give an undefined ratio the segment's value from the other period (0 if undefined there).
+
+    ``P_i = Rev_i / R_i`` of a segment without rentals is undefined, not zero. Writing 0 would make
+    the delta mode substitute delta for it and attribute part of an entering segment's revenue to
+    price. With the other period's price the factor does not move, so the change goes to the
+    factor that did (``S_i``). The product is unchanged: the factors telescope, so the zero
+    denominator measure is also the numerator of another factor, which is 0.
+    """
+    u0, u1 = undefined(spec, base), undefined(spec, comparison)
+    y0 = np.where(u0, np.where(u1, 0.0, x1), x0)
+    y1 = np.where(u1, np.where(u0, 0.0, x0), x1)
+    return y0, y1
 
 
 def by_id(specs: Sequence[FactorSpec]) -> dict[str, FactorSpec]:

@@ -3,7 +3,9 @@
 10,000 random two-period scenarios of ``V = sum_i A_i U_i S_i P_i``. Per method the script
 reports the relative residual ``|dV - sum of effects| / sum_i(|V_i^0| + |V_i^T|)``, the largest
 change of an effect over the 24 orders of the four factors (relative to the same scale) and the
-wall time per decomposition. A fifth of the scenarios contain zeros (segments that enter or exit,
+wall time per decomposition, and, for scenarios with zeros, the share of ``sum_i |dV_i|`` that a
+method leaves to entry/exit instead of factors (only LMDI in ``entry_exit`` mode does).
+A fifth of the scenarios contain zeros (segments that enter or exit,
 or a factor that drops to zero), which logarithmic methods must handle.
 
 Run: ``uv run python experiments/e3_methods.py [--scenarios N] [--seed S] [--out PATH]``.
@@ -86,11 +88,14 @@ def run(n: int, seed: int) -> dict[str, object]:
     scenarios = [scenario(rng) for _ in range(n)]
     out: dict[str, object] = {}
     for method in baselines.METHODS:
-        residuals, spreads, seconds = [], [], []
+        residuals, spreads, seconds, unattributed = [], [], [], []
         within = 0
         for s in scenarios:
             result, elapsed = baselines.timed(method, s.x0, s.x1, FACTORS)
             residuals.append(result.relative_residual)
+            moved = float(np.abs(result.v1 - result.v0).sum())
+            if s.has_zeros and moved > 0:  # share of the change left to entry/exit, not factors
+                unattributed.append(float(np.abs(result.entry_exit).sum()) / moved)
             seconds.append(elapsed)
             within += result.relative_residual <= RESIDUAL_RTOL
             spreads.append(baselines.order_spread(s.x0, s.x1, FACTORS, method))
@@ -99,6 +104,7 @@ def run(n: int, seed: int) -> dict[str, object]:
             "relative_residual": summarise(residuals),
             "relative_residual_with_zeros": summarise(zero_res) if zero_res else None,
             "share_within_rtol": within / n,
+            "entry_exit_share_with_zeros": summarise(unattributed) if unattributed else None,
             "order_spread_24": summarise(spreads),
             "microseconds_per_call": {k: v * 1e6 for k, v in summarise(seconds).items()},
         }
@@ -127,14 +133,15 @@ def table(report: dict[str, object]) -> str:
     methods = report["methods"]
     assert isinstance(methods, dict)
     lines = [
-        "| Method | max rel. residual | median rel. residual | share <= 1e-9 | max 24-order spread | median us/call |",
-        "|---|---|---|---|---|---|",
+        "| Method | max rel. residual | median rel. residual | share <= 1e-9 | max 24-order spread | median us/call | entry/exit share (zeros, median) |",
+        "|---|---|---|---|---|---|---|",
     ]
     for name, m in methods.items():
         lines.append(
             f"| {name} | {m['relative_residual']['max']:.2e} | {m['relative_residual']['median']:.2e} "
             f"| {m['share_within_rtol']:.4f} | {m['order_spread_24']['max']:.2e} "
-            f"| {m['microseconds_per_call']['median']:.0f} |"
+            f"| {m['microseconds_per_call']['median']:.0f} "
+            f"| {(m['entry_exit_share_with_zeros'] or {'median': 0.0})['median']:.2%} |"
         )
     return "\n".join(lines)
 
