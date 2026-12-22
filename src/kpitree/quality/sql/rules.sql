@@ -55,14 +55,27 @@ WHERE NOT EXISTS (
 );
 
 -- name: r06
--- The vehicle is not in the fleet (any version) at pickup.
+-- The vehicle must be in the fleet at pickup. A completed rental must also stay inside that one
+-- fleet version (no removal or transfer before end_ts) and be booked in the vehicle's segment,
+-- so that every rented hour has a fleet row to belong to. Cancelled and no-show rows occupy
+-- nothing (A-004), so for them the pickup time is enough.
 SELECT c.extract_seq,
-       'vehicle ' || c.vehicle_id || ' not in the fleet at ' || c.start_ts AS reason
+       CASE WHEN NOT EXISTS (
+              SELECT 1 FROM dim_fleet f
+              WHERE f.vehicle_id = c.vehicle_id
+                AND c.start_ts >= f.valid_from AND c.start_ts < f.valid_to)
+            THEN 'vehicle ' || c.vehicle_id || ' not in the fleet at ' || c.start_ts
+            ELSE 'rental of vehicle ' || c.vehicle_id || ' leaves its fleet version before '
+                 || c.end_ts || ' or is booked outside its segment'
+       END AS reason
 FROM dq_candidates c
 WHERE NOT EXISTS (
   SELECT 1 FROM dim_fleet f
   WHERE f.vehicle_id = c.vehicle_id
     AND c.start_ts >= f.valid_from AND c.start_ts < f.valid_to
+    AND (c.status <> 'completed'
+         OR (c.end_ts <= f.valid_to
+             AND f.class_id = c.class_id AND f.branch_id = c.branch_id))
 );
 
 -- name: r03

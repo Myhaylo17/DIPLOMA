@@ -62,19 +62,22 @@ WITH p AS (
   JOIN dim_date d ON d.day_start_utc < b.end_ts AND d.day_end_utc > b.start_ts
   WHERE b.status = 'completed'
 ), a AS (
+  -- Split the absolute amount and restore the sign: integer // and % truncate toward zero,
+  -- which would break the remainder step for a negative price.
   SELECT *,
-         (cents * (epoch_us(hi) - epoch_us(lo))) // total_us AS base,
-         (cents * (epoch_us(hi) - epoch_us(lo))) % total_us AS rem,
+         (abs(cents) * (epoch_us(hi) - epoch_us(lo))) // total_us AS base,
+         (abs(cents) * (epoch_us(hi) - epoch_us(lo))) % total_us AS rem,
          epoch_us(hi) - epoch_us(lo) AS us
   FROM p
 ), r AS (
   SELECT *,
-         cents - sum(base) OVER (PARTITION BY booking_id) AS short,
+         abs(cents) - sum(base) OVER (PARTITION BY booking_id) AS short,
          row_number() OVER (PARTITION BY booking_id ORDER BY rem DESC, date) AS rk
   FROM a
 )
 SELECT r.booking_id, r.vehicle_id, r.date, r.us, r.total_us, r.is_pickup,
-       CAST(r.base + CASE WHEN r.rk <= r.short THEN 1 ELSE 0 END AS BIGINT) AS revenue_cents,
+       CAST(sign(r.cents) * (r.base + CASE WHEN r.rk <= r.short THEN 1 ELSE 0 END) AS BIGINT)
+         AS revenue_cents,
        coalesce(fd.fleet_version, 0) AS fleet_version,
        coalesce(fd.class_id, r.class_id) AS class_id,
        coalesce(fd.branch_id, r.branch_id) AS branch_id,

@@ -260,3 +260,10 @@ def test_pieces_add_up_to_each_booking_exactly(rentals: list[tuple[int, int, int
         assert abs(sum(p[2] for p in mine) - (end - start).total_seconds() / 3600) < 1e-9
         assert sum(p[4] for p in mine) == 1
         assert all(p[3] >= 0 for p in mine)
+
+
+def test_a_negative_price_is_split_with_its_sign_and_adds_up() -> None:
+    start = datetime(2024, 1, 10, 14, tzinfo=UTC)
+    end = datetime(2024, 1, 12, 6, tzinfo=UTC)
+    pieces = _prorate(_con(), [(start, end, "-0.11")])
+    assert [p[3] for p in pieces] == [-2, -7, -2]

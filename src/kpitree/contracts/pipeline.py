@@ -51,7 +51,12 @@ DQ_RULES: Final[tuple[DqRule, ...]] = (
     DqRule("R03", "vehicle_overlap", "error", "overlaps an earlier-booked rental of the vehicle"),
     DqRule("R04", "no_tariff_on_booking_date", "error", "no tariff version on booking_date"),
     DqRule("R05", "invalid_currency", "error", "currency is not the single valid code"),
-    DqRule("R06", "vehicle_not_in_fleet", "error", "vehicle not in the fleet at start_ts"),
+    DqRule(
+        "R06",
+        "vehicle_not_in_fleet",
+        "error",
+        "vehicle not in the fleet at start_ts (completed: for the whole rental, in its segment)",
+    ),
     DqRule("R07", "missing_mandatory_field", "error", "a mandatory field is null"),
     DqRule("R08", "price_off_tariff", "warning", "price_total outside the tariff x days band"),
     DqRule("R09", "negative_segment_margin", "alert", "segment-month profit below zero"),

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any
 
@@ -253,3 +253,105 @@ def test_r09_does_not_alert_on_zero_or_positive_profit(con: duckdb.DuckDBPyConne
 
 def test_r09_alerts_on_negative_segment_margin(con: duckdb.DuckDBPyConnection) -> None:
     assert _alerts(con, ["800.00", "-250.00"]) == [(date(2024, 2, 1), "R09", "alert", -0.25)]
+
+
+def _replace(
+    con: duckdb.DuckDBPyConnection, name: str, rows: list[dict[str, Any]], schema: pa.Schema
+) -> None:
+    con.unregister(name)
+    con.register(name, pa.Table.from_pylist(rows, schema=schema))
+
+
+def _fleet_row(**over: Any) -> dict[str, Any]:
+    row: dict[str, Any] = {
+        "vehicle_id": 10,
+        "version": 1,
+        "class_id": "ECON",
+        "branch_id": "B1",
+        "added_on": date(2024, 1, 1),
+        "removed_on": None,
+        "valid_from": datetime(2023, 12, 31, 22, 1, tzinfo=UTC),
+        "valid_to": OPEN_TS,
+        "is_current": True,
+    }
+    row.update(over)
+    return row
+
+
+def test_r06_rejects_a_completed_rental_that_outlives_its_fleet_version(
+    con: duckdb.DuckDBPyConnection,
+) -> None:
+    load(con, [booking(1), booking(2, status="cancelled", cancelled_ts=ts(12))])
+    removed = datetime(2024, 1, 17, tzinfo=UTC)  # removed while rental 1 (15th-18th) is out
+    _replace(
+        con,
+        "dim_fleet",
+        [_fleet_row(valid_to=removed, removed_on=date(2024, 1, 17), is_current=False)],
+        FLEET_VERSIONS_TRUE.schema,
+    )
+    gate.apply_error_rules(con, currency="UAH")
+    got = con.execute("SELECT extract_seq, rule_code, reason FROM dq_hits").fetchall()
+    # the cancelled row occupies nothing, so the pickup time inside the fleet is enough
+    assert [(r[0], r[1]) for r in got] == [(1, "R06")]
+    assert "leaves its fleet version" in got[0][2]
+
+
+def test_r06_rejects_a_completed_rental_booked_outside_the_vehicle_segment(
+    con: duckdb.DuckDBPyConnection,
+) -> None:
+    rows = [
+        booking(1, branch_id="B2"),
+        booking(2, branch_id="B2", status="no_show", start_ts=ts(25), end_ts=ts(26)),
+    ]
+    load(con, rows)
+    tariffs = con.sql("SELECT * FROM dim_tariffs").to_arrow_table().to_pylist()
+    _replace(
+        con,
+        "dim_tariffs",
+        [*tariffs, {**tariffs[0], "branch_id": "B2"}],
+        TARIFF_VERSIONS_TRUE.schema,
+    )
+    gate.apply_error_rules(con, currency="UAH")
+    assert dict(con.execute("SELECT extract_seq, rule_code FROM dq_hits").fetchall()) == {1: "R06"}
+
+
+def test_r04_pit_join_uses_valid_to_as_exclusive_end(con: duckdb.DuckDBPyConnection) -> None:
+    # Versions [Jan 1, Jan 12) at 1100 and [Jan 12, open) at 1200; booked on Jan 12 local.
+    booked = datetime(2024, 1, 11, 22, tzinfo=UTC)  # 2024-01-12 00:00 Kyiv
+    load(
+        con,
+        [
+            booking(1, booking_ts=booked),
+            booking(
+                2,
+                vehicle_id=10,
+                booking_ts=booked - timedelta(minutes=1),
+                start_ts=ts(25),
+                end_ts=ts(26),
+            ),
+        ],
+    )
+    v1 = {
+        "class_id": "ECON",
+        "branch_id": "B1",
+        "version": 1,
+        "price_per_day": Decimal("1100.00"),
+        "valid_from": date(2024, 1, 1),
+        "valid_to": date(2024, 1, 12),
+        "is_current": False,
+    }
+    v2 = {
+        **v1,
+        "version": 2,
+        "price_per_day": Decimal("1200.00"),
+        "valid_from": date(2024, 1, 12),
+        "valid_to": OPEN_DATE,
+        "is_current": True,
+    }
+    _replace(con, "dim_tariffs", [v1, v2], TARIFF_VERSIONS_TRUE.schema)
+    gate.apply_error_rules(con, currency="UAH")
+    con.execute(statement("kpitree.etl", "silver.sql", "accepted"), {"tz": BUSINESS_TZ})
+    got = con.execute(
+        "SELECT extract_seq, tariff_version, tariff_price_per_day FROM dq_accepted ORDER BY 1"
+    ).fetchall()
+    assert got == [(1, 2, Decimal("1200.00")), (2, 1, Decimal("1100.00"))]

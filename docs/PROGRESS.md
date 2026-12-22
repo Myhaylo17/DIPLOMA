@@ -1,5 +1,53 @@
 # Progress
 
+## Phase 2: ETL + DQ (branch `phase/2-etl`)
+Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 3.
+
+Done:
+- Contracts: `kpitree.contracts.pipeline` declares bronze (raw columns + `_batch_id`, `_ingested_at`, `_source_file`, `_row_hash`), silver, gold and DQ tables, derived from the generator contracts; DQ catalog R01-R09 with severities and the order error rules apply in. `TableSpec.volatile` keeps wall-clock columns out of content hashes. The data dictionary covers the pipeline tables. Generator schema hash unchanged; the content hasher moved to `kpitree.common.hashing` (golden T hashes unchanged).
+- Pandera (polars) schemas derived from the Arrow contracts (`kpitree.quality.contracts`) validate every raw batch and silver bookings; a violation fails the batch (A-006 closed).
+- Bronze (`etl/bronze.py`): one batch per run, watermarks `extract_seq` / `snapshot_date` / `event_id`, `_row_hash` for keyless tables, cutoff date for replay; ledger committed after a successful publish, uncommitted batch files removed and re-appended.
+- SCD2 (`etl/sql/scd2.sql`): tariffs and cost rules from daily snapshots, fleet from events, invariant checks.
+- DQ gate (`quality/sql/rules.sql`, `quality/gate.py`): R07, R01, R02, R05, R04, R06, R03 in order on the rows left by earlier rules, against derived SCD2 (never ground truth); quarantine with raw JSON payload, row batch and detecting batch; R08 warning band (A-012); R09 alerts on gold; per-batch Health Score.
+- Silver bookings, `vehicle_days` (local-day proration, exact cents by largest remainder, DST days of 23/25 h), gold `dim_date/class/branch`, `fact_bookings` with PIT tariff, `gold_kpi_daily`, `gold_kpi_agg` (complete months), `dq_alerts`, `etl_meta`. L path (views, no `vehicle_days`) per ADR-0009.
+- `analytic.next.duckdb` built, checked (integrity queries, views dropped, read-only row-count validation), published with retry (ADR-0014). Batch history in `app_state.sqlite`.
+- `kpitree-etl run|verify`, `make etl TIER= SEED= STEP=quarter` (full rebuild, quarterly replay, verify), CI step for tier T through the CLI.
+- Tests: 216 Python tests in `make check` (41 ETL tests: rule pass/fail pairs R01-R09, R04 valid_to boundary, R06 rental past removal and wrong segment, SCD2 and proration properties with hypothesis, month-end and DST splits, negative price, tier-T pipeline: ground truth, rebuild equality, noop re-run, 3-batch replay equals one batch, both gold paths equal, cutoff and as-of, publish retry and give-up, failed publish then recovery, contract violation commits nothing).
+- ADR-0013 (incremental bronze, global DQ rebuild), ADR-0014 (publish on Windows); assumptions A-011..A-016.
+
+Evidence (runs on this machine):
+- Tier T `T-1-c60531c1`, `make etl TIER=T SEED=1 STEP=month` (7 batches): E1-E6 pass; DQ recall 1.0000 (77/77), precision 1.0000 (77/77); silver = `bookings_clean` (2,539 rows, hash `abc542807eef`, equals the golden hash); SCD2 45/30/66 versions equal truth; R08 11/11; revenue 14,048,417.53 both ways.
+- Tier S `S-42-92bad0d5`, single batch: 3.0 s, peak working set 0.87 GiB. DQ recall and precision 1.0000 (7,278/7,278; R01 1,455, R02 728, R03 1,819, R04 728, R05 728, R06 728, R07 1,092); silver = clean (242,571 rows); SCD2 431/180/1,229 versions equal truth; R08 1,255/1,255; prorated revenue 1,404,801,157.92 = completed revenue (difference 0.00); `vehicle_days` 1,166,868 rows; gold 1,620 cells, revenue +0.40% and utilisation 0.6504 vs 0.6500 against `expected_gold`; 320 R09 alerts, 178 of them on the 230 expected negative-margin cells. Health Score 0.9709 (3% defects are injected, so it is below the 98% SLA line by design).
+- Idempotency on S: two `--mode full` runs and one `--mode incremental` (noop, 0 new rows) give the same overall content hash `cc6e01ce63bbe38a`; batch log `superseded`, `succeeded`, `noop`.
+- Replay on S (`make etl TIER=S SEED=42`, 13 batches): 30 s; all checks pass; `gold_kpi_agg` hash `7df455902b66b80f` equals the single-batch run.
+- ADR-0009 equivalence: gold and DQ tables (10) identical with and without materialized `vehicle_days` on S and on M.
+- Tier M `M-42-f1f021f5`: 120.6 s, peak working set 4.51 GiB (above the 4 GB DuckDB limit, which covers only DuckDB's buffers); 5,979,712 silver bookings, 29,329,299 vehicle-days; all checks pass, DQ recall and precision 1.0000 (179,391/179,391).
+- `make check`: ruff, format, actionlint, mypy (46 files), import-linter (6 kept), pytest 216 passed, web checks green.
+
+Reviewer findings (8, none blocking) and how each was closed:
+1. As-of claimed the cutoff's eve although its bookings arrive in the next extract: as-of is now also bounded by the last extract date minus one day; test compares January after a cutoff with a full run.
+2. Ledger written before publish, so a failed run left a batch without a history row: the batch is committed after publish; test fails a publish under a held reader and redoes the batch.
+3. R06 checked only the pickup: completed rentals must stay in one fleet version in the booked segment, so such rows are quarantined instead of failing the run; tests added.
+4. Negative price broke the cent split (truncating `//`, `%`): split the absolute value and restore the sign; test added.
+5. R03 pairwise chains: recorded in A-015, no code change (generator cannot produce it).
+6. Silver swap and ledger append not crash-safe: silver is swapped via `.old`, the ledger is rewritten atomically, detection history falls back to `.old`.
+7. KB §4.1 says A = fleet x calendar days, gold uses in-service days: A-016, question for the human.
+8. Missing `valid_to` boundary test for R04: added.
+One defect found by our own tests before the review: parallel float sums made gold hashes differ between rebuilds; float measures are now summed as `DECIMAL(38, 12)`.
+
+Deviations and findings:
+- `gold_kpi_daily` added next to `gold_kpi_agg` (A-014).
+- The machine time zone (Europe/Kiev) leaks into Arrow timestamp types unless the connection sets `TimeZone = 'UTC'`; every connection does (ADR-0014). The API must use `kpitree.common.db.connect`.
+- DuckDB 2.0 refuses new statements while a result is unfetched, and views cannot take bound parameters: helpers `fetch_one`/`scalar`, relation API for Parquet views, `register` for in-process tables.
+- Phase 1 entry below lists 7,277 defects at tier S; the ground truth and `defects.parquet` have 7,278.
+
+Not verified:
+- Tier L not run (E5, Phase 8). M peak memory 4.51 GiB suggests L needs the view path and a smaller `memory_limit`.
+- CI has still never run (no remote).
+- `batches` history is per machine (`app_state.sqlite`); no UI reads it yet.
+
+Next: wait for the human's "go" for Phase 3 (Metrics + Engine).
+
 ## Phase 1: Contracts and Generator (branch `phase/1-generator`)
 Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 2.
 

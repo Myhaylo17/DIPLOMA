@@ -161,6 +161,8 @@ def _build_dq(
         ),
     )
     previous = paths.silver / "quarantine_records.parquet"
+    if not previous.is_file():  # a crash between the two renames of _export_silver
+        previous = paths.silver.with_name(paths.silver.name + ".old") / previous.name
     if mode == "incremental" and previous.is_file():
         con.read_parquet(previous.as_posix()).create_view("dq_previous_view", replace=True)
         con.execute(
@@ -248,6 +250,26 @@ def _build_gold(
     _fail_on(con, _sql("gold.sql", "integrity"), "gold integrity", **params)
 
 
+def _as_of(con: duckdb.DuckDBPyConnection) -> date:
+    """Last local day for which every source is complete.
+
+    Snapshots are complete through their last ``snapshot_date``. Bookings of pickup day ``d``
+    are extracted in the nightly batch after ``d`` (assumption A-005), so the extract is
+    complete only through the day before its last ``extract_ts`` date: with a cutoff, the
+    pickups of the cutoff's eve are not in bronze yet (A-013).
+    """
+    as_of = _scalar(
+        con,
+        "SELECT least((SELECT max(snapshot_date) FROM bronze_tariff_snapshots),"
+        " (SELECT max(snapshot_date) FROM bronze_cost_rule_snapshots),"
+        " (SELECT CAST(timezone($tz, max(extract_ts)) AS DATE) - 1 FROM bronze_bookings))",
+        {"tz": BUSINESS_TZ},
+    )
+    if as_of is None:
+        raise KpiTreeError("cannot determine the as-of date: a source is empty")
+    return as_of  # type: ignore[no-any-return]
+
+
 def _validate_silver_bookings(con: duckdb.DuckDBPyConnection, cfg: EtlConfig) -> None:
     sql = select_ordered(pc.SILVER_BOOKINGS, "silver_bookings")
     for batch in reader(con, sql, batch_rows=cfg.batch_rows):
@@ -268,9 +290,16 @@ def _export_silver(
             reader(con, select_ordered(spec, spec.name), batch_rows=cfg.batch_rows),
             row_group_size=cfg.row_group_size,
         )
+    # Swap so that a crash at any point leaves a complete silver directory (current or .old),
+    # which the next run reads detection history from.
+    old = paths.silver.with_name(paths.silver.name + ".old")
+    if old.exists():
+        shutil.rmtree(old)
     if paths.silver.exists():
-        shutil.rmtree(paths.silver)
+        paths.silver.rename(old)
     tmp.rename(paths.silver)
+    if old.exists():
+        shutil.rmtree(old)
 
 
 def _hash_tables(
@@ -387,7 +416,7 @@ def _run(
         tick = now_t
 
     if mode == "full":
-        for d in (paths.bronze, paths.silver):
+        for d in (paths.bronze, paths.silver, paths.silver.with_name(paths.silver.name + ".old")):
             if d.exists():
                 shutil.rmtree(d)
     next_db = paths.next_db
@@ -400,7 +429,7 @@ def _run(
     con = connect(next_db, settings=settings)
     try:
         appended = bronze.append_batch(con, paths, cfg, cutoff=cutoff, ingested_at=now)
-        ledger = bronze.bronze_views(con, paths)
+        ledger = bronze.bronze_views(con, paths, appended.entry)
         if not ledger:
             raise KpiTreeError("bronze is empty: nothing before the cutoff", run=paths.run_id)
         step("bronze")
@@ -413,7 +442,7 @@ def _run(
         _build_silver(con)
         _validate_silver_bookings(con, cfg)
         step("dq_silver")
-        as_of = _scalar(con, "SELECT max(snapshot_date) FROM bronze_tariff_snapshots")
+        as_of = _as_of(con)
         first = _scalar(
             con,
             "SELECT CAST(timezone($tz, min(valid_from)) AS DATE) FROM dim_fleet",
@@ -458,6 +487,8 @@ def _run(
         retries=cfg.publish_retries,
         pause_seconds=cfg.publish_retry_seconds,
     )
+    if appended.entry is not None:
+        bronze.commit_batch(paths, appended.entry)
     step("publish")
     out = EtlResult(
         run_id=paths.run_id,

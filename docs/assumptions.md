@@ -82,7 +82,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 
 ## A-013: proration, cost timing and complete periods
 - Decision: a completed rental is cut at local (Europe/Kyiv) midnights; each piece gets revenue in proportion to its duration, in integer cents by largest remainder (ties: earlier day), so the pieces add up to `price_total` exactly. `rented_days = rented hours / day length` (23, 24 or 25 h). `available_days` = (hours in the fleet - hours in maintenance) / day length. Costs use the cost-rule version valid on the day the cost occurs: per-rental cost on the pickup day (A-003), maintenance % on the revenue day, fixed costs per available vehicle-day; rounded to cents per (day, class, branch) cell. `bookings_count` and `cancelled_count` count pickups in the period by the booked segment.
-- `gold_kpi_agg` holds complete months only (first data day on or before the 1st, as-of date on or after the last day), so periods are never compared at partial length; rentals that run past the as-of date stay in `vehicle_days` (and in the revenue reconciliation) but not in gold.
+- The as-of date is the last day every source is complete: `min(last tariff snapshot, last cost snapshot, local date of the last extract_ts - 1)`, because the bookings of day d arrive in the extract after d (A-005). `gold_kpi_agg` holds complete months only (first data day on or before the 1st, as-of date on or after the last day), so periods are never compared at partial length; rentals that run past the as-of date stay in `vehicle_days` (and in the revenue reconciliation) but not in gold.
 - Reason: KB §3.10 asks for proration by calendar day, KB §4.1 for comparable periods.
 - Date: 2026-12-22
 - Status: open.
@@ -96,6 +96,13 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 
 ## A-015: R03 compares pairs, not an accepted set
 - Decision: a completed rental is rejected when any other remaining completed rental of the same vehicle that was booked earlier (tie: lower `booking_id`) overlaps it. A row already rejected by an earlier rule is not considered.
-- Reason: KB §3.11 and the generator spec say "quarantine the later-booked one". A greedy accepted-set walk would differ only for chains of three or more overlapping rentals, which the generator does not inject.
+- Reason: KB §3.11 and the generator spec say "quarantine the later-booked one". A greedy accepted-set walk would differ only for chains of three or more overlapping rentals, which the generator does not inject. Known consequence (reviewer, Phase 2): in a chain A < B < C where B overlaps both and C does not overlap A, C is rejected because of B although B is rejected too.
 - Date: 2026-12-22
 - Status: open.
+
+## A-016: available vehicle-days exclude maintenance
+- Question: KB §4.1 defines `A` as "fleet x calendar days in the period"; the generator (Phase 1, `available_days` = in-service vehicle-days) and the ETL subtract hours in maintenance.
+- Decision: keep in-service days (fleet hours minus maintenance hours) for `available_days`, utilisation and fixed costs, so gold and `expected_gold` measure the same thing. Measured share of fleet hours in maintenance: 3.64% at tier S (`S-42-92bad0d5`), 3.66% at tier M (`M-42-f1f021f5`).
+- Reason: a vehicle in maintenance cannot be rented, so utilisation over calendar days would mix demand and maintenance. Proposed KB wording for the human: "A = in-service vehicle-days (fleet x calendar days minus maintenance)".
+- Date: 2026-12-22
+- Status: open, raise at the Phase 2 gate.

@@ -10,13 +10,16 @@ Each source table has a watermark that makes appends idempotent:
 ``cutoff`` (a local date, exclusive) simulates data arriving over time: only rows extracted,
 snapshotted or started before local midnight of that date are taken.
 
-A batch is committed by appending one line to ``batches.jsonl``; directories of a batch that
-never reached the ledger (a crash) are removed before the next batch starts.
+A batch is committed by rewriting ``batches.jsonl`` (temp file + replace) after the run that
+appended it has published successfully. Directories of a batch that never reached the ledger
+(a crash, a failed check, a failed publish) are removed before the next batch starts, and the
+same rows are appended again.
 """
 
 from __future__ import annotations
 
 import json
+import os
 import shutil
 from dataclasses import dataclass
 from datetime import UTC, date, datetime
@@ -79,6 +82,7 @@ class BatchResult:
 
     batch_id: str | None
     rows: dict[str, int]
+    entry: dict[str, Any] | None = None
 
 
 def read_ledger(paths: RunPaths) -> list[dict[str, Any]]:
@@ -172,7 +176,8 @@ def append_batch(
     it is written, so a malformed source fails the batch and nothing is committed.
 
     Returns:
-        The batch id (``None`` if there was nothing new) and new rows per table.
+        The batch id (``None`` if there was nothing new), new rows per table and the ledger
+        entry, which the caller commits with :func:`commit_batch` once the run has published.
 
     Raises:
         ContractError: if a source violates its contract.
@@ -235,19 +240,32 @@ def append_batch(
         "rows": rows,
         "ingested_at": now.isoformat(timespec="seconds"),
     }
+    return BatchResult(batch_id, rows, entry)
+
+
+def commit_batch(paths: RunPaths, entry: dict[str, Any]) -> None:
+    """Add ``entry`` to the ledger atomically (the whole file is rewritten and replaced)."""
+    ledger = [*read_ledger(paths), entry]
     paths.bronze.mkdir(parents=True, exist_ok=True)
-    with (paths.bronze / LEDGER).open("a", encoding="utf-8", newline="\n") as handle:
-        handle.write(json.dumps(entry, sort_keys=True) + "\n")
-    return BatchResult(batch_id, rows)
+    tmp = paths.bronze / (LEDGER + ".tmp")
+    tmp.write_text(
+        "".join(json.dumps(e, sort_keys=True) + "\n" for e in ledger),
+        encoding="utf-8",
+        newline="\n",
+    )
+    os.replace(tmp, paths.bronze / LEDGER)
 
 
-def bronze_views(con: duckdb.DuckDBPyConnection, paths: RunPaths) -> list[dict[str, Any]]:
-    """Create one view per bronze table (``bronze_<raw name>``) over all committed batches.
+def bronze_views(
+    con: duckdb.DuckDBPyConnection, paths: RunPaths, pending: dict[str, Any] | None = None
+) -> list[dict[str, Any]]:
+    """Create one view per bronze table (``bronze_<raw name>``) over all committed batches and
+    the ``pending`` batch of this run.
 
     Returns:
-        The ledger.
+        The ledger including the pending entry.
     """
-    ledger = read_ledger(paths)
+    ledger = read_ledger(paths) + ([pending] if pending else [])
     for source in SOURCES:
         spec = BRONZE_BY_SOURCE[source.spec.name]
         view_over(con, spec.name, batch_files(paths, source.spec.name, ledger), spec)

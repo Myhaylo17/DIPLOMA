@@ -213,7 +213,7 @@ Error rules are applied in the order R07, R01, R02, R05, R04, R06, R03; a row is
 | R03 | `vehicle_overlap` | error | overlaps an earlier-booked rental of the vehicle |
 | R04 | `no_tariff_on_booking_date` | error | no tariff version on booking_date |
 | R05 | `invalid_currency` | error | currency is not the single valid code |
-| R06 | `vehicle_not_in_fleet` | error | vehicle not in the fleet at start_ts |
+| R06 | `vehicle_not_in_fleet` | error | vehicle not in the fleet at start_ts (completed: for the whole rental, in its segment) |
 | R07 | `missing_mandatory_field` | error | a mandatory field is null |
 | R08 | `price_off_tariff` | warning | price_total outside the tariff x days band |
 | R09 | `negative_segment_margin` | alert | segment-month profit below zero |

@@ -215,9 +215,15 @@ def test_a_contract_violation_fails_the_batch_and_commits_nothing(fresh: Run) ->
     assert "ContractError" in str(history[0]["error"])
 
 
-def test_cutoff_takes_only_rows_before_local_midnight(fresh: Run) -> None:
-    paths, _ = fresh
-    result = _run(fresh, mode="full", cutoff=date(2023, 2, 1))
+def test_cutoff_takes_only_rows_before_local_midnight_and_as_of_waits_for_the_extract(
+    fresh: Run, tmp_path: Path
+) -> None:
+    paths, settings = fresh
+    # Bookings of Jan 31 are extracted at local midnight of Feb 1: a cutoff of Feb 1 leaves
+    # them out, so January is not complete yet and must not be published as a month.
+    early = _run(fresh, mode="full", cutoff=date(2023, 2, 1))
+    assert early.as_of == "2023-01-30"
+    assert early.tables["gold.gold_kpi_agg"]["rows"] == 0
     con = duckdb.connect()
     con.execute("SET TimeZone = 'UTC'")
     try:
@@ -229,5 +235,38 @@ def test_cutoff_takes_only_rows_before_local_midnight(fresh: Run) -> None:
     finally:
         con.close()
     assert late == [(0,)]
-    assert result.as_of == "2023-01-31"
-    assert result.tables["gold.gold_kpi_agg"]["rows"] > 0  # January is complete
+    # One day later January is complete and equals January of a run over the whole extract.
+    jan = _run(fresh, mode="full", cutoff=date(2023, 2, 2))
+    assert jan.as_of == "2023-01-31"
+    full = _copy_run(fresh, tmp_path / "full")
+    _run(full, mode="full")
+
+    def january(db: Path) -> list[tuple[object, ...]]:
+        c = duckdb.connect(str(db), read_only=True)
+        try:
+            return c.execute(
+                "SELECT class_id, branch_id, bookings_count, revenue, rented_days, profit "
+                "FROM gold_kpi_agg WHERE period = DATE '2023-01-01' ORDER BY 1, 2"
+            ).fetchall()
+        finally:
+            c.close()
+
+    assert january(full[1].analytic_db) == january(settings.analytic_db)
+    assert len(january(settings.analytic_db)) > 0
+
+
+def test_a_failed_publish_commits_no_batch_and_the_next_run_redoes_it(fresh: Run) -> None:
+    paths, settings = fresh
+    _run(fresh, mode="full", cutoff=date(2023, 3, 1))
+    reader = duckdb.connect(str(settings.analytic_db), read_only=True)
+    try:
+        with pytest.raises(PublishError):
+            _run(fresh, cfg=EtlConfig(publish_retries=2, publish_retry_seconds=0.01))
+    finally:
+        reader.close()
+    assert [e["batch_id"] for e in bronze.read_ledger(paths)] == ["B0001"]
+    again = _run(fresh)
+    assert again.batch_id == "B0002" and again.status == "succeeded"
+    statuses = [h["status"] for h in batches.history(settings.app_state_db, paths.run_id)]
+    assert statuses == ["succeeded", "failed", "succeeded"]
+    assert verify_etl(paths).ok
