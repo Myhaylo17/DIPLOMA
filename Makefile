@@ -6,10 +6,12 @@ WEB_DIR := web
 setup:
 	uv sync --all-groups
 	@if [ -f $(WEB_DIR)/package.json ]; then pnpm --dir $(WEB_DIR) install --frozen-lockfile; fi
+	@if [ -d .git ]; then uv run pre-commit install; fi
 
 lint:
 	uv run ruff check .
 	uv run ruff format --check .
+	uv run actionlint
 
 typecheck:
 	uv run mypy
@@ -25,7 +27,8 @@ test:
 
 web-check:
 	@if [ -f $(WEB_DIR)/package.json ]; then \
-	  pnpm --dir $(WEB_DIR) typecheck && pnpm --dir $(WEB_DIR) lint && pnpm --dir $(WEB_DIR) test; \
+	  pnpm --dir $(WEB_DIR) typecheck && pnpm --dir $(WEB_DIR) lint \
+	  && pnpm --dir $(WEB_DIR) format:check && pnpm --dir $(WEB_DIR) test; \
 	else echo "web/ not scaffolded yet, skipping"; fi
 
 check-fast: lint typecheck imports test-fast

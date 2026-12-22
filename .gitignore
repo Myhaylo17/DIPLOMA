@@ -1,6 +1,6 @@
-# Generated data and local state (never commit)
-data/
-app_state/
+# Generated data and local state (never commit); anchored to the repo root
+/data/
+/app_state/
 *.duckdb
 *.duckdb.wal
 *.sqlite

@@ -29,6 +29,7 @@ dev = [
   "import-linter>=2.0",
   "pre-commit>=3.8",
   "types-pyyaml",
+  "actionlint-py>=1.7.12.25",
 ]
 
 [build-system]
@@ -81,7 +82,35 @@ layers = [
 # Independent siblings inside a "|" group may not import each other.
 
 [[tool.importlinter.contracts]]
-name = "engine and contracts are pure (no I/O libraries)"
+name = "engine is pure (no I/O, DB, web or dataframe libraries)"
 type = "forbidden"
-source_modules = ["kpitree.engine", "kpitree.contracts"]
-forbidden_modules = ["duckdb", "polars", "pyarrow", "sqlite3", "fastapi", "uvicorn", "httpx"]
+source_modules = ["kpitree.engine"]
+forbidden_modules = [
+  "duckdb", "polars", "pyarrow", "pandas", "pandera", "sqlite3", "fastapi", "uvicorn", "httpx",
+]
+
+# contracts declares schemas, so it may use pyarrow and pandera as type vocabulary (ADR-0010).
+# It must not touch storage engines, the web stack or dataframes.
+[[tool.importlinter.contracts]]
+name = "contracts is pure (no storage engine, web stack or dataframe I/O)"
+type = "forbidden"
+source_modules = ["kpitree.contracts"]
+forbidden_modules = ["duckdb", "polars", "pandas", "sqlite3", "fastapi", "uvicorn", "httpx"]
+
+[[tool.importlinter.contracts]]
+name = "api reaches data only through metrics and engine"
+type = "forbidden"
+source_modules = ["kpitree.api"]
+forbidden_modules = ["kpitree.etl", "kpitree.quality", "kpitree.generator"]
+
+[[tool.importlinter.contracts]]
+name = "metrics and engine do not depend on data producers"
+type = "forbidden"
+source_modules = ["kpitree.metrics", "kpitree.engine"]
+forbidden_modules = ["kpitree.etl", "kpitree.quality", "kpitree.generator"]
+
+[[tool.importlinter.contracts]]
+name = "data producers do not depend on the math or the API"
+type = "forbidden"
+source_modules = ["kpitree.generator", "kpitree.etl", "kpitree.quality"]
+forbidden_modules = ["kpitree.engine", "kpitree.metrics", "kpitree.api"]

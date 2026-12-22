@@ -1,4 +1,5 @@
 # Skeleton (Phase 0). Services are wired up in Phase 9; do not rely on this yet.
+# `kpitree.api.main` does not exist until Phase 5, so `docker compose up` fails until then.
 services:
   api:
     build:

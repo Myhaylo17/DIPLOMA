@@ -17,13 +17,13 @@ jobs:
       - run: uv sync --all-groups --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      - run: uv run actionlint
       - run: uv run mypy
       - run: uv run lint-imports
       - run: uv run pytest -q
 
   web:
     runs-on: ubuntu-latest
-    if: ${{ hashFiles('web/package.json') != '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -37,4 +37,5 @@ jobs:
       - run: pnpm --dir web install --frozen-lockfile
       - run: pnpm --dir web typecheck
       - run: pnpm --dir web lint
+      - run: pnpm --dir web format:check
       - run: pnpm --dir web test
