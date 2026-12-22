@@ -19,7 +19,7 @@ from typing import Literal
 
 from kpitree.common.errors import ConfigError, RequestError
 from kpitree.common.sql import ident
-from kpitree.metrics.models import Catalog, TableSource, VersionedRateAudit
+from kpitree.metrics.models import Catalog, TableSource, VersionedRate, VersionedRateAudit
 
 Grain = Literal["monthly", "daily"]
 # Sums are exact and independent of row order: doubles are summed as decimals (ADR-0013).
@@ -213,3 +213,59 @@ def audit_query(
         f"GROUP BY ALL\nORDER BY ALL"
     )
     return Query(sql, params)
+
+
+def segment_series_query(
+    catalog: Catalog,
+    measures: Sequence[str],
+    period: Period,
+    filters: Mapping[str, Sequence[str]],
+) -> Query:
+    """Measures per month and segment from the monthly table: ``month, <segment dims>, ...``.
+
+    Raises:
+        ConfigError: for a measure without a column.
+        RequestError: if the period is not whole months, or for a bad filter.
+    """
+    if not period.whole_months:
+        raise RequestError("a monthly series needs whole months", start=period.start)
+    p = catalog.profile
+    unknown = [m for m in measures if m not in p.source.measures]
+    if unknown:
+        raise ConfigError("measures without a column", measures=unknown)
+    table = p.source.monthly
+    t = ident(table.time_column)
+    dims = [f"{ident(p.dimensions[d].column)} AS {ident(d)}" for d in p.segment_by]
+    sums = [f"{_SUM.format(col=ident(p.source.measures[m]))} AS {ident(m)}" for m in measures]
+    where, params = _filters(catalog, filters)
+    conds = [f"{t} >= $start", f"{t} < $end", *where]
+    params |= {"start": period.start, "end": period.end}
+    sql = (
+        f"SELECT {t} AS month, {', '.join(dims)}, {', '.join(sums)}\n"
+        f"FROM {ident(table.table)}\nWHERE {' AND '.join(conds)}\nGROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, params)
+
+
+def monthly_rate_query(catalog: Catalog, rate: VersionedRate, period: Period) -> Query:
+    """Daily point-in-time rate of a versioned table, averaged per month and key.
+
+    Every day ``d`` of the period takes the version with ``valid_from <= d < valid_to``; the
+    month value is the mean over its days that have a version. Columns: ``month, <keys>, rate``.
+    """
+    p = catalog.profile
+    cols = {k: ident(p.dimensions[k].column) for k in rate.keys}
+    keys = ", ".join(f"v.{c} AS {ident(k)}" for k, c in cols.items())
+    r = f"CAST(v.{ident(rate.rate_column)} AS DECIMAL(38, 12))"
+    vf, vt = ident(rate.valid_from_column), ident(rate.valid_to_column)
+    sql = (
+        "WITH days AS (\n"
+        "  SELECT CAST(range AS DATE) AS day\n"
+        "  FROM range(CAST($start AS TIMESTAMP), CAST($end AS TIMESTAMP), INTERVAL 1 DAY))\n"
+        f"SELECT CAST(date_trunc('month', d.day) AS DATE) AS month, {keys},\n"
+        f"       CAST(sum({r}) / count(*) AS DOUBLE) AS rate\n"
+        f"FROM days d JOIN {ident(rate.table)} v\n"
+        f"  ON d.day >= v.{vf} AND d.day < v.{vt}\n"
+        "GROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, {"start": period.start, "end": period.end})

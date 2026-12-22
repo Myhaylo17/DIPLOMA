@@ -1,0 +1,197 @@
+{
+  "experiment": "phase4_whatif_check",
+  "run_id": "S-3-92bad0d5",
+  "data_label": "Synthetic (calibrated)",
+  "generated_at": "2026-12-22T20:56:01+00:00",
+  "model": {
+    "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
+    "window": [
+      "2023-01-01",
+      "2026-01-01"
+    ],
+    "cells": 1620,
+    "dropped": 0,
+    "clusters": 45,
+    "months": 36,
+    "sigma": 0.1169736695823173
+  },
+  "elasticity": [
+    {
+      "class": "COMP",
+      "true": -1.1,
+      "estimate": -0.9657996518799811,
+      "se": 0.12443274199961801,
+      "ci95": [
+        -1.209683344696797,
+        -0.7219159590631653
+      ],
+      "inside": true,
+      "error_in_se": 1.0784970737077464,
+      "price_range": [
+        -0.11586383190865385,
+        0.07603323104755065
+      ]
+    },
+    {
+      "class": "ECON",
+      "true": -1.3,
+      "estimate": -1.486038893125492,
+      "se": 0.16050167042202107,
+      "ci95": [
+        -1.8006163866111708,
+        -1.171461399639813
+      ],
+      "inside": true,
+      "error_in_se": -1.1591087658858852,
+      "price_range": [
+        -0.08314463834899356,
+        0.15292170830931875
+      ]
+    },
+    {
+      "class": "PREM",
+      "true": -0.7,
+      "estimate": -0.42291701708992396,
+      "se": 0.13270104464477372,
+      "ci95": [
+        -0.6830062853045222,
+        -0.1628277488753257
+      ],
+      "inside": false,
+      "error_in_se": 2.0880241271031212,
+      "price_range": [
+        -0.2800894150399542,
+        0.08141732488737387
+      ]
+    },
+    {
+      "class": "SUV",
+      "true": -0.9,
+      "estimate": -0.004326961289105702,
+      "se": 0.10341253569348834,
+      "ci95": [
+        -0.2070118067983056,
+        0.1983578842200942
+      ],
+      "inside": false,
+      "error_in_se": 8.661165038691658,
+      "price_range": [
+        -0.14700980829414964,
+        0.10409914623455338
+      ]
+    },
+    {
+      "class": "VAN",
+      "true": -0.8,
+      "estimate": -0.8940178050348189,
+      "se": 0.19408908099663544,
+      "ci95": [
+        -1.2744254135807016,
+        -0.5136101964889361
+      ],
+      "inside": true,
+      "error_in_se": -0.48440543152681853,
+      "price_range": [
+        -0.09459264633783027,
+        0.14653783050480887
+      ]
+    }
+  ],
+  "covered": 3,
+  "gate_pass": false,
+  "sensitivity_group_period": {
+    "classes": [
+      {
+        "class": "COMP",
+        "estimate": -0.7997929633979997,
+        "se": 0.21829244287217392,
+        "ci95": [
+          -1.2276382895247278,
+          -0.3719476372712716
+        ],
+        "inside": true
+      },
+      {
+        "class": "ECON",
+        "estimate": -1.0222383510450872,
+        "se": 0.16261682613451875,
+        "ci95": [
+          -1.3409614735489557,
+          -0.7035152285412187
+        ],
+        "inside": true
+      },
+      {
+        "class": "PREM",
+        "estimate": -0.4702962187193629,
+        "se": 0.14665223036625033,
+        "ci95": [
+          -0.7577293084896848,
+          -0.18286312894904105
+        ],
+        "inside": true
+      },
+      {
+        "class": "SUV",
+        "estimate": -0.5621150517097664,
+        "se": 0.1879646472752363,
+        "ci95": [
+          -0.9305189907360043,
+          -0.19371111268352853
+        ],
+        "inside": true
+      },
+      {
+        "class": "VAN",
+        "estimate": -0.9948542895331896,
+        "se": 0.245241812209211,
+        "ci95": [
+          -1.4755194089665784,
+          -0.5141891700998007
+        ],
+        "inside": true
+      }
+    ],
+    "covered": 5
+  },
+  "determinism": {
+    "scenario": {
+      "price": {
+        "SUV": 0.08
+      }
+    },
+    "seed": 7501465597102450876,
+    "sha256_run1": "9e788806795b7ab24c370dbeafd9ca1a5d86f88f0952caf1c924198975bf6d5b",
+    "sha256_run2": "9e788806795b7ab24c370dbeafd9ca1a5d86f88f0952caf1c924198975bf6d5b",
+    "identical": true,
+    "seed_changes_with_lever": true
+  },
+  "demo_scenario": {
+    "revenue_baseline": 509167402.52,
+    "revenue_delta_median": 12889959.834084693,
+    "revenue_delta_ci95": [
+      10390149.283354312,
+      15275678.643418813
+    ],
+    "profit_delta_median": 11718805.821315836,
+    "profit_delta_ci95": [
+      9495716.704503475,
+      13852237.682570105
+    ],
+    "probability_profit_delta_positive": 1.0,
+    "extrapolation_risk": false
+  },
+  "latency": {
+    "fit": {
+      "median_ms": 35.816899966448545,
+      "p95_ms": 38.43921998050064
+    },
+    "simulate": {
+      "median_ms": 37.292149994755164,
+      "p95_ms": 41.10482998075895,
+      "runs": 30,
+      "segments": 45
+    },
+    "target_ms": 300
+  }
+}

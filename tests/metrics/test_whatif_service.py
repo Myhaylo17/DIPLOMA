@@ -1,0 +1,310 @@
+"""What-If service on a published tier-T gold database, and the profile's what-if section."""
+
+from __future__ import annotations
+
+from pathlib import Path
+from typing import Any
+
+import duckdb
+import numpy as np
+import pytest
+import yaml
+
+from _support import PROFILES, REGISTRY
+from kpitree.common.errors import ConfigError, RequestError
+from kpitree.engine.whatif import QUANTILES
+from kpitree.metrics.models import Catalog, load_profile, load_registry
+from kpitree.metrics.whatif import (
+    FittedModel,
+    ModelCache,
+    WhatIfRequest,
+    WhatIfResult,
+    fit_model,
+    simulate_scenario,
+)
+
+
+def _profile_dict() -> dict[str, Any]:
+    data: dict[str, Any] = yaml.safe_load(
+        (PROFILES / "car_rental.yaml").read_text(encoding="utf-8")
+    )
+    return data
+
+
+def _load(tmp_path: Path, data: dict[str, Any]) -> Catalog:
+    path = tmp_path / "profile.yaml"
+    path.write_text(yaml.safe_dump(data), encoding="utf-8")
+    return Catalog(load_registry(REGISTRY), load_profile(path))
+
+
+@pytest.fixture
+def model(gold: duckdb.DuckDBPyConnection, catalog: Catalog) -> FittedModel:
+    return fit_model(gold, catalog)
+
+
+def run(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel, **kw: Any
+) -> WhatIfResult:
+    return simulate_scenario(gold, catalog, WhatIfRequest(**kw), model)
+
+
+def last_year(gold: duckdb.DuckDBPyConnection, column: str) -> float:
+    # column comes from this test's literals, never from input
+    value: float = gold.execute(
+        f"SELECT sum({column})::DOUBLE FROM gold_kpi_agg "
+        "WHERE period > (SELECT max(period) FROM gold_kpi_agg) - INTERVAL 12 MONTH"
+    ).fetchall()[0][0]
+    return value
+
+
+# ---- profile section --------------------------------------------------------------------------
+
+
+def test_shipped_profile_has_whatif(catalog: Catalog) -> None:
+    w = catalog.profile.whatif
+    assert w is not None and w.u_cap == 0.92 and w.n_draws == 1000
+    assert {lv.kind for lv in w.levers.values()} == {"price", "capacity", "demand", "cost"}
+    assert w.levers["costs"].affects == ["profit"]
+    assert {"dim_cost_rules", "maintenance_pct"} <= catalog.allow_list
+
+
+def test_revenue_only_profile_needs_no_cost_fields(tmp_path: Path) -> None:
+    """A hotel-like profile (Phase 7) declares a what-if without capacity or costs."""
+    data = {
+        "id": "hotel_like",
+        "label": "Hotel",
+        "data_label": "Real data",
+        "source": {
+            "monthly": {"table": "hotel_kpi_agg", "time_column": "period"},
+            "measures": {"rented_days": "room_nights", "revenue": "revenue"},
+        },
+        "dimensions": {"room_type": {"column": "room_type", "label": "Room type"}},
+        "segment_by": ["room_type"],
+        "default_metric": "revenue",
+        "metrics": {"revenue": {"factors": ["volume", "demand_mix", "price"]}},
+        "capabilities": {"scd2_audit": False, "whatif": True, "capacity_cap": False},
+        "whatif": {
+            "elasticity": {
+                "quantity": "rented_days",
+                "revenue": "revenue",
+                "group_by": "room_type",
+            },
+            "levers": {
+                "price": {
+                    "label": "Price",
+                    "kind": "price",
+                    "by": "room_type",
+                    "min": -0.2,
+                    "max": 0.2,
+                    "step": 0.01,
+                    "affects": ["revenue"],
+                }
+            },
+        },
+    }
+    cat = _load(tmp_path, data)
+    assert cat.profile.whatif is not None and not cat.profile.whatif.costs.any
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        lambda d: d.pop("whatif"),
+        lambda d: d["whatif"].pop("capacity"),
+        lambda d: d["whatif"]["costs"].pop("variable"),
+        lambda d: d["whatif"].update(costs={}),
+        lambda d: d["whatif"]["elasticity"].update(group_by="colour"),
+        lambda d: d["whatif"]["elasticity"].update(quantity="nights"),
+        lambda d: d["whatif"]["levers"]["price"].update(min=0.05),
+        lambda d: d["whatif"]["levers"]["price"].update(min=-1.0),
+        lambda d: d["whatif"]["levers"]["price"].update(by="colour"),
+        lambda d: d["whatif"]["levers"]["price"].update(kind="tax"),
+        lambda d: d["whatif"].update(u_cap=1.5),
+        lambda d: d["whatif"]["costs"]["revenue_share"].update(table="Bad Table"),
+        lambda d: d["whatif"].update(extra=1),
+    ],
+)
+def test_invalid_whatif_sections_are_rejected(tmp_path: Path, change: Any) -> None:
+    data = _profile_dict()
+    change(data)
+    with pytest.raises(ConfigError, match="invalid profile"):
+        _load(tmp_path, data)
+
+
+# ---- fit ---------------------------------------------------------------------------------------
+
+
+def test_fit_on_gold(model: FittedModel, gold: duckdb.DuckDBPyConnection) -> None:
+    fit = model.fit
+    n_months = gold.execute("SELECT count(DISTINCT period) FROM gold_kpi_agg").fetchall()[0][0]
+    assert fit.groups == ("COMP", "ECON", "PREM", "SUV", "VAN")
+    assert fit.n_periods == n_months
+    assert fit.n_cells + fit.n_dropped == len(model.segments) * n_months
+    assert np.all(np.isfinite(fit.estimate)) and np.all(fit.se > 0) and fit.sigma > 0
+    assert np.all(fit.log_price_low <= 0) and np.all(fit.log_price_high >= 0)
+    assert "$start" in model.query.sql
+
+
+def test_model_cache_fits_once_per_data_version(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog
+) -> None:
+    cache = ModelCache()
+    a = cache.get(gold, catalog, "v1")
+    assert cache.get(gold, catalog, "v1") is a
+    assert cache.get(gold, catalog, "v2") is not a
+
+
+# ---- simulation --------------------------------------------------------------------------------
+
+
+def test_no_levers_reproduce_the_last_twelve_months(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model)
+    assert r.revenue.baseline == pytest.approx(last_year(gold, "revenue"), rel=1e-12)
+    assert r.profit is not None
+    assert r.profit.baseline == pytest.approx(last_year(gold, "profit"), rel=1e-9)
+    for s in (r.revenue, r.profit):
+        assert s.point == 0.0 and s.change.median == 0.0 and s.change.probability_positive == 0
+    assert len(r.horizon) == 12 and r.horizon[0].year == r.baseline_months[0].year + 1
+    assert r.n_draws == 1000 and not r.extrapolation_risk
+
+
+def test_identical_levers_identical_output(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    lev = {"price": {"SUV": 0.05}, "fleet": {"*": 0.1}}
+    a = run(gold, catalog, model, levers=lev)
+    b = run(gold, catalog, model, levers={"fleet": {"*": 0.1}, "price": {"SUV": 0.05}})
+    assert a.seed == b.seed
+    assert a.revenue == b.revenue and a.profit == b.profit
+    assert a.fan_revenue == b.fan_revenue and a.tornado == b.tornado
+    c = run(gold, catalog, model, levers={"price": {"SUV": 0.06}, "fleet": {"*": 0.1}})
+    assert c.seed != a.seed
+
+
+def test_star_key_and_explicit_override(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    every = run(gold, catalog, model, levers={"price": {"*": 0.05}})
+    spelled = run(
+        gold,
+        catalog,
+        model,
+        levers={"price": {c: 0.05 for c in ("COMP", "ECON", "PREM", "SUV", "VAN")}},
+    )
+    assert every.revenue.point == pytest.approx(spelled.revenue.point, rel=1e-12)
+    mixed = run(gold, catalog, model, levers={"price": {"*": 0.05, "SUV": 0.0}})
+    no_suv = run(
+        gold, catalog, model, levers={"price": {c: 0.05 for c in ("COMP", "ECON", "PREM", "VAN")}}
+    )
+    assert mixed.revenue.point == pytest.approx(no_suv.revenue.point, rel=1e-12)
+
+
+def test_cost_lever_moves_profit_only(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model, levers={"costs": {"*": 0.1}})
+    assert r.revenue.point == 0.0 and r.revenue.change.quantiles[0.975] == 0.0
+    assert r.profit is not None and r.profit.point < 0
+    costs = last_year(gold, "variable_costs") + last_year(gold, "fixed_costs")
+    assert r.profit.point == pytest.approx(-0.1 * costs, rel=1e-9)
+
+
+def test_intervals_fan_and_probability(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model, levers={"price": {"*": -0.1}})
+    ch = r.revenue.change
+    lo95, hi95 = ch.interval(0.95)
+    lo50, hi50 = ch.interval(0.50)
+    assert lo95 <= lo50 <= ch.median <= hi50 <= hi95
+    assert 0 <= ch.probability_positive <= 1
+    assert [f.month for f in r.fan_revenue] == list(r.horizon)
+    for f in r.fan_revenue:
+        assert list(f.level) == list(QUANTILES)
+        assert f.level[0.025] <= f.level[0.5] <= f.level[0.975]
+    total_median_of_months = sum(f.change[0.5] for f in r.fan_revenue)
+    assert np.sign(total_median_of_months) == np.sign(ch.median)
+
+
+def test_tornado_reports_revenue_and_profit(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model)
+    bars = r.tornado
+    assert [b.rank for b in bars] == list(range(1, len(bars) + 1))
+    n_classes, n_branches = len(model.fit.groups), len({s[1] for s in r.segments})
+    assert len(bars) == 2 * n_classes + n_branches + 1
+    cost = next(b for b in bars if b.lever == "costs")
+    assert cost.revenue_low == cost.revenue_high == 0.0
+    assert cost.profit_low is not None and cost.profit_high is not None
+    assert cost.profit_low > 0 > cost.profit_high
+    spreads = [abs((b.profit_high or 0) - (b.profit_low or 0)) for b in bars]
+    assert spreads == sorted(spreads, reverse=True)
+
+
+def test_extrapolation_flag(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    fit = model.fit
+    k = fit.groups.index("SUV")
+    inside = float(np.expm1(fit.log_price_high[k])) * 0.5
+    outside = min(0.3, float(np.expm1(fit.log_price_high[k])) + 0.01)
+    assert not run(gold, catalog, model, levers={"price": {"SUV": inside}}).extrapolation_risk
+    r = run(gold, catalog, model, levers={"price": {"SUV": outside}})
+    assert r.extrapolation_risk and r.extrapolation[0].key == "SUV"
+    assert any(n.code == "extrapolation_risk" for n in r.notices)
+    off = run(gold, catalog, model, levers={"price": {"SUV": outside}}, use_elasticity=False)
+    assert not off.extrapolation_risk and any(n.code == "elasticity_off" for n in off.notices)
+    assert off.revenue.point == pytest.approx(outside * _suv_revenue(gold), rel=1e-9)
+
+
+def _suv_revenue(gold: duckdb.DuckDBPyConnection) -> float:
+    value: float = gold.execute(
+        "SELECT sum(revenue)::DOUBLE FROM gold_kpi_agg WHERE class_id = 'SUV' "
+        "AND period > (SELECT max(period) FROM gold_kpi_agg) - INTERVAL 12 MONTH"
+    ).fetchall()[0][0]
+    return value
+
+
+def test_filters_restrict_the_baseline(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model, filters={"class": ["SUV"]})
+    assert {s[0] for s in r.segments} == {"SUV"}
+    assert r.revenue.baseline == pytest.approx(_suv_revenue(gold), rel=1e-12)
+    baseline_query = r.queries[1]
+    assert "SUV" not in baseline_query.sql and baseline_query.params["f_class"] == ["SUV"]
+
+
+@pytest.mark.parametrize(
+    "levers",
+    [
+        {"tax": {"*": 0.1}},
+        {"price": {"TRUCK": 0.1}},
+        {"costs": {"BR01": 0.1}},
+        {"price": {"SUV": 0.9}},
+        {"price": {"SUV": float("nan")}},
+    ],
+)
+def test_bad_levers_are_rejected(
+    gold: duckdb.DuckDBPyConnection,
+    catalog: Catalog,
+    model: FittedModel,
+    levers: dict[str, dict[str, float]],
+) -> None:
+    with pytest.raises(RequestError):
+        run(gold, catalog, model, levers=levers)
+
+
+def test_disabled_profile_refuses(
+    gold: duckdb.DuckDBPyConnection, tmp_path: Path, model: FittedModel
+) -> None:
+    data = _profile_dict()
+    data["capabilities"]["whatif"] = False
+    cat = _load(tmp_path, data)
+    with pytest.raises(RequestError, match="disabled"):
+        fit_model(gold, cat)
+    with pytest.raises(RequestError, match="disabled"):
+        simulate_scenario(gold, cat, WhatIfRequest(), model)

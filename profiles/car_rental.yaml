@@ -46,3 +46,29 @@ audit:
     rate_column: price_per_day
     current_column: is_current
     keys: [class, branch]
+
+# What-If (KB §4.3). Lever values are fractions (0.10 = +10 %) per value of `by`.
+whatif:
+  capacity: available_days
+  u_cap: 0.92                # practical utilisation cap (KB §4.3)
+  baseline_months: 12        # the last complete months, repeated as the horizon
+  n_draws: 1000
+  tornado_step: 0.10         # tornado: each lever at -10 % and +10 %
+  elasticity:
+    quantity: rented_days
+    revenue: revenue         # price = revenue / rented days (factor P_i)
+    group_by: class
+  costs:
+    variable: variable_costs
+    revenue_share:           # maintenance share of revenue, PIT per day, averaged per month
+      table: dim_cost_rules
+      rate_column: maintenance_pct
+      valid_from_column: valid_from
+      valid_to_column: valid_to
+      keys: [class, branch]
+    fixed: fixed_costs
+  levers:
+    price: {label: Price Δ, kind: price, by: class, min: -0.3, max: 0.3, step: 0.01, affects: [revenue, profit]}
+    fleet: {label: Fleet Size Δ, kind: capacity, by: branch, min: -0.3, max: 0.5, step: 0.01, affects: [revenue, profit]}
+    demand: {label: Demand Shift Δ, kind: demand, by: class, min: -0.3, max: 0.3, step: 0.01, affects: [revenue, profit]}
+    costs: {label: Operating Costs Δ, kind: cost, min: -0.3, max: 0.3, step: 0.01, affects: [profit]}

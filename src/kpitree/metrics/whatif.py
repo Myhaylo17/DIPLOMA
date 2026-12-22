@@ -1,0 +1,573 @@
+"""What-If service: elasticity fit and scenario simulation over gold (KB §4.3).
+
+``fit_model(con, catalog)`` estimates the elasticities on every complete month of the monthly
+table (or the profile's ``window_months``) and is meant to be cached per data version
+(:class:`ModelCache`). ``simulate_scenario(con, catalog, request, model)`` reads the baseline,
+turns the request's levers into per-segment values and runs the engine.
+
+Baseline and horizon: the last ``baseline_months`` complete months are the baseline; the
+horizon is the same calendar months one year later (seasonal naive, no trend). Each horizon
+month is the baseline month with the levers applied from the first horizon month.
+
+Costs (all optional, profile ``whatif.costs``): variable costs are split per cell into
+``revenue_share x revenue`` (maintenance, the rate of the version valid on each day, averaged
+over the month) and the rest, which is charged per rented day; fixed costs are charged per
+available day. With zero levers the split reproduces the history exactly.
+
+Levers in a request are ``{lever_id: {value_of_by: fraction}}``; the key ``"*"`` sets every
+value (an explicit key wins). A global lever (no ``by``) takes only ``"*"``. Two levers of the
+same kind on one segment combine multiplicatively.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import date
+from typing import Any
+
+import duckdb
+import numpy as np
+
+from kpitree.common.errors import EngineError, RequestError
+from kpitree.engine.elasticity import (
+    ElasticityFit,
+    Panel,
+    TimeEffects,
+    estimate_elasticity,
+    group_index,
+)
+from kpitree.engine.whatif import (
+    QUANTILES,
+    Baseline,
+    Levers,
+    Model,
+    Summary,
+    point_delta,
+    scenario_seed,
+    simulate,
+    summarize,
+)
+from kpitree.metrics.decomposition import Notice
+from kpitree.metrics.models import Catalog, Lever, LeverKind, WhatIf
+from kpitree.metrics.sql import (
+    Period,
+    Query,
+    check_coverage,
+    coverage_query,
+    monthly_rate_query,
+    segment_series_query,
+)
+
+Segment = tuple[str, ...]
+ALL = "*"
+_KINDS: tuple[LeverKind, ...] = ("price", "capacity", "demand", "cost")
+
+
+def _add_months(first: date, n: int) -> date:
+    k = first.year * 12 + first.month - 1 + n
+    return date(k // 12, k % 12 + 1, 1)
+
+
+def _whatif(catalog: Catalog) -> WhatIf:
+    w = catalog.profile.whatif
+    if w is None or not catalog.profile.capabilities.whatif:
+        raise RequestError("what-if is disabled for this profile", profile=catalog.profile.id)
+    return w
+
+
+def _fetch(con: duckdb.DuckDBPyConnection, query: Query) -> list[tuple[Any, ...]]:
+    return con.execute(query.sql, dict(query.params)).fetchall()
+
+
+def _months_available(con: duckdb.DuckDBPyConnection, catalog: Catalog) -> tuple[date, date]:
+    """First month and the first day after the last complete month of the monthly table."""
+    first, last = _fetch(con, coverage_query(catalog.profile.source.monthly))[0]
+    check_coverage("monthly", first, last, [])
+    return first, _add_months(last, 1)
+
+
+@dataclass(frozen=True)
+class FittedModel:
+    """Elasticity fit with its window, segments and query (for the Explain drawer)."""
+
+    fit: ElasticityFit
+    window: Period
+    segments: tuple[Segment, ...]
+    query: Query
+
+
+def fit_model(
+    con: duckdb.DuckDBPyConnection, catalog: Catalog, time_effects: TimeEffects = "period"
+) -> FittedModel:
+    """Estimate the elasticity model of the profile (KB §4.3) on the monthly gold table.
+
+    ``time_effects`` other than the KB's ``"period"`` is for the sensitivity check only
+    (ADR-0016).
+
+    Raises:
+        RequestError: if the profile has no What-If or the table has too few months.
+        EngineError: if the elasticities are not identified.
+    """
+    w = _whatif(catalog)
+    e = w.elasticity
+    first, end = _months_available(con, catalog)
+    start = first if e.window_months is None else max(first, _add_months(end, -e.window_months))
+    window = Period(start, end)
+    query = segment_series_query(catalog, [e.quantity, e.revenue], window, {})
+    rows = _fetch(con, query)
+    n_dims = len(catalog.profile.segment_by)
+    seg_keys = [tuple(str(v) for v in r[1 : 1 + n_dims]) for r in rows]
+    segments = tuple(sorted(set(seg_keys)))
+    seg_pos = {s: i for i, s in enumerate(segments)}
+    months = sorted({r[0] for r in rows})
+    month_pos = {m: i for i, m in enumerate(months)}
+    g = catalog.profile.segment_by.index(e.group_by)
+    groups = tuple(sorted({s[g] for s in segments}))
+    quantity = np.array([float(r[1 + n_dims]) for r in rows])
+    revenue = np.array([float(r[2 + n_dims]) for r in rows])
+    price = np.divide(revenue, quantity, out=np.zeros_like(revenue), where=quantity > 0)
+    panel = Panel(
+        segment=np.array([seg_pos[s] for s in seg_keys], dtype=np.int64),
+        period=np.array([month_pos[r[0]] for r in rows], dtype=np.int64),
+        group=group_index([s[g] for s in seg_keys], groups),
+        quantity=quantity,
+        price=price,
+        groups=groups,
+    )
+    return FittedModel(estimate_elasticity(panel, time_effects), window, segments, query)
+
+
+class ModelCache:
+    """Fitted models per ``(data version, profile)``: the fit runs once after each ETL."""
+
+    def __init__(self) -> None:
+        self._models: dict[tuple[str, str], FittedModel] = {}
+
+    def get(
+        self, con: duckdb.DuckDBPyConnection, catalog: Catalog, data_version: str
+    ) -> FittedModel:
+        """The cached fit, estimated on first use for this data version."""
+        key = (data_version, catalog.profile.id)
+        if key not in self._models:
+            self._models = {k: v for k, v in self._models.items() if k[1] != key[1]}
+            self._models[key] = fit_model(con, catalog)
+        return self._models[key]
+
+
+@dataclass(frozen=True)
+class WhatIfRequest:
+    """Scenario (abstract keys only, KB §5): lever values as fractions."""
+
+    levers: Mapping[str, Mapping[str, float]] = field(default_factory=dict)
+    use_elasticity: bool = True
+    filters: Mapping[str, Sequence[str]] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class OutcomeSummary:
+    """One output metric over the horizon.
+
+    Attributes:
+        baseline: Baseline total (history of the baseline months).
+        point: Change at the point estimate, without noise.
+        change: Distribution of the change over the Monte Carlo draws.
+    """
+
+    baseline: float
+    point: float
+    change: Summary
+
+
+@dataclass(frozen=True)
+class FanMonth:
+    """Fan chart point: one horizon month (KB §6.2)."""
+
+    month: date
+    baseline_month: date
+    baseline: float
+    level: Mapping[float, float]
+    change: Mapping[float, float]
+    probability_positive: float
+
+
+@dataclass(frozen=True)
+class TornadoBar:
+    """Effect of one lever value at -step and +step, others at baseline (point estimate)."""
+
+    lever: str
+    key: str
+    low: float
+    high: float
+    revenue_low: float
+    revenue_high: float
+    profit_low: float | None
+    profit_high: float | None
+    rank: int
+
+
+@dataclass(frozen=True)
+class ExtrapolationCheck:
+    """A price lever value against the price variation the model was estimated on.
+
+    ``[range_low, range_high]`` is the historical range of price deviations from the segment
+    and month effects (as fractions), the intersection over the groups the value applies to;
+    the lever extrapolates when ``value`` lies outside it (KB §4.3).
+    """
+
+    lever: str
+    key: str
+    value: float
+    range_low: float
+    range_high: float
+    extrapolation: bool
+
+
+@dataclass(frozen=True)
+class WhatIfResult:
+    """Scenario result (KB §4.3, §5 ``POST /whatif/simulate``)."""
+
+    profile: str
+    request: WhatIfRequest
+    seed: int
+    n_draws: int
+    u_cap: float | None
+    baseline_months: tuple[date, ...]
+    horizon: tuple[date, ...]
+    dimensions: tuple[str, ...]
+    segments: tuple[Segment, ...]
+    revenue: OutcomeSummary
+    profit: OutcomeSummary | None
+    fan_revenue: tuple[FanMonth, ...]
+    fan_profit: tuple[FanMonth, ...] | None
+    tornado: tuple[TornadoBar, ...]
+    extrapolation: tuple[ExtrapolationCheck, ...]
+    elasticity: ElasticityFit
+    model_window: Period
+    notices: tuple[Notice, ...]
+    queries: tuple[Query, ...]
+
+    @property
+    def extrapolation_risk(self) -> bool:
+        """Any price lever outside the estimated range."""
+        return any(c.extrapolation for c in self.extrapolation)
+
+
+def _baseline(
+    con: duckdb.DuckDBPyConnection,
+    catalog: Catalog,
+    w: WhatIf,
+    period: Period,
+    filters: Mapping[str, Sequence[str]],
+    groups: Sequence[str],
+) -> tuple[Baseline, tuple[Segment, ...], list[Query], list[Notice]]:
+    c = w.costs
+    names = {
+        "rented": w.elasticity.quantity,
+        "revenue": w.elasticity.revenue,
+        "available": w.capacity,
+        "variable": c.variable,
+        "fixed": c.fixed,
+    }
+    used = {k: v for k, v in names.items() if v is not None}
+    measures = list(dict.fromkeys(used.values()))
+    query = segment_series_query(catalog, measures, period, filters)
+    rows = _fetch(con, query)
+    n_dims = len(catalog.profile.segment_by)
+    months = [_add_months(period.start, i) for i in range(w.baseline_months)]
+    month_pos = {m: i for i, m in enumerate(months)}
+    segments = tuple(sorted({tuple(str(v) for v in r[1 : 1 + n_dims]) for r in rows}))
+    seg_pos = {s: i for i, s in enumerate(segments)}
+    shape = (len(segments), len(months))
+    data = {m: np.zeros(shape) for m in measures}
+    for r in rows:
+        i, t = seg_pos[tuple(str(v) for v in r[1 : 1 + n_dims])], month_pos[r[0]]
+        for j, m in enumerate(measures):
+            data[m][i, t] = float(r[1 + n_dims + j])
+    rented, revenue = data[used["rented"]], data[used["revenue"]]
+    available = data[used["available"]] if "available" in used else rented.copy()
+    g = catalog.profile.segment_by.index(w.elasticity.group_by)
+    try:
+        group = group_index([s[g] for s in segments], groups)
+    except EngineError as exc:
+        raise RequestError("segments without an estimated elasticity", **exc.context) from exc
+    queries: list[Query] = [query]
+    notices: list[Notice] = []
+    if not c.any:
+        return Baseline(group, available, rented, revenue), segments, queries, notices
+    share = np.zeros(shape)
+    if c.revenue_share is not None:
+        rq = monthly_rate_query(catalog, c.revenue_share, period)
+        queries.append(rq)
+        pos = [catalog.profile.segment_by.index(k) for k in c.revenue_share.keys]
+        rates = {(r[0], tuple(str(v) for v in r[1:-1])): float(r[-1]) for r in _fetch(con, rq)}
+        missing = 0
+        for i, s in enumerate(segments):
+            key = tuple(s[p] for p in pos)
+            for t, month in enumerate(months):
+                if (month, key) in rates:
+                    share[i, t] = rates[(month, key)]
+                elif revenue[i, t] != 0:
+                    missing += 1
+        if missing:
+            notices.append(
+                Notice(
+                    "missing_rate",
+                    "Cells with revenue but no revenue-share rate; their variable costs are "
+                    "charged per rented day.",
+                    {"cells": missing},
+                )
+            )
+    variable = data[used["variable"]] if "variable" in used else np.zeros(shape)
+    fixed = data[used["fixed"]] if "fixed" in used else np.zeros(shape)
+    per_day = variable - share * revenue
+    has_r, has_a = rented > 0, available > 0
+    unit = np.divide(per_day, rented, out=np.zeros(shape), where=has_r)
+    fixed_rate = np.divide(fixed, available, out=np.zeros(shape), where=has_a)
+    other = np.where(has_r, 0.0, per_day) + np.where(has_a, 0.0, fixed)
+    base = Baseline(group, available, rented, revenue, unit, share, fixed_rate, other)
+    return base, segments, queries, notices
+
+
+def _lever_values(
+    catalog: Catalog,
+    w: WhatIf,
+    request: WhatIfRequest,
+    segments: Sequence[Segment],
+    known: Sequence[Segment],
+) -> tuple[Levers, list[tuple[str, str, float, np.ndarray]]]:
+    """Per-segment lever arrays, and ``(lever, key, value, segment mask)`` per request value."""
+    dims = catalog.profile.segment_by
+    arrays = {k: np.ones(len(segments)) for k in _KINDS}
+    items: list[tuple[str, str, float, np.ndarray]] = []
+    for lid in sorted(request.levers):
+        if lid not in w.levers:
+            raise RequestError("unknown lever", lever=lid)
+        lever = w.levers[lid]
+        values = request.levers[lid]
+        allowed = {ALL} if lever.by is None else {ALL, *(s[dims.index(lever.by)] for s in known)}
+        by = dims.index(lever.by) if lever.by is not None else -1
+        explicit = np.zeros(len(segments), dtype=bool)
+        for key in values:
+            if key not in allowed:
+                raise RequestError("unknown lever key", lever=lid, key=key)
+            if key != ALL:
+                explicit |= np.array([s[by] == key for s in segments], dtype=bool)
+        per_seg = np.zeros(len(segments))
+        for key in sorted(values):
+            v = float(values[key])
+            if not np.isfinite(v) or not lever.min <= v <= lever.max:
+                raise RequestError(
+                    "lever value out of range",
+                    lever=lid,
+                    key=key,
+                    value=v,
+                    min=lever.min,
+                    max=lever.max,
+                )
+            if key == ALL:
+                mask = ~explicit
+            else:
+                mask = np.array([s[by] == key for s in segments], dtype=bool)
+            per_seg[mask] = v
+            items.append((lid, key, v, mask))
+        arrays[lever.kind] *= 1 + per_seg
+    lev = Levers(*(arrays[k] - 1 for k in _KINDS))
+    return lev, items
+
+
+def _fan(months: Sequence[date], horizon: Sequence[date], outcome: Any) -> tuple[FanMonth, ...]:
+    out = []
+    for t, (m, h) in enumerate(zip(months, horizon, strict=True)):
+        level = np.quantile(outcome.scenario[:, t], QUANTILES)
+        change = np.quantile(outcome.delta[:, t], QUANTILES)
+        out.append(
+            FanMonth(
+                month=h,
+                baseline_month=m,
+                baseline=float(outcome.baseline[:, t].mean()),
+                level={q: float(v) for q, v in zip(QUANTILES, level, strict=True)},
+                change={q: float(v) for q, v in zip(QUANTILES, change, strict=True)},
+                probability_positive=float((outcome.delta[:, t] > 0).mean()),
+            )
+        )
+    return tuple(out)
+
+
+def _tornado(
+    catalog: Catalog,
+    w: WhatIf,
+    base: Baseline,
+    model: Model,
+    segments: Sequence[Segment],
+    use_elasticity: bool,
+) -> tuple[TornadoBar, ...]:
+    dims = catalog.profile.segment_by
+    step = w.tornado_step
+    raw = []
+    for lid in sorted(w.levers):
+        lever: Lever = w.levers[lid]
+        keys = [ALL] if lever.by is None else sorted({s[dims.index(lever.by)] for s in segments})
+        for key in keys:
+            mask = (
+                np.ones(len(segments), dtype=bool)
+                if key == ALL
+                else np.array([s[dims.index(lever.by or "")] == key for s in segments])
+            )
+            effects = []
+            for sign in (-1, 1):
+                arrays = {k: np.zeros(len(segments)) for k in _KINDS}
+                arrays[lever.kind][mask] = sign * step
+                lev = Levers(*(arrays[k] for k in _KINDS))
+                effects.append(point_delta(base, lev, model, use_elasticity=use_elasticity))
+            raw.append((lid, key, effects[0], effects[1]))
+
+    def spread(
+        item: tuple[str, str, tuple[float, float | None], tuple[float, float | None]],
+    ) -> float:
+        _, _, lo, hi = item
+        if lo[1] is not None and hi[1] is not None:
+            return abs(hi[1] - lo[1])
+        return abs(hi[0] - lo[0])
+
+    ranked = sorted(raw, key=lambda it: (-spread(it), it[0], it[1]))
+    return tuple(
+        TornadoBar(
+            lever=lid,
+            key=key,
+            low=-step,
+            high=step,
+            revenue_low=lo[0],
+            revenue_high=hi[0],
+            profit_low=lo[1],
+            profit_high=hi[1],
+            rank=r + 1,
+        )
+        for r, (lid, key, lo, hi) in enumerate(ranked)
+    )
+
+
+def _extrapolation(
+    w: WhatIf,
+    base: Baseline,
+    fit: ElasticityFit,
+    items: Sequence[tuple[str, str, float, np.ndarray]],
+) -> tuple[ExtrapolationCheck, ...]:
+    out = []
+    for lid, key, value, mask in items:
+        if w.levers[lid].kind != "price" or not mask.any():
+            continue
+        groups = np.unique(base.group[mask])
+        low = float(fit.log_price_low[groups].max())
+        high = float(fit.log_price_high[groups].min())
+        out.append(
+            ExtrapolationCheck(
+                lever=lid,
+                key=key,
+                value=value,
+                range_low=float(np.expm1(low)),
+                range_high=float(np.expm1(high)),
+                extrapolation=bool(not low <= np.log1p(value) <= high),
+            )
+        )
+    return tuple(out)
+
+
+def simulate_scenario(
+    con: duckdb.DuckDBPyConnection,
+    catalog: Catalog,
+    request: WhatIfRequest,
+    model: FittedModel,
+    *,
+    salt: str = "",
+) -> WhatIfResult:
+    """Monte Carlo of a scenario against the baseline (KB §4.3).
+
+    ``salt`` (e.g. the data version) enters the seed together with the profile id and the
+    lever values, so the same scenario on the same data always gives the same result.
+
+    Raises:
+        RequestError: for a profile without What-If, an unknown lever or key, a value out of
+            range, or a bad filter.
+    """
+    w = _whatif(catalog)
+    _, end = _months_available(con, catalog)
+    period = Period(_add_months(end, -w.baseline_months), end)
+    base, segments, queries, notices = _baseline(
+        con, catalog, w, period, request.filters, model.fit.groups
+    )
+    if not segments:
+        raise RequestError("no data for the filters", filters=dict(request.filters))
+    levers, items = _lever_values(catalog, w, request, segments, model.segments)
+    cap_on = catalog.profile.capabilities.capacity_cap and w.capacity is not None
+    engine_model = Model(
+        model.fit.estimate, model.fit.cov, model.fit.sigma, w.u_cap if cap_on else None
+    )
+    seed = scenario_seed(
+        levers,
+        n_draws=w.n_draws,
+        use_elasticity=request.use_elasticity,
+        salt=f"{catalog.profile.id}|{salt}",
+    )
+    sim = simulate(
+        base,
+        levers,
+        engine_model,
+        n_draws=w.n_draws,
+        seed=seed,
+        use_elasticity=request.use_elasticity,
+    )
+    d_rev, d_profit = point_delta(base, levers, engine_model, use_elasticity=request.use_elasticity)
+    months = [_add_months(period.start, i) for i in range(w.baseline_months)]
+    horizon = [_add_months(m, 12) for m in months]
+    revenue = OutcomeSummary(float(base.revenue.sum()), d_rev, summarize(sim.revenue.total_delta))
+    profit = None
+    fan_profit = None
+    if sim.profit is not None and d_profit is not None:
+        profit = OutcomeSummary(_history_profit(base), d_profit, summarize(sim.profit.total_delta))
+        fan_profit = _fan(months, horizon, sim.profit)
+    checks = _extrapolation(w, base, model.fit, items) if request.use_elasticity else ()
+    if not request.use_elasticity:
+        notices.append(Notice("elasticity_off", "Demand does not respond to price."))
+    if any(c.extrapolation for c in checks):
+        notices.append(
+            Notice(
+                "extrapolation_risk",
+                "A price lever is outside the price changes the model was estimated on.",
+                {"levers": [f"{c.lever}:{c.key}" for c in checks if c.extrapolation]},
+            )
+        )
+    return WhatIfResult(
+        profile=catalog.profile.id,
+        request=request,
+        seed=seed,
+        n_draws=w.n_draws,
+        u_cap=engine_model.u_cap,
+        baseline_months=tuple(months),
+        horizon=tuple(horizon),
+        dimensions=tuple(catalog.profile.segment_by),
+        segments=segments,
+        revenue=revenue,
+        profit=profit,
+        fan_revenue=_fan(months, horizon, sim.revenue),
+        fan_profit=fan_profit,
+        tornado=_tornado(catalog, w, base, engine_model, segments, request.use_elasticity),
+        extrapolation=checks,
+        elasticity=model.fit,
+        model_window=model.window,
+        notices=tuple(notices),
+        queries=(model.query, *queries),
+    )
+
+
+def _history_profit(base: Baseline) -> float:
+    """Profit of the baseline months: revenue minus the costs the baseline split reproduces."""
+    assert base.unit_cost is not None and base.revenue_share is not None
+    assert base.fixed_rate is not None and base.other_cost is not None
+    costs = (
+        base.unit_cost * base.rented
+        + base.revenue_share * base.revenue
+        + base.other_cost
+        + base.fixed_rate * base.available
+    )
+    return float((base.revenue - costs).sum())

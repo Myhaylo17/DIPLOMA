@@ -12,7 +12,14 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, StringConstraints, ValidationError, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    ValidationError,
+    model_validator,
+)
 
 from kpitree.common.errors import ConfigError, EngineError
 from kpitree.engine.factors import FactorSpec, ProductSpec, Term, check_telescopes
@@ -155,6 +162,76 @@ class VersionedRateAudit(_Strict):
     keys: list[Identifier]
 
 
+class VersionedRate(_Strict):
+    """A rate in a versioned (SCD2) table, averaged over the days of a month."""
+
+    table: Identifier
+    rate_column: Identifier
+    valid_from_column: Identifier
+    valid_to_column: Identifier
+    keys: list[Identifier]
+
+
+class WhatIfCosts(_Strict):
+    """Cost measures of the What-If; all optional, so a revenue-only profile needs none.
+
+    ``variable`` is split into a part per rented day and ``revenue_share`` x revenue (the
+    maintenance share of the car-rental profile); ``fixed`` is charged per available day.
+    """
+
+    variable: Identifier | None = None
+    revenue_share: VersionedRate | None = None
+    fixed: Identifier | None = None
+
+    @property
+    def any(self) -> bool:
+        """At least one cost measure, so profit can be simulated."""
+        return self.variable is not None or self.fixed is not None
+
+
+class ElasticityModel(_Strict):
+    """Log-log fixed-effects demand model (KB §4.3): quantity on price = revenue / quantity."""
+
+    quantity: Identifier
+    revenue: Identifier
+    group_by: Identifier
+    window_months: int | None = Field(default=None, ge=12)
+
+
+LeverKind = Literal["price", "capacity", "demand", "cost"]
+
+
+class Lever(_Strict):
+    """A What-If slider. Values are fractions (0.10 = +10 %) per value of ``by`` (or global)."""
+
+    label: str
+    kind: LeverKind
+    by: Identifier | None = None
+    min: float = Field(gt=-1)
+    max: float
+    step: float = Field(gt=0)
+    affects: list[Literal["revenue", "profit"]]
+
+    @model_validator(mode="after")
+    def _range(self) -> Lever:
+        if not self.min <= 0 <= self.max or self.min == self.max:
+            raise ValueError(f"lever range [{self.min}, {self.max}] must contain 0")
+        return self
+
+
+class WhatIf(_Strict):
+    """What-If section of a profile (KB §4.3)."""
+
+    capacity: Identifier | None = None
+    u_cap: float = Field(default=0.92, gt=0, le=1)
+    baseline_months: int = Field(default=12, ge=1, le=12)
+    n_draws: int = Field(default=1000, ge=100, le=20000)
+    tornado_step: float = Field(default=0.10, gt=0, lt=1)
+    elasticity: ElasticityModel
+    costs: WhatIfCosts = WhatIfCosts()
+    levers: dict[Identifier, Lever]
+
+
 class Profile(_Strict):
     """``profiles/<id>.yaml``."""
 
@@ -168,6 +245,7 @@ class Profile(_Strict):
     metrics: dict[Identifier, ProductMetric | SumMetric]
     capabilities: Capabilities
     audit: dict[Identifier, VersionedRateAudit] = {}
+    whatif: WhatIf | None = None
 
     @model_validator(mode="after")
     def _internal(self) -> Profile:
@@ -186,7 +264,38 @@ class Profile(_Strict):
                 raise ValueError(f"audit {aid}: keys must be dimensions")
         if self.capabilities.scd2_audit and not self.audit:
             raise ValueError("scd2_audit needs an audit section")
+        if self.capabilities.whatif and self.whatif is None:
+            raise ValueError("whatif capability needs a whatif section")
+        if self.whatif is not None:
+            self._check_whatif(self.whatif)
         return self
+
+    def _check_whatif(self, w: WhatIf) -> None:
+        e, c = w.elasticity, w.costs
+        measures = [e.quantity, e.revenue, w.capacity, c.variable, c.fixed]
+        unknown = [m for m in measures if m is not None and m not in self.source.measures]
+        if unknown:
+            raise ValueError(f"whatif: measures without a column: {unknown}")
+        if e.group_by not in self.segment_by:
+            raise ValueError("whatif: elasticity group_by must be a segment dimension")
+        if c.revenue_share is not None:
+            if c.variable is None:
+                raise ValueError("whatif: revenue_share needs variable costs")
+            if any(k not in self.segment_by for k in c.revenue_share.keys):
+                raise ValueError("whatif: revenue_share keys must be segment dimensions")
+        if c.fixed is not None and w.capacity is None:
+            raise ValueError("whatif: fixed costs are per available day and need capacity")
+        if self.capabilities.capacity_cap and w.capacity is None:
+            raise ValueError("whatif: capacity_cap needs a capacity measure")
+        for lid, lever in w.levers.items():
+            if lever.by is not None and lever.by not in self.segment_by:
+                raise ValueError(f"whatif lever {lid}: by must be a segment dimension")
+            if lever.kind == "capacity" and w.capacity is None:
+                raise ValueError(f"whatif lever {lid}: capacity lever needs a capacity measure")
+            if lever.kind == "cost" and not c.any:
+                raise ValueError(f"whatif lever {lid}: cost lever needs cost measures")
+            if "profit" in lever.affects and not c.any:
+                raise ValueError(f"whatif lever {lid}: affects profit but there are no costs")
 
 
 # ---- loading and cross-checks ---------------------------------------------------------------
@@ -324,4 +433,8 @@ class Catalog:
             }
             if a.row_filter is not None:
                 names.add(a.row_filter.column)
+        share = p.whatif.costs.revenue_share if p.whatif is not None else None
+        if share is not None:
+            names |= {share.table, share.rate_column, share.valid_from_column}
+            names.add(share.valid_to_column)
         return frozenset(names)
