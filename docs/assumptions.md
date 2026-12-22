@@ -92,7 +92,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Decision: gold also holds `gold_kpi_daily` (day x class x branch, same measures); `gold_kpi_agg` is its monthly sum.
 - Reason: smallest pre-aggregate that serves both; at tier S it has 49,320 rows (measured, `S-42-92bad0d5`).
 - Date: 2026-12-22
-- Status: open, mention at the Phase 2 gate.
+- Status: closed 2026-12-22, accepted by the human at the Phase 2 gate; `gold_kpi_daily` is an official gold table for daily series and sparklines (KB §3.9).
 
 ## A-015: R03 compares pairs, not an accepted set
 - Decision: a completed rental is rejected when any other remaining completed rental of the same vehicle that was booked earlier (tie: lower `booking_id`) overlaps it. A row already rejected by an earlier rule is not considered.
@@ -105,4 +105,4 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Decision: keep in-service days (fleet hours minus maintenance hours) for `available_days`, utilisation and fixed costs, so gold and `expected_gold` measure the same thing. Measured share of fleet hours in maintenance: 3.64% at tier S (`S-42-92bad0d5`), 3.66% at tier M (`M-42-f1f021f5`).
 - Reason: a vehicle in maintenance cannot be rented, so utilisation over calendar days would mix demand and maintenance. Proposed KB wording for the human: "A = in-service vehicle-days (fleet x calendar days minus maintenance)".
 - Date: 2026-12-22
-- Status: open, raise at the Phase 2 gate.
+- Status: closed 2026-12-22, accepted by the human at the Phase 2 gate; KB §4.1 is to say "A = available in-service vehicle-days (Total Fleet-Days minus Maintenance-Days)" and that U is the operational utilisation of the available fleet.

@@ -22,6 +22,7 @@ from typing import Any
 
 import duckdb
 
+from kpitree.common import db
 from kpitree.common.db import fetch_one, scalar
 from kpitree.contracts import pipeline as pc
 from kpitree.contracts import schemas
@@ -91,8 +92,7 @@ def _one(con: duckdb.DuckDBPyConnection, sql: str) -> Any:
 
 def verify_etl(paths: RunPaths) -> Report:
     """Run all checks for ``paths.run_id``."""
-    con = duckdb.connect()
-    con.execute("SET TimeZone = 'UTC'")
+    con = db.connect()
     try:
         silver, truth = paths.silver, paths.truth
         for spec in (*pc.SILVER_TABLES, *pc.DQ_TABLES):
@@ -255,10 +255,9 @@ def _revenue_reconciles(con: duckdb.DuckDBPyConnection, has_vehicle_days: bool) 
 
 
 def _gold_against_expected(paths: RunPaths, con: duckdb.DuckDBPyConnection) -> Check:
-    db = duckdb.connect(str(paths.analytic_db), read_only=True)
-    db.execute("SET TimeZone = 'UTC'")
+    adb = db.connect(paths.analytic_db, read_only=True)
     try:
-        meta = dict(db.execute("SELECT key, value FROM etl_meta").fetchall())
+        meta = dict(adb.execute("SELECT key, value FROM etl_meta").fetchall())
         if meta.get("run_id") != paths.run_id:
             return Check(
                 "E6",
@@ -266,9 +265,9 @@ def _gold_against_expected(paths: RunPaths, con: duckdb.DuckDBPyConnection) -> C
                 False,
                 f"analytic.duckdb holds run {meta.get('run_id')}, not {paths.run_id}",
             )
-        gold = db.sql("SELECT * FROM gold_kpi_agg").to_arrow_table()
+        gold = adb.sql("SELECT * FROM gold_kpi_agg").to_arrow_table()
     finally:
-        db.close()
+        adb.close()
     con.register("gold_kpi_agg", gold)
     row = fetch_one(
         con,

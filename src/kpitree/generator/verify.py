@@ -17,6 +17,7 @@ import duckdb
 import numpy as np
 import pyarrow.parquet as pq
 
+from kpitree.common import db
 from kpitree.common.errors import ConfigError
 from kpitree.contracts import schemas
 from kpitree.generator.clock import US_PER_SECOND, KyivClock, days_since_epoch
@@ -85,9 +86,7 @@ def verify_run(run_id: str, data_dir: Path = Path("data"), *, memory_limit: str 
             stored_sha256=cfg.sha256,
             ground_truth_sha256=gt["config_sha256"],
         )
-    con = duckdb.connect()
-    con.execute(f"SET memory_limit='{memory_limit}'")
-    con.execute("SET TimeZone='UTC'")
+    con = db.connect(memory_limit=memory_limit)
     sources = {
         "raw_bookings": raw / "bookings",
         "clean": truth / "bookings_clean.parquet",

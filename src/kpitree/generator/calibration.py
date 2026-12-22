@@ -24,6 +24,7 @@ from typing import Any
 import duckdb
 import numpy as np
 
+from kpitree.common import db
 from kpitree.common.errors import ConfigError
 
 MONTHS = (
@@ -71,7 +72,7 @@ def fit_munich(path: Path) -> dict[str, Any]:
 def _fit_munich(path: Path) -> dict[str, Any]:
     """Hourly profile, weekday index and (if a full year is present) seasonality from trips."""
     _need(path, "munich")
-    con = duckdb.connect()
+    con = db.connect()
     try:
         cols = {
             r[0]
@@ -138,7 +139,7 @@ def _fit_hotel(path: Path) -> dict[str, Any]:
     import statsmodels.api as sm
 
     _need(path, "hotel")
-    con = duckdb.connect()
+    con = db.connect()
     try:
         cols = {
             r[0]

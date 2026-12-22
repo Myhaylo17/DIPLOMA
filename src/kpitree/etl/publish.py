@@ -12,8 +12,7 @@ import os
 import time
 from pathlib import Path
 
-import duckdb
-
+from kpitree.common import db
 from kpitree.common.db import fetch_one
 from kpitree.common.errors import KpiTreeError
 
@@ -28,7 +27,7 @@ def validate(path: Path, expected_rows: dict[str, int]) -> None:
     Raises:
         PublishError: if a table is missing or has a different row count.
     """
-    con = duckdb.connect(str(path), read_only=True)
+    con = db.connect(path, read_only=True)
     try:
         present = {r[0] for r in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
         views = fetch_one(con, "SELECT count(*) FROM duckdb_views() WHERE NOT internal")

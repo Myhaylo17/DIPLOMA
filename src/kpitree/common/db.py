@@ -1,9 +1,11 @@
 """DuckDB connection factory (master prompt, ADR-0008).
 
-Every connection gets ``memory_limit``, ``threads`` and ``temp_directory`` from settings and runs
-with ``TimeZone = 'UTC'``, so casting a timestamp to text, ``_row_hash`` and JSON payloads never
-depend on the machine's local zone. Business days are always computed explicitly with
-``timezone('Europe/Kyiv', ...)``.
+This is the only place that opens a DuckDB connection: ``tests/test_db_connections.py`` fails
+on any other ``duckdb.connect`` (or module-level ``duckdb.sql`` and friends) under
+``src/kpitree``. Every connection gets ``memory_limit``, ``threads`` and ``temp_directory``
+from settings and runs with ``TimeZone = 'UTC'``, so casting a timestamp to text, ``_row_hash``
+and JSON payloads never depend on the machine's local zone. Business days are always computed
+explicitly with ``timezone('Europe/Kyiv', ...)``.
 """
 
 from __future__ import annotations
@@ -24,6 +26,7 @@ def connect(
     *,
     read_only: bool = False,
     settings: Settings | None = None,
+    memory_limit: str | None = None,
 ) -> duckdb.DuckDBPyConnection:
     """Open a configured DuckDB connection.
 
@@ -31,6 +34,7 @@ def connect(
         path: Database file, or ``None`` for an in-memory database (spills to the temp dir).
         read_only: Open the file read-only (the API always does).
         settings: Settings to read limits from; defaults to the environment.
+        memory_limit: Override of ``settings.duckdb_memory_limit`` (e.g. a CLI flag).
 
     Returns:
         A connection; the caller owns it and must close it.
@@ -41,7 +45,7 @@ def connect(
         str(path) if path is not None else ":memory:",
         read_only=read_only,
         config={
-            "memory_limit": cfg.duckdb_memory_limit,
+            "memory_limit": memory_limit or cfg.duckdb_memory_limit,
             "threads": cfg.duckdb_threads,
             "temp_directory": str(cfg.duckdb_temp_dir),
         },

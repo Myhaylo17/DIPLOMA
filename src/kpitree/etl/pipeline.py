@@ -380,7 +380,7 @@ def _batch_numbers(paths: RunPaths, result: EtlResult) -> batches.BatchOutcome:
     health: float | None = None
     if result.batch_id is not None:
         path = paths.silver / "dq_batch_summary.parquet"
-        con = duckdb.connect()
+        con = connect()
         try:
             con.read_parquet(path.as_posix()).create_view("s")
             row = fetch_one(
