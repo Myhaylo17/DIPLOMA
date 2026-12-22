@@ -1,7 +1,7 @@
 # Progress
 
 ## Phase 4: What-If (branch `phase/4-whatif`)
-Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 5.
+Status: gate accepted by the human (2026-12-22), merged into `main`.
 
 Done:
 - Engine (pure):
@@ -42,7 +42,11 @@ Reviewer findings (6, one blocking) and how each was closed:
 Found by our own runs before the review: the raw `ln P` span (inflation drift included) flagged SUV +18 % as fine, so the range is now net of the fixed effects. A first class × month probe reported rank deficiency, but the cause was duplicated dummies in the probe; with a full-rank design it works (sensitivity table).
 
 Deviations and findings:
-- The gate (≥ 4 of 5) holds on the demo run S-42 and on S-1, S-2, S-4. It fails on S-3 and M-42 (3 of 5). Question for the human (A-025).
+- The gate (≥ 4 of 5) holds on the demo run S-42 and on S-1, S-2, S-4. It fails on S-3 and M-42 (3 of 5).
+- Human decision (A-025):
+  - The gate is judged on S-42. S-3 and M-42 are documented as a limitation: the G1 + G4 bias, and the smaller SEs on M.
+  - One model (KB §4.3) for every tier.
+  - KB model vs class × month effects is compared by holdout WAPE in Phase 8 (E4).
 - Clustered SEs with 9 segments per class are too small. On synthetic panels the coverage is below 95 % (the test bounds it at 0.82).
 - The What-If uses the KB's hard cap, not the generator's Erlang-B (ADR-0016, ADR-0011).
 
@@ -51,7 +55,7 @@ Not verified:
 - Robustness databases (`data/tmp/whatif/`) are local; the results files record their run ids.
 - CI status on GitHub not checked (`gh` is not installed here); this branch is not pushed.
 
-Next: wait for the human's "go" for Phase 5 (API).
+Next: Phase 5 (API), started by the human. E4 (Phase 8) must include the KB vs class × month WAPE comparison.
 
 ## Phase 3: Metrics + Engine (branch `phase/3-engine`)
 Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 4.

@@ -175,4 +175,8 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
   - The SUV estimate is near 0 or positive on every run (from −0.061 to +0.168), so in the demo a SUV price rise shows no volume loss.
 - Reason: the human accepted 4/5 with the SUV explanation at the Phase 4 plan. Controlling for the planted events themselves would use ground truth.
 - Date: 2026-12-22
-- Status: open, for the human. Is the gate judged on the demo tier S only? Should E4 and tier M use class × month effects? For the thesis, it is a limitation.
+- Human decision (2026-12-22, Phase 4 gate):
+  - The gate "at least 4 of 5" is judged on the demo run `S-42-92bad0d5`. S-3 and M-42 (3 of 5) stay documented as a limitation: the G1 + G4 bias, and the smaller standard errors on M, which make the bias significant for ECON too.
+  - The system keeps one model, the KB §4.3 model, for every tier; there is no split between S and M.
+  - The KB model and class × month effects are compared by holdout WAPE in Phase 8 (E4).
+- Status: closed 2026-12-22 (decision above); the comparison is open for E4.
