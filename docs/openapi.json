@@ -1553,7 +1553,7 @@
         "type": "object"
       },
       "MethodOut": {
-        "description": "One method's attribution of the change.",
+        "description": "One method's attribution of the change.\n\n``elapsed_us`` is a measured timing: it differs on every call and has no explain key.",
         "properties": {
           "effects": {
             "additionalProperties": {
@@ -1563,7 +1563,8 @@
             "type": "object"
           },
           "elapsed_us": {
-            "$ref": "#/components/schemas/Num"
+            "title": "Elapsed Us",
+            "type": "number"
           },
           "entry_exit": {
             "$ref": "#/components/schemas/Num"
@@ -3403,7 +3404,7 @@
           },
           "seed": {
             "title": "Seed",
-            "type": "integer"
+            "type": "string"
           },
           "tornado": {
             "items": {
@@ -4661,6 +4662,7 @@
             "required": false,
             "schema": {
               "default": 0,
+              "maximum": 2147483647,
               "minimum": 0,
               "title": "Offset",
               "type": "integer"

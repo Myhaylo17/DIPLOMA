@@ -162,7 +162,10 @@ class FactorRef(BaseModel):
 
 
 class MethodOut(BaseModel):
-    """One method's attribution of the change."""
+    """One method's attribution of the change.
+
+    ``elapsed_us`` is a measured timing: it differs on every call and has no explain key.
+    """
 
     method: str
     label: str
@@ -173,7 +176,7 @@ class MethodOut(BaseModel):
     relative_residual: Num
     order_spread: Num
     permutations: int
-    elapsed_us: Num
+    elapsed_us: float
 
 
 class CompareResponse(BaseModel):
@@ -480,7 +483,7 @@ def build_compare(ctx: Ctx, res: ComparisonResult, keys: KeyMaker) -> CompareRes
                 relative_residual=keys.num(row.relative_residual, f"m.{m}.rel_residual"),
                 order_spread=keys.num(row.order_spread, f"m.{m}.spread"),
                 permutations=row.permutations,
-                elapsed_us=keys.num(row.elapsed_us, f"m.{m}.elapsed_us"),
+                elapsed_us=row.elapsed_us,
             )
         )
     metric = res.request.metric
@@ -694,9 +697,7 @@ def explain_compare(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanati
     return Explanation(
         title=title,
         value=values[node],
-        unit=_unit(ctx, metric)
-        if not node.endswith(("residual", "spread", "elapsed_us"))
-        else None,
+        unit=_unit(ctx, metric) if not node.endswith(("residual", "spread")) else None,
         formula=formula,
         inputs=[
             ("Base period P0", period_text(periods.base)),

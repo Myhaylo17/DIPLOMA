@@ -167,9 +167,16 @@ def open_ctx(state: AppState, profile: str | None) -> Iterator[Ctx]:
     """Open the profile's analytic database read-only; it is closed when the block ends."""
     catalog = profile_catalog(state, profile)
     path = analytic_path(state.settings, catalog.profile.id)
-    con = open_readonly(state.settings, path)
+    # The version is read before the file is opened and checked again after: if the ETL replaced
+    # the file in between, the connection may hold the old file under the new version.
+    for attempt in range(_OPEN_ATTEMPTS):
+        version = data_version(path)
+        con = open_readonly(state.settings, path)
+        if data_version(path) == version or attempt == _OPEN_ATTEMPTS - 1:
+            break
+        con.close()
     try:
-        yield Ctx(state, catalog, con, data_version(path))
+        yield Ctx(state, catalog, con, version)
     finally:
         con.close()
 

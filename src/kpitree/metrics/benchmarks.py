@@ -9,6 +9,7 @@ directory and matching a fixed pattern, never by building a path from a request.
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -120,6 +121,14 @@ class ExperimentResult:
 
 
 def _headlines(exp: str, p: dict[str, Any]) -> list[Headline]:
+    """Headline values of a result file; a malformed file or entry is skipped, not fatal."""
+    try:
+        return _read_headlines(exp, p)
+    except (KeyError, TypeError, ValueError):
+        return []
+
+
+def _read_headlines(exp: str, p: dict[str, Any]) -> list[Headline]:
     out: list[Headline] = []
     if exp == "e1":
         for i, e in enumerate(p.get("events", [])):
@@ -175,7 +184,12 @@ def _headlines(exp: str, p: dict[str, Any]) -> list[Headline]:
     return out
 
 
+_STEM = re.compile(r"^[A-Za-z0-9_.\-]{1,120}$")
+
+
 def _read(path: Path, exp: str) -> RunFile | None:
+    if not _STEM.fullmatch(path.stem):
+        return None
     try:
         payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, ValueError):

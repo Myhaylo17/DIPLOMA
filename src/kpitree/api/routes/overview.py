@@ -127,10 +127,20 @@ def _segment_text(catalog: Catalog, dims: tuple[str, ...], segment: tuple[str, .
     return " · ".join(f"{dimensions[d].label} {v}" for d, v in zip(dims, segment, strict=True))
 
 
+def _factor_label(catalog: Catalog, factor: str) -> str:
+    return "Entry/Exit" if factor == "entry_exit" else catalog.registry.factors[factor].label
+
+
 def _headline_text(catalog: Catalog, res: OverviewResult, direction: str) -> str:
     label = catalog.registry.metrics[res.metric].label
-    if direction == "flat" or res.headline_pct is None:
+    if direction == "flat":
         text = f"{label} did not change against the previous period."
+    elif res.headline_pct is None:
+        verb = "rose" if direction == "up" else "fell"
+        text = (
+            f"{label} {verb} by {abs(res.headline_change):,.0f} against the previous period "
+            "(it was 0 before)."
+        )
     else:
         verb = "rose" if direction == "up" else "fell"
         text = (
@@ -139,7 +149,7 @@ def _headline_text(catalog: Catalog, res: OverviewResult, direction: str) -> str
         )
     d = res.top_drop
     if d is not None:
-        factor = catalog.registry.factors[d.factor].label
+        factor = _factor_label(catalog, d.factor)
         seg = _segment_text(catalog, res.dimensions, d.segment)
         text += (
             f" Largest drop: {seg} ({d.change:+,.0f}), mostly {factor} ({d.factor_effect:+,.0f})."
@@ -216,7 +226,7 @@ def build_overview(ctx: Ctx, res: OverviewResult, keys: KeyMaker) -> OverviewRes
             segment=seg,
             change=keys.num(top.change, "headline.top_change"),
             factor=top.factor,
-            factor_label=reg.factors[top.factor].label,
+            factor_label=_factor_label(cat, top.factor),
             factor_effect=keys.num(top.factor_effect, "headline.top_effect"),
             filters={d: [v] for d, v in seg.items()},
         )

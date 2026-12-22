@@ -16,7 +16,7 @@ from pydantic import BaseModel
 from kpitree.api.context import AppState, Ctx, get_state
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
-from kpitree.api.keys import KeyMaker, Num, collect_nums
+from kpitree.api.keys import KeyMaker, Num
 from kpitree.metrics.benchmarks import ExperimentResult, list_experiments
 
 router = APIRouter(tags=["benchmarks"], responses=ERROR_RESPONSES)
@@ -111,8 +111,6 @@ def get_benchmarks(state: Annotated[AppState, Depends(get_state)]) -> Benchmarks
 def explain_benchmark(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a headline: the file and the JSON path it was read from."""
     results = list_experiments(ctx.settings.results_dir)
-    body = build_benchmarks(results)
-    values = collect_nums(body)
     exp, stem = params.get("e"), params.get("r")
     run = next(
         (
@@ -123,14 +121,17 @@ def explain_benchmark(ctx: Ctx, params: Mapping[str, str], node: str) -> Explana
         ),
         None,
     )
-    if run is None or node not in values:
+    parts = node.split(".")
+    if run is None or len(parts) != 2 or parts[0] != "h" or not parts[1].isdigit():
         raise ApiError(404, "unknown_node", "No stored result for this key.")
     definition, file = run
-    index = int(node.split(".")[1])
+    index = int(parts[1])
+    if index >= len(file.headlines):
+        raise ApiError(404, "unknown_node", "No stored result for this key.")
     head = file.headlines[index]
     return Explanation(
         title=f"{definition.title}: {head.label}",
-        value=values[node],
+        value=head.value,
         unit=None if head.unit in ("share", "count", "microseconds", "elasticity") else head.unit,
         formula=f"Value stored at `{head.path}` of experiments/results/{file.file}",
         inputs=[

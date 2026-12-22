@@ -77,6 +77,11 @@ def _json(
     trace = trace_id_of(request)
     body = ErrorResponse(code=code, message=message, trace_id=trace, details=details)
     out = {"X-Trace-Id": trace, **(headers or {})}
+    if status >= 500:  # raised outside CORSMiddleware: add what a browser needs to read the body
+        origin = request.headers.get("origin")
+        state = getattr(request.app.state, "kpitree", None)
+        if origin and state is not None and origin in state.settings.cors_origin_list:
+            out |= {"Access-Control-Allow-Origin": origin, "Vary": "Origin"}
     return JSONResponse(body.model_dump(mode="json"), status_code=status, headers=out)
 
 

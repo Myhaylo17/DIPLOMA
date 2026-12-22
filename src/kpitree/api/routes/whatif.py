@@ -132,7 +132,7 @@ class WhatIfResponse(BaseModel):
 
     profile: str
     data_version: str
-    seed: int
+    seed: str
     n_draws: int
     u_cap: Num | None
     use_elasticity: bool
@@ -291,7 +291,7 @@ def build_whatif(ctx: Ctx, res: WhatIfResult, keys: KeyMaker) -> WhatIfResponse:
     return WhatIfResponse(
         profile=res.profile,
         data_version=ctx.data_version,
-        seed=res.seed,
+        seed=str(res.seed),
         n_draws=res.n_draws,
         u_cap=None if res.u_cap is None else keys.num(res.u_cap, "u_cap"),
         use_elasticity=res.request.use_elasticity,

@@ -238,7 +238,7 @@ def get_quarantine(
     batch_id: BatchParam = None,
     rule_code: Annotated[str | None, Query(description="Rule code such as R03.")] = None,
     limit: Annotated[int, Query(ge=1, le=500)] = 50,
-    offset: Annotated[int, Query(ge=0)] = 0,
+    offset: Annotated[int, Query(ge=0, le=2**31 - 1)] = 0,
 ) -> QuarantineResponse:
     """Paginated quarantine with the raw source row as JSON, in extract order."""
     page = quarantine_page(

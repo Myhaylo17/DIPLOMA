@@ -1,5 +1,44 @@
 # Progress
 
+## Phase 5: API (branch `phase/5-api`)
+Status: gate report sent, waiting for the human's decision.
+
+Done:
+- FastAPI app factory (`kpitree.api`), 14 operations under `/api/v1`: health, meta/schema, overview, decomposition, decomposition/compare, whatif/simulate, whatif/scenarios (GET, POST), audit/pit, quality/summary, quality/quarantine, lineage, lineage/explain/{key}, benchmarks. Could endpoints (`ingest/upload`, `batches`) are not built (A-033).
+- New services in `metrics/`: `compare` (Methods Lab, 24 permutations), `overview`, `quality`, `lineage`, `benchmarks`, `meta`, PIT timeline in `audit`. New public engine function `factor_inputs`.
+- `Num{value, explain_key}` on every indicator number; stateless Explain by recomputation; error model `{code, message, trace_id, details}` for every non-2xx; one read-only DuckDB connection per request; scenarios in `app_state.sqlite`.
+- `docs/openapi.json` snapshot with a drift test; `experiments/api_latency.py` (wired into `make bench`); ADR-0017; assumptions A-026..A-034.
+
+Evidence (runs on this machine):
+- `make check`: ruff, format, actionlint, mypy (84 files), import-linter (6 kept), pytest 433 passed (65 in `tests/api`), web checks green. Not re-run in this phase: engine and metrics tests with other hypothesis seeds (no engine change except the new `factor_inputs`).
+- Latency, real HTTP to uvicorn, 30 warm requests per endpoint (`experiments/results/api_latency_*.md`):
+  - S-42: decomposition median 25.7 ms, p95 30.3 ms; whatif/simulate median 57.4 ms, p95 59.5 ms; overview p95 32.3 ms; compare p95 44.3 ms; audit/pit p95 80.7 ms (the slowest).
+  - M-42: decomposition median 32.5 ms, p95 36.6 ms; whatif/simulate median 110.5 ms, p95 117.1 ms; overview p95 38.7 ms; compare p95 52.2 ms; audit/pit median 199.6 ms, p95 232.7 ms (the slowest).
+  - KB targets (decomposition < 500 ms, simulate < 300 ms) are met on both tiers. A cold What-If call on M took 249.6 ms in the first run because it fits the model.
+- No endpoint writes `analytic.duckdb`: `tests/api/test_api_data_access.py` hashes the file before and after all endpoints, checks that a write on the API connection fails, that `os.replace` of a new file succeeds between requests on Windows and the next request sees the new version, and that a missing file is a 503 that recovers.
+
+Reviewer findings (11, one blocking) and how each was closed (`tests/api/test_api_review_fixes.py`):
+1. Blocking: Explain of a `bench:` key returned the value of another run (41 of the headlines) or a 500 for an index out of range. It now reads the headline of the run named in the key and answers 404 for an unknown index.
+2. `elapsed_us` of Methods Lab was a `Num` that Explain could never reproduce; it is a plain measured field now.
+3. A `filters` value over 2,048 encoded characters and `offset` above int32 were 500; both are 422.
+4. A 500 had no CORS headers, so a browser showed a network error; the generic handler adds them for an allowed origin.
+5. The headline text said "did not change" when the base total was 0; it now says the value rose or fell from 0.
+6. `RunOut.payload` and `NoticeOut.context` (stored experiment files) have no keys: documented in ADR-0017, only headlines are `Num`.
+7. One malformed result file or a strange file stem broke `/benchmarks`; such files and headlines are skipped.
+8. The seed (63 bits) is a string, so JavaScript does not round it.
+9. The data version is read before opening the file and checked after; a changed version reopens the connection.
+10. A top-drop segment that left the market (no factor effects) is reported as Entry/Exit, not as a factor with +0.
+11. `quarantine?batch_id=<unknown>` is 422, like `summary`.
+Left as stated by the reviewer: What-If with fewer than 12 months of data was not tested (the demo data has 36).
+
+Not verified:
+- The browser side: `make api-types` and the UI are Phase 6; clients must URL-encode explain keys.
+- Real-data profile (`hotel_bookings`): Phase 7; the profile switch exists but only `car_rental` has a database.
+
+Deviations: none from the plan. The three open questions of the plan were closed as proposed (A-026, A-029, A-033).
+
+Next: Phase 6 (frontend foundation and the Must pages) after the human's "go".
+
 ## Phase 4: What-If (branch `phase/4-whatif`)
 Status: gate accepted by the human (2026-12-22), merged into `main`.
 

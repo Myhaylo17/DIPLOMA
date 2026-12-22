@@ -167,6 +167,8 @@ def quarantine_page(
         raise RequestError("unknown rule", rule_code=rule_code)
     if not 1 <= limit <= 500 or offset < 0:
         raise RequestError("limit must be 1-500 and offset not negative")
+    if batch_id is not None and batch_id not in {str(r[0]) for r in _run(con, _q("batches"))}:
+        raise RequestError("unknown batch", batch_id=batch_id)
     flt: dict[str, object] = {"batch_id": batch_id, "rule_code": rule_code}
     total = int(_run(con, _q("quarantine_count", flt))[0][0])
     query = _q("quarantine_page", {**flt, "limit": limit, "offset": offset})

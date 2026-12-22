@@ -98,8 +98,15 @@ class KeyMaker:
         if not _KIND.fullmatch(kind):
             raise ValueError(f"bad key kind {kind!r}")
         for name, value in params.items():
-            if not _NAME.fullmatch(name) or name == "n" or not _VALUE.fullmatch(value):
-                raise ValueError(f"bad key parameter {name}={value!r}")
+            if not _NAME.fullmatch(name) or name == "n":
+                raise ValueError(f"bad key parameter name {name!r}")
+            if not _VALUE.fullmatch(value):
+                raise ApiError(
+                    422,
+                    "invalid_request",
+                    "A request value is too long or has characters that cannot be explained.",
+                    details={"parameter": name},
+                )
         self.kind = kind
         self.params = dict(params)
         self._prefix = kind + "".join(f":{k}={params[k]}" for k in sorted(params))

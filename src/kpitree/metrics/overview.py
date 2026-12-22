@@ -113,7 +113,10 @@ class MatrixPoint:
 
 @dataclass(frozen=True)
 class TopDrop:
-    """The segment with the largest drop of the headline metric and its main factor."""
+    """The segment with the largest drop of the headline metric and its main factor.
+
+    ``factor`` is ``entry_exit`` for a segment that left (its change has no factor effects).
+    """
 
     segment: Segment
     change: float
@@ -268,7 +271,14 @@ def overview(
         i = int(change.argmin())
         if change[i] < 0:
             k = int(r.effects[i].argmin())
-            top = TopDrop(dec.segments[i], float(change[i]), r.factors[k], float(r.effects[i, k]))
+            if r.effects[i, k] < 0:
+                top = TopDrop(
+                    dec.segments[i], float(change[i]), r.factors[k], float(r.effects[i, k])
+                )
+            else:
+                top = TopDrop(
+                    dec.segments[i], float(change[i]), "entry_exit", float(r.entry_exit[i])
+                )
     base_total = float(r.v0.sum())
     return OverviewResult(
         profile=catalog.profile.id,

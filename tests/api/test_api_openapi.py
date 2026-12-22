@@ -15,12 +15,12 @@ from kpitree.common.settings import Settings
 # slider or a coverage level. Everything else in a response must be a ``Num`` (KB §5).
 EXEMPT: dict[str, str] = {
     "Num.value": "the wrapper itself",
+    "MethodOut.elapsed_us": "measured wall time of a method; differs on every call",
     "PeriodOut.days": "length of a period in days",
     "WeekOut.index": "week index",
     "WeekOut.base_days": "days of the week inside the period",
     "WeekOut.comparison_days": "days of the week inside the period",
     "MethodOut.permutations": "number of factor orders tried",
-    "WhatIfResponse.seed": "random seed (identifier of the draw)",
     "WhatIfResponse.n_draws": "number of Monte Carlo draws",
     "IntervalOut.coverage": "nominal coverage of an interval",
     "TornadoOut.rank": "rank",
