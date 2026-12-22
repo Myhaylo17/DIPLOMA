@@ -20,7 +20,7 @@ import pyarrow.parquet as pq
 from kpitree.common.errors import ConfigError
 from kpitree.contracts import schemas
 from kpitree.generator.clock import US_PER_SECOND, KyivClock, days_since_epoch
-from kpitree.generator.config import load_config
+from kpitree.generator.config import GeneratorConfig
 from kpitree.generator.io import content_hash_of_files, file_sha256
 from kpitree.generator.world import add_months
 
@@ -77,7 +77,14 @@ def verify_run(run_id: str, data_dir: Path = Path("data"), *, memory_limit: str 
     if not raw.is_dir() or not truth.is_dir():
         raise ConfigError("run not found", raw=str(raw), truth=str(truth))
     gt = json.loads((truth / "ground_truth.json").read_text(encoding="utf-8"))
-    cfg = load_config(gt["tier"])
+    cfg = GeneratorConfig.model_validate_json((truth / "config.json").read_text(encoding="utf-8"))
+    if not (cfg.sha256 == gt["config_sha256"] and run_id.endswith(f"-{cfg.sha256[:8]}")):
+        raise ConfigError(
+            "stored configuration does not match the run id",
+            run_id=run_id,
+            stored_sha256=cfg.sha256,
+            ground_truth_sha256=gt["config_sha256"],
+        )
     con = duckdb.connect()
     con.execute(f"SET memory_limit='{memory_limit}'")
     con.execute("SET TimeZone='UTC'")
@@ -203,9 +210,11 @@ def _v4(con: duckdb.DuckDBPyConnection) -> Check:
                   max(valid_to) mx FROM {table} GROUP BY {cols})
                 WHERE k <> 1 OR mx <> DATE '9999-12-31'""",
         )
-        problems += gaps + current
+        empty = _scalar(con, f"SELECT count(*) FROM {table} WHERE valid_from >= valid_to")
+        problems += gaps + current + empty
         detail.append(
-            f"{table}: {gaps} gaps, {current} segments without exactly one open current version"
+            f"{table}: {gaps} gaps, {current} segments without exactly one open current version, "
+            f"{empty} empty versions"
         )
     fleet = _scalar(
         con,
@@ -213,8 +222,9 @@ def _v4(con: duckdb.DuckDBPyConnection) -> Check:
              SELECT valid_to, lead(valid_from) OVER (PARTITION BY vehicle_id ORDER BY version) AS nxt
              FROM fleet) WHERE nxt IS NOT NULL AND nxt <> valid_to""",
     )
-    problems += fleet
-    detail.append(f"fleet: {fleet} gaps")
+    empty_fleet = _scalar(con, "SELECT count(*) FROM fleet WHERE valid_from >= valid_to")
+    problems += fleet + empty_fleet
+    detail.append(f"fleet: {fleet} gaps, {empty_fleet} empty versions")
     return Check("V4", "versions contiguous, one current", problems == 0, "; ".join(detail))
 
 
@@ -342,120 +352,167 @@ def _month_index(iso: str, cfg: Any) -> int:
     return int((d.year - cfg.start_date.year) * 12 + d.month - cfg.start_date.month + 1)
 
 
+def _in(column: str, values: list[str]) -> str:
+    """SQL ``column IN (...)`` over ids that come from the run's own ground-truth file."""
+    return f"{column} IN ({','.join(repr(v) for v in values)})"
+
+
+def _period(lo: int, hi: int) -> str:
+    """SQL predicate for months ``lo..hi`` (1-based, inclusive) of the window."""
+    return (
+        f"period >= (SELECT min(period) FROM gold) + INTERVAL ({lo - 1}) MONTH "
+        f"AND period < (SELECT min(period) FROM gold) + INTERVAL ({hi}) MONTH"
+    )
+
+
+def _ratio(
+    con: duckdb.DuckDBPyConnection, num: str, den: str, where: str, scope: str = "TRUE"
+) -> float:
+    """``sum(num) / sum(den)`` over the gold rows matching ``scope`` within ``where``."""
+    value = _scalar(
+        con,
+        f"SELECT sum({num}) FILTER (WHERE {scope}) / sum({den}) FILTER (WHERE {scope}) "
+        f"FROM gold WHERE {where}",
+    )
+    return float(value)
+
+
+def _relative_utilisation(
+    con: duckdb.DuckDBPyConnection, inside: str, control: str, lo: int, hi: int
+) -> float:
+    """Utilisation of the ``inside`` segments divided by that of the ``control`` segments."""
+    where = _period(lo, hi)
+    return _ratio(con, "rented_days", "available_days", where, inside) / _ratio(
+        con, "rented_days", "available_days", where, control
+    )
+
+
 def _v9(con: duckdb.DuckDBPyConnection, cfg: Any, gt: dict[str, Any]) -> Check:
+    """Every planted event must show up in ``expected_gold`` in its documented direction."""
     ev = gt["events"]
-    months = cfg.months
+    base_to = cfg.baseline_months
     notes: list[str] = []
     ok_all = True
 
-    def relative_util(branch_ids: list[str], exclude: list[str], m_from: int, m_to: int) -> float:
-        """Utilisation of ``branch_ids`` divided by that of all branches outside both lists."""
-        inside = ",".join(f"'{b}'" for b in branch_ids)
-        outside = ",".join(f"'{b}'" for b in [*branch_ids, *exclude])
-        q = f"""SELECT
-                  sum(rented_days) FILTER (WHERE branch_id IN ({inside}))
-                    / sum(available_days) FILTER (WHERE branch_id IN ({inside})),
-                  sum(rented_days) FILTER (WHERE branch_id NOT IN ({outside}))
-                    / sum(available_days) FILTER (WHERE branch_id NOT IN ({outside}))
-                FROM gold
-                WHERE period >= (SELECT min(period) FROM gold) + INTERVAL ({m_from - 1}) MONTH
-                  AND period < (SELECT min(period) FROM gold) + INTERVAL ({m_to}) MONTH"""
-        a, b = con.execute(q).fetchone() or (0.0, 1.0)
-        return float(a) / float(b)
+    def record(ok: bool, text: str) -> None:
+        nonlocal ok_all
+        ok_all &= ok
+        notes.append(text if ok else f"{text} (FAILED)")
 
-    base_to = cfg.baseline_months
-    # G1: tariff up for the class in the affected branches
-    g1_b = ",".join(f"'{b}'" for b in ev["G1"]["branches"])
-    g1 = con.execute(
-        f"""WITH t AS (SELECT class_id, branch_id, price_per_day, valid_from FROM tariffs
-                      WHERE class_id = '{ev["G1"]["class_id"]}' AND branch_id IN ({g1_b}))
-            SELECT count(*), min(a.price_per_day / b.price_per_day)
-            FROM t a JOIN t b ON a.class_id = b.class_id AND a.branch_id = b.branch_id
-            WHERE a.valid_from = DATE '{ev["G1"]["from"]}'
-              AND b.valid_from = (SELECT max(valid_from) FROM t x WHERE x.class_id = a.class_id
-                                  AND x.branch_id = a.branch_id AND x.valid_from < a.valid_from)""",
-    ).fetchone()
-    ok = bool(g1 and g1[0] > 0 and g1[1] >= 1.05)
-    ok_all &= ok
-    notes.append(
-        f"G1 price step x{g1[1]:.3f} in {g1[0]} segments" if g1 and g1[0] else "G1 no step found"
-    )
-    # G2: capacity up in the branch
-    br2 = ev["G2"]["branch"][0]
-    f = con.execute(
-        f"""SELECT sum(fleet_count) FILTER (WHERE period = DATE '{ev["G2"]["from"]}'),
-                   sum(fleet_count) FILTER (WHERE period = DATE '{ev["G2"]["from"]}' - INTERVAL 1 MONTH)
-            FROM gold WHERE branch_id = '{br2}'"""
-    ).fetchone()
-    added = ev["G2"]["vehicles_added"]
-    ok = bool(f and f[0] - f[1] >= 0.8 * added)
-    ok_all &= ok
-    notes.append(f"G2 fleet {f[1]:.0f}->{f[0]:.0f} (+{added} planned)" if f else "G2 n/a")
-    # G3: utilisation of the branch drops relative to the others
-    br3 = ev["G3"]["branch"]
-    m3a = (
-        (date.fromisoformat(ev["G3"]["from"]).year - cfg.start_date.year) * 12
-        + date.fromisoformat(ev["G3"]["from"]).month
-        - cfg.start_date.month
-        + 1
-    )
-    m3b = (
-        (date.fromisoformat(ev["G3"]["to"]).year - cfg.start_date.year) * 12
-        + date.fromisoformat(ev["G3"]["to"]).month
-        - cfg.start_date.month
-        + 1
-    )
-    r_base = relative_util(br3, ev["G2"]["branch"], 1, base_to)
-    r_g3 = relative_util(br3, ev["G2"]["branch"], m3a, m3b)
-    ok = r_g3 / r_base <= 0.92
-    ok_all &= ok
-    notes.append(f"G3 relative utilisation x{r_g3 / r_base:.3f} vs baseline")
-    # G4: class mix shifts towards the boosted class
-    boosted = max(ev["G4"]["demand_multipliers"], key=lambda k: ev["G4"]["demand_multipliers"][k])
-    m4 = (
-        (date.fromisoformat(ev["G4"]["from"]).year - cfg.start_date.year) * 12
-        + date.fromisoformat(ev["G4"]["from"]).month
-        - cfg.start_date.month
-        + 1
+    # G1: the tariff steps up for the class, and the realised price per rented day of those
+    # segments follows it (rentals booked before the change still pay the old tariff, so the
+    # month after the event is compared with the month before it).
+    g1 = ev["G1"]
+    m1 = _month_index(g1["from"], cfg)
+    after_month = min(m1 + 1, cfg.months)
+    hit = f"{_in('class_id', [g1['class_id']])} AND {_in('branch_id', g1['branches'])}"
+    gold_ratio = _ratio(
+        con, "revenue", "rented_days", _period(after_month, after_month), hit
+    ) / _ratio(con, "revenue", "rented_days", _period(m1 - 1, m1 - 1), hit)
+    tariff_ratio = _tariff_ratio(con, g1, cfg, m1 - 1, after_month)
+    record(
+        tariff_ratio >= 1.0 + 0.5 * (g1["price_factor"] - 1.0)
+        and gold_ratio >= 1.0 + 0.5 * (tariff_ratio - 1.0),
+        f"G1 tariff x{tariff_ratio:.3f}, expected revenue per rented day x{gold_ratio:.3f} "
+        f"(price factor {g1['price_factor']})",
     )
 
-    def share(lo: int, hi: int) -> float:
-        value = _scalar(
-            con,
-            f"""SELECT sum(bookings_count) FILTER (WHERE class_id = '{boosted}')
-                       / sum(bookings_count) FROM gold
-                WHERE period >= (SELECT min(period) FROM gold) + INTERVAL ({lo - 1}) MONTH
-                  AND period < (SELECT min(period) FROM gold) + INTERVAL ({hi}) MONTH""",
+    # G2: fleet jumps in the branch and its utilisation falls against the control branches.
+    g2 = ev["G2"]
+    m2 = _month_index(g2["from"], cfg)
+    in2 = _in("branch_id", g2["branch"])
+    fleet = [
+        float(_scalar(con, f"SELECT sum(fleet_count) FROM gold WHERE {in2} AND {_period(m, m)}"))
+        for m in (m2 - 1, m2)
+    ]
+    quiet = [b for b in _branches(con) if b not in g2["branch"] and b not in ev["G3"]["branch"]]
+    rel_before = _relative_utilisation(con, in2, _in("branch_id", quiet), 1, base_to)
+    rel_after = _relative_utilisation(con, in2, _in("branch_id", quiet), m2, m2 + 2)
+    record(
+        fleet[1] - fleet[0] >= 0.8 * g2["vehicles_added"] and rel_after < rel_before,
+        f"G2 fleet {fleet[0]:.0f}->{fleet[1]:.0f} (+{g2['vehicles_added']} planned), relative "
+        f"utilisation x{rel_after / rel_before:.3f}",
+    )
+
+    # G3: utilisation of the branch falls against the control branches.
+    g3 = ev["G3"]
+    lo3, hi3 = _month_index(g3["from"], cfg), _month_index(g3["to_exclusive"], cfg) - 1
+    in3 = _in("branch_id", g3["branch"])
+    control3 = _in("branch_id", [b for b in _branches(con) if b not in g3["branch"] + g2["branch"]])
+    r3 = _relative_utilisation(con, in3, control3, lo3, hi3) / _relative_utilisation(
+        con, in3, control3, 1, base_to
+    )
+    record(r3 <= 0.92, f"G3 relative utilisation x{r3:.3f} vs baseline")
+
+    # G4: the boosted class gains booking share.
+    g4 = ev["G4"]
+    boosted = max(g4["demand_multipliers"], key=lambda k: g4["demand_multipliers"][k])
+    lo4 = _month_index(g4["from"], cfg)
+    share = [
+        float(
+            _scalar(
+                con,
+                f"SELECT sum(bookings_count) FILTER (WHERE class_id = '{boosted}') "
+                f"/ sum(bookings_count) FROM gold WHERE {w}",
+            )
         )
-        return float(value)
+        for w in (_period(1, base_to), _period(lo4, cfg.months))
+    ]
+    record(share[1] > share[0], f"G4 {boosted} booking share {share[0]:.3f}->{share[1]:.3f}")
 
-    s_before, s_after = share(1, base_to), share(m4, months)
-    ok = s_after > s_before
-    ok_all &= ok
-    notes.append(f"G4 {boosted} share {s_before:.3f}->{s_after:.3f}")
-    # G6: negative margin in a campaign segment-month, utilisation up
+    # G6: campaign segments run at a loss while their utilisation rises against the others.
     g6 = ev["G6"]
-    g6_b = ",".join(f"'{b}'" for b in g6["branches"])
+    lo6, hi6 = _month_index(g6["from"], cfg), _month_index(g6["to_exclusive"], cfg) - 1
+    camp = f"class_id = '{g6['class_id']}' AND {_in('branch_id', g6['branches'])}"
     neg = _scalar(
         con,
-        f"""SELECT count(*) FROM gold WHERE class_id = '{g6["class_id"]}' AND branch_id IN ({g6_b})
-            AND period >= DATE '{g6["from"]}' AND period <= DATE '{g6["to"]}' AND profit < 0 AND revenue > 0""",
+        f"SELECT count(*) FROM gold WHERE {camp} AND {_period(lo6, hi6)} "
+        "AND profit < 0 AND revenue > 0",
     )
-    ok = neg >= 1
-    ok_all &= ok
-    notes.append(f"G6 {neg} negative-margin segment-months (price factor {g6['price_factor']})")
-    # G7: maintenance share of revenue steps up
-    c7 = con.execute(
-        f"""SELECT min(a.maintenance_pct - b.maintenance_pct)
-            FROM costs a JOIN costs b ON a.class_id = b.class_id AND a.branch_id = b.branch_id
-              AND a.version = b.version + 1 WHERE a.valid_from = DATE '{ev["G7"]["from"]}'"""
-    ).fetchone()
-    ok = bool(c7 and c7[0] is not None and float(c7[0]) >= ev["G7"]["maintenance_pct_add"] - 1e-9)
-    ok_all &= ok
-    notes.append(
-        f"G7 maintenance_pct step +{float(c7[0]):.4f}" if c7 and c7[0] is not None else "G7 no step"
+    r6 = _relative_utilisation(con, camp, f"NOT ({camp})", lo6, hi6) / _relative_utilisation(
+        con, camp, f"NOT ({camp})", 1, base_to
+    )
+    record(
+        neg >= 1 and r6 > 1.0,
+        f"G6 {neg} negative-margin segment-months, relative utilisation x{r6:.3f} "
+        f"(price factor {g6['price_factor']})",
+    )
+
+    # G7: the variable-cost share of revenue steps up by about the maintenance increase.
+    m7 = _month_index(ev["G7"]["from"], cfg)
+    add = ev["G7"]["maintenance_pct_add"]
+    share7 = [_ratio(con, "variable_costs", "revenue", _period(m, m)) for m in (m7 - 1, m7)]
+    record(
+        share7[1] - share7[0] >= 0.7 * add,
+        f"G7 variable cost share of revenue {share7[0]:.3f}->{share7[1]:.3f} (+{add} planned)",
     )
     return Check("V9", "planted events visible in expected_gold", ok_all, "; ".join(notes))
+
+
+def _tariff_ratio(
+    con: duckdb.DuckDBPyConnection, g1: dict[str, Any], cfg: Any, before: int, after: int
+) -> float:
+    """Mean tariff of the G1 segments on the 15th of month ``after`` over that of ``before``."""
+    start = cfg.start_date
+
+    def mid(month: int) -> str:
+        total = start.year * 12 + start.month - 1 + month - 1
+        return date(total // 12, total % 12 + 1, 15).isoformat()
+
+    sql = (
+        "SELECT avg(price_per_day) FROM tariffs WHERE class_id = ? AND "
+        f"{_in('branch_id', g1['branches'])} AND valid_from <= CAST(? AS DATE) "
+        "AND CAST(? AS DATE) < valid_to"
+    )
+    prices = []
+    for month in (before, after):
+        row = con.execute(sql, [g1["class_id"], mid(month), mid(month)]).fetchone()
+        prices.append(float(row[0]) if row else float("nan"))
+    return prices[1] / prices[0]
+
+
+def _branches(con: duckdb.DuckDBPyConnection) -> list[str]:
+    return [str(r[0]) for r in con.execute("SELECT DISTINCT branch_id FROM gold").fetchall()]
 
 
 def _v10(raw: Path, truth: Path) -> Check:
@@ -470,7 +527,10 @@ def _v10(raw: Path, truth: Path) -> Check:
             n_files += 1
             if file_sha256(path) != entry["sha256"]:
                 problems.append(f"sha256 {entry['path']}")
-            by_table.setdefault(entry["table"], []).append(path)
+            if entry["table"] is not None:
+                by_table.setdefault(entry["table"], []).append(path)
+                if pq.ParquetFile(path).metadata.num_rows != entry["rows"]:
+                    problems.append(f"rows {entry['path']}")
         for table, files in by_table.items():
             n_tables += 1
             spec = schemas.TABLES_BY_NAME[table]

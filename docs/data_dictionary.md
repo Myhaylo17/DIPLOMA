@@ -192,7 +192,7 @@ Grain: noise-free expectation per (month, class, branch) from fluid mode. Natura
 | `requests` | `double` | no | Expected gross rental requests (pickup in month). |
 | `bookings_count` | `double` | no | Expected completed bookings (pickup in month). |
 | `cancelled_count` | `double` | no | Expected cancelled and no-show bookings. |
-| `lost_demand` | `double` | no | Expected requests lost to the capacity cap. |
+| `lost_demand` | `double` | no | Expected requests lost: no vehicle free. |
 | `revenue` | `decimal128(12, 2)` | no | Expected recognized revenue (prorated by day). |
 | `variable_costs` | `decimal128(12, 2)` | no | Per-rental cost plus maintenance share of revenue. |
 | `fixed_costs` | `decimal128(12, 2)` | no | (dpu + overhead) x available vehicle-days. |

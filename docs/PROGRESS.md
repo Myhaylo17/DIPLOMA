@@ -1,34 +1,47 @@
 # Progress
 
 ## Phase 1: Contracts and Generator (branch `phase/1-generator`)
-Status: implemented, gate green locally (2026-12-22). Awaiting the reviewer pass and the human's "go" for Phase 2.
+Status: implemented, reviewed, gate green locally (2026-12-22). Awaiting the human's "go" for Phase 2.
 
 Done:
 - `kpitree.contracts`: one Arrow `TableSpec` per table (7 raw, 6 ground-truth), `schema_hash`, `SCHEMA_VERSION`; `docs/data_dictionary.md` is generated from it (`kpitree-gen describe`, in-sync test).
 - `kpitree.generator`: config (strict Pydantic, tier files T/S/M/L over `base.yaml`, calibration provenance), named RNG streams, Kyiv clock, world (fleet events, SCD2 tariffs/costs), fluid model (Erlang-B blocking, bisection for the demand scale, per-class margin solve, G6 depth search), day-by-day vectorised simulation, defect injection R01-R07 (appended rows), streaming Parquet writer with row-group-independent content hash, manifests, `verify` (V1-V11), `calibrate`, CLI `kpitree-gen` (`generate [--verify]`, `verify`, `describe`, `fluid`, `calibrate`). `make data TIER=.. SEED=..` generates and verifies.
-- Tests: 116 passed (contracts, config, clock/RNG, tier-T pipeline incl. verify, determinism, defect rows trip only their own rules, Erlang-B vs exact recurrence with hypothesis, contracts do no I/O).
-- Assumptions A-002..A-008 in `docs/assumptions.md`.
+- Tests: 123 passed (contracts, config, clock/RNG, tier-T pipeline incl. verify, determinism, golden hashes, ordered rule checker, Erlang-B vs exact recurrence with hypothesis, calibration, contracts do no I/O).
+- Assumptions A-002..A-010 in `docs/assumptions.md`; ADR-0011 and ADR-0012.
+
+Reviewer findings (12, none blocking) and how each was closed:
+1. `verify` used the default tier config: the run now stores `config.json`; `verify` rebuilds thresholds from it and refuses a run whose hash differs from the run id.
+2. `ground_truth.json` was not hashed and held wall-clock time: it is deterministic now, and it and `config.json` are covered by the manifest (ADR-0012). Same seed, same hashes: tested on T, checked on S.
+3. V9 read the truth tables for G1 and G7: it now checks `expected_gold` for G1-G4, G6, G7 (G2 and G6 also check utilisation against control segments; G1 compares gold with the tariff step).
+4. Missing tests: golden T hashes, ordered reference checker for all seven rules (each defect row fires exactly its own rule first, clean rows fire none), hypothesis over seeds for the structural checks, decimal and rounding tests, calibration tests with synthetic inputs.
+5. Defect copies: price halving removed, rows with price overrides are never copied, forcing of `cancelled` documented (A-009).
+6. `KyivClock` covered too short a range: it now spans the tariff pre-history and rentals that end after the window.
+7. Zero-length fleet versions (same-instant events): one fleet event per vehicle and day; V4 rejects empty versions.
+8. Row groups: files carry row groups of the configured size; the manifest has per-file row counts, V10 checks them.
+9. Event dates: G3 and G6 use `to_exclusive`; G2 starts on the real first day of its month.
+10. A-004 extended to V5 and V6.
+11. Calibration: seasonality per observed day and smoothed; DuckDB errors become `ConfigError`; Cornell/Getaround gaps documented (A-010).
+12. ADR-0011 (Erlang-B), ADR-0012 (content hash), A-008, A-009, A-010.
+One change made for a measured reason: the Erlang offered load uses whole-day holding time (a vehicle starts again on its return day).
 
 Evidence (runs on this machine, seed in the run id):
-- Tier T, seed 1: completed 2090 vs target 2000 (+4.5%, tolerance 10%), utilisation 0.681 (target 0.65, tolerance 0.05); V1-V11 pass. Seeds 1-5 give 2061-2112 completed.
-- Tier S, seed 42 (`S-42-92bad0d5`): completed 206,774 vs 200,000 (+3.4%, tolerance 5%), utilisation 0.651 (tolerance 0.03), 242,560 clean rows, 7,278 defects (3.00%), V1-V11 pass. Two runs give identical content hashes (raw `a80c10ca...`, truth `9a160c6f...`); seed 43 differs.
-- Tier M, seed 42 (`M-42-f1f021f5`): 10.8 s, 0.43 GiB peak working set, 5,114,030 completed (+2.3%), utilisation 0.644, 5,980,014 clean rows, V1-V11 pass. Tier L not run (not required).
-- V9: G1 step x1.080, G2 fleet growth, G3 relative utilisation x0.77, G4 SUV share up, G6 negative-margin segment-months (S: 5, M: 2), G7 maintenance step +0.04.
-- `make check`: ruff, format, actionlint, mypy (29 files), import-linter (6 kept), pytest (116), web checks: green.
+- Tier T, seeds 1-8: V1-V11 pass for every seed; completed 2075-2114 vs target 2000 (+3.8% to +5.7%, tolerance 10%), utilisation 0.665-0.694 (target 0.65, tolerance 0.05).
+- Tier S, seed 42 (`S-42-92bad0d5`): completed 206,549 vs 200,000 (+3.3%, tolerance 5%), utilisation 0.650 (tolerance 0.03), 242,571 clean rows, 7,277 defects (3.00%), V1-V11 pass. Two runs give identical content hashes (raw `cc40e226...`, truth `bf0eb79e...`); another seed differs (test on T, hashes on S).
+- Tier M, seed 42 (`M-42-f1f021f5`): 10.6 s, 0.51 GiB peak working set, 5,113,728 completed (+2.3%), utilisation 0.643, 5,979,712 clean rows, V1-V11 pass. Tier L not run (not required).
+- V9 at S: G1 tariff x1.104 (gold x1.095), G2 fleet 137 to 256, G3 relative utilisation x0.77, G4 SUV share 0.223 to 0.251, G6 5 negative-margin segment-months with relative utilisation x1.28, G7 variable-cost share 0.088 to 0.128.
+- `make check`: ruff, format, actionlint, mypy (29 files), import-linter (6 kept), pytest (123), web checks: green.
 
 Deviations and findings:
 - Pandera schemas deferred to Phase 2 (A-006); Arrow schemas plus V1 cover Phase 1.
-- Tier T realises 3-6% more rentals than the fluid expectation (small segments, integer fleet; A-008). Tier T fleet set to 57 vehicles so the result sits inside the tolerance for every tested seed.
-- A hard capacity cap (`u_cap`) was replaced by Erlang-B after tier T missed V7 (utilisation 0.57); the config field was removed.
-- DuckDB views over the partitioned bookings needed `hive_partitioning=false` (the partition column leaked into `SELECT *`).
-- The first content hash depended on chunk boundaries; it now hashes per-column streams (validity, values or lengths and payload).
+- Erlang-B instead of the prompt's `U_cap` (ADR-0011). Tier T keeps a 4-6% upward bias (A-008) and uses 57 vehicles.
+- DuckDB views over the partitioned bookings need `hive_partitioning=false`.
 
 Not verified:
-- All calibrated parameters are `assumed`; `calibrate` has not run on real Munich/Hotel files (none are available here), only argument errors are exercised.
-- Tier L was not generated. No reviewer pass yet on the Phase 1 diff.
+- All calibrated parameters are `assumed`; `calibrate` ran only on synthetic stand-in files (none are available here).
+- Tier L was not generated. The reviewer did not re-review the fixes; they are covered by tests and by the runs above.
 - CI has still never run.
 
-Next: reviewer on the Phase 1 diff, fix findings, then wait for "go" for Phase 2 (ETL).
+Next: wait for the human's "go" for Phase 2 (ETL).
 
 ## Phase 0: Bootstrap (branch `phase/0-bootstrap`)
 Status: gate passed locally (2026-12-22). CI itself has not run yet (no remote), see "Not verified".

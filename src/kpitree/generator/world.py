@@ -13,7 +13,7 @@ Money is integer cents; fractions of money are integer basis points (1/10000).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 from typing import Final
 
@@ -219,7 +219,7 @@ def plan_fleet(
             add_vehicle(0, c, b)
 
     g2 = cfg.events.G2
-    g2_day = int(np.ceil((g2.month - 1) * DAYS_PER_MONTH))
+    g2_day = int(_month_start_days(cfg.start_date, cfg.months)[g2.month - 1])
     g2_branch = event_branches(branches, cfg)["G2"][0]
     g2_total = round(g2.fleet_fraction * cfg.n_vehicles)
     g2_mix = _largest_remainder(class_shares, g2_total)
@@ -444,7 +444,12 @@ def build_world(cfg: GeneratorConfig, seed: int, g6_factor: float | None = None)
     month_start = _month_start_days(cfg.start_date, cfg.months)
     n_days = int(month_start[-1])
     month_of_day = np.repeat(np.arange(cfg.months, dtype=np.int64), np.diff(month_start))
-    clock = KyivClock(cfg.start_date, add_months(cfg.start_date, cfg.months))
+    # The clock must cover the tariff pre-history and rentals that end after the window.
+    pad = pad_days(cfg)
+    clock = KyivClock(
+        cfg.start_date - timedelta(days=pad + 10),
+        add_months(cfg.start_date, cfg.months) + timedelta(days=cfg.model.duration.max_days + 10),
+    )
 
     branches = build_branches(cfg)
     nc, nb = len(cfg.domain.classes), len(branches)

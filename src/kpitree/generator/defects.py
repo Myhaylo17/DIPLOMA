@@ -109,8 +109,12 @@ def inject_defects(
     n = len(clean)
     counts = _allocate(cfg, state, n)
     completed = np.flatnonzero(clean.status == COMPLETED)
-    long_enough = completed[
-        (clean.end_ts[completed] - clean.start_ts[completed]) >= 2 * US_PER_HOUR
+    # Copies other than R01 must carry the tariff price, otherwise they would also trip the
+    # price-deviation warning; rows with a planted price override are therefore never copied.
+    plain = np.flatnonzero(~clean.override)
+    plain_completed = completed[~clean.override[completed]]
+    long_enough = plain_completed[
+        (clean.end_ts[plain_completed] - clean.start_ts[plain_completed]) >= 2 * US_PER_HOUR
     ]
 
     parts: list[BookingBlock] = []
@@ -127,7 +131,7 @@ def inject_defects(
     everything = np.arange(n, dtype=np.int64)
     for rule in RULE_ORDER:
         k = counts[rule]
-        pool = long_enough if rule == "R03" else everything
+        pool = everything if rule == "R01" else (long_enough if rule == "R03" else plain)
         src = choose(pool, k)
         if len(src) == 0:
             continue
@@ -152,7 +156,6 @@ def inject_defects(
             base.booking_ts = base.booking_ts + rng.integers(1, 31, m) * 60 * US_PER_SECOND
             base.status = np.full(m, COMPLETED, dtype=np.int64)
             base.cancelled_ts = np.zeros(m, dtype=np.int64)
-            base.price_cents = np.maximum(base.price_cents // 2, 1)
         elif rule == "R04":
             days_before = rng.integers(1, 6, m)
             base.booking_ts = first_tariff_ts[base.segment] - days_before * 86_400 * US_PER_SECOND

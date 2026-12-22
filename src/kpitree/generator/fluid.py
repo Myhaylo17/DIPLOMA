@@ -176,7 +176,7 @@ def volumes(world: World, dist: Distributions, scale: float, unit: FloatArray) -
     requests = scale * unit
     available = world.fleet_plan * (1.0 - cfg.model.maintenance.assumed_share)
     demand_active = requests * dist.p_active
-    blocking = erlang_b(available, demand_active * dist.mean_rented_days)
+    blocking = erlang_b(available, demand_active * dist.mean_days)
     starts = demand_active * (1.0 - blocking)
     rented = np.zeros_like(starts)
     w = dist.occupancy_weights

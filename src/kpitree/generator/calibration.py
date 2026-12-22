@@ -10,8 +10,8 @@ Inputs (all optional):
     * Hotel Booking (CSV, columns ``lead_time``, ``is_canceled``, ``arrival_date_month``):
       lognormal lead time and the logistic cancellation curve; seasonality from the arrival month
       when Munich does not cover a full year.
-    * Cornell listings: column layout is unverified, so the file is only checked for existence and
-      class shares stay ``assumed``.
+    * Cornell listings and Getaround: not implemented, because their column layout is
+      unverified. Class shares stay ``assumed``; the file is only checked for existence.
 """
 
 from __future__ import annotations
@@ -48,12 +48,27 @@ def _parquet_glob(path: Path) -> str:
     return path.as_posix()
 
 
+def _smooth(monthly: Any) -> list[float]:
+    """Mean-one monthly index smoothed with a circular (1, 2, 1) / 4 kernel."""
+    values = np.asarray(monthly, dtype=float)
+    smoothed = 0.25 * np.roll(values, 1) + 0.5 * values + 0.25 * np.roll(values, -1)
+    return [round(float(x), 4) for x in smoothed / smoothed.mean()]
+
+
 def _need(path: Path, label: str) -> None:
     if not path.exists():
         raise ConfigError(f"{label} file not found", file=str(path))
 
 
 def fit_munich(path: Path) -> dict[str, Any]:
+    """Fit from Munich trips; unreadable files raise :class:`ConfigError`."""
+    try:
+        return _fit_munich(path)
+    except duckdb.Error as exc:
+        raise ConfigError("cannot read munich trips", file=str(path), error=str(exc)) from exc
+
+
+def _fit_munich(path: Path) -> dict[str, Any]:
     """Hourly profile, weekday index and (if a full year is present) seasonality from trips."""
     _need(path, "munich")
     con = duckdb.connect()
@@ -89,12 +104,15 @@ def fit_munich(path: Path) -> dict[str, Any]:
             [_parquet_glob(path)],
         ).fetchall():
             weekday[int(d)] = c
+        # Trips per observed day, so that uneven coverage (15 months of data) does not
+        # double-count some calendar months.
         monthly = np.zeros(12)
-        for m, c in con.execute(
-            "SELECT month(starttime) - 1, count(*) FROM read_parquet(?) GROUP BY 1",
+        for m, c, days in con.execute(
+            "SELECT month(starttime) - 1, count(*), count(DISTINCT CAST(starttime AS DATE)) "
+            "FROM read_parquet(?) GROUP BY 1",
             [_parquet_glob(path)],
         ).fetchall():
-            monthly[int(m)] = c
+            monthly[int(m)] = c / max(int(days), 1)
     finally:
         con.close()
     prov = _provenance(path, n)
@@ -103,11 +121,19 @@ def fit_munich(path: Path) -> dict[str, Any]:
         "weekday": {**prov, "value": (weekday / weekday.mean()).round(4).tolist()},
     }
     if (monthly > 0).all():
-        out["seasonality"] = {**prov, "value": (monthly / monthly.mean()).round(4).tolist()}
+        out["seasonality"] = {**prov, "value": _smooth(monthly)}
     return out
 
 
 def fit_hotel(path: Path) -> dict[str, Any]:
+    """Fit from Hotel Booking; unreadable files raise :class:`ConfigError`."""
+    try:
+        return _fit_hotel(path)
+    except duckdb.Error as exc:
+        raise ConfigError("cannot read hotel bookings", file=str(path), error=str(exc)) from exc
+
+
+def _fit_hotel(path: Path) -> dict[str, Any]:
     """Lognormal lead time, logistic cancellation curve and arrival-month seasonality."""
     import statsmodels.api as sm
 
@@ -169,7 +195,7 @@ def fit_hotel(path: Path) -> dict[str, Any]:
                 counts[name] = int(c)
         values = np.array([counts[m] for m in MONTHS], dtype=float)
         if (values > 0).all():
-            out["hotel_seasonality"] = {**prov, "value": (values / values.mean()).round(4).tolist()}
+            out["hotel_seasonality"] = {**prov, "value": _smooth(values)}
     return out
 
 

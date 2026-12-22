@@ -255,7 +255,7 @@ EXPECTED_GOLD = _spec(
         ("requests", pa.float64(), False, "Expected gross rental requests (pickup in month)."),
         ("bookings_count", pa.float64(), False, "Expected completed bookings (pickup in month)."),
         ("cancelled_count", pa.float64(), False, "Expected cancelled and no-show bookings."),
-        ("lost_demand", pa.float64(), False, "Expected requests lost to the capacity cap."),
+        ("lost_demand", pa.float64(), False, "Expected requests lost: no vehicle free."),
         ("revenue", MONEY, False, "Expected recognized revenue (prorated by day)."),
         ("variable_costs", MONEY, False, "Per-rental cost plus maintenance share of revenue."),
         ("fixed_costs", MONEY, False, "(dpu + overhead) x available vehicle-days."),

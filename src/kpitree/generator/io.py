@@ -145,6 +145,8 @@ class TableWriter:
         self.partition_key = partition_key
         self._writers: dict[str, pq.ParquetWriter] = {}
         self._paths: dict[str, Path] = {}
+        self._buffers: dict[str, list[pa.Table]] = {}
+        self._buffered: dict[str, int] = {}
         self.hasher = ContentHasher(schema)
 
     def _path(self, partition: str | None) -> Path:
@@ -170,14 +172,37 @@ class TableWriter:
                 write_statistics=True,
             )
         table = table.select(self.schema.names).cast(self.schema.remove_metadata())
-        self._writers[key].write_table(table.cast(self.schema), row_group_size=self.row_group_size)
         self.hasher.update(table)
+        # Buffer until a full row group is available so that files carry row groups of
+        # ``row_group_size`` rows regardless of how the caller chunks the data.
+        self._buffers.setdefault(key, []).append(table)
+        self._buffered[key] = self._buffered.get(key, 0) + table.num_rows
+        if self._buffered[key] >= self.row_group_size:
+            self._flush(key, final=False)
+
+    def _flush(self, key: str, *, final: bool) -> None:
+        parts = self._buffers.get(key)
+        if not parts:
+            return
+        table = pa.concat_tables(parts)
+        size = self.row_group_size
+        full = table.num_rows if final else (table.num_rows // size) * size
+        if full:
+            self._writers[key].write_table(
+                table.slice(0, full).cast(self.schema), row_group_size=size
+            )
+        rest = table.slice(full)
+        self._buffers[key] = [rest] if rest.num_rows else []
+        self._buffered[key] = rest.num_rows
 
     def close_partitions(self, keep: set[str] | None = None) -> None:
         """Close writers of partitions not in ``keep`` (all if ``keep`` is ``None``)."""
         for key in list(self._writers):
             if keep is None or key not in keep:
+                self._flush(key, final=True)
                 self._writers.pop(key).close()
+                self._buffers.pop(key, None)
+                self._buffered.pop(key, None)
 
     def close(self) -> None:
         """Close every open file."""
@@ -216,11 +241,16 @@ def library_versions() -> dict[str, str]:
     }
 
 
+def _file_rows(path: Path) -> int:
+    return int(pq.ParquetFile(path).metadata.num_rows)
+
+
 def write_manifest(
     directory: Path,
     *,
     meta: dict[str, Any],
     tables: dict[str, tuple[list[Path], str, int]],
+    extras: tuple[Path, ...] = (),
 ) -> dict[str, Any]:
     """Write ``manifest.json`` for a directory.
 
@@ -228,6 +258,8 @@ def write_manifest(
         directory: Directory holding the files (paths in the manifest are relative to it).
         meta: Run metadata (tier, seed, config hash, schema hash, ...).
         tables: ``name -> (files, content_hash, rows)``.
+        extras: Non-table files (configuration, ground-truth JSON) that are covered by file
+            hashes and by the overall ``content_hash``.
 
     Returns:
         The manifest (``generated_at`` is informational and not part of ``content_hash``).
@@ -243,11 +275,29 @@ def write_manifest(
                     "table": name,
                     "path": path.relative_to(directory).as_posix(),
                     "bytes": path.stat().st_size,
+                    "rows": _file_rows(path),
                     "sha256": file_sha256(path),
                 }
             )
+    extra_hashes = {p.relative_to(directory).as_posix(): file_sha256(p) for p in sorted(extras)}
+    for rel, digest in extra_hashes.items():
+        files.append(
+            {
+                "table": None,
+                "path": rel,
+                "bytes": (directory / rel).stat().st_size,
+                "rows": None,
+                "sha256": digest,
+            }
+        )
     overall = hashlib.sha256(
-        json.dumps({k: v["content_hash"] for k, v in table_info.items()}, sort_keys=True).encode()
+        json.dumps(
+            {
+                "tables": {k: v["content_hash"] for k, v in table_info.items()},
+                "extras": extra_hashes,
+            },
+            sort_keys=True,
+        ).encode()
     ).hexdigest()
     manifest = {
         **meta,

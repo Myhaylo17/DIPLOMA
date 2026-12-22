@@ -141,8 +141,13 @@ def simulate(model: Model, seed: int) -> Iterator[MonthChunk]:
             if pending:
                 still: list[int] = []
                 blocked: set[int] = set()
+                touched: set[int] = set()  # at most one event per vehicle and day
                 for e in pending:
                     v, kind = int(plan.vehicle[e]), int(plan.kind[e])
+                    if v in touched:
+                        blocked.add(v)
+                        still.append(e)
+                        continue
                     if kind == ADDED:
                         v_seg[v] = int(plan.br[e] * world.n_classes + plan.cls[e])
                         v_active[v] = True
@@ -154,6 +159,7 @@ def simulate(model: Model, seed: int) -> Iterator[MonthChunk]:
                         v_active[v] = False
                     else:
                         v_seg[v] = int(plan.br[e] * world.n_classes + plan.cls[e])
+                    touched.add(v)
                     event_id += 1
                     ev_rows.append(
                         (

@@ -24,7 +24,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Status: open.
 
 ## A-004: cancelled and no-show rows occupy no capacity
-- Decision: cancellations are decided before capacity. Cancelled and no-show rows get a random vehicle of the segment but block nothing, so checks V2 and R03 consider only `completed` rows.
+- Decision: cancellations are decided before capacity. Cancelled and no-show rows get a random vehicle of the segment but block nothing, so checks V2, V5, V6 and rule R03 consider only `completed` rows (cancelled rows can sit on a vehicle that is in maintenance; the KB does not forbid it).
 - Reason: a cancelled booking releases the vehicle; modelling the blocked window would need cancellation-time dynamics that the KB does not specify.
 - Date: 2026-12-22
 - Status: open.
@@ -48,7 +48,20 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Status: open.
 
 ## A-008: fluid model uses Erlang-B blocking; small tiers carry a known bias
-- Decision: expected starts are `demand * (1 - B(n, a))` with `n` = available vehicles (continuous) and `a` = offered vehicle-days per day. The loss system is insensitive to the duration distribution, so tier S matches the simulation within 0.3% (completed 206,774 realised vs 206,063 expected). Tier T (about 4 vehicles per segment) realises about 4-5% more rentals than expected because `n` is an integer in the simulation and the assumed maintenance share (4%) exceeds the realised one (3-4%).
-- Reason: a hard capacity cap overstated blocking at small scale; Erlang-B removes the bias for S and above. The remaining T bias stays inside the ±10% tolerance and is reported by `verify`.
+- Decision: see ADR-0011. Expected starts are `demand x (1 - B(n, a))`, `n` the available vehicles (continuous), `a = demand x mean_days`.
+- Measured: tier S realises 206,549 completed rentals against 206,063 expected (+0.2%); tier M is +2.3% against the target. Tier T (about 4 vehicles per segment) realises 4-6% more rentals than the target and a utilisation 0.015-0.045 above 0.65, because vehicles are integers and a returning vehicle can serve a request on its return day.
+- Tier T therefore uses 57 vehicles instead of the 60 of the first plan, so that all eight tested seeds stay inside the tolerances (bookings 10%, utilisation 0.05). The target of 2,000 completed rentals is unchanged.
+- Date: 2026-12-22
+- Status: open.
+
+## A-009: defect copies other than R01 and R03 are cancelled rows
+- Decision: copies for R02, R04, R05, R06 and R07 get status `cancelled` and a cancellation time one minute after booking; R03 copies stay `completed` (the rule needs a completed overlap). Rows with a planted price override are never copied, and R03 copies keep the tariff price.
+- Reason: with an ordered reference checker each injected row fires exactly its own rule (tested). A completed copy with an invalid time window would also overlap its source and fire R03. The consequence is that the DQ gate sees these defects on rows that would not earn revenue; R01 and R03 cover the revenue-bearing case.
+- Date: 2026-12-22
+- Status: open.
+
+## A-010: calibration gaps
+- Decision: `calibrate` fits Munich (hourly profile, weekday index, seasonality per observed day, smoothed with a circular (1, 2, 1) / 4 kernel) and Hotel Booking (lead time, cancellation curve, arrival-month seasonality, smoothed). Cornell and Getaround class shares are not implemented; they stay `assumed`.
+- Reason: the column layout of those two sources is unverified and no file is available.
 - Date: 2026-12-22
 - Status: open.

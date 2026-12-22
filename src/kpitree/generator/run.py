@@ -384,7 +384,7 @@ def _ground_truth(
                 "type": "utilization_shock",
                 "factor_affected": "utilization",
                 "from": months(ev.G3.month_from),
-                "to": months(ev.G3.month_to),
+                "to_exclusive": months(ev.G3.month_to + 1),
                 "branch": bid(br["G3"]),
                 "demand_multiplier": ev.G3.demand_mult,
             },
@@ -404,7 +404,7 @@ def _ground_truth(
                 "type": "discount_campaign",
                 "factor_affected": "volume_trap",
                 "from": months(ev.G6.month_from),
-                "to": months(ev.G6.month_to),
+                "to_exclusive": months(ev.G6.month_to + 1),
                 "class_id": ev.G6.class_id,
                 "branches": bid(br["G6"]),
                 "price_factor": world.g6_factor,
@@ -592,12 +592,16 @@ def generate(
         "lost_demand_by_month": lost_by_month.tolist(),
         "vehicles_ever": world.plan.n_vehicles,
         "price_overrides": len(override_ids),
-        "seconds": round(time.perf_counter() - started, 2),
     }
+    # Both JSON files are deterministic (no wall-clock values) and covered by the manifest.
     gt = _ground_truth(model, seed, run_id, stats, override_ids)
     (truth_dir / "ground_truth.json").write_text(
         json.dumps(gt, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n"
     )
+    (truth_dir / "config.json").write_text(
+        cfg.canonical_json() + "\n", encoding="utf-8", newline="\n"
+    )
+    stats["seconds"] = round(time.perf_counter() - started, 2)
 
     manifest_meta = {
         "run_id": run_id,
@@ -640,7 +644,12 @@ def generate(
         h = ContentHasher(spec.schema)
         h.update(table.select(spec.schema.names).cast(spec.schema))
         truth_manifest_tables[name] = ([truth_dir / f"{name}.parquet"], h.hexdigest(), h.rows)
-    manifest_truth = write_manifest(truth_dir, meta=manifest_meta, tables=truth_manifest_tables)
+    manifest_truth = write_manifest(
+        truth_dir,
+        meta=manifest_meta,
+        tables=truth_manifest_tables,
+        extras=(truth_dir / "ground_truth.json", truth_dir / "config.json"),
+    )
     return RunResult(run_id, raw_dir, truth_dir, stats, manifest_raw, manifest_truth)
 
 
