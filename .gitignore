@@ -5,6 +5,7 @@
 *.duckdb.wal
 *.sqlite
 *.sqlite-journal
+*.parquet
 
 # Secrets
 .env
