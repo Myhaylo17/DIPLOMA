@@ -14,12 +14,14 @@ import json
 import math
 import re
 from collections.abc import Mapping, Sequence
+from datetime import date
 from typing import Any
 from urllib.parse import quote, unquote
 
 from pydantic import BaseModel, ConfigDict
 
 from kpitree.api.errors import ApiError
+from kpitree.metrics.sql import Period
 
 _KIND = re.compile(r"^[a-z][a-z_]{0,31}$")
 _NAME = re.compile(r"^[a-z][a-z0-9_]{0,15}$")
@@ -146,3 +148,48 @@ def parse_key(key: str) -> ParsedKey:
     if not _NODE.fullmatch(node) or fields[-1] != f"n={node}" or list(params) != sorted(params):
         raise bad
     return ParsedKey(kind=kind, params=params, node=node)
+
+
+def collect_nums(value: object) -> dict[str, float]:
+    """Node to value for every :class:`Num` inside a response (models, lists, dicts).
+
+    Used by Explain: the endpoint builds its response again from the key and the number is looked
+    up by the node of its own key, so a key can only ever point at a number the response has.
+    """
+    out: dict[str, float] = {}
+
+    def walk(item: object) -> None:
+        if isinstance(item, Num):
+            out[item.explain_key.rsplit(":n=", 1)[1]] = item.value
+        elif isinstance(item, BaseModel):
+            for name in type(item).model_fields:
+                walk(getattr(item, name))
+        elif isinstance(item, dict):
+            for v in item.values():
+                walk(v)
+        elif isinstance(item, list | tuple):
+            for v in item:
+                walk(v)
+
+    walk(value)
+    return out
+
+
+def period_text(p: Period) -> str:
+    """``2025-10-01..2025-11-01`` (half-open)."""
+    return f"{p.start.isoformat()}..{p.end.isoformat()}"
+
+
+def parse_period(text: str) -> Period:
+    """Inverse of :func:`period_text`.
+
+    Raises:
+        ApiError: 422 ``invalid_explain_key``.
+    """
+    start, sep, end = text.partition("..")
+    try:
+        if not sep:
+            raise ValueError(text)
+        return Period(date.fromisoformat(start), date.fromisoformat(end))
+    except ValueError as exc:
+        raise ApiError(422, "invalid_explain_key", "The explain key is not valid.") from exc

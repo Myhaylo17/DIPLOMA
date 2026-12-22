@@ -23,6 +23,7 @@ import duckdb
 from fastapi import Depends, Query, Request
 
 from kpitree.api.errors import ApiError
+from kpitree.api.scenarios import ScenarioStore
 from kpitree.common import db
 from kpitree.common.errors import ConfigError
 from kpitree.common.settings import Settings
@@ -41,6 +42,7 @@ class AppState:
 
     settings: Settings
     catalogs: dict[str, Catalog]
+    scenarios: ScenarioStore
     cache: ModelCache = field(default_factory=ModelCache)
     fit_lock: threading.Lock = field(default_factory=threading.Lock)
 

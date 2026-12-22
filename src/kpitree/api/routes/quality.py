@@ -1,0 +1,287 @@
+"""``GET /quality/summary`` and ``GET /quality/quarantine`` (KB §3.11, §5, page 6)."""
+
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import datetime
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Query
+from pydantic import BaseModel
+
+from kpitree.api.context import Ctx, CtxDep
+from kpitree.api.errors import ERROR_RESPONSES, ApiError
+from kpitree.api.explain import Explanation
+from kpitree.api.keys import KeyMaker, Num, collect_nums
+from kpitree.metrics.quality import HEALTH_SLA, QualitySummary, quality_summary, quarantine_page
+
+router = APIRouter(tags=["quality"], responses=ERROR_RESPONSES)
+
+HEALTH_FORMULA = "Health Score = 1 - rows_quarantined / rows_in (per batch; KB §3.11)"
+NEGATIVE_MARGIN_NOTE = (
+    "A negative margin is a business fact, not a data error: it is an alert on gold (R09) and "
+    "never a quarantine reason."
+)
+BatchParam = Annotated[str | None, Query(description="Bronze batch id; all batches when omitted.")]
+
+
+class BatchOut(BaseModel):
+    """Counts of one batch (or the sum over all)."""
+
+    batch_id: str
+    rows_in: Num
+    rows_ok: Num
+    rows_warned: Num
+    rows_quarantined: Num
+    health_score: Num | None
+
+
+class HealthOut(BaseModel):
+    """Health Score of the selection against the SLA line."""
+
+    score: Num | None
+    sla: Num
+    meets_sla: bool | None
+
+
+class SankeyNode(BaseModel):
+    """A node of the Bronze → DQ Gate → Silver/Quarantine diagram."""
+
+    id: str
+    label: str
+    kind: Literal["bronze", "gate", "silver", "quarantine"]
+
+
+class SankeyLink(BaseModel):
+    """A flow of rows; ``rule_code`` names the rule for a quarantine link."""
+
+    source: str
+    target: str
+    rows: Num
+    share_of_batch: Num | None
+    rule_code: str | None
+
+
+class Sankey(BaseModel):
+    """Data of the Sankey diagram."""
+
+    nodes: list[SankeyNode]
+    links: list[SankeyLink]
+
+
+class RuleOut(BaseModel):
+    """A rule of the catalog with the rows it caught in the selection."""
+
+    code: str
+    name: str
+    severity: str
+    description: str
+    rows: Num
+
+
+class AlertsOut(BaseModel):
+    """R09: segment-months with negative profit."""
+
+    negative_margin_cells: Num
+    total_cells: Num
+    note: str
+
+
+class QualitySummaryResponse(BaseModel):
+    """Health Score, per-batch history, rules and Sankey data."""
+
+    data_version: str
+    batch_id: str | None
+    batches: list[BatchOut]
+    selected: BatchOut
+    health: HealthOut
+    sankey: Sankey
+    rules: list[RuleOut]
+    alerts: AlertsOut
+
+
+class QuarantineItem(BaseModel):
+    """One quarantined row with its raw source payload."""
+
+    batch_id: str
+    detected_batch_id: str
+    source_table: str
+    extract_seq: int
+    booking_id: int
+    rule_code: str
+    rule_name: str
+    severity: str
+    reason: str
+    detected_at: datetime
+    raw_payload: dict[str, Any]
+
+
+class QuarantineResponse(BaseModel):
+    """A page of the quarantine (``total`` counts rows of the filter)."""
+
+    total: int
+    limit: int
+    offset: int
+    items: list[QuarantineItem]
+
+
+def quality_maker(profile: str, batch_id: str | None) -> KeyMaker:
+    """Key maker of a quality summary."""
+    return KeyMaker("dq", p=profile, **({"b": batch_id} if batch_id else {}))
+
+
+def _batch(keys: KeyMaker, b: Any, prefix: str) -> BatchOut:
+    return BatchOut(
+        batch_id=b.batch_id,
+        rows_in=keys.num(b.rows_in, f"{prefix}.rows_in"),
+        rows_ok=keys.num(b.rows_ok, f"{prefix}.rows_ok"),
+        rows_warned=keys.num(b.rows_warned, f"{prefix}.rows_warned"),
+        rows_quarantined=keys.num(b.rows_quarantined, f"{prefix}.rows_quarantined"),
+        health_score=keys.opt(b.health_score, f"{prefix}.health"),
+    )
+
+
+def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummaryResponse:
+    """API form of the quality summary."""
+    sel = s.selected
+    nodes = [
+        SankeyNode(id="bronze", label="Bronze", kind="bronze"),
+        SankeyNode(id="dq_gate", label="DQ Gate", kind="gate"),
+        SankeyNode(id="silver", label="Silver / Gold", kind="silver"),
+    ]
+    links = [
+        SankeyLink(
+            source="bronze",
+            target="dq_gate",
+            rows=keys.num(sel.rows_in, "link.in"),
+            share_of_batch=keys.opt(1.0 if sel.rows_in else None, "link.in.share"),
+            rule_code=None,
+        ),
+        SankeyLink(
+            source="dq_gate",
+            target="silver",
+            rows=keys.num(sel.rows_ok, "link.ok"),
+            share_of_batch=keys.opt(
+                sel.rows_ok / sel.rows_in if sel.rows_in else None, "link.ok.share"
+            ),
+            rule_code=None,
+        ),
+    ]
+    rules = []
+    for r in s.rules:
+        count = (
+            s.quarantined_by_rule.get(r.code, 0)
+            if r.severity == "error"
+            else s.warned_by_rule.get(r.code, 0)
+            if r.severity == "warning"
+            else s.alert_cells
+        )
+        rules.append(
+            RuleOut(
+                code=r.code,
+                name=r.name,
+                severity=r.severity,
+                description=r.description,
+                rows=keys.num(count, f"rule.{r.code}"),
+            )
+        )
+        if r.severity == "error" and s.quarantined_by_rule.get(r.code, 0) > 0:
+            nodes.append(
+                SankeyNode(id=f"quarantine.{r.code}", label=f"{r.code} {r.name}", kind="quarantine")
+            )
+            links.append(
+                SankeyLink(
+                    source="dq_gate",
+                    target=f"quarantine.{r.code}",
+                    rows=keys.num(count, f"link.{r.code}"),
+                    share_of_batch=keys.opt(
+                        count / sel.rows_in if sel.rows_in else None, f"link.{r.code}.share"
+                    ),
+                    rule_code=r.code,
+                )
+            )
+    return QualitySummaryResponse(
+        data_version=ctx.data_version,
+        batch_id=s.batch_id,
+        batches=[_batch(keys, b, f"batch.{i}") for i, b in enumerate(s.batches)],
+        selected=_batch(keys, sel, "sel"),
+        health=HealthOut(
+            score=keys.opt(sel.health_score, "sel.health"),
+            sla=keys.num(HEALTH_SLA, "sla"),
+            meets_sla=None if sel.health_score is None else sel.health_score >= HEALTH_SLA,
+        ),
+        sankey=Sankey(nodes=nodes, links=links),
+        rules=rules,
+        alerts=AlertsOut(
+            negative_margin_cells=keys.num(s.alert_cells, "alerts.negative"),
+            total_cells=keys.num(s.total_cells, "alerts.cells"),
+            note=NEGATIVE_MARGIN_NOTE,
+        ),
+    )
+
+
+@router.get(
+    "/quality/summary", operation_id="quality_summary", response_model=QualitySummaryResponse
+)
+def get_summary(ctx: CtxDep, batch_id: BatchParam = None) -> QualitySummaryResponse:
+    """Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),
+    rule counts and the R09 alert count for one batch or all batches."""
+    s = quality_summary(ctx.con, batch_id)
+    return build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch_id))
+
+
+@router.get(
+    "/quality/quarantine", operation_id="quality_quarantine", response_model=QuarantineResponse
+)
+def get_quarantine(
+    ctx: CtxDep,
+    batch_id: BatchParam = None,
+    rule_code: Annotated[str | None, Query(description="Rule code such as R03.")] = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 50,
+    offset: Annotated[int, Query(ge=0)] = 0,
+) -> QuarantineResponse:
+    """Paginated quarantine with the raw source row as JSON, in extract order."""
+    page = quarantine_page(
+        ctx.con, batch_id=batch_id, rule_code=rule_code, limit=limit, offset=offset
+    )
+    return QuarantineResponse(
+        total=page.total,
+        limit=page.limit,
+        offset=page.offset,
+        items=[QuarantineItem(**vars(r)) for r in page.rows],
+    )
+
+
+def explain_quality(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
+    """Explain a number of ``/quality/summary`` by recomputing it."""
+    batch = params.get("b")
+    s = quality_summary(ctx.con, batch)
+    body = build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch))
+    values = collect_nums(body)
+    if node not in values:
+        raise ApiError(404, "unknown_node", "The key does not point to a number of this response.")
+    is_ratio = node.endswith(("health", "share")) or node == "sla"
+    sel = s.selected
+    formula = (
+        HEALTH_FORMULA
+        if node.endswith("health") or node == "sla"
+        else (
+            "Rows counted per batch from the DQ gate; error rules apply in order and a row is "
+            "quarantined by the first rule it fails (R07, R01, R02, R05, R04, R06, R03)."
+        )
+    )
+    return Explanation(
+        title=f"Data quality: {node}",
+        value=values[node],
+        unit=None if is_ratio else "count",
+        formula=formula,
+        inputs=[
+            ("Batch", s.batch_id or "all"),
+            ("Rows in", float(sel.rows_in)),
+            ("Rows accepted", float(sel.rows_ok)),
+            ("Rows quarantined", float(sel.rows_quarantined)),
+        ],
+        queries=list(s.queries),
+        tables=["dq_batch_summary", "quarantine_records", "dq_warnings", "dq_alerts"],
+        notes=[NEGATIVE_MARGIN_NOTE],
+    )

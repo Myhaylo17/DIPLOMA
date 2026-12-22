@@ -49,8 +49,9 @@ STEP ?= quarter
 etl:
 	uv run kpitree-etl run --tier $(TIER) --seed $(SEED) --mode full $(if $(STEP),--step $(STEP),) --verify
 
+# Latency of every API endpoint on the published database (real HTTP, writes experiments/results/).
 bench:
-	@echo "make bench: not implemented (Phase 2+)"; exit 1
+	uv run python experiments/api_latency.py
 
 experiments:  ## E3 (methods, synthetic scenarios), preliminary E1 and the What-If check on the published tier
 	uv run python experiments/e3_methods.py

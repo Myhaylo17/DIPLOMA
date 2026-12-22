@@ -12,7 +12,7 @@ from kpitree.api.context import AppState, Ctx, CtxDep, get_state, open_ctx
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import ExplainResponse, Explanation, to_response
 from kpitree.api.keys import parse_key
-from kpitree.api.routes import decomposition
+from kpitree.api.routes import audit, benchmarks, decomposition, overview, quality, whatif
 from kpitree.metrics.lineage import LAYER_ORDER, build_graph
 
 router = APIRouter(tags=["lineage"], responses=ERROR_RESPONSES)
@@ -22,6 +22,11 @@ Handler = Callable[[Ctx, Mapping[str, str], str], Explanation]
 HANDLERS: dict[str, Handler] = {
     "decomp": decomposition.explain_decomposition,
     "compare": decomposition.explain_compare,
+    "whatif": whatif.explain_whatif,
+    "pit": audit.explain_pit,
+    "dq": quality.explain_quality,
+    "bench": benchmarks.explain_benchmark,
+    "overview": overview.explain_overview,
 }
 
 

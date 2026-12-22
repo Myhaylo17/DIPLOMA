@@ -12,7 +12,18 @@ from fastapi.routing import APIRoute
 
 from kpitree.api.context import AppState, load_catalogs
 from kpitree.api.errors import install_error_handlers
-from kpitree.api.routes import decomposition, health, lineage, meta
+from kpitree.api.routes import (
+    audit,
+    benchmarks,
+    decomposition,
+    health,
+    lineage,
+    meta,
+    overview,
+    quality,
+    whatif,
+)
+from kpitree.api.scenarios import ScenarioStore
 from kpitree.common.logging import configure_logging
 from kpitree.common.settings import Settings
 
@@ -45,7 +56,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         ),
         generate_unique_id_function=_operation_id,
     )
-    app.state.kpitree = AppState(cfg, load_catalogs(cfg))
+    app.state.kpitree = AppState(cfg, load_catalogs(cfg), ScenarioStore(cfg.app_state_db))
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origin_list,
@@ -68,5 +79,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(meta.router, prefix=API_PREFIX)
     app.include_router(decomposition.router, prefix=API_PREFIX)
+    app.include_router(whatif.router, prefix=API_PREFIX)
+    app.include_router(overview.router, prefix=API_PREFIX)
+    app.include_router(audit.router, prefix=API_PREFIX)
+    app.include_router(benchmarks.router, prefix=API_PREFIX)
+    app.include_router(quality.router, prefix=API_PREFIX)
     app.include_router(lineage.router, prefix=API_PREFIX)
     return app

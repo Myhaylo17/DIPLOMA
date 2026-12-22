@@ -1,0 +1,196 @@
+"""Data-quality service: Health Score, Sankey data and the quarantine (KB §3.11, §5, page 6).
+
+Reads the DQ tables published with gold. Health Score = 1 - quarantined / received per batch;
+the SLA line is 98 % (KB §3.11). A negative margin is an alert on gold (R09), never a data error.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from datetime import datetime
+from typing import Any, Final
+
+import duckdb
+
+from kpitree.common.errors import RequestError
+from kpitree.common.sql import statement
+from kpitree.contracts.pipeline import DQ_RULES, DQ_RULES_BY_CODE, DqRule
+from kpitree.metrics.sql import Query
+
+HEALTH_SLA: Final[float] = 0.98
+_FILE = "quality.sql"
+
+
+def _q(name: str, params: dict[str, object] | None = None) -> Query:
+    return Query(statement("kpitree.metrics", _FILE, name, folder="queries"), params or {})
+
+
+def _run(con: duckdb.DuckDBPyConnection, query: Query) -> list[tuple[Any, ...]]:
+    return con.execute(query.sql, dict(query.params)).fetchall()
+
+
+@dataclass(frozen=True)
+class BatchRow:
+    """Counts of one bronze batch of bookings."""
+
+    batch_id: str
+    rows_in: int
+    rows_ok: int
+    rows_warned: int
+    rows_quarantined: int
+    health_score: float | None
+
+
+@dataclass(frozen=True)
+class QualitySummary:
+    """Health and Sankey inputs for one batch, or for all batches.
+
+    Attributes:
+        batch_id: The selected batch, or ``None`` for all.
+        batches: Every batch, oldest first.
+        selected: Counts of the selection (sums over the batches when ``batch_id`` is ``None``).
+        rules: The rule catalog.
+        quarantined_by_rule: Rows quarantined per error rule.
+        warned_by_rule: Rows flagged per warning rule.
+        alert_cells: Segment-months with negative profit (R09).
+        total_cells: Segment-months in gold.
+        queries: Executed queries.
+    """
+
+    batch_id: str | None
+    batches: tuple[BatchRow, ...]
+    selected: BatchRow
+    rules: tuple[DqRule, ...]
+    quarantined_by_rule: dict[str, int]
+    warned_by_rule: dict[str, int]
+    alert_cells: int
+    total_cells: int
+    queries: tuple[tuple[str, Query], ...]
+
+
+def _score(rows_in: int, quarantined: int) -> float | None:
+    return 1.0 - quarantined / rows_in if rows_in else None
+
+
+def quality_summary(con: duckdb.DuckDBPyConnection, batch_id: str | None) -> QualitySummary:
+    """Health Score and counts per rule.
+
+    Raises:
+        RequestError: if ``batch_id`` is not a batch.
+    """
+    q_batches = _q("batches")
+    batches = tuple(
+        BatchRow(str(r[0]), int(r[1]), int(r[2]), int(r[3]), int(r[4]), r[5])
+        for r in _run(con, q_batches)
+    )
+    if batch_id is not None and batch_id not in {b.batch_id for b in batches}:
+        raise RequestError("unknown batch", batch_id=batch_id)
+    chosen = [b for b in batches if batch_id in (None, b.batch_id)]
+    rows_in = sum(b.rows_in for b in chosen)
+    quarantined = sum(b.rows_quarantined for b in chosen)
+    selected = BatchRow(
+        batch_id or "all",
+        rows_in,
+        sum(b.rows_ok for b in chosen),
+        sum(b.rows_warned for b in chosen),
+        quarantined,
+        _score(rows_in, quarantined),
+    )
+    params: dict[str, object] = {"batch_id": batch_id}
+    q_quarantine, q_warnings, q_alerts = (
+        _q("quarantine_by_rule", params),
+        _q("warnings_by_rule", params),
+        _q("alerts"),
+    )
+    alerts, cells = _run(con, q_alerts)[0]
+    return QualitySummary(
+        batch_id=batch_id,
+        batches=batches,
+        selected=selected,
+        rules=DQ_RULES,
+        quarantined_by_rule={str(r[0]): int(r[1]) for r in _run(con, q_quarantine)},
+        warned_by_rule={str(r[0]): int(r[1]) for r in _run(con, q_warnings)},
+        alert_cells=int(alerts),
+        total_cells=int(cells),
+        queries=(
+            ("batches", q_batches),
+            ("quarantine_by_rule", q_quarantine),
+            ("warnings_by_rule", q_warnings),
+            ("alerts", q_alerts),
+        ),
+    )
+
+
+@dataclass(frozen=True)
+class QuarantineRow:
+    """One rejected source row with its raw payload."""
+
+    batch_id: str
+    detected_batch_id: str
+    source_table: str
+    extract_seq: int
+    booking_id: int
+    rule_code: str
+    rule_name: str
+    severity: str
+    reason: str
+    raw_payload: dict[str, Any]
+    detected_at: datetime
+
+
+@dataclass(frozen=True)
+class QuarantinePage:
+    """A page of the quarantine."""
+
+    total: int
+    limit: int
+    offset: int
+    rows: tuple[QuarantineRow, ...]
+    query: Query
+
+
+def quarantine_page(
+    con: duckdb.DuckDBPyConnection,
+    *,
+    batch_id: str | None,
+    rule_code: str | None,
+    limit: int,
+    offset: int,
+) -> QuarantinePage:
+    """Rows of the quarantine in extract order.
+
+    Raises:
+        RequestError: for an unknown rule, a negative offset or a limit outside 1-500.
+    """
+    if rule_code is not None and DQ_RULES_BY_CODE.get(rule_code, None) is None:
+        raise RequestError("unknown rule", rule_code=rule_code)
+    if not 1 <= limit <= 500 or offset < 0:
+        raise RequestError("limit must be 1-500 and offset not negative")
+    flt: dict[str, object] = {"batch_id": batch_id, "rule_code": rule_code}
+    total = int(_run(con, _q("quarantine_count", flt))[0][0])
+    query = _q("quarantine_page", {**flt, "limit": limit, "offset": offset})
+    rows = []
+    for r in _run(con, query):
+        try:
+            payload = json.loads(r[9])
+            if not isinstance(payload, dict):
+                payload = {"value": payload}
+        except ValueError:
+            payload = {"_unparsed": str(r[9])}
+        rows.append(
+            QuarantineRow(
+                str(r[0]),
+                str(r[1]),
+                str(r[2]),
+                int(r[3]),
+                int(r[4]),
+                str(r[5]),
+                str(r[6]),
+                str(r[7]),
+                str(r[8]),
+                payload,
+                r[10],
+            )
+        )
+    return QuarantinePage(total, limit, offset, tuple(rows), query)

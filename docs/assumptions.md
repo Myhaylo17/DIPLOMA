@@ -180,3 +180,63 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
   - The system keeps one model, the KB §4.3 model, for every tier; there is no split between S and M.
   - The KB model and class × month effects are compared by holdout WAPE in Phase 8 (E4).
 - Status: closed 2026-12-22 (decision above); the comparison is open for E4.
+
+## A-026: Overview quadrants split at the medians
+- Question: KB §6.4 names the quadrants Stars, Volume Trap, Underused Potential and Laggards but not where they split.
+- Decision: an axis is high at or above the median of that axis over the segments with revenue in P1; x is utilisation and y is margin. The names come from the profile (`overview.matrix.quadrants`).
+- Reason: the median needs no tuning and always yields both halves; the thresholds are returned with the points, so a different rule is a profile or service change only.
+- Date: 2026-12-22
+- Human decision (2026-12-22, Phase 5 plan): accepted with "go".
+- Status: closed
+
+## A-027: periods in the API
+- Question: KB §5 lists `period_from` and `period_to` but every page compares two periods (P0 vs P1).
+- Decision: P1 is `[period_from, period_to)` and P0 is `[base_from, base_to)`, both half-open dates in `Europe/Kyiv`. Without dates P1 is the last complete month and P0 the month before. A period given with only one end is an error (`invalid_period`).
+- Reason: the smallest extension of the KB names; half-open matches the metrics layer and avoids inclusive end-of-month arithmetic.
+- Date: 2026-12-22
+- Status: open
+
+## A-028: filters as a JSON query parameter
+- Decision: `filters` is one query parameter holding a JSON object `{"class": ["SUV"]}`; keys of the profile's dimensions only. In an explain key the same selection is written `class@SUV,ECON+branch@BR01` with percent-encoded values.
+- Reason: `Record<string, string[]>` has no native form in a query string; one JSON parameter keeps the OpenAPI contract and the URL search params of the UI simple.
+- Date: 2026-12-22
+- Status: open
+
+## A-029: the PIT audit covers tariffs only in Phase 5
+- Question: what is the "naive" value for `dim_fleet` (segment attribution) and `dim_cost_rules`?
+- Decision: `/audit/pit` serves the audits the profile declares; the profile declares `tariffs` (billing days × price per day, KB §4.4 E2). The other two audits wait for the human's definition of the naive method.
+- Reason: A-019; a definition invented here would be an unchecked number on a Must page.
+- Date: 2026-12-22
+- Human decision (2026-12-22, Phase 5 plan): tariffs only, accepted with "go".
+- Status: closed for Phase 5; the definition is open for Phase 8
+
+## A-030: scenarios are append-only
+- Decision: `POST /whatif/scenarios` simulates and stores the result with the data version; a name is unique within a profile (409 otherwise). There is no update or delete endpoint.
+- Reason: KB §5 lists read and save only; a stored result must stay the one the user saw. A scenario whose data version differs from the live one is returned with `stale: true`.
+- Date: 2026-12-22
+- Status: open
+
+## A-031: data version and the Monte Carlo seed
+- Decision: `data_version` is the modification time and size of `analytic.duckdb` (changes whenever the ETL publishes). The Monte Carlo seed uses the `content_hash` of `etl_meta` instead, so the same data published twice gives the same numbers.
+- Reason: a stat is cheap and needs no connection; the content hash makes results reproducible across machines.
+- Date: 2026-12-22
+- Status: open
+
+## A-032: numbers in JSON are float64
+- Decision: money and ratios are JSON numbers computed in `engine/` with float64 (CLAUDE.md); the decomposition response carries `residual` and `relative_residual` so the exactness is visible.
+- Reason: the UI formats numbers; strings would have to be parsed everywhere. The gold tables stay `decimal128(12,2)`.
+- Date: 2026-12-22
+- Status: open
+
+## A-033: Could endpoints are not built
+- Decision: `POST /ingest/upload` and `GET /batches` (KB §5, priority Could) are not part of Phase 5; a test asserts that no `ingest` or `batches` path exists.
+- Reason: Could-priority work starts only with the human's approval (CLAUDE.md).
+- Date: 2026-12-22
+- Human decision (2026-12-22, Phase 5 plan): out of Phase 5, accepted with "go".
+- Status: closed
+
+## A-034: Health Score SLA line
+- Decision: the SLA line of the Data Quality page is 98 % (`HEALTH_SLA` in `metrics/quality.py`).
+- Reason: KB §3.11 marks 98 % as an assumption (📌). The demo run has 97.09 % because 3 % of the rows are defects by design.
+- Date: 2026-12-22
+- Status: open

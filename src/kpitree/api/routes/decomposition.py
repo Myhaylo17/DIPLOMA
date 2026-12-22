@@ -24,9 +24,12 @@ from kpitree.api.explain import Explanation
 from kpitree.api.keys import (
     KeyMaker,
     Num,
+    collect_nums,
     decode_filters,
     encode_filters,
     finite,
+    parse_period,
+    period_text,
 )
 from kpitree.api.schemas import NoticeOut, PeriodOut, notices_out, period_out
 from kpitree.metrics.compare import (
@@ -38,7 +41,6 @@ from kpitree.metrics.compare import (
 from kpitree.metrics.decomposition import DecompositionRequest, DecompositionResult, decompose
 from kpitree.metrics.meta import TreeNode, factor_formula, metric_formula, metric_tree
 from kpitree.metrics.models import Catalog
-from kpitree.metrics.sql import Period
 
 router = APIRouter(tags=["decomposition"], responses=ERROR_RESPONSES)
 
@@ -194,20 +196,6 @@ class CompareResponse(BaseModel):
 # ---- keys ------------------------------------------------------------------------------------
 
 
-def _period_text(p: Period) -> str:
-    return f"{p.start.isoformat()}..{p.end.isoformat()}"
-
-
-def _parse_period(text: str) -> Period:
-    start, sep, end = text.partition("..")
-    try:
-        if not sep:
-            raise ValueError(text)
-        return Period(date.fromisoformat(start), date.fromisoformat(end))
-    except ValueError as exc:
-        raise ApiError(422, "invalid_explain_key", "The explain key is not valid.") from exc
-
-
 def decomposition_maker(
     kind: str,
     profile: str,
@@ -220,8 +208,8 @@ def decomposition_maker(
     params = {
         "p": profile,
         "m": metric,
-        "b": _period_text(periods.base),
-        "c": _period_text(periods.comparison),
+        "b": period_text(periods.base),
+        "c": period_text(periods.comparison),
     }
     if zero_mode is not None:
         params["zm"] = zero_mode
@@ -230,14 +218,14 @@ def decomposition_maker(
     return KeyMaker(kind, **params)
 
 
-def _from_params(params: Mapping[str, str]) -> tuple[str, PeriodPair, dict[str, list[str]], str]:
+def parse_params(params: Mapping[str, str]) -> tuple[str, PeriodPair, dict[str, list[str]], str]:
     try:
         metric, b, c = params["m"], params["b"], params["c"]
     except KeyError as exc:
         raise ApiError(422, "invalid_explain_key", "The explain key is not valid.") from exc
     return (
         metric,
-        PeriodPair(_parse_period(b), _parse_period(c)),
+        PeriodPair(parse_period(b), parse_period(c)),
         decode_filters(params.get("f", "")),
         params.get("zm", "entry_exit"),
     )
@@ -550,14 +538,14 @@ def _bad_node() -> ApiError:
 
 def explain_decomposition(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/decomposition`` by recomputing it."""
-    metric, periods, filters, zero_mode = _from_params(params)
+    metric, periods, filters, zero_mode = parse_params(params)
     check_metric(ctx.catalog, metric)
     res = run_decomposition(ctx, metric, periods, filters, zero_mode)
     keys = decomposition_maker(
         "decomp", ctx.catalog.profile.id, metric, periods, filters, zero_mode
     )
     body = build_decomposition(ctx, res, keys)
-    lookup = _numbers(body)
+    lookup = collect_nums(body)
     if node not in lookup:
         raise _bad_node()
     cat = ctx.catalog
@@ -565,8 +553,8 @@ def explain_decomposition(ctx: Ctx, params: Mapping[str, str], node: str) -> Exp
     unit = _unit(ctx, metric)
     head: list[tuple[str, float | str | None]] = [
         ("Metric", cat.registry.metrics[metric].label),
-        ("Base period P0", _period_text(periods.base)),
-        ("Comparison period P1", _period_text(periods.comparison)),
+        ("Base period P0", period_text(periods.base)),
+        ("Comparison period P1", period_text(periods.comparison)),
         ("Base value", body.base_value.value),
         ("Comparison value", body.comparison_value.value),
         ("Change", body.change.value),
@@ -590,47 +578,6 @@ def explain_decomposition(ctx: Ctx, params: Mapping[str, str], node: str) -> Exp
         tables=[res.table],
         notes=notes,
     )
-
-
-def _numbers(body: DecompositionResponse) -> dict[str, float]:
-    """Node id to value for every number of the response (read back from its keys)."""
-    out: dict[str, float] = {}
-
-    def add(num: Num | None) -> None:
-        if num is not None:
-            out[num.explain_key.rsplit(":n=", 1)[1]] = num.value
-
-    for num in (
-        body.base_value,
-        body.comparison_value,
-        body.change,
-        body.change_pct,
-        body.residual,
-        body.relative_residual,
-    ):
-        add(num)
-    for s in body.steps:
-        add(s.value)
-        add(s.share_of_change)
-        for t in s.top_segments:
-            add(t.effect)
-    for t2 in body.tree:
-        for num in (t2.base, t2.comparison, t2.change, t2.contribution, t2.share_of_parent):
-            add(num)
-    for seg in body.segments:
-        for num in (seg.base, seg.comparison, seg.change, seg.entry_exit, *seg.effects.values()):
-            add(num)
-    for bd in body.by_dimension:
-        for row in bd.rows:
-            for num in (
-                row.base,
-                row.comparison,
-                row.change,
-                row.entry_exit,
-                *row.effects.values(),
-            ):
-                add(num)
-    return out
 
 
 def _describe(
@@ -728,24 +675,12 @@ def _seg_text(key: Mapping[str, str]) -> str:
 
 def explain_compare(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/decomposition/compare`` by recomputing it."""
-    metric, periods, filters, _ = _from_params(params)
+    metric, periods, filters, _ = parse_params(params)
     check_metric(ctx.catalog, metric)
     res = run_compare(ctx, metric, periods, filters)
     keys = decomposition_maker("compare", ctx.catalog.profile.id, metric, periods, filters, None)
     body = build_compare(ctx, res, keys)
-    values: dict[str, float] = {}
-    for num in (body.base_value, body.comparison_value, body.change):
-        values[num.explain_key.rsplit(":n=", 1)[1]] = num.value
-    for m in body.methods:
-        for num in (
-            m.entry_exit,
-            m.residual,
-            m.relative_residual,
-            m.order_spread,
-            m.elapsed_us,
-            *m.effects.values(),
-        ):
-            values[num.explain_key.rsplit(":n=", 1)[1]] = num.value
+    values = collect_nums(body)
     if node not in values:
         raise _bad_node()
     parts = node.split(".")
@@ -764,8 +699,8 @@ def explain_compare(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanati
         else None,
         formula=formula,
         inputs=[
-            ("Base period P0", _period_text(periods.base)),
-            ("Comparison period P1", _period_text(periods.comparison)),
+            ("Base period P0", period_text(periods.base)),
+            ("Comparison period P1", period_text(periods.comparison)),
             ("Change", body.change.value),
         ],
         queries=[("coverage", res.queries[0]), ("segment_measures", res.queries[1])],

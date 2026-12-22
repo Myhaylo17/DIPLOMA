@@ -18,14 +18,14 @@ _NAME = re.compile(r"^--\s*name:\s*([a-z_][a-z0-9_]*)\s*$", re.MULTILINE)
 
 
 @cache
-def load_statements(package: str, filename: str) -> dict[str, str]:
-    """All named statements of ``package/sql/filename``.
+def load_statements(package: str, filename: str, folder: str = "sql") -> dict[str, str]:
+    """All named statements of ``package/<folder>/filename`` (``folder`` defaults to ``sql``).
 
     Raises:
         ConfigError: if the file is missing, has no statements or repeats a name.
     """
     try:
-        text = resources.files(package).joinpath("sql", filename).read_text(encoding="utf-8")
+        text = resources.files(package).joinpath(folder, filename).read_text(encoding="utf-8")
     except (FileNotFoundError, ModuleNotFoundError) as exc:
         raise ConfigError("SQL file not found", package=package, file=filename) from exc
     marks = list(_NAME.finditer(text))
@@ -41,13 +41,13 @@ def load_statements(package: str, filename: str) -> dict[str, str]:
     return out
 
 
-def statement(package: str, filename: str, name: str) -> str:
+def statement(package: str, filename: str, name: str, folder: str = "sql") -> str:
     """One named statement.
 
     Raises:
         ConfigError: if the statement does not exist.
     """
-    stmts = load_statements(package, filename)
+    stmts = load_statements(package, filename, folder)
     if name not in stmts:
         raise ConfigError("unknown SQL statement", file=filename, name=name)
     return stmts[name]
