@@ -21,6 +21,7 @@ dependencies = [
 
 [project.scripts]
 kpitree-gen = "kpitree.generator.cli:main"
+kpitree-etl = "kpitree.etl.cli:main"
 
 [dependency-groups]
 dev = [
@@ -57,6 +58,7 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "T20", "RUF"]
 "tests/**" = ["T20"]
 ".claude/hooks/**" = ["T20"]  # CLI hooks report to the harness via stderr
 "src/kpitree/generator/verify.py" = ["E501", "S608"]  # readable multi-line SQL in verification
+"src/kpitree/etl/verify.py" = ["E501"]  # readable SQL in verification
 
 [tool.mypy]
 strict = true

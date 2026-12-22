@@ -21,6 +21,10 @@ jobs:
       - run: uv run mypy
       - run: uv run lint-imports
       - run: uv run pytest -q
+      - name: Tier T pipeline through the CLI (generate, verify, ETL, verify against truth)
+        run: |
+          make data TIER=T SEED=1
+          make etl TIER=T SEED=1 STEP=month
 
   web:
     runs-on: ubuntu-latest

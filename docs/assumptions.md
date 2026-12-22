@@ -35,11 +35,11 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Date: 2026-12-22
 - Status: open.
 
-## A-006: Pandera schemas deferred to Phase 2
+## A-006: Pandera schemas deferred to Phase 2 (closed in Phase 2)
 - Decision: Phase 1 declares one Arrow schema per table in `kpitree.contracts.schemas` and checks files against it (V1). Pandera models, which need polars/pandas frames, are added with the ETL in Phase 2.
 - Reason: `contracts` must stay free of heavy frame libraries (ADR-0010) and the generator never builds frames. This deviates from `.claude/rules/generator.md` ("Arrow + Pandera") until Phase 2.
 - Date: 2026-12-22
-- Status: open, log in the Phase 1 gate report.
+- Status: closed in Phase 2. Pandera (polars) schemas are derived from the Arrow contracts in `kpitree.quality.contracts` (not in `kpitree.contracts`, which must not import polars, ADR-0010). Bronze validates every raw batch and silver bookings against them; a violation fails the batch.
 
 ## A-007: calibrated parameters are all `assumed` in this repository
 - Decision: `calibration.defaults.yaml` marks every parameter group `source: assumed` (seasonality, hourly profile, weekday index, lead time, cancellation, rental duration, class and branch shares). `kpitree-gen calibrate` can overwrite hourly profile, weekday index, seasonality (Munich), lead time and cancellation curve (Hotel Booking) with `source: real` when the human places those files under `data/external/`. Nothing is downloaded.
@@ -63,5 +63,39 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 ## A-010: calibration gaps
 - Decision: `calibrate` fits Munich (hourly profile, weekday index, seasonality per observed day, smoothed with a circular (1, 2, 1) / 4 kernel) and Hotel Booking (lead time, cancellation curve, arrival-month seasonality, smoothed). Cornell and Getaround class shares are not implemented; they stay `assumed`.
 - Reason: the column layout of those two sources is unverified and no file is available.
+- Date: 2026-12-22
+- Status: open.
+
+## A-011: batch semantics and global DQ judgement
+- Question: KB §3.9 has one `batches` row per ETL run; KB §3.10 asks for idempotency by watermark. When does a rejected row "belong" to a batch?
+- Decision: one run appends at most one bronze batch; DQ, silver and gold are rebuilt from all of bronze each run (ADR-0013). A quarantine record carries the row's bronze batch and the batch whose run first rejected it. A run with no new rows records status `noop` and no batch id. `make etl` replays the extract quarterly (`STEP=quarter`, 13 batches at tier S: 12 quarters plus the rows extracted on the morning after the window); `STEP=` gives one batch.
+- Reason: R03 and R01 cannot be judged per batch (see ADR-0013); the replay gives the Data Quality page batches to choose from.
+- Date: 2026-12-22
+- Status: open.
+
+## A-012: R08 band is asymmetric
+- Question: KB §3.11 says "price differs materially from tariff x days" without a threshold.
+- Decision: a price is normal inside `[tariff x billing_days x (1 - 0.15) - 0.01, tariff x billing_days + 0.01]`: promotions up to 15% are business as usual, any surcharge is not. `billing_days = max(1, round((end_ts - start_ts) / 24 h))`. Thresholds live in `EtlConfig`.
+- Reason: a symmetric threshold cannot separate a +30% override on a 15% promotion (net +10.5%) from a plain 15% promotion. Measured: R08 recall and precision 1.0 against the planted overrides on T (11) and S (1,255).
+- Date: 2026-12-22
+- Status: open.
+
+## A-013: proration, cost timing and complete periods
+- Decision: a completed rental is cut at local (Europe/Kyiv) midnights; each piece gets revenue in proportion to its duration, in integer cents by largest remainder (ties: earlier day), so the pieces add up to `price_total` exactly. `rented_days = rented hours / day length` (23, 24 or 25 h). `available_days` = (hours in the fleet - hours in maintenance) / day length. Costs use the cost-rule version valid on the day the cost occurs: per-rental cost on the pickup day (A-003), maintenance % on the revenue day, fixed costs per available vehicle-day; rounded to cents per (day, class, branch) cell. `bookings_count` and `cancelled_count` count pickups in the period by the booked segment.
+- `gold_kpi_agg` holds complete months only (first data day on or before the 1st, as-of date on or after the last day), so periods are never compared at partial length; rentals that run past the as-of date stay in `vehicle_days` (and in the revenue reconciliation) but not in gold.
+- Reason: KB §3.10 asks for proration by calendar day, KB §4.1 for comparable periods.
+- Date: 2026-12-22
+- Status: open.
+
+## A-014: `gold_kpi_daily` in addition to `gold_kpi_agg`
+- Question: KB §3.9 lists only the monthly `gold_kpi_agg`, but the Overview page needs a weekly curve and sparklines (KB §6.4) and the master prompt forbids reading raw rows for the UI.
+- Decision: gold also holds `gold_kpi_daily` (day x class x branch, same measures); `gold_kpi_agg` is its monthly sum.
+- Reason: smallest pre-aggregate that serves both; at tier S it has 49,320 rows (measured, `S-42-92bad0d5`).
+- Date: 2026-12-22
+- Status: open, mention at the Phase 2 gate.
+
+## A-015: R03 compares pairs, not an accepted set
+- Decision: a completed rental is rejected when any other remaining completed rental of the same vehicle that was booked earlier (tie: lower `booking_id`) overlaps it. A row already rejected by an earlier rule is not considered.
+- Reason: KB §3.11 and the generator spec say "quarantine the later-booked one". A greedy accepted-set walk would differ only for chains of three or more overlapping rentals, which the generator does not inject.
 - Date: 2026-12-22
 - Status: open.

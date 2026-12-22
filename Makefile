@@ -41,8 +41,13 @@ SEED ?= 42
 data:
 	uv run kpitree-gen generate --tier $(TIER) --seed $(SEED) --force --verify
 
+# Rebuild bronze/silver/gold for the run of TIER and SEED, replaying the extract in STEP-sized
+# batches (month, quarter, year; empty = one batch), publish data/gold/analytic.duckdb and
+# verify against the ground truth.
+STEP ?= quarter
+
 etl:
-	@echo "make etl TIER=$(TIER): not implemented (Phase 2)"; exit 1
+	uv run kpitree-etl run --tier $(TIER) --seed $(SEED) --mode full $(if $(STEP),--step $(STEP),) --verify
 
 bench:
 	@echo "make bench: not implemented (Phase 2+)"; exit 1

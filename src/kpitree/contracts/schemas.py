@@ -43,6 +43,8 @@ class TableSpec:
         schema: Arrow schema.
         columns: Column documentation, in schema order.
         key: Natural key columns (canonical ordering for content hashes).
+        volatile: Columns excluded from content hashes (wall-clock values such as
+            ``_ingested_at``); everything else must be deterministic.
     """
 
     name: str
@@ -51,22 +53,43 @@ class TableSpec:
     schema: pa.Schema
     columns: dict[str, str]
     key: tuple[str, ...]
+    volatile: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         missing = set(self.schema.names) ^ set(self.columns)
         if missing:
             raise ValueError(f"{self.name}: schema and column docs differ on {sorted(missing)}")
+        if not set(self.volatile) <= set(self.schema.names):
+            raise ValueError(f"{self.name}: unknown volatile columns {self.volatile}")
+
+    @property
+    def hashed_schema(self) -> pa.Schema:
+        """Schema of the columns that enter the content hash (all but ``volatile``)."""
+        return pa.schema([f for f in self.schema if f.name not in self.volatile])
 
 
-def _spec(
+Field = tuple[str, pa.DataType, bool, str]
+
+
+def make_spec(
     name: str,
     layer: str,
     grain: str,
-    fields: list[tuple[str, pa.DataType, bool, str]],
+    fields: list[Field],
     key: tuple[str, ...],
+    volatile: tuple[str, ...] = (),
 ) -> TableSpec:
+    """Build a :class:`TableSpec` from ``(name, type, nullable, doc)`` tuples."""
     schema = pa.schema([pa.field(n, t, nullable=null) for n, t, null, _ in fields])
-    return TableSpec(name, layer, grain, schema, {n: doc for n, _, _, doc in fields}, key)
+    return TableSpec(name, layer, grain, schema, {n: doc for n, _, _, doc in fields}, key, volatile)
+
+
+def fields_of(spec: TableSpec) -> list[Field]:
+    """The ``(name, type, nullable, doc)`` tuples of a spec, to derive related tables."""
+    return [(f.name, f.type, f.nullable, spec.columns[f.name]) for f in spec.schema]
+
+
+_spec = make_spec
 
 
 BOOKINGS = _spec(
@@ -293,7 +316,12 @@ TABLES_BY_NAME: Final[dict[str, TableSpec]] = {t.name: t for t in ALL_TABLES}
 
 
 def schema_hash() -> str:
-    """Return a stable SHA-256 over all table names, columns, types and nullability."""
+    """Stable SHA-256 over the generator tables (raw and truth): names, columns, types, nulls.
+
+    Pipeline tables (bronze, silver, gold, DQ) have their own version and hash in
+    :mod:`kpitree.contracts.pipeline`, so extending the pipeline never invalidates a generated
+    run.
+    """
     import hashlib
 
     digest = hashlib.sha256(SCHEMA_VERSION.encode())

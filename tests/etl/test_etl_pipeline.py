@@ -1,0 +1,233 @@
+"""Tier-T pipeline: ground-truth checks, idempotency, incremental replay, both gold paths,
+atomic publish, contract failures (Phase 2 gate)."""
+
+from __future__ import annotations
+
+import shutil
+import threading
+from datetime import date
+from pathlib import Path
+
+import duckdb
+import pyarrow as pa
+import pyarrow.parquet as pq
+import pytest
+
+from kpitree.common.errors import ContractError
+from kpitree.common.settings import Settings
+from kpitree.contracts import pipeline as pc
+from kpitree.contracts.schemas import TableSpec, fields_of, make_spec
+from kpitree.etl import batches, bronze
+from kpitree.etl.config import EtlConfig
+from kpitree.etl.io import hash_query, select_ordered
+from kpitree.etl.paths import RunPaths, resolve_run
+from kpitree.etl.pipeline import EtlResult, run_etl
+from kpitree.etl.publish import PublishError, publish
+from kpitree.etl.verify import verify_etl
+
+CFG = EtlConfig()
+BATCH_COLUMNS = {"_batch_id", "batch_id", "detected_batch_id"}
+Run = tuple[RunPaths, Settings]
+
+
+def _copy_run(src: Run, dest: Path) -> Run:
+    paths, settings = src
+    for part in ("raw", "ground_truth"):
+        shutil.copytree(paths.data_dir / part / paths.run_id, dest / part / paths.run_id)
+    clone = settings.model_copy(
+        update={
+            "data_dir": dest,
+            "analytic_db": dest / "gold" / "analytic.duckdb",
+            "app_state_db": dest / "app_state" / "app_state.sqlite",
+            "duckdb_temp_dir": dest / "tmp",
+        }
+    )
+    return resolve_run(dest, clone.analytic_db, run_id=paths.run_id), clone
+
+
+def _run(run: Run, **kw: object) -> EtlResult:
+    paths, settings = run
+    cfg = kw.pop("cfg", CFG)
+    assert isinstance(cfg, EtlConfig)
+    return run_etl(paths, cfg, settings=settings, **kw)  # type: ignore[arg-type]
+
+
+def test_full_run_matches_the_ground_truth(fresh: Run) -> None:
+    paths, settings = fresh
+    result = _run(fresh, mode="full")
+    report = verify_etl(paths)
+    assert report.ok, report.render()
+    assert result.status == "succeeded" and result.batch_id == "B0001"
+    assert result.gate == {r: v["tp"] for r, v in report.checks[0].numbers["per_rule"].items()}
+    history = batches.history(settings.app_state_db, paths.run_id)
+    assert [h["status"] for h in history] == ["succeeded"]
+    assert history[0]["rows_quarantined"] == sum(result.gate.values())
+    assert history[0]["health_score"] == pytest.approx(
+        1 - sum(result.gate.values()) / result.new_rows["bookings"]
+    )
+    con = duckdb.connect(str(settings.analytic_db), read_only=True)
+    try:
+        meta = dict(con.execute("SELECT key, value FROM etl_meta").fetchall())
+        tables = {r[0] for r in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
+        views = con.execute("SELECT count(*) FROM duckdb_views() WHERE NOT internal").fetchall()
+    finally:
+        con.close()
+    assert meta["run_id"] == paths.run_id and meta["content_hash"] == result.content_hash
+    assert {t.name for t in (*pc.GOLD_TABLES, *pc.DQ_TABLES)} <= tables
+    assert "silver_bookings" not in tables and "vehicle_days" not in tables
+    assert views == [(0,)]
+    assert not paths.next_db.exists()
+
+
+def test_rebuild_is_identical_and_rerun_without_new_rows_is_a_noop(fresh: Run) -> None:
+    paths, settings = fresh
+    first = _run(fresh, mode="full")
+    second = _run(fresh, mode="full")
+    assert second.tables == first.tables
+    assert second.content_hash == first.content_hash
+    third = _run(fresh, mode="incremental")
+    assert third.status == "noop" and third.batch_id is None
+    assert set(third.new_rows.values()) == {0}
+    assert third.tables == first.tables
+    assert [e["batch_id"] for e in bronze.read_ledger(paths)] == ["B0001"]
+    statuses = [h["status"] for h in batches.history(settings.app_state_db, paths.run_id)]
+    assert statuses == ["superseded", "succeeded", "noop"]
+
+
+def _spec_without(spec: TableSpec, drop: set[str]) -> TableSpec:
+    drop = drop | set(spec.volatile)
+    fields = [f for f in fields_of(spec) if f[0] not in drop]
+    return make_spec(spec.name, spec.layer, spec.grain, fields, spec.key)
+
+
+def _hashes_without_batches(paths: RunPaths) -> dict[str, tuple[str, int]]:
+    """Hash every silver/DQ table and the gold database with batch-id columns removed."""
+    out: dict[str, tuple[str, int]] = {}
+    con = duckdb.connect()
+    con.execute("SET TimeZone = 'UTC'")
+    try:
+        for spec in (*pc.SILVER_TABLES, *pc.DQ_TABLES):
+            if spec is pc.DQ_BATCH_SUMMARY:
+                continue  # one row per batch by definition
+            con.read_parquet((paths.silver / f"{spec.name}.parquet").as_posix()).create_view(
+                spec.name, replace=True
+            )
+            trimmed = _spec_without(spec, BATCH_COLUMNS)
+            out[spec.name] = hash_query(con, trimmed, select_ordered(trimmed, spec.name))
+    finally:
+        con.close()
+    db = duckdb.connect(str(paths.analytic_db), read_only=True)
+    db.execute("SET TimeZone = 'UTC'")  # the machine zone would leak into Arrow types
+    try:
+        for spec in pc.GOLD_TABLES:
+            if spec is pc.ETL_META:
+                continue
+            trimmed = _spec_without(spec, BATCH_COLUMNS)
+            out["gold." + spec.name] = hash_query(db, trimmed, select_ordered(trimmed, spec.name))
+    finally:
+        db.close()
+    return out
+
+
+def test_replay_in_batches_gives_the_same_silver_and_gold_as_one_batch(
+    fresh: Run, tmp_path: Path
+) -> None:
+    single = _copy_run(fresh, tmp_path / "single")
+    _run(single, mode="full")
+    for cutoff in (date(2023, 3, 1), date(2023, 5, 1), None):
+        result = _run(fresh, mode="incremental", cutoff=cutoff)
+        assert result.status == "succeeded"
+    paths, _ = fresh
+    ledger = bronze.read_ledger(paths)
+    assert [e["batch_id"] for e in ledger] == ["B0001", "B0002", "B0003"]
+    total = sum(e["rows"]["bookings"] for e in ledger)
+    raw_rows = sum(pq.ParquetFile(f).metadata.num_rows for f in bronze.raw_files(paths, "bookings"))
+    assert total == raw_rows  # watermarks: nothing skipped, nothing twice
+    assert _hashes_without_batches(paths) == _hashes_without_batches(single[0])
+    assert verify_etl(paths).ok
+    summary = pq.read_table(paths.silver / "dq_batch_summary.parquet").to_pylist()
+    assert [s["batch_id"] for s in summary] == ["B0001", "B0002", "B0003"]
+    assert sum(s["rows_in"] for s in summary) == raw_rows
+
+
+def test_gold_is_the_same_with_and_without_materialized_vehicle_days(
+    fresh: Run, tmp_path: Path
+) -> None:
+    """ADR-0009: the tier-L path (views, no vehicle_days) must agree with the T/S/M path."""
+    other = _copy_run(fresh, tmp_path / "views")
+    a = _run(fresh, mode="full", cfg=EtlConfig(materialize_vehicle_days=True))
+    b = _run(other, mode="full", cfg=EtlConfig(materialize_vehicle_days=False))
+    served = {k for k in a.tables if k.startswith(("gold.", "dq."))}
+    assert served and {k: a.tables[k] for k in served} == {k: b.tables[k] for k in served}
+    assert "silver.vehicle_days" in a.tables and "silver.vehicle_days" not in b.tables
+    assert not (other[0].silver / "vehicle_days.parquet").exists()
+
+
+def test_publish_waits_for_a_reader_to_let_go(tmp_path: Path) -> None:
+    live, nxt = tmp_path / "live.duckdb", tmp_path / "next.duckdb"
+    duckdb.connect(str(live)).execute("CREATE TABLE v AS SELECT 1 AS x").close()
+    duckdb.connect(str(nxt)).execute("CREATE TABLE v AS SELECT 2 AS x").close()
+    reader = duckdb.connect(str(live), read_only=True)
+    timer = threading.Timer(0.3, reader.close)
+    timer.start()
+    try:
+        failed = publish(nxt, live, retries=50, pause_seconds=0.05)
+    finally:
+        timer.join()
+    con = duckdb.connect(str(live), read_only=True)
+    assert con.execute("SELECT x FROM v").fetchall() == [(2,)]
+    con.close()
+    assert failed >= 0  # > 0 on Windows (file locked), 0 where replace ignores readers
+
+
+def test_publish_gives_up_when_the_file_stays_locked(tmp_path: Path) -> None:
+    live, nxt = tmp_path / "live.duckdb", tmp_path / "next.duckdb"
+    duckdb.connect(str(live)).execute("CREATE TABLE v AS SELECT 1 AS x").close()
+    duckdb.connect(str(nxt)).execute("CREATE TABLE v AS SELECT 2 AS x").close()
+    reader = duckdb.connect(str(live), read_only=True)
+    try:
+        try:
+            publish(nxt, live, retries=3, pause_seconds=0.01)
+        except PublishError:
+            assert nxt.exists()  # nothing lost: the next file is still there
+        else:
+            pytest.skip("this platform replaces open files")
+    finally:
+        reader.close()
+
+
+def test_a_contract_violation_fails_the_batch_and_commits_nothing(fresh: Run) -> None:
+    paths, settings = fresh
+    target = bronze.raw_files(paths, "bookings")[0]
+    table = pq.read_table(target)
+    status = table.column("status").to_pylist()
+    status[0] = "lost"  # not in the status vocabulary
+    bad = table.set_column(
+        table.schema.get_field_index("status"), "status", pa.array(status, pa.string())
+    )
+    pq.write_table(bad, target)
+    with pytest.raises(ContractError, match="violates its contract"):
+        _run(fresh, mode="full")
+    assert bronze.read_ledger(paths) == []
+    assert not settings.analytic_db.exists()
+    history = batches.history(settings.app_state_db, paths.run_id)
+    assert [h["status"] for h in history] == ["failed"]
+    assert "ContractError" in str(history[0]["error"])
+
+
+def test_cutoff_takes_only_rows_before_local_midnight(fresh: Run) -> None:
+    paths, _ = fresh
+    result = _run(fresh, mode="full", cutoff=date(2023, 2, 1))
+    con = duckdb.connect()
+    con.execute("SET TimeZone = 'UTC'")
+    try:
+        files = bronze.batch_files(paths, "bookings", bronze.read_ledger(paths))
+        con.read_parquet([f.as_posix() for f in files]).create_view("b")
+        late = con.execute(
+            "SELECT count(*) FROM b WHERE timezone('Europe/Kyiv', extract_ts) >= '2023-02-01'"
+        ).fetchall()
+    finally:
+        con.close()
+    assert late == [(0,)]
+    assert result.as_of == "2023-01-31"
+    assert result.tables["gold.gold_kpi_agg"]["rows"] > 0  # January is complete
