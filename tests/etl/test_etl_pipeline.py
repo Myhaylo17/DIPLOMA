@@ -3,6 +3,7 @@ atomic publish, contract failures (Phase 2 gate)."""
 
 from __future__ import annotations
 
+import os
 import shutil
 import threading
 from datetime import date
@@ -18,6 +19,7 @@ from kpitree.common.settings import Settings
 from kpitree.contracts import pipeline as pc
 from kpitree.contracts.schemas import TableSpec, fields_of, make_spec
 from kpitree.etl import batches, bronze
+from kpitree.etl import publish as publish_module
 from kpitree.etl.config import EtlConfig
 from kpitree.etl.io import hash_query, select_ordered
 from kpitree.etl.paths import RunPaths, resolve_run
@@ -255,15 +257,32 @@ def test_cutoff_takes_only_rows_before_local_midnight_and_as_of_waits_for_the_ex
     assert len(january(settings.analytic_db)) > 0
 
 
-def test_a_failed_publish_commits_no_batch_and_the_next_run_redoes_it(fresh: Run) -> None:
+class _LockedLiveFile:
+    """``os`` for the publish module whose ``replace`` onto ``live`` fails as on Windows while a
+    reader holds the file (WinError 5). Linux and macOS replace open files, so a held reader
+    cannot make the publish fail there; this makes the failure the same on every platform."""
+
+    def __init__(self, live: Path) -> None:
+        self.live = live
+
+    def replace(self, src: object, dst: object) -> None:
+        if Path(str(dst)) == self.live:
+            raise PermissionError(13, "simulated lock by a reader", str(dst))
+        os.replace(src, dst)  # type: ignore[arg-type]
+
+    def __getattr__(self, name: str) -> object:
+        return getattr(os, name)
+
+
+def test_a_failed_publish_commits_no_batch_and_the_next_run_redoes_it(
+    fresh: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
     paths, settings = fresh
     _run(fresh, mode="full", cutoff=date(2023, 3, 1))
-    reader = duckdb.connect(str(settings.analytic_db), read_only=True)
-    try:
+    with monkeypatch.context() as m:
+        m.setattr(publish_module, "os", _LockedLiveFile(settings.analytic_db))
         with pytest.raises(PublishError):
             _run(fresh, cfg=EtlConfig(publish_retries=2, publish_retry_seconds=0.01))
-    finally:
-        reader.close()
     assert [e["batch_id"] for e in bronze.read_ledger(paths)] == ["B0001"]
     again = _run(fresh)
     assert again.batch_id == "B0002" and again.status == "succeeded"
