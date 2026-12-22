@@ -1,0 +1,87 @@
+[project]
+name = "kpitree"
+version = "0.1.0"
+description = "KPI tree, LMDI factor analysis and What-If simulator (bachelor's thesis)"
+requires-python = ">=3.12,<3.13"
+# Lower bounds only; exact versions are fixed by uv.lock (generate with `uv lock`, commit it).
+dependencies = [
+  "duckdb>=1.1",
+  "polars>=1.0",
+  "pyarrow>=17.0",
+  "numpy>=2.0",
+  "statsmodels>=0.14",
+  "pandera>=0.20",
+  "pydantic>=2.8",
+  "pydantic-settings>=2.4",
+  "pyyaml>=6.0",
+  "fastapi>=0.115",
+  "uvicorn>=0.30",
+]
+
+[dependency-groups]
+dev = [
+  "pytest>=8.3",
+  "pytest-cov>=5.0",
+  "hypothesis>=6.110",
+  "httpx>=0.27",
+  "ruff>=0.6",
+  "mypy>=1.11",
+  "import-linter>=2.0",
+  "pre-commit>=3.8",
+  "types-pyyaml",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/kpitree"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "N", "T20", "RUF"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["T20"]
+".claude/hooks/**" = ["T20"]  # CLI hooks report to the harness via stderr
+
+[tool.mypy]
+strict = true
+python_version = "3.12"
+mypy_path = "src"
+packages = ["kpitree"]
+plugins = ["pydantic.mypy"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers"
+markers = ["slow: slow tests, excluded from check-fast"]
+
+# ---- import-linter: ADR-0003 -------------------------------------------------
+[tool.importlinter]
+root_package = "kpitree"
+include_external_packages = true
+
+[[tool.importlinter.contracts]]
+name = "Layers (higher may import lower, never the reverse)"
+type = "layers"
+layers = [
+  "kpitree.api",
+  "kpitree.metrics | kpitree.etl",
+  "kpitree.quality | kpitree.generator",
+  "kpitree.engine",
+  "kpitree.contracts",
+  "kpitree.common",
+]
+# Independent siblings inside a "|" group may not import each other.
+
+[[tool.importlinter.contracts]]
+name = "engine and contracts are pure (no I/O libraries)"
+type = "forbidden"
+source_modules = ["kpitree.engine", "kpitree.contracts"]
+forbidden_modules = ["duckdb", "polars", "pyarrow", "sqlite3", "fastapi", "uvicorn", "httpx"]

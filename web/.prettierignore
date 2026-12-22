@@ -1,0 +1,6 @@
+dist
+coverage
+pnpm-lock.yaml
+src/api/generated
+playwright-report
+test-results

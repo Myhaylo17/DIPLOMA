@@ -1,0 +1,32 @@
+"""Application settings read from environment / `.env` (see `.env.example`)."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class Settings(BaseSettings):
+    """Runtime settings. All variables use the ``KPITREE_`` prefix."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="KPITREE_", env_file=".env", extra="ignore", frozen=True
+    )
+
+    data_dir: Path = Path("data")
+    analytic_db: Path = Path("data/gold/analytic.duckdb")
+    app_state_db: Path = Path("app_state/app_state.sqlite")
+    duckdb_memory_limit: str = "4GB"
+    duckdb_threads: int = Field(default=4, ge=1)
+    duckdb_temp_dir: Path = Path("data/tmp")
+    api_host: str = "127.0.0.1"
+    api_port: int = Field(default=8000, ge=1, le=65535)
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    log_level: str = "INFO"
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        """CORS origins as a list (localhost only by design)."""
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]

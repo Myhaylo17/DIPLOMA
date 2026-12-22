@@ -1,0 +1,40 @@
+# Generated data and local state (never commit)
+data/
+app_state/
+*.duckdb
+*.duckdb.wal
+*.sqlite
+*.sqlite-journal
+
+# Secrets
+.env
+.env.local
+secrets/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.hypothesis/
+.coverage
+htmlcov/
+dist/
+build/
+*.egg-info/
+
+# Web
+node_modules/
+web/dist/
+web/coverage/
+web/playwright-report/
+web/test-results/
+
+# OS / editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+.claude/settings.local.json
