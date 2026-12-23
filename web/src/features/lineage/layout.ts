@@ -31,14 +31,22 @@ export interface Layout {
 }
 
 /**
- * One column per layer. Inside a column nodes are ordered by where their inputs sit, which keeps
+ * One column per layer, except that a quality result stands no further left than what it reads: an
+ * alert computed from a gold table stands with gold. Inside a column nodes are ordered by where their inputs sit, which keeps
  * most edges short; nodes of the quality results stay below the tables.
  */
 export function layout(nodes: LineageNode[], edges: LineageEdge[]): Layout {
   const rank = new Map<string, number>();
-  const columns = LAYERS.map(({ title, layers }) => ({
+  const column = new Map(
+    nodes.map((n) => [n.id, LAYERS.findIndex((l) => l.layers.includes(n.layer))]),
+  );
+  for (const n of nodes.filter((n) => n.layer === "dq")) {
+    const inputs = edges.flatMap((e) => (e.target === n.id ? (column.get(e.source) ?? []) : []));
+    column.set(n.id, Math.max(column.get(n.id) ?? 0, ...inputs));
+  }
+  const columns = LAYERS.map(({ title, layers }, i) => ({
     title,
-    nodes: nodes.filter((n) => layers.includes(n.layer)),
+    nodes: nodes.filter((n) => column.get(n.id) === i),
     layers,
   })).filter((c) => c.nodes.length > 0);
   const placed: Placed[] = [];

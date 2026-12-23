@@ -75,7 +75,10 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
         aria-hidden
         className={cn("absolute inset-y-0 left-0 w-1", ACCENT[node.layer] ?? "bg-line-strong")}
       />
-      <Handle type="target" position={Position.Left} className="opacity-0!" />
+      <Handle id="in" type="target" position={Position.Left} className="opacity-0!" />
+      {/* For edges inside a column and for lookups that run against the flow. */}
+      <Handle id="side" type="target" position={Position.Right} className="opacity-0!" />
+      <Handle id="back" type="source" position={Position.Left} className="opacity-0!" />
       <span className="truncate font-mono text-xs font-medium">{node.label}</span>
       <span className="truncate text-xs text-ink-muted">
         {node.columns.length > 0 ? `${node.columns.length} columns` : node.description}
@@ -84,7 +87,7 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
         , {layerTitle(node.layer)}
         {state === "impacted" ? ", affected" : ""}
       </span>
-      <Handle type="source" position={Position.Right} className="opacity-0!" />
+      <Handle id="out" type="source" position={Position.Right} className="opacity-0!" />
     </button>
   );
 }
@@ -139,9 +142,16 @@ function Graph({ data, stateOf, lit, dimming, onSelect }: GraphProps) {
       data: { node, state: stateOf(node.id), onSelect },
     })),
   ];
+  const column = new Map(placed.nodes.map((p) => [p.node.id, p.x]));
   const edges: Edge[] = data.edges.map((e) => {
     const on = lit(e.source, e.target);
+    const from = column.get(e.source) ?? 0;
+    const to = column.get(e.target) ?? 0;
     return {
+      // Forward edges run left to right; inside a column an edge bows out to the right; a lookup
+      // against the flow leaves on the left. None of them crosses its own boxes.
+      sourceHandle: from > to ? "back" : "out",
+      targetHandle: from < to ? "in" : "side",
       id: `${e.source}>${e.target}`,
       source: e.source,
       target: e.target,

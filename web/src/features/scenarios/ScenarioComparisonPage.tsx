@@ -19,6 +19,7 @@ import { filterText } from "@/shell/useReport";
 import { metricDirection, metricLabel, useApp } from "@/state/appContext";
 import { describeLevers, keyLabel } from "@/features/whatif/LeverPanel";
 import {
+  byAge,
   filtersDiffer,
   LETTERS,
   leverRows,
@@ -102,7 +103,8 @@ function Picker({
         Saved scenarios: pick up to {MAX_PICKED}. {ids.length} picked.
       </p>
       <ul className="flex flex-wrap gap-2">
-        {all.map((s) => {
+        {/* Oldest first, as the letters run. */}
+        {byAge(all).map((s) => {
           const position = ids.indexOf(s.id);
           const on = position >= 0;
           return (

@@ -11,7 +11,16 @@ import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
 import { Select } from "@/components/Select";
-import { byUnit, month, number, percent, period, residual, timestamp } from "@/lib/format";
+import {
+  byUnit,
+  month,
+  number,
+  percent,
+  period,
+  residual,
+  scientific,
+  timestamp,
+} from "@/lib/format";
 import { PAGES } from "@/shell/pages";
 import type { ReportScope } from "@/shell/useReport";
 import { metricLabel, useApp } from "@/state/appContext";
@@ -355,7 +364,17 @@ function ExperimentCard({ experiment: e, runId }: { experiment: Experiment; runI
                 <div key={h.path} className="contents">
                   <dt className="text-ink-muted">{h.label}</dt>
                   <dd className="text-right font-medium">
-                    <Num num={h.value} unit={h.unit} label={h.label} />
+                    <Num
+                      num={h.value}
+                      unit={h.unit}
+                      label={h.label}
+                      // A residual of 7e-16 must not read as an exact 0.0 %.
+                      {...(h.unit === "share" &&
+                      h.value.value !== 0 &&
+                      Math.abs(h.value.value) < 1e-6
+                        ? { text: scientific(h.value.value) }
+                        : {})}
+                    />
                   </dd>
                 </div>
               ))}

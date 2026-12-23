@@ -33,6 +33,15 @@ describe("layout", () => {
     ]);
   });
 
+  it("puts a quality result no further left than what it reads", () => {
+    const at = new Map(placed.nodes.map((p) => [p.node.id, p]));
+    const left = lineage.edges.filter((e) => {
+      const target = at.get(e.target);
+      return target?.node.layer === "dq" && target.x < (at.get(e.source)?.x ?? 0);
+    });
+    expect(left).toEqual([]);
+  });
+
   it("does not let two nodes overlap", () => {
     for (const a of placed.nodes) {
       const clash = placed.nodes.filter(

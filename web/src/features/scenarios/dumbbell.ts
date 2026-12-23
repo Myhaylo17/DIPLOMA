@@ -73,12 +73,13 @@ export function dumbbellOption(rows: DumbbellRow[], outcomeLabel: string): Chart
       symbol: "none",
       animation: false,
       lineStyle: { color: color.ink, type: "dashed", width: 1 },
-      label: { formatter: "Δ 0", position: "end", color: color.inkMuted, fontSize: 12 },
+      // At the top: at the bottom it would sit on the zero of the axis.
+      label: { formatter: "Δ 0", position: "start", color: color.inkMuted, fontSize: 12 },
       data: [{ xAxis: 0 }],
     },
   };
   return {
-    grid: { left: 132, right: 24, top: 24, bottom: 28 },
+    grid: { left: 188, right: 24, top: 24, bottom: 28 },
     yAxis: {
       type: "category",
       inverse: true,
@@ -87,7 +88,7 @@ export function dumbbellOption(rows: DumbbellRow[], outcomeLabel: string): Chart
         ...axisLabel,
         color: color.ink,
         interval: 0,
-        width: 120,
+        width: 176,
         overflow: "truncate",
       },
       axisLine: { show: false },

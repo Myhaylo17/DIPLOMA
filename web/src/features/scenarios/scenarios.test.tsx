@@ -37,6 +37,11 @@ describe("which scenarios are compared", () => {
     expect(pickScenarios(four, "four,gone,one").map((s) => s.id)).toEqual(["four", "one"]);
   });
 
+  it("keeps the saving order of runs saved within one second", () => {
+    const same = ["first", "second", "third", "fourth"].map((id) => saved(id, 1));
+    expect(pickScenarios(same, undefined).map((s) => s.id)).toEqual(["second", "third", "fourth"]);
+  });
+
   it("lists every moved lever once and notices different filters", () => {
     expect(leverRows(four)).toEqual([{ lever: lever.id, key }]);
     expect(filtersDiffer(four)).toBe(false);

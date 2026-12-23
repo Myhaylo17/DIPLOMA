@@ -6,17 +6,20 @@ import type { Num, Scenario } from "@/api/types";
 export const MAX_PICKED = 3;
 export const LETTERS = ["A", "B", "C"] as const;
 
+/** Oldest first; runs saved within the same second keep the order in which they were saved. */
+export const byAge = (all: Scenario[]) =>
+  [...all].sort((a, b) => a.created_at.localeCompare(b.created_at));
+
 /**
  * The picked scenarios: those named in the link, otherwise the newest ones. Ids that no longer
  * exist are ignored.
  */
 export function pickScenarios(all: Scenario[], fromLink: string | undefined): Scenario[] {
-  const newest = [...all].sort((a, b) => b.created_at.localeCompare(a.created_at));
   const named = (fromLink ?? "")
     .split(",")
     .flatMap((id) => all.find((s) => s.id === id) ?? [])
     .slice(0, MAX_PICKED);
-  return named.length > 0 ? named : newest.slice(0, MAX_PICKED).reverse();
+  return named.length > 0 ? named : byAge(all).slice(-MAX_PICKED);
 }
 
 export interface Spread {
