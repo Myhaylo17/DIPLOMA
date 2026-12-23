@@ -1,7 +1,7 @@
 # Progress
 
 ## Phase 6: Frontend, Must pages (branch `phase/6-frontend`)
-Status: gate passed locally (2026-12-23), feedback round of the human done (below); waiting for the final approval. Not merged, not pushed.
+Status: gate accepted by the human (2026-12-23), merged into `main`.
 
 Done:
 - Foundation: API types generated from `docs/openapi.json` (`make api-types`), design tokens, `<Num>` with Explain, `<Chart>` and `<ChartTooltip>`, sortable tables with CSV, filters in the URL, profile switcher (ADR-0018).
@@ -52,7 +52,7 @@ Evidence: `make check` green (pytest 436, Vitest 224 in 15 files); Playwright 21
 
 Reviewer: 13 findings (1 blocking), all closed. Blocking: an export during a refetch put the new filters on the old rows; export now waits, and the facts of a report come from the exported answer. Others: elasticity report claimed the filters of the page; levers rounded to whole percent; tornado report without the elasticity mode; data version from a cached query; inexact texts of R03, R06, R08 and R09; sign of a subtracted cost in the tree tooltip; formulas left in two hints; ids missing in the tornado report; three charts without a tooltip test. The fixes have tests or were checked by hand; they were not re-reviewed.
 
-Next: the human's final approval, then the merge and Phase 7 (Should).
+Next: Phase 7 (Should) after the human's "go".
 
 ## Phase 5: API (branch `phase/5-api`)
 Status: gate accepted by the human (2026-12-23), merged into `main`.
