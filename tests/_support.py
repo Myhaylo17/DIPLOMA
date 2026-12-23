@@ -22,3 +22,5 @@ def make_settings(root: Path) -> Settings:
 ROOT = Path(__file__).resolve().parents[1]
 REGISTRY = ROOT / "metrics" / "registry.yaml"
 PROFILES = ROOT / "profiles"
+FLAT_CSV = ROOT / "tests" / "fixtures" / "flat_bookings.csv"
+FLAT_PROFILE = "hotel_bookings"
