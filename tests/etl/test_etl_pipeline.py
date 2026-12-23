@@ -60,7 +60,8 @@ def test_full_run_matches_the_ground_truth(fresh: Run) -> None:
     report = verify_etl(paths)
     assert report.ok, report.render()
     assert result.status == "succeeded" and result.batch_id == "B0001"
-    assert result.gate == {r: v["tp"] for r, v in report.checks[0].numbers["per_rule"].items()}
+    planted = {r: v["tp"] for r, v in report.checks[0].numbers["per_rule"].items()}
+    assert result.gate == {**planted, "R10": 0}  # the generator plants no negative price
     history = batches.history(settings.app_state_db, paths.run_id)
     assert [h["status"] for h in history] == ["succeeded"]
     assert history[0]["rows_quarantined"] == sum(result.gate.values())

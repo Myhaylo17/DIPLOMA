@@ -126,7 +126,7 @@ _EDGES: tuple[tuple[str, str, str], ...] = (
     ("raw.maintenance", "bronze_maintenance", "append with lineage columns"),
     ("raw.dim_class", "bronze_dim_class", "append with lineage columns"),
     ("raw.dim_branch", "bronze_dim_branch", "append with lineage columns"),
-    ("bronze_bookings", GATE, "rules R01-R07 applied in order; R08 flags; R09 on gold"),
+    ("bronze_bookings", GATE, "error rules R01-R07 and R10; R08 flags; R09 on gold"),
     ("dim_tariffs", GATE, "R04 and R08 read the derived tariff versions"),
     ("dim_fleet", GATE, "R06 reads the derived fleet versions"),
     (GATE, "silver_bookings", "rows that pass every error rule"),

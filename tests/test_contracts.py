@@ -77,9 +77,9 @@ def test_scd2_dims_match_their_truth_tables() -> None:
         assert dim.schema.equals(TABLES_BY_NAME[truth].schema)
 
 
-def test_rule_catalog_covers_r01_to_r09_and_order_covers_errors() -> None:
+def test_rule_catalog_covers_r01_to_r10_and_order_covers_errors() -> None:
     codes = [r.code for r in pipeline.DQ_RULES]
-    assert codes == [f"R0{i}" for i in range(1, 10)]
+    assert codes == [f"R{i:02d}" for i in range(1, 11)]
     errors = {r.code for r in pipeline.DQ_RULES if r.severity == "error"}
     assert set(pipeline.ERROR_RULE_ORDER) == errors
     assert len(pipeline.ERROR_RULE_ORDER) == len(errors)

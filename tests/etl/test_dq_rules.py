@@ -132,6 +132,15 @@ CASES: dict[str, tuple[list[dict[str, Any]], list[dict[str, Any]], dict[int, str
         [booking(1, price_total=None), booking(2, vehicle_id=None)],
         {1: "R07", 2: "R07"},
     ),
+    "R10": (
+        # A free rental is possible; an amount below zero is not. Cancelled rows are checked too.
+        [booking(1, price_total=Decimal("0.00"))],
+        [
+            booking(1, price_total=Decimal("-0.01")),
+            booking(2, price_total=Decimal("-9000000.00"), status="cancelled"),
+        ],
+        {1: "R10", 2: "R10"},
+    ),
 }
 
 
@@ -157,6 +166,34 @@ def test_first_failing_rule_wins_and_hides_the_row_from_later_rules(
         booking(2, start_ts=ts(16), end_ts=ts(17), booking_ts=ts(11), currency="EUR"),
     ]
     assert hits(con, rows) == {2: "R05"}
+
+
+DEFECTS: dict[str, dict[str, Any]] = {
+    "R02": {"end_ts": ts(14)},
+    "R04": {"booking_ts": ts(1, month=1) - timedelta(days=30)},
+    "R05": {"currency": "USD"},
+    "R06": {"vehicle_id": 99},
+    "R07": {"price_total": None},
+    "R10": {"price_total": Decimal("-3300.00")},
+}
+
+
+@pytest.mark.parametrize("rule", sorted(DEFECTS))
+def test_a_corrected_resend_replaces_its_defective_copy(
+    rule: str, con: duckdb.DuckDBPyConnection
+) -> None:
+    # Audit H5: the correction was rejected as a duplicate of the row it corrects.
+    rows = [booking(1, **DEFECTS[rule]), booking(2, booking_id=1), booking(3, booking_id=1)]
+    # Of the two valid copies the first one is kept.
+    assert hits(con, rows) == {1: rule, 3: "R01"}
+
+
+@pytest.mark.parametrize("rule", sorted(DEFECTS))
+def test_a_defective_resend_does_not_replace_a_valid_booking(
+    rule: str, con: duckdb.DuckDBPyConnection
+) -> None:
+    rows = [booking(1), booking(2, booking_id=1, **DEFECTS[rule])]
+    assert hits(con, rows) == {2: rule}
 
 
 def test_r03_ignores_rows_rejected_earlier(con: duckdb.DuckDBPyConnection) -> None:

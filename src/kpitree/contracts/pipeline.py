@@ -22,7 +22,7 @@ import pyarrow as pa
 from kpitree.contracts import schemas as s
 from kpitree.contracts.schemas import DATE, MONEY, TS, Field, TableSpec, fields_of, make_spec
 
-PIPELINE_SCHEMA_VERSION: Final[str] = "1.0.0"
+PIPELINE_SCHEMA_VERSION: Final[str] = "1.1.0"  # 1.1: rule R10
 
 # --- data-quality rule catalog (KB §3.11) -------------------------------------------------
 
@@ -32,7 +32,7 @@ class DqRule:
     """One rule of the DQ catalog.
 
     Attributes:
-        code: ``R01`` ... ``R09``.
+        code: ``R01`` ... ``R10``.
         name: Short machine name shown in the UI and stored in quarantine records.
         severity: ``error`` (quarantine), ``warning`` (passes with a flag) or ``alert``
             (business fact on gold, never a data error).
@@ -62,11 +62,11 @@ DQ_RULES: Final[tuple[DqRule, ...]] = (
         "R01",
         "duplicate_booking_id",
         "error",
-        "booking_id seen with a lower extract_seq",
+        "booking_id seen with a lower extract_seq among rows that pass every rule before it",
         "Same booking received twice",
-        "The booking number already arrived earlier in the extract.",
+        "The booking number already arrived earlier in the extract, in a valid record.",
         "Revenue and rented days would be counted twice.",
-        "The first copy is used. This one is quarantined with its original record.",
+        "The first valid copy is used. This one is quarantined with its original record.",
     ),
     DqRule(
         "R02",
@@ -152,13 +152,33 @@ DQ_RULES: Final[tuple[DqRule, ...]] = (
         "No row is touched. The month is only marked as an alert, counted on all data and not "
         "per batch.",
     ),
+    DqRule(
+        "R10",
+        "negative_price",
+        "error",
+        "price_total < 0",
+        "Negative price",
+        "The booked amount is below zero.",
+        "Revenue and the average price would be lowered by an amount no rental can earn.",
+        _QUARANTINED,
+    ),
 )
 DQ_RULES_BY_CODE: Final[dict[str, DqRule]] = {r.code: r for r in DQ_RULES}
 
 # Error rules are applied in this order; a row is quarantined by the first rule it fails and is
 # not seen by later rules. The order goes from row-local checks to checks against other rows, so
-# a row is never blamed for a conflict with a row that is itself defective.
-ERROR_RULE_ORDER: Final[tuple[str, ...]] = ("R07", "R01", "R02", "R05", "R04", "R06", "R03")
+# a row is never blamed for a conflict with a row that is itself defective: a corrected resend of a
+# defective booking is not a duplicate (R01), and a defective rental blocks no car (R03).
+ERROR_RULE_ORDER: Final[tuple[str, ...]] = (
+    "R07",
+    "R10",
+    "R02",
+    "R05",
+    "R04",
+    "R06",
+    "R01",
+    "R03",
+)
 
 # --- bronze -------------------------------------------------------------------------------
 
