@@ -3,6 +3,16 @@
 TIER ?= S
 WEB_DIR := web
 
+# Temporary files and tool caches stay inside the repository (CLAUDE.md, file system rule).
+TMP_ROOT := $(CURDIR)/.claude-tmp
+$(shell mkdir -p "$(TMP_ROOT)")
+export TEMP := $(TMP_ROOT)
+export TMP := $(TMP_ROOT)
+export TMPDIR := $(TMP_ROOT)
+export UV_CACHE_DIR ?= $(TMP_ROOT)/uv-cache
+export pnpm_config_cache_dir ?= $(TMP_ROOT)/pnpm-cache
+export pnpm_config_state_dir ?= $(TMP_ROOT)/pnpm-state
+
 setup:
 	uv sync --all-groups
 	@if [ -f $(WEB_DIR)/package.json ]; then pnpm --dir $(WEB_DIR) install --frozen-lockfile; fi

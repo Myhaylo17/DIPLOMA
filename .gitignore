@@ -7,6 +7,9 @@
 *.sqlite-journal
 *.parquet
 
+# Temporary files of agents, tests and background servers (the only allowed temp location)
+/.claude-tmp/
+
 # Secrets
 .env
 .env.local
