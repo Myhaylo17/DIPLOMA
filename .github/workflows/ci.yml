@@ -84,6 +84,8 @@ jobs:
         run: |
           make data TIER=T SEED=1
           make etl TIER=T SEED=1 STEP=month
+      - name: Second profile from the test fixture
+        run: uv run kpitree-etl flat --profile hotel_bookings --source tests/fixtures/flat_bookings.csv
       - run: make e2e
       - uses: actions/upload-artifact@v4
         if: failure()
