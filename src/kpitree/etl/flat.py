@@ -114,13 +114,28 @@ def _sql(name: str, **parts: str) -> str:
 
 def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Path) -> None:
     """``src_rows``: the file as text, numbered in file order, with a hash of the whole row."""
+    # The dialect is stated (RFC 4180), never guessed: a guess comes from the start of the file, so
+    # a value quoted later would keep its quotes and become a segment of its own.
     # Not parallel: the row number must be the position in the file.
     relation = con.read_csv(
-        source.as_posix(), header=True, all_varchar=True, na_values=NULL_TEXTS, parallel=False
+        source.as_posix(),
+        header=True,
+        all_varchar=True,
+        na_values=NULL_TEXTS,
+        parallel=False,
+        delimiter=ingest.delimiter,
+        quotechar='"',
+        escapechar='"',
+        skiprows=0,
     )
     missing = sorted(set(ingest.source_columns) - set(relation.columns))
     if missing:
-        raise ContractError("source file lacks columns", file=source.name, missing=missing)
+        raise ContractError(
+            "source file lacks columns",
+            file=source.name,
+            missing=missing,
+            delimiter=ingest.delimiter,
+        )
     relation.create_view("src", replace=True)
     con.execute(_sql("src_rows"))
 

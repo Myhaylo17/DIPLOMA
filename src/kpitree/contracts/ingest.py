@@ -145,6 +145,7 @@ class FlatIngest(_Strict):
 
     kind: Literal["flat_bookings"]
     source_table: Column
+    delimiter: Literal[",", ";", "\t", "|"] = ","
     arrival: ArrivalDate
     units: list[Column] = Field(min_length=1)
     unit_price: Column
