@@ -85,6 +85,11 @@
         "name": "repeated_row",
         "severity": "warning",
         "rows": 31930
+      },
+      "H10": {
+        "name": "implausible_arrival_date",
+        "severity": "error",
+        "rows": 0
       }
     }
   },
@@ -109,9 +114,9 @@
     }
   },
   "latency": {
-    "median_us": 19678.05007006973,
-    "p95_us": 53315.70003181696,
-    "max_us": 422653.3999899402,
+    "median_us": 19817.3500248231,
+    "p95_us": 23312.199977226555,
+    "max_us": 51736.59999854863,
     "requests": 222
   },
   "latest_year_on_year": {
@@ -173,5 +178,5 @@
     "platform": "Windows-11-10.0.26300-SP0",
     "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD"
   },
-  "run_at": "2026-12-23T12:50:51+00:00"
+  "run_at": "2026-12-23T16:29:56+00:00"
 }
