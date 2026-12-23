@@ -1,7 +1,7 @@
 # Progress
 
 ## Phase 7: Should pages and universality test (branch `phase/7-should`)
-Status: built, audited, blockers of the audit fixed. Not merged: waiting for the human's final word.
+Status: gate accepted by the human (2026-12-23) after the system audit and its fixes, merged into `main`. CI is green in all three jobs (run 51377063989).
 
 Done:
 - Scenario Comparison (up to three saved scenarios against the baseline, P5-median-P95, levers and risks, Excel) and Data Lineage & Schema (pipeline graph, Impact Mode, column schema, read-only profile).
@@ -32,7 +32,7 @@ Open:
 - Not repeated: E6 (raw file deleted), What-If experiments (their stored determinism hash covers the fan baseline, which H2 changed), `make screens`.
 - Open: the other 19 MEDIUM and all 28 LOW findings.
 
-Next: the human's "ok" to merge `phase/7-should` into `main`.
+Next: the human decides on the open findings and on Phase 8.
 
 ## Linux CI fix (branch `fix/linux-ci`)
 Status: fixed, accepted by the human (2026-12-23), merged into `main` through PR #1. CI is green in all three jobs (run 51323781092).
