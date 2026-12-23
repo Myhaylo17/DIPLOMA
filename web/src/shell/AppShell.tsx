@@ -1,0 +1,118 @@
+import { useMemo } from "react";
+import { Outlet, useLocation } from "react-router-dom";
+import { useHealthQuery, useMetaQuery } from "@/api/queries";
+import { Badge } from "@/components/Badge";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { EmptyState, ErrorState, LoadingState } from "@/components/QueryState";
+import { ExplainProvider } from "@/explain/ExplainDrawer";
+import { date } from "@/lib/format";
+import { AppContext, type AppContextValue } from "@/state/appContext";
+import { defaultPeriods, useUrlState } from "@/state/urlState";
+import { FilterBar } from "./FilterBar";
+import { isAvailable, PAGE_LIST, PAGES, type PageDef } from "./pages";
+import { Sidebar } from "./Sidebar";
+
+function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string, string> }) {
+  return (
+    <header className="mb-5">
+      <h1 className="font-display text-lg font-semibold">{page.label}</h1>
+      <p className="text-ink-muted">
+        <span className="sr-only">What this screen shows: </span>
+        {page.shows}
+      </p>
+      {page.zone === "audit" && (
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-y border-line py-2 font-mono text-xs">
+          {Object.entries(evidence).map(([label, value]) => (
+            <div key={label} className="flex gap-2">
+              <dt className="text-ink-muted">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+    </header>
+  );
+}
+
+export function AppShell() {
+  const url = useUrlState();
+  const { pathname } = useLocation();
+  const page = PAGE_LIST.find((p) => p.path === pathname) ?? PAGES.overview;
+  const metaQuery = useMetaQuery(url.profile);
+  const health = useHealthQuery(url.profile);
+  const meta = metaQuery.data;
+
+  const app = useMemo<AppContextValue | null>(() => {
+    if (!meta) return null;
+    const metricId = url.metricId ?? meta.default_metric;
+    const periods = url.periods ?? defaultPeriods(meta);
+    return {
+      meta,
+      url,
+      metricId,
+      periods,
+      scope: {
+        ...periods,
+        metric_id: metricId,
+        ...(url.filtersText ? { filters: url.filtersText } : {}),
+        ...(url.profile ? { profile: url.profile } : {}),
+      },
+    };
+  }, [meta, url]);
+
+  const evidence: Record<string, string> = {};
+  if (health.data) {
+    const { data, data_label, data_version } = health.data;
+    evidence["data"] = data_label;
+    if (data["run_id"]) evidence["run"] = data["run_id"];
+    if (data["as_of"]) evidence["as of"] = date(data["as_of"]);
+    if (data_version) evidence["version"] = data_version;
+  }
+
+  return (
+    <div className="flex min-h-screen">
+      <a
+        href="#main"
+        className="absolute left-2 z-50 -translate-y-20 rounded bg-surface px-3 py-2 focus:translate-y-2"
+      >
+        Skip to content
+      </a>
+      <Sidebar meta={meta} health={health.data} url={url} />
+      <div className="min-w-0 flex-1">
+        {metaQuery.isError ? (
+          <main id="main" className="p-6">
+            <h1 className="sr-only">{page.label}</h1>
+            <ErrorState error={metaQuery.error} onRetry={() => void metaQuery.refetch()} />
+          </main>
+        ) : !app ? (
+          <main id="main" className="p-6">
+            <h1 className="sr-only">{page.label}</h1>
+            <LoadingState height={480} />
+          </main>
+        ) : (
+          <AppContext value={app}>
+            <ExplainProvider>
+              <FilterBar page={page} />
+              <main id="main" className="mx-auto max-w-[1680px] px-6 py-5">
+                <PageHeader page={page} evidence={evidence} />
+                <ErrorBoundary resetKey={pathname}>
+                  {isAvailable(page, meta) ? (
+                    <Outlet />
+                  ) : (
+                    <EmptyState title="Not available for this profile">
+                      This profile has no data for this page. Pick another profile to use it.
+                    </EmptyState>
+                  )}
+                </ErrorBoundary>
+                <footer className="mt-6 flex items-center gap-2 text-xs text-ink-muted">
+                  <Badge>{app.meta.profile.data_label}</Badge>
+                  Click a number to see its formula, SQL and lineage.
+                </footer>
+              </main>
+            </ExplainProvider>
+          </AppContext>
+        )}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,98 @@
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { MetaSchema } from "@/api/types";
+import { fixtures, mockApi } from "@/test/api";
+import { renderApp } from "@/test/render";
+
+describe("AppShell", () => {
+  it("shows the profile, its data label and the health badge from the API", async () => {
+    mockApi();
+    renderApp();
+    await waitFor(() => {
+      expect(screen.getByRole("combobox", { name: "Profile" })).toHaveDisplayValue(
+        fixtures.meta.profile.label,
+      );
+    });
+    expect(screen.getAllByText(fixtures.meta.profile.data_label).length).toBeGreaterThan(0);
+    expect(await screen.findByText("97.09%")).toBeInTheDocument();
+    expect(screen.getByText(/below 98% SLA/)).toBeInTheDocument();
+  });
+
+  it("keeps filters in the URL and resets them", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp();
+    const [dimension] = fixtures.meta.dimensions;
+    if (!dimension) throw new Error("fixture without dimensions");
+    const [value = ""] = dimension.values;
+
+    await user.click(
+      await screen.findByRole("button", { name: new RegExp(`^${dimension.label}`) }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: value }));
+    expect(new URLSearchParams(router.state.location.search).get("filters")).toBe(
+      JSON.stringify({ [dimension.id]: [value] }),
+    );
+    await user.keyboard("{Escape}");
+
+    await user.selectOptions(screen.getByRole("combobox", { name: "Metric" }), "profit");
+    expect(router.state.location.search).toContain("metric_id=profit");
+
+    await user.click(screen.getByRole("button", { name: "Reset Filters" }));
+    expect(router.state.location.search).toBe("");
+  });
+
+  it("carries the filters to another page", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp("/?metric_id=profit");
+    await user.click(await screen.findByRole("link", { name: /Methods Lab/ }));
+    expect(router.state.location).toMatchObject({
+      pathname: "/methods",
+      search: "?metric_id=profit",
+    });
+  });
+
+  it("renders another profile without code changes", async () => {
+    const other: MetaSchema = {
+      ...fixtures.meta,
+      profile: { id: "shop", label: "Corner shop", data_label: "Real data" },
+      profiles: [{ id: "shop", label: "Corner shop", data_label: "Real data" }],
+      dimensions: [{ id: "aisle", label: "Aisle", values: ["Bread", "Milk"] }],
+      metrics: [
+        { id: "takings", label: "Takings", unit: "money", kind: "product", factors: [], terms: [] },
+      ],
+      default_metric: "takings",
+      capabilities: { whatif: false, capacity_cap: false, scd2_audit: false },
+    };
+    mockApi({ "/meta/schema": () => other });
+    renderApp("/what-if?profile=shop");
+    expect(await screen.findByRole("button", { name: /^Aisle/ })).toBeInTheDocument();
+    expect(screen.getAllByText("Real data").length).toBeGreaterThan(0);
+    expect(
+      within(screen.getByRole("main")).getByText("Not available for this profile"),
+    ).toBeVisible();
+    for (const d of fixtures.meta.dimensions) expect(screen.queryByText(d.label)).toBeNull();
+  });
+
+  it("shows the error with its trace id and recovers", async () => {
+    let broken = true;
+    mockApi({
+      "/meta/schema": () =>
+        broken
+          ? new Response(
+              JSON.stringify({ code: "internal_error", message: "Boom.", trace_id: "abc123" }),
+              { status: 500 },
+            )
+          : fixtures.meta,
+    });
+    const user = userEvent.setup();
+    renderApp();
+    expect(await screen.findByRole("alert")).toHaveTextContent("abc123");
+    broken = false;
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("alert")).toBeNull();
+    });
+  });
+});

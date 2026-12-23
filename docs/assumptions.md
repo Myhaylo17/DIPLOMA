@@ -245,3 +245,30 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: KB §3.11 marks 98 % as an assumption (📌). The demo run has 97.09 % because 3 % of the rows are defects by design.
 - Date: 2026-12-22
 - Status: open
+
+## A-035: tree tooltip without P0 and P1 for factor nodes
+- Question: KB §6.2 asks for "P0 → P1" in the tooltip of every tree node, but `/decomposition` returns `base` and `comparison` only for metric nodes (`null` for factors).
+- Decision: the API stays as it is in Phase 6. The tooltip of a factor node shows the effect, the share of the parent's change and the formula, and says that levels are returned for metrics only.
+- Reason: `S_i`, `P_i`, `c_i`, `a_i` and `f_i` are defined per segment and have no single level; `A` and `U` do, so an API extension for those two is possible later.
+- Date: 2026-12-23
+- Human decision (2026-12-23, Phase 6 plan): confirmed.
+- Status: open for a later API extension (`A`, `U`)
+
+## A-036: the PIT discrepancy search covers the 100 largest rows
+- Decision: `/audit/pit` returns at most 100 discrepancies (`top`). The page asks for 100, searches in them and says so next to the table.
+- Date: 2026-12-23
+- Human decision (2026-12-23, Phase 6 plan): confirmed.
+- Status: closed
+
+## A-037: presentation of changes
+- Decision: a relative change is a percentage up to ten times the base and a ratio above it (`×360`); against a zero or negative base it is `n/m`. The change of a share (utilisation, margin) is shown in percentage points, not as a percentage of a percentage.
+- Reason: on `S-42-92bad0d5` the default pair (November to December 2025) has a profit base of 9,835 UAH, so the API's `change_pct` is 359.4 (35,940 %).
+- Date: 2026-12-23
+- Status: open
+
+## A-038: zero on a logarithmic axis
+- Decision: the order-spread chart of Methods Lab draws values below 1e-12, including an exact 0, at the floor 1e-12. An exact 0 is labelled `0 (exact)`; a value between 0 and the floor keeps its own number in the label.
+- Reason: a logarithmic axis has no zero; without the floor the bar of the exact method would disappear.
+- Date: 2026-12-23
+- Human decision (2026-12-23, Phase 6 plan): floor and label requested by the human.
+- Status: closed

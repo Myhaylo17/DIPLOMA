@@ -50,6 +50,10 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm --dir web install --frozen-lockfile
+      - name: Generated API types match docs/openapi.json
+        run: |
+          make api-types
+          git diff --exit-code -- web/src/api/generated
       - run: pnpm --dir web typecheck
       - run: pnpm --dir web lint
       - run: pnpm --dir web format:check

@@ -1,4 +1,4 @@
-.PHONY: setup check check-fast lint typecheck imports test test-fast web-check data etl run bench experiments openapi api-types
+.PHONY: setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -69,14 +69,20 @@ experiments:  ## E3 (methods, synthetic scenarios), preliminary E1 and the What-
 	uv run python experiments/e1_events.py --tier $(TIER) --seed $(SEED)
 	uv run python experiments/whatif_check.py
 
-# API on :8000 (the web app joins in Phase 6).
+# API on :8000 and web on :5173 (Ctrl+C stops both).
 run:
+	$(MAKE) -j2 run-api run-web
+
+run-api:
 	uv run kpitree-api
+
+run-web:
+	pnpm --dir $(WEB_DIR) dev
 
 # Write docs/openapi.json from the application (the drift test compares against it).
 openapi:
 	uv run python -m kpitree.api.openapi
 
-# Regenerate web/src/api/generated/ from docs/openapi.json (run in Phase 6, never edit by hand).
+# Regenerate web/src/api/generated/ from docs/openapi.json (never edit by hand).
 api-types:
 	pnpm --dir $(WEB_DIR) exec openapi-typescript ../docs/openapi.json -o src/api/generated/schema.d.ts

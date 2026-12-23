@@ -1,0 +1,339 @@
+{
+  "data_version": "18f395fd68614498-dc3000",
+  "batch_id": null,
+  "batches": [
+    {
+      "batch_id": "B0001",
+      "rows_in": {
+        "value": 249849,
+        "explain_key": "dq:p=car_rental:n=batch.0.rows_in"
+      },
+      "rows_ok": {
+        "value": 242571,
+        "explain_key": "dq:p=car_rental:n=batch.0.rows_ok"
+      },
+      "rows_warned": {
+        "value": 1255,
+        "explain_key": "dq:p=car_rental:n=batch.0.rows_warned"
+      },
+      "rows_quarantined": {
+        "value": 7278,
+        "explain_key": "dq:p=car_rental:n=batch.0.rows_quarantined"
+      },
+      "health_score": {
+        "value": 0.9708704057250579,
+        "explain_key": "dq:p=car_rental:n=batch.0.health"
+      }
+    }
+  ],
+  "selected": {
+    "batch_id": "all",
+    "rows_in": {
+      "value": 249849,
+      "explain_key": "dq:p=car_rental:n=sel.rows_in"
+    },
+    "rows_ok": {
+      "value": 242571,
+      "explain_key": "dq:p=car_rental:n=sel.rows_ok"
+    },
+    "rows_warned": {
+      "value": 1255,
+      "explain_key": "dq:p=car_rental:n=sel.rows_warned"
+    },
+    "rows_quarantined": {
+      "value": 7278,
+      "explain_key": "dq:p=car_rental:n=sel.rows_quarantined"
+    },
+    "health_score": {
+      "value": 0.9708704057250579,
+      "explain_key": "dq:p=car_rental:n=sel.health"
+    }
+  },
+  "health": {
+    "score": {
+      "value": 0.9708704057250579,
+      "explain_key": "dq:p=car_rental:n=sel.health"
+    },
+    "sla": {
+      "value": 0.98,
+      "explain_key": "dq:p=car_rental:n=sla"
+    },
+    "meets_sla": false
+  },
+  "sankey": {
+    "nodes": [
+      {
+        "id": "bronze",
+        "label": "Bronze",
+        "kind": "bronze"
+      },
+      {
+        "id": "dq_gate",
+        "label": "DQ Gate",
+        "kind": "gate"
+      },
+      {
+        "id": "silver",
+        "label": "Silver / Gold",
+        "kind": "silver"
+      },
+      {
+        "id": "quarantine.R01",
+        "label": "R01 duplicate_booking_id",
+        "kind": "quarantine"
+      },
+      {
+        "id": "quarantine.R02",
+        "label": "R02 end_not_after_start",
+        "kind": "quarantine"
+      },
+      {
+        "id": "quarantine.R03",
+        "label": "R03 vehicle_overlap",
+        "kind": "quarantine"
+      },
+      {
+        "id": "quarantine.R04",
+        "label": "R04 no_tariff_on_booking_date",
+        "kind": "quarantine"
+      },
+      {
+        "id": "quarantine.R05",
+        "label": "R05 invalid_currency",
+        "kind": "quarantine"
+      },
+      {
+        "id": "quarantine.R06",
+        "label": "R06 vehicle_not_in_fleet",
+        "kind": "quarantine"
+      },
+      {
+        "id": "quarantine.R07",
+        "label": "R07 missing_mandatory_field",
+        "kind": "quarantine"
+      }
+    ],
+    "links": [
+      {
+        "source": "bronze",
+        "target": "dq_gate",
+        "rows": {
+          "value": 249849,
+          "explain_key": "dq:p=car_rental:n=link.in"
+        },
+        "share_of_batch": {
+          "value": 1,
+          "explain_key": "dq:p=car_rental:n=link.in.share"
+        },
+        "rule_code": null
+      },
+      {
+        "source": "dq_gate",
+        "target": "silver",
+        "rows": {
+          "value": 242571,
+          "explain_key": "dq:p=car_rental:n=link.ok"
+        },
+        "share_of_batch": {
+          "value": 0.9708704057250579,
+          "explain_key": "dq:p=car_rental:n=link.ok.share"
+        },
+        "rule_code": null
+      },
+      {
+        "source": "dq_gate",
+        "target": "quarantine.R01",
+        "rows": {
+          "value": 1455,
+          "explain_key": "dq:p=car_rental:n=link.R01"
+        },
+        "share_of_batch": {
+          "value": 0.005823517404512326,
+          "explain_key": "dq:p=car_rental:n=link.R01.share"
+        },
+        "rule_code": "R01"
+      },
+      {
+        "source": "dq_gate",
+        "target": "quarantine.R02",
+        "rows": {
+          "value": 728,
+          "explain_key": "dq:p=car_rental:n=link.R02"
+        },
+        "share_of_batch": {
+          "value": 0.002913759910986236,
+          "explain_key": "dq:p=car_rental:n=link.R02.share"
+        },
+        "rule_code": "R02"
+      },
+      {
+        "source": "dq_gate",
+        "target": "quarantine.R03",
+        "rows": {
+          "value": 1819,
+          "explain_key": "dq:p=car_rental:n=link.R03"
+        },
+        "share_of_batch": {
+          "value": 0.007280397360005443,
+          "explain_key": "dq:p=car_rental:n=link.R03.share"
+        },
+        "rule_code": "R03"
+      },
+      {
+        "source": "dq_gate",
+        "target": "quarantine.R04",
+        "rows": {
+          "value": 728,
+          "explain_key": "dq:p=car_rental:n=link.R04"
+        },
+        "share_of_batch": {
+          "value": 0.002913759910986236,
+          "explain_key": "dq:p=car_rental:n=link.R04.share"
+        },
+        "rule_code": "R04"
+      },
+      {
+        "source": "dq_gate",
+        "target": "quarantine.R05",
+        "rows": {
+          "value": 728,
+          "explain_key": "dq:p=car_rental:n=link.R05"
+        },
+        "share_of_batch": {
+          "value": 0.002913759910986236,
+          "explain_key": "dq:p=car_rental:n=link.R05.share"
+        },
+        "rule_code": "R05"
+      },
+      {
+        "source": "dq_gate",
+        "target": "quarantine.R06",
+        "rows": {
+          "value": 728,
+          "explain_key": "dq:p=car_rental:n=link.R06"
+        },
+        "share_of_batch": {
+          "value": 0.002913759910986236,
+          "explain_key": "dq:p=car_rental:n=link.R06.share"
+        },
+        "rule_code": "R06"
+      },
+      {
+        "source": "dq_gate",
+        "target": "quarantine.R07",
+        "rows": {
+          "value": 1092,
+          "explain_key": "dq:p=car_rental:n=link.R07"
+        },
+        "share_of_batch": {
+          "value": 0.0043706398664793535,
+          "explain_key": "dq:p=car_rental:n=link.R07.share"
+        },
+        "rule_code": "R07"
+      }
+    ]
+  },
+  "rules": [
+    {
+      "code": "R01",
+      "name": "duplicate_booking_id",
+      "severity": "error",
+      "description": "booking_id seen with a lower extract_seq",
+      "rows": {
+        "value": 1455,
+        "explain_key": "dq:p=car_rental:n=rule.R01"
+      }
+    },
+    {
+      "code": "R02",
+      "name": "end_not_after_start",
+      "severity": "error",
+      "description": "end_ts <= start_ts",
+      "rows": {
+        "value": 728,
+        "explain_key": "dq:p=car_rental:n=rule.R02"
+      }
+    },
+    {
+      "code": "R03",
+      "name": "vehicle_overlap",
+      "severity": "error",
+      "description": "overlaps an earlier-booked rental of the vehicle",
+      "rows": {
+        "value": 1819,
+        "explain_key": "dq:p=car_rental:n=rule.R03"
+      }
+    },
+    {
+      "code": "R04",
+      "name": "no_tariff_on_booking_date",
+      "severity": "error",
+      "description": "no tariff version on booking_date",
+      "rows": {
+        "value": 728,
+        "explain_key": "dq:p=car_rental:n=rule.R04"
+      }
+    },
+    {
+      "code": "R05",
+      "name": "invalid_currency",
+      "severity": "error",
+      "description": "currency is not the single valid code",
+      "rows": {
+        "value": 728,
+        "explain_key": "dq:p=car_rental:n=rule.R05"
+      }
+    },
+    {
+      "code": "R06",
+      "name": "vehicle_not_in_fleet",
+      "severity": "error",
+      "description": "vehicle not in the fleet at start_ts (completed: for the whole rental, in its segment)",
+      "rows": {
+        "value": 728,
+        "explain_key": "dq:p=car_rental:n=rule.R06"
+      }
+    },
+    {
+      "code": "R07",
+      "name": "missing_mandatory_field",
+      "severity": "error",
+      "description": "a mandatory field is null",
+      "rows": {
+        "value": 1092,
+        "explain_key": "dq:p=car_rental:n=rule.R07"
+      }
+    },
+    {
+      "code": "R08",
+      "name": "price_off_tariff",
+      "severity": "warning",
+      "description": "price_total outside the tariff x days band",
+      "rows": {
+        "value": 1255,
+        "explain_key": "dq:p=car_rental:n=rule.R08"
+      }
+    },
+    {
+      "code": "R09",
+      "name": "negative_segment_margin",
+      "severity": "alert",
+      "description": "segment-month profit below zero",
+      "rows": {
+        "value": 320,
+        "explain_key": "dq:p=car_rental:n=rule.R09"
+      }
+    }
+  ],
+  "alerts": {
+    "negative_margin_cells": {
+      "value": 320,
+      "explain_key": "dq:p=car_rental:n=alerts.negative"
+    },
+    "total_cells": {
+      "value": 1620,
+      "explain_key": "dq:p=car_rental:n=alerts.cells"
+    },
+    "note": "A negative margin is a business fact, not a data error: it is an alert on gold (R09) and never a quarantine reason."
+  }
+}

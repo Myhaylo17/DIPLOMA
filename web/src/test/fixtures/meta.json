@@ -1,0 +1,373 @@
+{
+  "profile": {
+    "id": "car_rental",
+    "label": "Car Rental (Full)",
+    "data_label": "Synthetic (calibrated)"
+  },
+  "profiles": [
+    {
+      "id": "car_rental",
+      "label": "Car Rental (Full)",
+      "data_label": "Synthetic (calibrated)"
+    }
+  ],
+  "data_version": "18f395fd68614498-dc3000",
+  "dimensions": [
+    {
+      "id": "class",
+      "label": "Class",
+      "values": ["COMP", "ECON", "PREM", "SUV", "VAN"]
+    },
+    {
+      "id": "branch",
+      "label": "Branch",
+      "values": ["BR01", "BR02", "BR03", "BR04", "BR05", "BR06", "BR07", "BR08", "BR09"]
+    }
+  ],
+  "segment_by": ["class", "branch"],
+  "default_metric": "revenue",
+  "metrics": [
+    {
+      "id": "revenue",
+      "label": "Revenue",
+      "unit": "money",
+      "kind": "product",
+      "factors": ["capacity", "utilization", "demand_mix", "price"],
+      "terms": []
+    },
+    {
+      "id": "variable_costs",
+      "label": "Variable costs",
+      "unit": "money",
+      "kind": "product",
+      "factors": ["capacity", "utilization", "demand_mix", "variable_rate"],
+      "terms": []
+    },
+    {
+      "id": "fixed_costs",
+      "label": "Fixed costs",
+      "unit": "money",
+      "kind": "product",
+      "factors": ["capacity", "fleet_mix", "overhead_rate"],
+      "terms": []
+    },
+    {
+      "id": "profit",
+      "label": "Profit",
+      "unit": "money",
+      "kind": "sum",
+      "factors": [],
+      "terms": [
+        {
+          "metric": "revenue",
+          "sign": 1
+        },
+        {
+          "metric": "variable_costs",
+          "sign": -1
+        },
+        {
+          "metric": "fixed_costs",
+          "sign": -1
+        }
+      ]
+    }
+  ],
+  "factors": [
+    {
+      "id": "capacity",
+      "label": "Capacity",
+      "symbol": "A",
+      "description": "Available vehicle-days in the period, summed over the selected segments.",
+      "formula": "A = Σ available_days"
+    },
+    {
+      "id": "utilization",
+      "label": "Utilization",
+      "symbol": "U",
+      "description": "Rented days divided by available days (operational utilization, A-016).",
+      "formula": "U = Σ rented_days / Σ available_days"
+    },
+    {
+      "id": "demand_mix",
+      "label": "Demand mix",
+      "symbol": "S_i",
+      "description": "Segment share of rented days (structure of demand).",
+      "formula": "S_i = rented_days / Σ rented_days"
+    },
+    {
+      "id": "price",
+      "label": "Price",
+      "symbol": "P_i",
+      "description": "Revenue per rented day in the segment.",
+      "formula": "P_i = revenue / rented_days"
+    },
+    {
+      "id": "variable_rate",
+      "label": "Variable cost rate",
+      "symbol": "c_i",
+      "description": "Variable costs per rented day in the segment.",
+      "formula": "c_i = variable_costs / rented_days"
+    },
+    {
+      "id": "fleet_mix",
+      "label": "Fleet mix",
+      "symbol": "a_i",
+      "description": "Segment share of available days (structure of the fleet).",
+      "formula": "a_i = available_days / Σ available_days"
+    },
+    {
+      "id": "overhead_rate",
+      "label": "Overhead rate",
+      "symbol": "f_i",
+      "description": "Fixed costs per available day in the segment.",
+      "formula": "f_i = fixed_costs / available_days"
+    }
+  ],
+  "tree": [
+    {
+      "id": "profit",
+      "label": "Profit",
+      "parent": null,
+      "kind": "metric",
+      "metric": "profit",
+      "sign": 1,
+      "formula": "profit = revenue - variable_costs - fixed_costs"
+    },
+    {
+      "id": "revenue",
+      "label": "Revenue",
+      "parent": "profit",
+      "kind": "metric",
+      "metric": "revenue",
+      "sign": 1,
+      "formula": "revenue = A · U · S_i · P_i"
+    },
+    {
+      "id": "revenue.capacity",
+      "label": "Capacity",
+      "parent": "revenue",
+      "kind": "factor",
+      "metric": "revenue",
+      "sign": 1,
+      "formula": "A = Σ available_days"
+    },
+    {
+      "id": "revenue.utilization",
+      "label": "Utilization",
+      "parent": "revenue",
+      "kind": "factor",
+      "metric": "revenue",
+      "sign": 1,
+      "formula": "U = Σ rented_days / Σ available_days"
+    },
+    {
+      "id": "revenue.demand_mix",
+      "label": "Demand mix",
+      "parent": "revenue",
+      "kind": "factor",
+      "metric": "revenue",
+      "sign": 1,
+      "formula": "S_i = rented_days / Σ rented_days"
+    },
+    {
+      "id": "revenue.price",
+      "label": "Price",
+      "parent": "revenue",
+      "kind": "factor",
+      "metric": "revenue",
+      "sign": 1,
+      "formula": "P_i = revenue / rented_days"
+    },
+    {
+      "id": "variable_costs",
+      "label": "Variable costs",
+      "parent": "profit",
+      "kind": "metric",
+      "metric": "variable_costs",
+      "sign": -1,
+      "formula": "variable_costs = A · U · S_i · c_i"
+    },
+    {
+      "id": "variable_costs.capacity",
+      "label": "Capacity",
+      "parent": "variable_costs",
+      "kind": "factor",
+      "metric": "variable_costs",
+      "sign": 1,
+      "formula": "A = Σ available_days"
+    },
+    {
+      "id": "variable_costs.utilization",
+      "label": "Utilization",
+      "parent": "variable_costs",
+      "kind": "factor",
+      "metric": "variable_costs",
+      "sign": 1,
+      "formula": "U = Σ rented_days / Σ available_days"
+    },
+    {
+      "id": "variable_costs.demand_mix",
+      "label": "Demand mix",
+      "parent": "variable_costs",
+      "kind": "factor",
+      "metric": "variable_costs",
+      "sign": 1,
+      "formula": "S_i = rented_days / Σ rented_days"
+    },
+    {
+      "id": "variable_costs.variable_rate",
+      "label": "Variable cost rate",
+      "parent": "variable_costs",
+      "kind": "factor",
+      "metric": "variable_costs",
+      "sign": 1,
+      "formula": "c_i = variable_costs / rented_days"
+    },
+    {
+      "id": "fixed_costs",
+      "label": "Fixed costs",
+      "parent": "profit",
+      "kind": "metric",
+      "metric": "fixed_costs",
+      "sign": -1,
+      "formula": "fixed_costs = A · a_i · f_i"
+    },
+    {
+      "id": "fixed_costs.capacity",
+      "label": "Capacity",
+      "parent": "fixed_costs",
+      "kind": "factor",
+      "metric": "fixed_costs",
+      "sign": 1,
+      "formula": "A = Σ available_days"
+    },
+    {
+      "id": "fixed_costs.fleet_mix",
+      "label": "Fleet mix",
+      "parent": "fixed_costs",
+      "kind": "factor",
+      "metric": "fixed_costs",
+      "sign": 1,
+      "formula": "a_i = available_days / Σ available_days"
+    },
+    {
+      "id": "fixed_costs.overhead_rate",
+      "label": "Overhead rate",
+      "parent": "fixed_costs",
+      "kind": "factor",
+      "metric": "fixed_costs",
+      "sign": 1,
+      "formula": "f_i = fixed_costs / available_days"
+    }
+  ],
+  "capabilities": {
+    "whatif": true,
+    "capacity_cap": true,
+    "scd2_audit": true
+  },
+  "whatif": {
+    "levers": [
+      {
+        "id": "price",
+        "label": "Price Δ",
+        "kind": "price",
+        "by": "class",
+        "min": -0.3,
+        "max": 0.3,
+        "step": 0.01,
+        "affects": ["revenue", "profit"]
+      },
+      {
+        "id": "fleet",
+        "label": "Fleet Size Δ",
+        "kind": "capacity",
+        "by": "branch",
+        "min": -0.3,
+        "max": 0.5,
+        "step": 0.01,
+        "affects": ["revenue", "profit"]
+      },
+      {
+        "id": "demand",
+        "label": "Demand Shift Δ",
+        "kind": "demand",
+        "by": "class",
+        "min": -0.3,
+        "max": 0.3,
+        "step": 0.01,
+        "affects": ["revenue", "profit"]
+      },
+      {
+        "id": "costs",
+        "label": "Operating Costs Δ",
+        "kind": "cost",
+        "by": null,
+        "min": -0.3,
+        "max": 0.3,
+        "step": 0.01,
+        "affects": ["profit"]
+      }
+    ],
+    "u_cap": 0.92,
+    "n_draws": 1000,
+    "tornado_step": 0.1,
+    "baseline_months": 12,
+    "has_costs": true
+  },
+  "audits": [
+    {
+      "id": "tariffs",
+      "label": "Tariffs",
+      "keys": ["class", "branch"]
+    }
+  ],
+  "kpis": [
+    {
+      "id": "revenue",
+      "label": "Revenue",
+      "unit": "money",
+      "higher_is_better": true
+    },
+    {
+      "id": "profit",
+      "label": "Profit",
+      "unit": "money",
+      "higher_is_better": true
+    },
+    {
+      "id": "utilization",
+      "label": "Utilization",
+      "unit": "share",
+      "higher_is_better": true
+    },
+    {
+      "id": "margin",
+      "label": "Margin",
+      "unit": "share",
+      "higher_is_better": true
+    }
+  ],
+  "matrix_axes": {
+    "x": "utilization",
+    "y": "margin",
+    "size": "revenue"
+  },
+  "zero_modes": [
+    {
+      "id": "entry_exit",
+      "label": "Entry/Exit"
+    },
+    {
+      "id": "delta",
+      "label": "δ = 1e-10"
+    }
+  ],
+  "data_span": {
+    "first_month": "2023-01-01",
+    "last_month": "2025-12-01",
+    "months_end": "2026-01-01",
+    "first_day": "2023-01-01",
+    "last_day": "2025-12-31"
+  }
+}

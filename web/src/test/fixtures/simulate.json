@@ -1,0 +1,2521 @@
+{
+  "profile": "car_rental",
+  "data_version": "18f395fd68614498-dc3000",
+  "seed": "6132660324493618750",
+  "n_draws": 1000,
+  "u_cap": {
+    "value": 0.92,
+    "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=u_cap"
+  },
+  "use_elasticity": true,
+  "baseline_months": [
+    "2025-01-01",
+    "2025-02-01",
+    "2025-03-01",
+    "2025-04-01",
+    "2025-05-01",
+    "2025-06-01",
+    "2025-07-01",
+    "2025-08-01",
+    "2025-09-01",
+    "2025-10-01",
+    "2025-11-01",
+    "2025-12-01"
+  ],
+  "horizon": [
+    "2026-01-01",
+    "2026-02-01",
+    "2026-03-01",
+    "2026-04-01",
+    "2026-05-01",
+    "2026-06-01",
+    "2026-07-01",
+    "2026-08-01",
+    "2026-09-01",
+    "2026-10-01",
+    "2026-11-01",
+    "2026-12-01"
+  ],
+  "revenue": {
+    "baseline": {
+      "value": 492841962.5,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.baseline"
+    },
+    "point": {
+      "value": 2918537.2831173823,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.point"
+    },
+    "mean": {
+      "value": 2900586.7389589464,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.mean"
+    },
+    "median": {
+      "value": 2885505.104841427,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.median"
+    },
+    "probability_positive": {
+      "value": 0.867,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.prob"
+    },
+    "quantiles": {
+      "0.025": {
+        "value": -2203987.6896989215,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.025"
+      },
+      "0.05": {
+        "value": -1406308.0568646498,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.05"
+      },
+      "0.25": {
+        "value": 1225071.008480649,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.25"
+      },
+      "0.5": {
+        "value": 2885505.104841427,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.5"
+      },
+      "0.75": {
+        "value": 4501319.9936919715,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.75"
+      },
+      "0.95": {
+        "value": 7171255.085718058,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.95"
+      },
+      "0.975": {
+        "value": 8318474.5986014865,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.975"
+      }
+    },
+    "intervals": [
+      {
+        "coverage": 0.5,
+        "low": {
+          "value": 1225071.008480649,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.25"
+        },
+        "high": {
+          "value": 4501319.9936919715,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.75"
+        }
+      },
+      {
+        "coverage": 0.9,
+        "low": {
+          "value": -1406308.0568646498,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.05"
+        },
+        "high": {
+          "value": 7171255.085718058,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.95"
+        }
+      },
+      {
+        "coverage": 0.95,
+        "low": {
+          "value": -2203987.6896989215,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.025"
+        },
+        "high": {
+          "value": 8318474.5986014865,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.975"
+        }
+      }
+    ]
+  },
+  "profit": {
+    "baseline": {
+      "value": 32250626.809999995,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.baseline"
+    },
+    "point": {
+      "value": 2854530.7187849963,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.point"
+    },
+    "mean": {
+      "value": 2838606.8292540484,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.mean"
+    },
+    "median": {
+      "value": 2824684.510966235,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.median"
+    },
+    "probability_positive": {
+      "value": 0.889,
+      "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.prob"
+    },
+    "quantiles": {
+      "0.025": {
+        "value": -1710407.572480104,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.025"
+      },
+      "0.05": {
+        "value": -1004538.7962835854,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.05"
+      },
+      "0.25": {
+        "value": 1344250.8630573263,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.25"
+      },
+      "0.5": {
+        "value": 2824684.510966235,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.5"
+      },
+      "0.75": {
+        "value": 4267419.402121456,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.75"
+      },
+      "0.95": {
+        "value": 6645251.437115907,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.95"
+      },
+      "0.975": {
+        "value": 7669909.072385222,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.975"
+      }
+    },
+    "intervals": [
+      {
+        "coverage": 0.5,
+        "low": {
+          "value": 1344250.8630573263,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.25"
+        },
+        "high": {
+          "value": 4267419.402121456,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.75"
+        }
+      },
+      {
+        "coverage": 0.9,
+        "low": {
+          "value": -1004538.7962835854,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.05"
+        },
+        "high": {
+          "value": 6645251.437115907,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.95"
+        }
+      },
+      {
+        "coverage": 0.95,
+        "low": {
+          "value": -1710407.572480104,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.025"
+        },
+        "high": {
+          "value": 7669909.072385222,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.975"
+        }
+      }
+    ]
+  },
+  "fan_revenue": [
+    {
+      "month": "2026-01-01",
+      "baseline_month": "2025-01-01",
+      "baseline": {
+        "value": 38722815.40943622,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 37405699.71167461,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.level.0.025"
+        },
+        "0.05": {
+          "value": 37586135.766660534,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.level.0.05"
+        },
+        "0.25": {
+          "value": 38374925.99292564,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.level.0.25"
+        },
+        "0.5": {
+          "value": 38942355.33743161,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.level.0.5"
+        },
+        "0.75": {
+          "value": 39497427.12010561,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.level.0.75"
+        },
+        "0.95": {
+          "value": 40347832.721689604,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.level.0.95"
+        },
+        "0.975": {
+          "value": 40669392.44473372,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -179930.1968786357,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.change.0.025"
+        },
+        "0.05": {
+          "value": -109906.96974539715,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.change.0.05"
+        },
+        "0.25": {
+          "value": 99535.96128791712,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.change.0.25"
+        },
+        "0.5": {
+          "value": 227209.57206658987,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.change.0.5"
+        },
+        "0.75": {
+          "value": 359662.66308019706,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.change.0.75"
+        },
+        "0.95": {
+          "value": 569650.6748942746,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.change.0.95"
+        },
+        "0.975": {
+          "value": 655679.9346616202,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.prob"
+      }
+    },
+    {
+      "month": "2026-02-01",
+      "baseline_month": "2025-02-01",
+      "baseline": {
+        "value": 32605059.807190586,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 31475799.677680522,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.level.0.025"
+        },
+        "0.05": {
+          "value": 31720828.150583647,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.level.0.05"
+        },
+        "0.25": {
+          "value": 32336838.24953737,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.level.0.25"
+        },
+        "0.5": {
+          "value": 32774725.06683653,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.level.0.5"
+        },
+        "0.75": {
+          "value": 33254616.14279022,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.level.0.75"
+        },
+        "0.95": {
+          "value": 33976226.94736816,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.level.0.95"
+        },
+        "0.975": {
+          "value": 34238904.85446581,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -143094.19827050384,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.change.0.025"
+        },
+        "0.05": {
+          "value": -89087.56119092698,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.change.0.05"
+        },
+        "0.25": {
+          "value": 82284.5070384945,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.change.0.25"
+        },
+        "0.5": {
+          "value": 186975.92866873095,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.change.0.5"
+        },
+        "0.75": {
+          "value": 292735.3661226889,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.change.0.75"
+        },
+        "0.95": {
+          "value": 476838.759679966,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.change.0.95"
+        },
+        "0.975": {
+          "value": 555722.0166016412,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.prob"
+      }
+    },
+    {
+      "month": "2026-03-01",
+      "baseline_month": "2025-03-01",
+      "baseline": {
+        "value": 38024829.308326,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 36694774.07001943,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.level.0.025"
+        },
+        "0.05": {
+          "value": 37005898.533502385,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.level.0.05"
+        },
+        "0.25": {
+          "value": 37689283.02575948,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.level.0.25"
+        },
+        "0.5": {
+          "value": 38245095.23848166,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.level.0.5"
+        },
+        "0.75": {
+          "value": 38787784.10027044,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.level.0.75"
+        },
+        "0.95": {
+          "value": 39576556.056599356,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.level.0.95"
+        },
+        "0.975": {
+          "value": 39737974.78288752,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -170643.90128594785,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.change.0.025"
+        },
+        "0.05": {
+          "value": -105617.13607738663,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.change.0.05"
+        },
+        "0.25": {
+          "value": 95832.01300415242,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.change.0.25"
+        },
+        "0.5": {
+          "value": 219246.4329836372,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.change.0.5"
+        },
+        "0.75": {
+          "value": 345901.5777848932,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.change.0.75"
+        },
+        "0.95": {
+          "value": 555799.9618601442,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.change.0.95"
+        },
+        "0.975": {
+          "value": 639163.7204565036,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.prob"
+      }
+    },
+    {
+      "month": "2026-04-01",
+      "baseline_month": "2025-04-01",
+      "baseline": {
+        "value": 39279820.049376585,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 37903110.70690996,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.level.0.025"
+        },
+        "0.05": {
+          "value": 38143137.78220064,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.level.0.05"
+        },
+        "0.25": {
+          "value": 38953753.46508367,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.level.0.25"
+        },
+        "0.5": {
+          "value": 39470148.22499576,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.level.0.5"
+        },
+        "0.75": {
+          "value": 40081476.35208944,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.level.0.75"
+        },
+        "0.95": {
+          "value": 40944761.54208949,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.level.0.95"
+        },
+        "0.975": {
+          "value": 41159437.46807488,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -184349.3737177659,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.change.0.025"
+        },
+        "0.05": {
+          "value": -113116.48589349232,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.change.0.05"
+        },
+        "0.25": {
+          "value": 100007.66134288236,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.change.0.25"
+        },
+        "0.5": {
+          "value": 232502.14848087713,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.change.0.5"
+        },
+        "0.75": {
+          "value": 368099.08236463304,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.change.0.75"
+        },
+        "0.95": {
+          "value": 590408.4741783045,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.change.0.95"
+        },
+        "0.975": {
+          "value": 671924.1988746678,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.prob"
+      }
+    },
+    {
+      "month": "2026-05-01",
+      "baseline_month": "2025-05-01",
+      "baseline": {
+        "value": 43718604.26839245,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 42394078.80617418,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.level.0.025"
+        },
+        "0.05": {
+          "value": 42545462.37696944,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.level.0.05"
+        },
+        "0.25": {
+          "value": 43312535.84747125,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.level.0.25"
+        },
+        "0.5": {
+          "value": 43948235.11416804,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.level.0.5"
+        },
+        "0.75": {
+          "value": 44594693.187492505,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.level.0.75"
+        },
+        "0.95": {
+          "value": 45516136.38083291,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.level.0.95"
+        },
+        "0.975": {
+          "value": 45869202.83859948,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -190860.51915061782,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.change.0.025"
+        },
+        "0.05": {
+          "value": -125436.91929477615,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.change.0.05"
+        },
+        "0.25": {
+          "value": 112291.28339514528,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.change.0.25"
+        },
+        "0.5": {
+          "value": 254779.0045527961,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.change.0.5"
+        },
+        "0.75": {
+          "value": 395256.53988399927,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.change.0.75"
+        },
+        "0.95": {
+          "value": 647512.4100618021,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.change.0.95"
+        },
+        "0.975": {
+          "value": 731128.8299090089,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.prob"
+      }
+    },
+    {
+      "month": "2026-06-01",
+      "baseline_month": "2025-06-01",
+      "baseline": {
+        "value": 43121263.64698244,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 41729156.68347276,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.level.0.025"
+        },
+        "0.05": {
+          "value": 41928151.00631615,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.level.0.05"
+        },
+        "0.25": {
+          "value": 42749265.3474021,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.level.0.25"
+        },
+        "0.5": {
+          "value": 43359483.70551111,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.level.0.5"
+        },
+        "0.75": {
+          "value": 44016435.59248074,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.level.0.75"
+        },
+        "0.95": {
+          "value": 44839655.54718713,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.level.0.95"
+        },
+        "0.975": {
+          "value": 45124742.88636516,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -199818.24056617782,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.change.0.025"
+        },
+        "0.05": {
+          "value": -124289.21093687219,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.change.0.05"
+        },
+        "0.25": {
+          "value": 110041.69491539626,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.change.0.25"
+        },
+        "0.5": {
+          "value": 255917.84682184202,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.change.0.5"
+        },
+        "0.75": {
+          "value": 406251.19077369274,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.change.0.75"
+        },
+        "0.95": {
+          "value": 636415.462218044,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.change.0.95"
+        },
+        "0.975": {
+          "value": 747798.7801603859,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.prob"
+      }
+    },
+    {
+      "month": "2026-07-01",
+      "baseline_month": "2025-07-01",
+      "baseline": {
+        "value": 47086147.55628909,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 45409367.40229814,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.level.0.025"
+        },
+        "0.05": {
+          "value": 45740520.63339484,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.level.0.05"
+        },
+        "0.25": {
+          "value": 46678088.77009511,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.level.0.25"
+        },
+        "0.5": {
+          "value": 47270359.23930024,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.level.0.5"
+        },
+        "0.75": {
+          "value": 48032927.078717284,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.level.0.75"
+        },
+        "0.95": {
+          "value": 48944741.45325615,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.level.0.95"
+        },
+        "0.975": {
+          "value": 49323256.45066381,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -206323.44884874014,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.change.0.025"
+        },
+        "0.05": {
+          "value": -128460.90546170194,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.change.0.05"
+        },
+        "0.25": {
+          "value": 109700.66939534496,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.change.0.25"
+        },
+        "0.5": {
+          "value": 257537.56110258886,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.change.0.5"
+        },
+        "0.75": {
+          "value": 407113.69799878745,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.change.0.75"
+        },
+        "0.95": {
+          "value": 646814.904292267,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.change.0.95"
+        },
+        "0.975": {
+          "value": 758843.5188532191,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.prob"
+      }
+    },
+    {
+      "month": "2026-08-01",
+      "baseline_month": "2025-08-01",
+      "baseline": {
+        "value": 48004860.347694665,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 46260574.402949825,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.level.0.025"
+        },
+        "0.05": {
+          "value": 46595655.48813248,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.level.0.05"
+        },
+        "0.25": {
+          "value": 47598602.16109054,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.level.0.25"
+        },
+        "0.5": {
+          "value": 48280508.24980037,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.level.0.5"
+        },
+        "0.75": {
+          "value": 48967479.76056257,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.level.0.75"
+        },
+        "0.95": {
+          "value": 49976920.23668172,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.level.0.95"
+        },
+        "0.975": {
+          "value": 50260808.50894521,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -210911.54609741655,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.change.0.025"
+        },
+        "0.05": {
+          "value": -135616.90128668776,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.change.0.05"
+        },
+        "0.25": {
+          "value": 119605.62089616303,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.change.0.25"
+        },
+        "0.5": {
+          "value": 277263.81503721734,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.change.0.5"
+        },
+        "0.75": {
+          "value": 436144.7068315676,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.change.0.75"
+        },
+        "0.95": {
+          "value": 695834.712010144,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.change.0.95"
+        },
+        "0.975": {
+          "value": 807758.3256826669,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.prob"
+      }
+    },
+    {
+      "month": "2026-09-01",
+      "baseline_month": "2025-09-01",
+      "baseline": {
+        "value": 41431712.25583733,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 39943987.258808486,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.level.0.025"
+        },
+        "0.05": {
+          "value": 40210194.36671716,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.level.0.05"
+        },
+        "0.25": {
+          "value": 41069594.64364837,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.level.0.25"
+        },
+        "0.5": {
+          "value": 41664525.36427878,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.level.0.5"
+        },
+        "0.75": {
+          "value": 42259477.32829842,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.level.0.75"
+        },
+        "0.95": {
+          "value": 43179952.928944804,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.level.0.95"
+        },
+        "0.975": {
+          "value": 43457915.007697284,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -194023.69348259084,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.change.0.025"
+        },
+        "0.05": {
+          "value": -120629.98047505028,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.change.0.05"
+        },
+        "0.25": {
+          "value": 105809.0349957849,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.change.0.25"
+        },
+        "0.5": {
+          "value": 237803.74011099516,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.change.0.5"
+        },
+        "0.75": {
+          "value": 381484.7881773392,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.change.0.75"
+        },
+        "0.95": {
+          "value": 602153.4473480274,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.change.0.95"
+        },
+        "0.975": {
+          "value": 709301.3894972765,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.prob"
+      }
+    },
+    {
+      "month": "2026-10-01",
+      "baseline_month": "2025-10-01",
+      "baseline": {
+        "value": 40095031.96795846,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 38733245.57546769,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.level.0.025"
+        },
+        "0.05": {
+          "value": 38974070.483462974,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.level.0.05"
+        },
+        "0.25": {
+          "value": 39761293.72440316,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.level.0.25"
+        },
+        "0.5": {
+          "value": 40322522.94154499,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.level.0.5"
+        },
+        "0.75": {
+          "value": 40894268.239865474,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.level.0.75"
+        },
+        "0.95": {
+          "value": 41681828.53678586,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.level.0.95"
+        },
+        "0.975": {
+          "value": 41962527.677113734,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -188889.2801853668,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.change.0.025"
+        },
+        "0.05": {
+          "value": -112697.64760634025,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.change.0.05"
+        },
+        "0.25": {
+          "value": 103326.3460108099,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.change.0.25"
+        },
+        "0.5": {
+          "value": 236133.96928035936,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.change.0.5"
+        },
+        "0.75": {
+          "value": 373616.0623578057,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.change.0.75"
+        },
+        "0.95": {
+          "value": 597771.0457836131,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.change.0.95"
+        },
+        "0.975": {
+          "value": 676410.7447914544,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.prob"
+      }
+    },
+    {
+      "month": "2026-11-01",
+      "baseline_month": "2025-11-01",
+      "baseline": {
+        "value": 37708896.24215721,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 36340812.16513602,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.level.0.025"
+        },
+        "0.05": {
+          "value": 36557544.7936362,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.level.0.05"
+        },
+        "0.25": {
+          "value": 37419209.331401125,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.level.0.25"
+        },
+        "0.5": {
+          "value": 37935495.12949015,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.level.0.5"
+        },
+        "0.75": {
+          "value": 38449825.52260467,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.level.0.75"
+        },
+        "0.95": {
+          "value": 39249358.27163412,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.level.0.95"
+        },
+        "0.975": {
+          "value": 39577544.51986319,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -166708.19353314166,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.change.0.025"
+        },
+        "0.05": {
+          "value": -106061.4046509366,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.change.0.05"
+        },
+        "0.25": {
+          "value": 94892.86377808684,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.change.0.25"
+        },
+        "0.5": {
+          "value": 219675.3949840248,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.change.0.5"
+        },
+        "0.75": {
+          "value": 345322.9487596366,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.change.0.75"
+        },
+        "0.95": {
+          "value": 544801.2955978537,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.change.0.95"
+        },
+        "0.975": {
+          "value": 607845.1277466688,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.prob"
+      }
+    },
+    {
+      "month": "2026-12-01",
+      "baseline_month": "2025-12-01",
+      "baseline": {
+        "value": 43266233.957124375,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 41796866.92161939,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.level.0.025"
+        },
+        "0.05": {
+          "value": 42064880.09429653,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.level.0.05"
+        },
+        "0.25": {
+          "value": 42876485.9346987,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.level.0.25"
+        },
+        "0.5": {
+          "value": 43524495.001166016,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.level.0.5"
+        },
+        "0.75": {
+          "value": 44143141.79952815,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.level.0.75"
+        },
+        "0.95": {
+          "value": 45050814.98097858,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.level.0.95"
+        },
+        "0.975": {
+          "value": 45295457.45954452,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -200267.67409122607,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.change.0.025"
+        },
+        "0.05": {
+          "value": -126460.3437726777,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.change.0.05"
+        },
+        "0.25": {
+          "value": 111773.66641004819,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.change.0.25"
+        },
+        "0.5": {
+          "value": 263501.56855069264,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.change.0.5"
+        },
+        "0.75": {
+          "value": 408114.4270170507,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.change.0.75"
+        },
+        "0.95": {
+          "value": 652316.5045664412,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.change.0.95"
+        },
+        "0.975": {
+          "value": 740332.7310445684,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.867,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.prob"
+      }
+    }
+  ],
+  "fan_profit": [
+    {
+      "month": "2026-01-01",
+      "baseline_month": "2025-01-01",
+      "baseline": {
+        "value": 1123915.0690825665,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": -64041.87954303509,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.level.0.025"
+        },
+        "0.05": {
+          "value": 106731.21000667993,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.level.0.05"
+        },
+        "0.25": {
+          "value": 829647.9849194163,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.level.0.25"
+        },
+        "0.5": {
+          "value": 1347563.0835757582,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.level.0.5"
+        },
+        "0.75": {
+          "value": 1858442.52419831,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.level.0.75"
+        },
+        "0.95": {
+          "value": 2638508.7958555594,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.level.0.95"
+        },
+        "0.975": {
+          "value": 2931205.5371312527,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -143459.3394455724,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.change.0.025"
+        },
+        "0.05": {
+          "value": -80598.62911902873,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.change.0.05"
+        },
+        "0.25": {
+          "value": 113282.57345716209,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.change.0.25"
+        },
+        "0.5": {
+          "value": 230468.95798854053,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.change.0.5"
+        },
+        "0.75": {
+          "value": 352592.7442331659,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.change.0.75"
+        },
+        "0.95": {
+          "value": 546325.8913799971,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.change.0.95"
+        },
+        "0.975": {
+          "value": 626959.3759288895,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.prob"
+      }
+    },
+    {
+      "month": "2026-02-01",
+      "baseline_month": "2025-02-01",
+      "baseline": {
+        "value": -975142.3286190858,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": -1989089.7529710124,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.level.0.025"
+        },
+        "0.05": {
+          "value": -1766529.6434671143,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.level.0.05"
+        },
+        "0.25": {
+          "value": -1202560.2230113754,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.level.0.25"
+        },
+        "0.5": {
+          "value": -796716.3889680961,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.level.0.5"
+        },
+        "0.75": {
+          "value": -357706.82617329207,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.level.0.75"
+        },
+        "0.95": {
+          "value": 294689.9654879404,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.level.0.95"
+        },
+        "0.975": {
+          "value": 536739.2550182388,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -115616.18484704477,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.change.0.025"
+        },
+        "0.05": {
+          "value": -65508.04747663948,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.change.0.05"
+        },
+        "0.25": {
+          "value": 91855.27111789514,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.change.0.25"
+        },
+        "0.5": {
+          "value": 189231.19688067515,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.change.0.5"
+        },
+        "0.75": {
+          "value": 287243.15534538426,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.change.0.75"
+        },
+        "0.95": {
+          "value": 455269.3471733039,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.change.0.95"
+        },
+        "0.975": {
+          "value": 528459.8327133779,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.prob"
+      }
+    },
+    {
+      "month": "2026-03-01",
+      "baseline_month": "2025-03-01",
+      "baseline": {
+        "value": 743797.923582506,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": -455639.9219624926,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.level.0.025"
+        },
+        "0.05": {
+          "value": -177666.44180658087,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.level.0.05"
+        },
+        "0.25": {
+          "value": 460257.7493509955,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.level.0.25"
+        },
+        "0.5": {
+          "value": 964613.373946074,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.level.0.5"
+        },
+        "0.75": {
+          "value": 1464146.7112408841,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.level.0.75"
+        },
+        "0.95": {
+          "value": 2187582.712696228,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.level.0.95"
+        },
+        "0.975": {
+          "value": 2338583.3407094097,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -138882.252195204,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.change.0.025"
+        },
+        "0.05": {
+          "value": -79066.65259027682,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.change.0.05"
+        },
+        "0.25": {
+          "value": 107824.89977341988,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.change.0.25"
+        },
+        "0.5": {
+          "value": 220970.95839126635,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.change.0.5"
+        },
+        "0.75": {
+          "value": 338171.8973310815,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.change.0.75"
+        },
+        "0.95": {
+          "value": 532887.7386619205,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.change.0.95"
+        },
+        "0.975": {
+          "value": 610430.3015485824,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.prob"
+      }
+    },
+    {
+      "month": "2026-04-01",
+      "baseline_month": "2025-04-01",
+      "baseline": {
+        "value": 1137445.5380404533,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": -45576.59554971642,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.level.0.025"
+        },
+        "0.05": {
+          "value": 163704.50695785298,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.level.0.05"
+        },
+        "0.25": {
+          "value": 872033.2678541606,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.level.0.25"
+        },
+        "0.5": {
+          "value": 1332687.6307787034,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.level.0.5"
+        },
+        "0.75": {
+          "value": 1861988.1564211035,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.level.0.75"
+        },
+        "0.95": {
+          "value": 2613749.6976844072,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.level.0.95"
+        },
+        "0.975": {
+          "value": 2794665.0061281906,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -143215.85018614258,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.change.0.025"
+        },
+        "0.05": {
+          "value": -79863.13836378032,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.change.0.05"
+        },
+        "0.25": {
+          "value": 109000.77820914032,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.change.0.25"
+        },
+        "0.5": {
+          "value": 225425.05121293,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.change.0.5"
+        },
+        "0.75": {
+          "value": 345980.43089293875,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.change.0.75"
+        },
+        "0.95": {
+          "value": 541756.2180397586,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.change.0.95"
+        },
+        "0.975": {
+          "value": 614343.4579837419,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.prob"
+      }
+    },
+    {
+      "month": "2026-05-01",
+      "baseline_month": "2025-05-01",
+      "baseline": {
+        "value": 3978307.2329283804,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 2841271.262743807,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.level.0.025"
+        },
+        "0.05": {
+          "value": 2978993.9482943043,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.level.0.05"
+        },
+        "0.25": {
+          "value": 3646444.4360625707,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.level.0.25"
+        },
+        "0.5": {
+          "value": 4195915.1875678925,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.level.0.5"
+        },
+        "0.75": {
+          "value": 4776725.611476619,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.level.0.75"
+        },
+        "0.95": {
+          "value": 5568113.70216784,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.level.0.95"
+        },
+        "0.975": {
+          "value": 5885169.289590004,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -146101.6583333301,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.change.0.025"
+        },
+        "0.05": {
+          "value": -89143.36977255926,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.change.0.05"
+        },
+        "0.25": {
+          "value": 121150.87531173798,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.change.0.25"
+        },
+        "0.5": {
+          "value": 247380.69486036204,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.change.0.5"
+        },
+        "0.75": {
+          "value": 371596.444798911,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.change.0.75"
+        },
+        "0.95": {
+          "value": 595237.2932884063,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.change.0.95"
+        },
+        "0.975": {
+          "value": 666761.1362640823,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.prob"
+      }
+    },
+    {
+      "month": "2026-06-01",
+      "baseline_month": "2025-06-01",
+      "baseline": {
+        "value": 4544301.45562055,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 3358280.661601697,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.level.0.025"
+        },
+        "0.05": {
+          "value": 3523508.631375936,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.level.0.05"
+        },
+        "0.25": {
+          "value": 4238788.769290591,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.level.0.25"
+        },
+        "0.5": {
+          "value": 4777890.273117568,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.level.0.5"
+        },
+        "0.75": {
+          "value": 5348960.054516226,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.level.0.75"
+        },
+        "0.95": {
+          "value": 6069608.469932532,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.level.0.95"
+        },
+        "0.975": {
+          "value": 6331009.56031232,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -153874.83884972343,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.change.0.025"
+        },
+        "0.05": {
+          "value": -86997.17448239161,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.change.0.05"
+        },
+        "0.25": {
+          "value": 120325.78816800055,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.change.0.25"
+        },
+        "0.5": {
+          "value": 248708.42184200438,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.change.0.5"
+        },
+        "0.75": {
+          "value": 381655.63491604454,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.change.0.75"
+        },
+        "0.95": {
+          "value": 584162.8602797262,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.change.0.95"
+        },
+        "0.975": {
+          "value": 683107.0825769732,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.prob"
+      }
+    },
+    {
+      "month": "2026-07-01",
+      "baseline_month": "2025-07-01",
+      "baseline": {
+        "value": 6680533.297795755,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 5241812.9186846325,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.level.0.025"
+        },
+        "0.05": {
+          "value": 5518082.782104485,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.level.0.05"
+        },
+        "0.25": {
+          "value": 6345594.030516081,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.level.0.25"
+        },
+        "0.5": {
+          "value": 6866935.206881968,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.level.0.5"
+        },
+        "0.75": {
+          "value": 7541541.650601717,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.level.0.75"
+        },
+        "0.95": {
+          "value": 8321881.658498413,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.level.0.95"
+        },
+        "0.975": {
+          "value": 8648661.68512284,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -158750.12253473233,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.change.0.025"
+        },
+        "0.05": {
+          "value": -90370.1719136427,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.change.0.05"
+        },
+        "0.25": {
+          "value": 121210.93485567419,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.change.0.25"
+        },
+        "0.5": {
+          "value": 250060.28882603536,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.change.0.5"
+        },
+        "0.75": {
+          "value": 382327.69064984866,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.change.0.75"
+        },
+        "0.95": {
+          "value": 593636.3347061664,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.change.0.95"
+        },
+        "0.975": {
+          "value": 693510.1779912277,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.prob"
+      }
+    },
+    {
+      "month": "2026-08-01",
+      "baseline_month": "2025-08-01",
+      "baseline": {
+        "value": 7510141.286820497,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 6010050.544211816,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.level.0.025"
+        },
+        "0.05": {
+          "value": 6298198.625915009,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.level.0.05"
+        },
+        "0.25": {
+          "value": 7174391.737651588,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.level.0.25"
+        },
+        "0.5": {
+          "value": 7774465.212124774,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.level.0.5"
+        },
+        "0.75": {
+          "value": 8380076.206317147,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.level.0.75"
+        },
+        "0.95": {
+          "value": 9259596.485173665,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.level.0.95"
+        },
+        "0.975": {
+          "value": 9520508.74375271,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -163164.69100727426,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.change.0.025"
+        },
+        "0.05": {
+          "value": -96820.24894272251,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.change.0.05"
+        },
+        "0.25": {
+          "value": 129169.45472841541,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.change.0.25"
+        },
+        "0.5": {
+          "value": 268394.60316216154,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.change.0.5"
+        },
+        "0.75": {
+          "value": 409455.7733101914,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.change.0.75"
+        },
+        "0.95": {
+          "value": 637231.2575209226,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.change.0.95"
+        },
+        "0.975": {
+          "value": 738475.3162546776,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.prob"
+      }
+    },
+    {
+      "month": "2026-09-01",
+      "baseline_month": "2025-09-01",
+      "baseline": {
+        "value": 3050527.3449929496,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 1776880.7538052897,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.level.0.025"
+        },
+        "0.05": {
+          "value": 2007485.1549590114,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.level.0.05"
+        },
+        "0.25": {
+          "value": 2756682.529231094,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.level.0.25"
+        },
+        "0.5": {
+          "value": 3276676.102333515,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.level.0.5"
+        },
+        "0.75": {
+          "value": 3792007.171861559,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.level.0.75"
+        },
+        "0.95": {
+          "value": 4598310.023541928,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.level.0.95"
+        },
+        "0.975": {
+          "value": 4845729.782799943,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -150210.2966128218,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.change.0.025"
+        },
+        "0.05": {
+          "value": -84686.07813119206,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.change.0.05"
+        },
+        "0.25": {
+          "value": 114870.36278623252,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.change.0.25"
+        },
+        "0.5": {
+          "value": 230421.60374580277,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.change.0.5"
+        },
+        "0.75": {
+          "value": 358981.5592621755,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.change.0.75"
+        },
+        "0.95": {
+          "value": 552570.7753811434,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.change.0.95"
+        },
+        "0.975": {
+          "value": 647573.8581169844,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.prob"
+      }
+    },
+    {
+      "month": "2026-10-01",
+      "baseline_month": "2025-10-01",
+      "baseline": {
+        "value": 1004205.0542566159,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": -169960.7954752782,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.level.0.025"
+        },
+        "0.05": {
+          "value": 57047.87859231573,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.level.0.05"
+        },
+        "0.25": {
+          "value": 734551.7870329728,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.level.0.25"
+        },
+        "0.5": {
+          "value": 1225754.7231693282,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.level.0.5"
+        },
+        "0.75": {
+          "value": 1728181.6089740884,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.level.0.75"
+        },
+        "0.95": {
+          "value": 2427224.1098620878,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.level.0.95"
+        },
+        "0.975": {
+          "value": 2657065.4930319623,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -146342.22382884353,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.change.0.025"
+        },
+        "0.05": {
+          "value": -80003.49475928635,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.change.0.05"
+        },
+        "0.25": {
+          "value": 111461.43579002618,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.change.0.25"
+        },
+        "0.5": {
+          "value": 228286.52049176442,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.change.0.5"
+        },
+        "0.75": {
+          "value": 350310.73653479246,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.change.0.75"
+        },
+        "0.95": {
+          "value": 548922.9839228557,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.change.0.95"
+        },
+        "0.975": {
+          "value": 617914.2264397291,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.prob"
+      }
+    },
+    {
+      "month": "2026-11-01",
+      "baseline_month": "2025-11-01",
+      "baseline": {
+        "value": 31594.543396234163,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": -1145841.093635998,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.level.0.025"
+        },
+        "0.05": {
+          "value": -964946.6986526375,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.level.0.05"
+        },
+        "0.25": {
+          "value": -202640.1257820191,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.level.0.25"
+        },
+        "0.5": {
+          "value": 247372.97499587855,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.level.0.5"
+        },
+        "0.75": {
+          "value": 703879.5827608886,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.level.0.75"
+        },
+        "0.95": {
+          "value": 1401324.5095550646,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.level.0.95"
+        },
+        "0.975": {
+          "value": 1687909.6024913131,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -128726.91097300984,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.change.0.025"
+        },
+        "0.05": {
+          "value": -74750.4579383778,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.change.0.05"
+        },
+        "0.25": {
+          "value": 102739.7779860166,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.change.0.25"
+        },
+        "0.5": {
+          "value": 212604.93848130282,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.change.0.5"
+        },
+        "0.75": {
+          "value": 323685.24868325156,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.change.0.75"
+        },
+        "0.95": {
+          "value": 501144.53594378784,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.change.0.95"
+        },
+        "0.975": {
+          "value": 555755.3830398319,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.prob"
+      }
+    },
+    {
+      "month": "2026-12-01",
+      "baseline_month": "2025-12-01",
+      "baseline": {
+        "value": 3622705.155536008,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.baseline"
+      },
+      "level": {
+        "0.025": {
+          "value": 2357107.9401703277,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.level.0.025"
+        },
+        "0.05": {
+          "value": 2598667.9623977393,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.level.0.05"
+        },
+        "0.25": {
+          "value": 3308286.8071240205,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.level.0.25"
+        },
+        "0.5": {
+          "value": 3870815.4072095696,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.level.0.5"
+        },
+        "0.75": {
+          "value": 4420982.2893008925,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.level.0.75"
+        },
+        "0.95": {
+          "value": 5219798.6228722,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.level.0.95"
+        },
+        "0.975": {
+          "value": 5427289.554113616,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.level.0.975"
+        }
+      },
+      "change": {
+        "0.025": {
+          "value": -154580.3885103562,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.change.0.025"
+        },
+        "0.05": {
+          "value": -90227.27198285908,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.change.0.05"
+        },
+        "0.25": {
+          "value": 121045.24950191232,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.change.0.25"
+        },
+        "0.5": {
+          "value": 255116.79885747487,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.change.0.5"
+        },
+        "0.75": {
+          "value": 383454.8560375954,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.change.0.75"
+        },
+        "0.95": {
+          "value": 599500.5985967008,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.change.0.95"
+        },
+        "0.975": {
+          "value": 676878.5134936501,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.change.0.975"
+        }
+      },
+      "probability_positive": {
+        "value": 0.889,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.prob"
+      }
+    }
+  ],
+  "tornado": [
+    {
+      "rank": 1,
+      "lever": "costs",
+      "lever_label": "Operating Costs Δ",
+      "key": "*",
+      "revenue_low": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.0.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.0.revenue_high"
+      },
+      "profit_low": {
+        "value": 46059133.56899999,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.0.profit_low"
+      },
+      "profit_high": {
+        "value": -46059133.569000036,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.0.profit_high"
+      }
+    },
+    {
+      "rank": 2,
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "key": "SUV",
+      "revenue_low": {
+        "value": -14369769.286120608,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.1.revenue_low"
+      },
+      "revenue_high": {
+        "value": 14282304.007742062,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.1.revenue_high"
+      },
+      "profit_low": {
+        "value": -13083376.267709386,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.1.profit_low"
+      },
+      "profit_high": {
+        "value": 13001638.452909606,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.1.profit_high"
+      }
+    },
+    {
+      "rank": 3,
+      "lever": "demand",
+      "lever_label": "Demand Shift Δ",
+      "key": "SUV",
+      "revenue_low": {
+        "value": -15254208.321999993,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.2.revenue_low"
+      },
+      "revenue_high": {
+        "value": 13746401.129211599,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.2.revenue_high"
+      },
+      "profit_low": {
+        "value": -13520904.597999997,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.2.profit_low"
+      },
+      "profit_high": {
+        "value": 12191597.375545233,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.2.profit_high"
+      }
+    },
+    {
+      "rank": 4,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR01",
+      "revenue_low": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.3.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.3.revenue_high"
+      },
+      "profit_low": {
+        "value": 10858049.135999996,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.3.profit_low"
+      },
+      "profit_high": {
+        "value": -10858049.136000011,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.3.profit_high"
+      }
+    },
+    {
+      "rank": 5,
+      "lever": "demand",
+      "lever_label": "Demand Shift Δ",
+      "key": "COMP",
+      "revenue_low": {
+        "value": -9869674.147999998,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.4.revenue_low"
+      },
+      "revenue_high": {
+        "value": 9405113.67788776,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.4.revenue_high"
+      },
+      "profit_low": {
+        "value": -8611783.304999998,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.4.profit_low"
+      },
+      "profit_high": {
+        "value": 8210993.29231418,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.4.profit_high"
+      }
+    },
+    {
+      "rank": 6,
+      "lever": "demand",
+      "lever_label": "Demand Shift Δ",
+      "key": "VAN",
+      "revenue_low": {
+        "value": -8274070.946999999,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.5.revenue_low"
+      },
+      "revenue_high": {
+        "value": 8091812.486567496,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.5.revenue_high"
+      },
+      "profit_low": {
+        "value": -7355063.038,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.5.profit_low"
+      },
+      "profit_high": {
+        "value": 7194742.671781667,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.5.profit_high"
+      }
+    },
+    {
+      "rank": 7,
+      "lever": "demand",
+      "lever_label": "Demand Shift Δ",
+      "key": "PREM",
+      "revenue_low": {
+        "value": -7840782.9169999985,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.6.revenue_low"
+      },
+      "revenue_high": {
+        "value": 7820653.32272619,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.6.revenue_high"
+      },
+      "profit_low": {
+        "value": -7018876.221999999,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.6.profit_low"
+      },
+      "profit_high": {
+        "value": 7001007.106456262,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.6.profit_high"
+      }
+    },
+    {
+      "rank": 8,
+      "lever": "demand",
+      "lever_label": "Demand Shift Δ",
+      "key": "ECON",
+      "revenue_low": {
+        "value": -8045459.915999997,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.7.revenue_low"
+      },
+      "revenue_high": {
+        "value": 8021042.671754581,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.7.revenue_high"
+      },
+      "profit_low": {
+        "value": -6941303.198999998,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.7.profit_low"
+      },
+      "profit_high": {
+        "value": 6920512.604839427,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.7.profit_high"
+      }
+    },
+    {
+      "rank": 9,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR02",
+      "revenue_low": {
+        "value": -910371.0865001471,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.8.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.8.revenue_high"
+      },
+      "profit_low": {
+        "value": 5112435.783638634,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.8.profit_low"
+      },
+      "profit_high": {
+        "value": -5911325.369000004,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.8.profit_high"
+      }
+    },
+    {
+      "rank": 10,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR04",
+      "revenue_low": {
+        "value": -497661.7393101688,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.9.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.9.revenue_high"
+      },
+      "profit_low": {
+        "value": 3683219.3430521837,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.9.profit_low"
+      },
+      "profit_high": {
+        "value": -4116905.5580000035,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.9.profit_high"
+      }
+    },
+    {
+      "rank": 11,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR05",
+      "revenue_low": {
+        "value": -409330.55556372704,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.10.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.10.revenue_high"
+      },
+      "profit_low": {
+        "value": 3719052.3382797632,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.10.profit_low"
+      },
+      "profit_high": {
+        "value": -4080324.7140000034,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.10.profit_high"
+      }
+    },
+    {
+      "rank": 12,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR03",
+      "revenue_low": {
+        "value": -500381.655902816,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.11.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.11.revenue_high"
+      },
+      "profit_low": {
+        "value": 3602925.795831349,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.11.profit_low"
+      },
+      "profit_high": {
+        "value": -4042504.9480000027,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.11.profit_high"
+      }
+    },
+    {
+      "rank": 13,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR06",
+      "revenue_low": {
+        "value": -68979.59698319924,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.12.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.12.revenue_high"
+      },
+      "profit_low": {
+        "value": 3290068.5938505293,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.12.profit_low"
+      },
+      "profit_high": {
+        "value": -3350165.3320000027,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.12.profit_high"
+      }
+    },
+    {
+      "rank": 14,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR07",
+      "revenue_low": {
+        "value": -168180.7660219072,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.13.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.13.revenue_high"
+      },
+      "profit_low": {
+        "value": 3105254.8486128557,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.13.profit_low"
+      },
+      "profit_high": {
+        "value": -3252176.899000003,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.13.profit_high"
+      }
+    },
+    {
+      "rank": 15,
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "key": "ECON",
+      "revenue_low": {
+        "value": 4256069.2237214325,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.14.revenue_low"
+      },
+      "revenue_high": {
+        "value": -3804812.1258875206,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.14.revenue_high"
+      },
+      "profit_low": {
+        "value": 3240244.9222798855,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.14.profit_low"
+      },
+      "profit_high": {
+        "value": -2961992.9134951746,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.14.profit_high"
+      }
+    },
+    {
+      "rank": 16,
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "key": "PREM",
+      "revenue_low": {
+        "value": -2881845.2848753855,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.15.revenue_low"
+      },
+      "revenue_high": {
+        "value": 2701561.2968020053,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.15.revenue_high"
+      },
+      "profit_low": {
+        "value": -2694683.918033969,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.15.profit_low"
+      },
+      "profit_high": {
+        "value": 2519353.7641393677,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.15.profit_high"
+      }
+    },
+    {
+      "rank": 17,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR08",
+      "revenue_low": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.16.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.16.revenue_high"
+      },
+      "profit_low": {
+        "value": 2349536.9099999983,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.16.profit_low"
+      },
+      "profit_high": {
+        "value": -2349536.910000002,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.16.profit_high"
+      }
+    },
+    {
+      "rank": 18,
+      "lever": "fleet",
+      "lever_label": "Fleet Size Δ",
+      "key": "BR09",
+      "revenue_low": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.17.revenue_low"
+      },
+      "revenue_high": {
+        "value": 0,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.17.revenue_high"
+      },
+      "profit_low": {
+        "value": 2261878.8149999995,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.17.profit_low"
+      },
+      "profit_high": {
+        "value": -2261878.815000002,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.17.profit_high"
+      }
+    },
+    {
+      "rank": 19,
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "key": "VAN",
+      "revenue_low": {
+        "value": -1912687.6697631264,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.18.revenue_low"
+      },
+      "revenue_high": {
+        "value": 1668250.5012558629,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.18.revenue_high"
+      },
+      "profit_low": {
+        "value": -1878059.5101115343,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.18.profit_low"
+      },
+      "profit_high": {
+        "value": 1635737.043768687,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.18.profit_high"
+      }
+    },
+    {
+      "rank": 20,
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "key": "COMP",
+      "revenue_low": {
+        "value": 2033146.2869207817,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.19.revenue_low"
+      },
+      "revenue_high": {
+        "value": -2710052.038742371,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.19.revenue_high"
+      },
+      "profit_low": {
+        "value": 1378113.900202844,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.19.profit_low"
+      },
+      "profit_high": {
+        "value": -2047916.193974387,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.19.profit_high"
+      }
+    }
+  ],
+  "extrapolation_risk": true,
+  "extrapolation": [
+    {
+      "lever": "price",
+      "key": "VAN",
+      "value": {
+        "value": 0.18,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=extrap.0.value"
+      },
+      "range_low": {
+        "value": -0.09171452939755488,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=extrap.0.low"
+      },
+      "range_high": {
+        "value": 0.15415444514374207,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=extrap.0.high"
+      },
+      "extrapolation": true
+    }
+  ],
+  "elasticity": [
+    {
+      "group": "COMP",
+      "estimate": {
+        "value": -1.2921241084985706,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.0.estimate"
+      },
+      "std_error": {
+        "value": 0.13233007386997658,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.0.se"
+      },
+      "ci95_low": {
+        "value": -1.5514910532837247,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.0.ci_low"
+      },
+      "ci95_high": {
+        "value": -1.0327571637134165,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.0.ci_high"
+      }
+    },
+    {
+      "group": "ECON",
+      "estimate": {
+        "value": -1.5083005083002343,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.1.estimate"
+      },
+      "std_error": {
+        "value": 0.17236150139918074,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.1.se"
+      },
+      "ci95_low": {
+        "value": -1.8461290510426287,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.1.ci_low"
+      },
+      "ci95_high": {
+        "value": -1.17047196555784,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.1.ci_high"
+      }
+    },
+    {
+      "group": "PREM",
+      "estimate": {
+        "value": -0.6445819429254686,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.2.estimate"
+      },
+      "std_error": {
+        "value": 0.1868572151763603,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.2.se"
+      },
+      "ci95_low": {
+        "value": -1.0108220846711347,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.2.ci_low"
+      },
+      "ci95_high": {
+        "value": -0.27834180117980234,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.2.ci_high"
+      }
+    },
+    {
+      "group": "SUV",
+      "estimate": {
+        "value": -0.060948449547682415,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.3.estimate"
+      },
+      "std_error": {
+        "value": 0.17344873390616372,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.3.se"
+      },
+      "ci95_low": {
+        "value": -0.4009079680037633,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.3.ci_low"
+      },
+      "ci95_high": {
+        "value": 0.2790110689083985,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.3.ci_high"
+      }
+    },
+    {
+      "group": "VAN",
+      "estimate": {
+        "value": -0.7905594017680289,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.4.estimate"
+      },
+      "std_error": {
+        "value": 0.18188851994476643,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.4.se"
+      },
+      "ci95_low": {
+        "value": -1.147060900859771,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.4.ci_low"
+      },
+      "ci95_high": {
+        "value": -0.43405790267628663,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.4.ci_high"
+      }
+    }
+  ],
+  "model": {
+    "window_start": "2023-01-01",
+    "window_end": "2026-01-01",
+    "n_cells": 1620,
+    "n_dropped": 0,
+    "n_clusters": 45,
+    "n_periods": 36
+  },
+  "notices": [
+    {
+      "code": "extrapolation_risk",
+      "message": "A price lever is outside the price changes the model was estimated on.",
+      "context": {
+        "levers": ["price:VAN"]
+      }
+    }
+  ]
+}

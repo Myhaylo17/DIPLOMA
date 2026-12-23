@@ -1,0 +1,3597 @@
+{
+  "audit": "tariffs",
+  "label": "Tariffs",
+  "keys": ["class", "branch"],
+  "period": {
+    "start": "2025-01-01",
+    "end": "2026-01-01",
+    "days": 365
+  },
+  "data_version": "18f395fd68614498-dc3000",
+  "totals": {
+    "quantity": {
+      "value": 52059,
+      "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=total.quantity"
+    },
+    "pit": {
+      "value": 82601910.19,
+      "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=total.pit"
+    },
+    "naive": {
+      "value": 84716582.61000001,
+      "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=total.naive"
+    },
+    "difference": {
+      "value": 2114672.4200000167,
+      "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=total.difference"
+    },
+    "relative": {
+      "value": 0.025600768979020833,
+      "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=total.relative"
+    },
+    "unmatched_quantity": {
+      "value": 0,
+      "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=total.unmatched"
+    }
+  },
+  "by_key": [
+    {
+      "key": "class",
+      "label": "Class",
+      "rows": [
+        {
+          "value": "COMP",
+          "pit": {
+            "value": 45773378.78999999,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.0.pit"
+          },
+          "naive": {
+            "value": 47106751.66,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.0.naive"
+          },
+          "difference": {
+            "value": 1333372.8700000048,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.0.difference"
+          },
+          "relative": {
+            "value": 0.02912987647508564,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.0.relative"
+          }
+        },
+        {
+          "value": "ECON",
+          "pit": {
+            "value": 36828531.4,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.1.pit"
+          },
+          "naive": {
+            "value": 37609830.949999996,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.1.naive"
+          },
+          "difference": {
+            "value": 781299.549999997,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.1.difference"
+          },
+          "relative": {
+            "value": 0.021214518209107764,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.class.1.relative"
+          }
+        }
+      ]
+    },
+    {
+      "key": "branch",
+      "label": "Branch",
+      "rows": [
+        {
+          "value": "BR01",
+          "pit": {
+            "value": 32314508.990000002,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.0.pit"
+          },
+          "naive": {
+            "value": 34275923.370000005,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.0.naive"
+          },
+          "difference": {
+            "value": 1961414.3800000027,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.0.difference"
+          },
+          "relative": {
+            "value": 0.060697638345889114,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.0.relative"
+          }
+        },
+        {
+          "value": "BR02",
+          "pit": {
+            "value": 30929883.76,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.1.pit"
+          },
+          "naive": {
+            "value": 31771937.9,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.1.naive"
+          },
+          "difference": {
+            "value": 842054.1399999969,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.1.difference"
+          },
+          "relative": {
+            "value": 0.027224613792082252,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.1.relative"
+          }
+        },
+        {
+          "value": "BR03",
+          "pit": {
+            "value": 19357517.439999998,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.2.pit"
+          },
+          "naive": {
+            "value": 18668721.34,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.2.naive"
+          },
+          "difference": {
+            "value": -688796.0999999978,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.2.difference"
+          },
+          "relative": {
+            "value": -0.03558287379231197,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=key.branch.2.relative"
+          }
+        }
+      ]
+    }
+  ],
+  "monthly": [
+    {
+      "month": "2025-01-01",
+      "pit": {
+        "value": 6280989.61,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.0.pit"
+      },
+      "naive": {
+        "value": 6668557.83,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.0.naive"
+      },
+      "difference": {
+        "value": 387568.21999999974,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.0.difference"
+      }
+    },
+    {
+      "month": "2025-02-01",
+      "pit": {
+        "value": 5539197.37,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.1.pit"
+      },
+      "naive": {
+        "value": 5884929,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.1.naive"
+      },
+      "difference": {
+        "value": 345731.6299999999,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.1.difference"
+      }
+    },
+    {
+      "month": "2025-03-01",
+      "pit": {
+        "value": 6125358.72,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.2.pit"
+      },
+      "naive": {
+        "value": 6356553.210000001,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.2.naive"
+      },
+      "difference": {
+        "value": 231194.49000000115,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.2.difference"
+      }
+    },
+    {
+      "month": "2025-04-01",
+      "pit": {
+        "value": 6977078.199999999,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.3.pit"
+      },
+      "naive": {
+        "value": 7218844.2299999995,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.3.naive"
+      },
+      "difference": {
+        "value": 241766.03000000026,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.3.difference"
+      }
+    },
+    {
+      "month": "2025-05-01",
+      "pit": {
+        "value": 7340876.96,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.4.pit"
+      },
+      "naive": {
+        "value": 7566390.2,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.4.naive"
+      },
+      "difference": {
+        "value": 225513.24000000022,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.4.difference"
+      }
+    },
+    {
+      "month": "2025-06-01",
+      "pit": {
+        "value": 8137876.08,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.5.pit"
+      },
+      "naive": {
+        "value": 8238143.789999999,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.5.naive"
+      },
+      "difference": {
+        "value": 100267.70999999903,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.5.difference"
+      }
+    },
+    {
+      "month": "2025-07-01",
+      "pit": {
+        "value": 8165642.499999999,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.6.pit"
+      },
+      "naive": {
+        "value": 8216984.14,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.6.naive"
+      },
+      "difference": {
+        "value": 51341.640000000596,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.6.difference"
+      }
+    },
+    {
+      "month": "2025-08-01",
+      "pit": {
+        "value": 8037862.43,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.7.pit"
+      },
+      "naive": {
+        "value": 8114064.430000001,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.7.naive"
+      },
+      "difference": {
+        "value": 76202.00000000093,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.7.difference"
+      }
+    },
+    {
+      "month": "2025-09-01",
+      "pit": {
+        "value": 7198871.36,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.8.pit"
+      },
+      "naive": {
+        "value": 7319631.24,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.8.naive"
+      },
+      "difference": {
+        "value": 120759.87999999989,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.8.difference"
+      }
+    },
+    {
+      "month": "2025-10-01",
+      "pit": {
+        "value": 7012590.2299999995,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.9.pit"
+      },
+      "naive": {
+        "value": 7175555.31,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.9.naive"
+      },
+      "difference": {
+        "value": 162965.08000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.9.difference"
+      }
+    },
+    {
+      "month": "2025-11-01",
+      "pit": {
+        "value": 6097895.7,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.10.pit"
+      },
+      "naive": {
+        "value": 6203145.43,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.10.naive"
+      },
+      "difference": {
+        "value": 105249.72999999952,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.10.difference"
+      }
+    },
+    {
+      "month": "2025-12-01",
+      "pit": {
+        "value": 5687671.03,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.11.pit"
+      },
+      "naive": {
+        "value": 5753783.800000001,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.11.naive"
+      },
+      "difference": {
+        "value": 66112.77000000048,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=month.11.difference"
+      }
+    }
+  ],
+  "top_discrepancies": [
+    {
+      "month": "2025-01-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 703,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.0.quantity"
+      },
+      "pit": {
+        "value": 1371356.16,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.0.pit"
+      },
+      "naive": {
+        "value": 1533601.53,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.0.naive"
+      },
+      "difference": {
+        "value": 162245.3700000001,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.0.difference"
+      },
+      "relative": {
+        "value": 0.1183101624015749,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.0.relative"
+      }
+    },
+    {
+      "month": "2025-02-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 664,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.1.quantity"
+      },
+      "pit": {
+        "value": 1295278.08,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.1.pit"
+      },
+      "naive": {
+        "value": 1448522.64,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.1.naive"
+      },
+      "difference": {
+        "value": 153244.55999999982,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.1.difference"
+      },
+      "relative": {
+        "value": 0.11831016240157466,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.1.relative"
+      }
+    },
+    {
+      "month": "2025-05-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 837,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.2.quantity"
+      },
+      "pit": {
+        "value": 1704964.23,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.2.pit"
+      },
+      "naive": {
+        "value": 1825923.87,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.2.naive"
+      },
+      "difference": {
+        "value": 120959.64000000013,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.2.difference"
+      },
+      "relative": {
+        "value": 0.07094555878160572,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.2.relative"
+      }
+    },
+    {
+      "month": "2025-01-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 855,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.3.quantity"
+      },
+      "pit": {
+        "value": 1126009.35,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.3.pit"
+      },
+      "naive": {
+        "value": 1246359.15,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.3.naive"
+      },
+      "difference": {
+        "value": 120349.79999999981,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.3.difference"
+      },
+      "relative": {
+        "value": 0.10688170573361562,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.3.relative"
+      }
+    },
+    {
+      "month": "2025-04-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 749,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.4.quantity"
+      },
+      "pit": {
+        "value": 1524207.51,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.4.pit"
+      },
+      "naive": {
+        "value": 1633950.99,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.4.naive"
+      },
+      "difference": {
+        "value": 109743.47999999998,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.4.difference"
+      },
+      "relative": {
+        "value": 0.07200035381009243,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.4.relative"
+      }
+    },
+    {
+      "month": "2025-06-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 1061,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.5.quantity"
+      },
+      "pit": {
+        "value": 1439363.21,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.5.pit"
+      },
+      "naive": {
+        "value": 1546651.53,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.5.naive"
+      },
+      "difference": {
+        "value": 107288.32000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.5.difference"
+      },
+      "relative": {
+        "value": 0.07453873994736886,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.5.relative"
+      }
+    },
+    {
+      "month": "2025-02-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 733,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.6.quantity"
+      },
+      "pit": {
+        "value": 965339.01,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.6.pit"
+      },
+      "naive": {
+        "value": 1068516.09,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.6.naive"
+      },
+      "difference": {
+        "value": 103177.08000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.6.difference"
+      },
+      "relative": {
+        "value": 0.10688170573361587,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.6.relative"
+      }
+    },
+    {
+      "month": "2025-04-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 1014,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.7.quantity"
+      },
+      "pit": {
+        "value": 1375602.54,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.7.pit"
+      },
+      "naive": {
+        "value": 1478138.22,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.7.naive"
+      },
+      "difference": {
+        "value": 102535.67999999993,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.7.difference"
+      },
+      "relative": {
+        "value": 0.07453873994736876,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.7.relative"
+      }
+    },
+    {
+      "month": "2025-03-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 686,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.8.quantity"
+      },
+      "pit": {
+        "value": 1396003.14,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.8.pit"
+      },
+      "naive": {
+        "value": 1496515.86,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.8.naive"
+      },
+      "difference": {
+        "value": 100512.7200000002,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.8.difference"
+      },
+      "relative": {
+        "value": 0.07200035381009258,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.8.relative"
+      }
+    },
+    {
+      "month": "2025-05-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 934,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.9.quantity"
+      },
+      "pit": {
+        "value": 1267073.74,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.9.pit"
+      },
+      "naive": {
+        "value": 1361519.82,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.9.naive"
+      },
+      "difference": {
+        "value": 94446.08000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.9.difference"
+      },
+      "relative": {
+        "value": 0.07453873994736887,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.9.relative"
+      }
+    },
+    {
+      "month": "2025-07-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 907,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.10.quantity"
+      },
+      "pit": {
+        "value": 1888002.13,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.10.pit"
+      },
+      "naive": {
+        "value": 1978629.57,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.10.naive"
+      },
+      "difference": {
+        "value": 90627.44000000018,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.10.difference"
+      },
+      "relative": {
+        "value": 0.04800176787936155,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.10.relative"
+      }
+    },
+    {
+      "month": "2025-04-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 1007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.11.quantity"
+      },
+      "pit": {
+        "value": 1624683.73,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.11.pit"
+      },
+      "naive": {
+        "value": 1714870.65,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.11.naive"
+      },
+      "difference": {
+        "value": 90186.91999999993,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.11.difference"
+      },
+      "relative": {
+        "value": 0.05551044694711132,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.11.relative"
+      }
+    },
+    {
+      "month": "2025-08-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 849,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.12.quantity"
+      },
+      "pit": {
+        "value": 1767269.91,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.12.pit"
+      },
+      "naive": {
+        "value": 1852101.99,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.12.naive"
+      },
+      "difference": {
+        "value": 84832.08000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.12.difference"
+      },
+      "relative": {
+        "value": 0.048001767879361494,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.12.relative"
+      }
+    },
+    {
+      "month": "2025-06-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 824,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.13.quantity"
+      },
+      "pit": {
+        "value": 1715230.16,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.13.pit"
+      },
+      "naive": {
+        "value": 1797564.24,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.13.naive"
+      },
+      "difference": {
+        "value": 82334.08000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.13.difference"
+      },
+      "relative": {
+        "value": 0.048001767879361494,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.13.relative"
+      }
+    },
+    {
+      "month": "2025-05-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 923,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.14.quantity"
+      },
+      "pit": {
+        "value": 1490204.35,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.14.pit"
+      },
+      "naive": {
+        "value": 1571822.85,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.14.naive"
+      },
+      "difference": {
+        "value": 81618.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.14.difference"
+      },
+      "relative": {
+        "value": 0.05477000520096455,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.14.relative"
+      }
+    },
+    {
+      "month": "2025-03-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 784,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.15.quantity"
+      },
+      "pit": {
+        "value": 1063582.24,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.15.pit"
+      },
+      "naive": {
+        "value": 1142860.32,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.15.naive"
+      },
+      "difference": {
+        "value": 79278.08000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.15.difference"
+      },
+      "relative": {
+        "value": 0.07453873994736888,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.15.relative"
+      }
+    },
+    {
+      "month": "2025-01-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 833,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.16.quantity"
+      },
+      "pit": {
+        "value": 1343953.87,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.16.pit"
+      },
+      "naive": {
+        "value": 1418557.35,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.16.naive"
+      },
+      "difference": {
+        "value": 74603.47999999998,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.16.difference"
+      },
+      "relative": {
+        "value": 0.055510446947111346,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.16.relative"
+      }
+    },
+    {
+      "month": "2025-09-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 709,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.17.quantity"
+      },
+      "pit": {
+        "value": 1475847.31,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.17.pit"
+      },
+      "naive": {
+        "value": 1546690.59,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.17.naive"
+      },
+      "difference": {
+        "value": 70843.28000000003,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.17.difference"
+      },
+      "relative": {
+        "value": 0.048001767879361466,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.17.relative"
+      }
+    },
+    {
+      "month": "2025-02-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 756,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.18.quantity"
+      },
+      "pit": {
+        "value": 1219722.84,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.18.pit"
+      },
+      "naive": {
+        "value": 1287430.2,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.18.naive"
+      },
+      "difference": {
+        "value": 67707.35999999987,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.18.difference"
+      },
+      "relative": {
+        "value": 0.05551044694711125,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.18.relative"
+      }
+    },
+    {
+      "month": "2025-03-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 753,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.19.quantity"
+      },
+      "pit": {
+        "value": 1214882.67,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.19.pit"
+      },
+      "naive": {
+        "value": 1282321.35,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.19.naive"
+      },
+      "difference": {
+        "value": 67438.68000000017,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.19.difference"
+      },
+      "relative": {
+        "value": 0.055510446947111505,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.19.relative"
+      }
+    },
+    {
+      "month": "2025-10-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 652,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.20.quantity"
+      },
+      "pit": {
+        "value": 1357196.68,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.20.pit"
+      },
+      "naive": {
+        "value": 1422344.52,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.20.naive"
+      },
+      "difference": {
+        "value": 65147.840000000084,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.20.difference"
+      },
+      "relative": {
+        "value": 0.048001767879361515,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.20.relative"
+      }
+    },
+    {
+      "month": "2025-02-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 743,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.21.quantity"
+      },
+      "pit": {
+        "value": 1041076.74,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.21.pit"
+      },
+      "naive": {
+        "value": 1097373.85,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.21.naive"
+      },
+      "difference": {
+        "value": 56297.1100000001,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.21.difference"
+      },
+      "relative": {
+        "value": 0.05407585035470114,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.21.relative"
+      }
+    },
+    {
+      "month": "2025-06-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 713,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.22.quantity"
+      },
+      "pit": {
+        "value": 1152792.66,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.22.pit"
+      },
+      "naive": {
+        "value": 1097570.81,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.22.naive"
+      },
+      "difference": {
+        "value": -55221.84999999986,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.22.difference"
+      },
+      "relative": {
+        "value": -0.047902673148526004,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.22.relative"
+      }
+    },
+    {
+      "month": "2025-07-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 700,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.23.quantity"
+      },
+      "pit": {
+        "value": 1131774,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.23.pit"
+      },
+      "naive": {
+        "value": 1077559,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.23.naive"
+      },
+      "difference": {
+        "value": -54215,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.23.difference"
+      },
+      "relative": {
+        "value": -0.04790267314852612,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.23.relative"
+      }
+    },
+    {
+      "month": "2025-11-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 550,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.24.quantity"
+      },
+      "pit": {
+        "value": 1146373.3,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.24.pit"
+      },
+      "naive": {
+        "value": 1199830.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.24.naive"
+      },
+      "difference": {
+        "value": 53457.19999999995,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.24.difference"
+      },
+      "relative": {
+        "value": 0.046631581527587875,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.24.relative"
+      }
+    },
+    {
+      "month": "2025-01-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 695,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.25.quantity"
+      },
+      "pit": {
+        "value": 973820.1,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.25.pit"
+      },
+      "naive": {
+        "value": 1026480.25,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.25.naive"
+      },
+      "difference": {
+        "value": 52660.15000000002,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.25.difference"
+      },
+      "relative": {
+        "value": 0.05407585035470106,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.25.relative"
+      }
+    },
+    {
+      "month": "2025-07-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 614,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.26.quantity"
+      },
+      "pit": {
+        "value": 872813.28,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.26.pit"
+      },
+      "naive": {
+        "value": 820801.34,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.26.naive"
+      },
+      "difference": {
+        "value": -52011.94000000006,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.26.difference"
+      },
+      "relative": {
+        "value": -0.05959114187630149,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.26.relative"
+      }
+    },
+    {
+      "month": "2025-06-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 611,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.27.quantity"
+      },
+      "pit": {
+        "value": 868548.72,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.27.pit"
+      },
+      "naive": {
+        "value": 816790.91,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.27.naive"
+      },
+      "difference": {
+        "value": -51757.80999999994,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.27.difference"
+      },
+      "relative": {
+        "value": -0.05959114187630136,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.27.relative"
+      }
+    },
+    {
+      "month": "2025-10-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 1010,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.28.quantity"
+      },
+      "pit": {
+        "value": 1421150.8,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.28.pit"
+      },
+      "naive": {
+        "value": 1472307.3,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.28.naive"
+      },
+      "difference": {
+        "value": 51156.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.28.difference"
+      },
+      "relative": {
+        "value": 0.03599653182477187,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.28.relative"
+      }
+    },
+    {
+      "month": "2025-10-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 874,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.29.quantity"
+      },
+      "pit": {
+        "value": 1239891.36,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.29.pit"
+      },
+      "naive": {
+        "value": 1290854.3,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.29.naive"
+      },
+      "difference": {
+        "value": 50962.939999999944,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.29.difference"
+      },
+      "relative": {
+        "value": 0.04110274629222349,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.29.relative"
+      }
+    },
+    {
+      "month": "2025-09-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 856,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.30.quantity"
+      },
+      "pit": {
+        "value": 1214355.84,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.30.pit"
+      },
+      "naive": {
+        "value": 1264269.2,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.30.naive"
+      },
+      "difference": {
+        "value": 49913.35999999987,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.30.difference"
+      },
+      "relative": {
+        "value": 0.04110274629222343,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.30.relative"
+      }
+    },
+    {
+      "month": "2025-08-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 631,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.31.quantity"
+      },
+      "pit": {
+        "value": 1020213.42,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.31.pit"
+      },
+      "naive": {
+        "value": 971342.47,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.31.naive"
+      },
+      "difference": {
+        "value": -48870.95000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.31.difference"
+      },
+      "relative": {
+        "value": -0.047902673148526184,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.31.relative"
+      }
+    },
+    {
+      "month": "2025-07-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 961,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.32.quantity"
+      },
+      "pit": {
+        "value": 1352203.88,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.32.pit"
+      },
+      "naive": {
+        "value": 1400878.53,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.32.naive"
+      },
+      "difference": {
+        "value": 48674.65000000014,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.32.difference"
+      },
+      "relative": {
+        "value": 0.03599653182477197,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.32.relative"
+      }
+    },
+    {
+      "month": "2025-08-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 959,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.33.quantity"
+      },
+      "pit": {
+        "value": 1349389.72,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.33.pit"
+      },
+      "naive": {
+        "value": 1397963.07,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.33.naive"
+      },
+      "difference": {
+        "value": 48573.35000000009,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.33.difference"
+      },
+      "relative": {
+        "value": 0.035996531824771937,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.33.relative"
+      }
+    },
+    {
+      "month": "2025-05-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 573,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.34.quantity"
+      },
+      "pit": {
+        "value": 814530.96,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.34.pit"
+      },
+      "naive": {
+        "value": 765992.13,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.34.naive"
+      },
+      "difference": {
+        "value": -48538.82999999996,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.34.difference"
+      },
+      "relative": {
+        "value": -0.05959114187630137,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.34.relative"
+      }
+    },
+    {
+      "month": "2025-09-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 581,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.35.quantity"
+      },
+      "pit": {
+        "value": 937823.42,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.35.pit"
+      },
+      "naive": {
+        "value": 894373.97,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.35.naive"
+      },
+      "difference": {
+        "value": -43449.45000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.35.difference"
+      },
+      "relative": {
+        "value": -0.04633009698136998,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.35.relative"
+      }
+    },
+    {
+      "month": "2025-05-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 544,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.36.quantity"
+      },
+      "pit": {
+        "value": 879550.08,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.36.pit"
+      },
+      "naive": {
+        "value": 837417.28,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.36.naive"
+      },
+      "difference": {
+        "value": -42132.79999999993,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.36.difference"
+      },
+      "relative": {
+        "value": -0.047902673148526045,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.36.relative"
+      }
+    },
+    {
+      "month": "2025-09-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 819,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.37.quantity"
+      },
+      "pit": {
+        "value": 1152398.52,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.37.pit"
+      },
+      "naive": {
+        "value": 1193880.87,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.37.naive"
+      },
+      "difference": {
+        "value": 41482.35000000009,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.37.difference"
+      },
+      "relative": {
+        "value": 0.03599653182477195,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.37.relative"
+      }
+    },
+    {
+      "month": "2025-11-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 705,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.38.quantity"
+      },
+      "pit": {
+        "value": 1000141.2,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.38.pit"
+      },
+      "naive": {
+        "value": 1041249.75,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.38.naive"
+      },
+      "difference": {
+        "value": 41108.55000000005,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.38.difference"
+      },
+      "relative": {
+        "value": 0.04110274629222359,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.38.relative"
+      }
+    },
+    {
+      "month": "2025-11-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 774,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.39.quantity"
+      },
+      "pit": {
+        "value": 1089079.92,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.39.pit"
+      },
+      "naive": {
+        "value": 1128283.02,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.39.naive"
+      },
+      "difference": {
+        "value": 39203.10000000009,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.39.difference"
+      },
+      "relative": {
+        "value": 0.03599653182477196,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.39.relative"
+      }
+    },
+    {
+      "month": "2025-04-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 501,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.40.quantity"
+      },
+      "pit": {
+        "value": 810026.82,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.40.pit"
+      },
+      "naive": {
+        "value": 771224.37,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.40.naive"
+      },
+      "difference": {
+        "value": -38802.44999999995,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.40.difference"
+      },
+      "relative": {
+        "value": -0.047902673148526066,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.40.relative"
+      }
+    },
+    {
+      "month": "2025-04-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 450,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.41.quantity"
+      },
+      "pit": {
+        "value": 639684,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.41.pit"
+      },
+      "naive": {
+        "value": 601564.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.41.naive"
+      },
+      "difference": {
+        "value": -38119.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.41.difference"
+      },
+      "relative": {
+        "value": -0.05959114187630142,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.41.relative"
+      }
+    },
+    {
+      "month": "2025-08-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 1056,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.42.quantity"
+      },
+      "pit": {
+        "value": 1761840.96,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.42.pit"
+      },
+      "naive": {
+        "value": 1798315.2,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.42.naive"
+      },
+      "difference": {
+        "value": 36474.23999999999,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.42.difference"
+      },
+      "relative": {
+        "value": 0.020702345346767275,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.42.relative"
+      }
+    },
+    {
+      "month": "2025-12-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 597,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.43.quantity"
+      },
+      "pit": {
+        "value": 846928.08,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.43.pit"
+      },
+      "naive": {
+        "value": 881739.15,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.43.naive"
+      },
+      "difference": {
+        "value": 34811.070000000065,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.43.difference"
+      },
+      "relative": {
+        "value": 0.041102746292223616,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.43.relative"
+      }
+    },
+    {
+      "month": "2025-09-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 977,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.44.quantity"
+      },
+      "pit": {
+        "value": 1630036.57,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.44.pit"
+      },
+      "naive": {
+        "value": 1663782.15,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.44.naive"
+      },
+      "difference": {
+        "value": 33745.57999999984,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.44.difference"
+      },
+      "relative": {
+        "value": 0.020702345346767185,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.44.relative"
+      }
+    },
+    {
+      "month": "2025-08-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 590,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.45.quantity"
+      },
+      "pit": {
+        "value": 821840.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.45.pit"
+      },
+      "naive": {
+        "value": 788717.9,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.45.naive"
+      },
+      "difference": {
+        "value": -33122.59999999998,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.45.difference"
+      },
+      "relative": {
+        "value": -0.0403029541620302,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.45.relative"
+      }
+    },
+    {
+      "month": "2025-07-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 941,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.46.quantity"
+      },
+      "pit": {
+        "value": 1569973.81,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.46.pit"
+      },
+      "naive": {
+        "value": 1602475.95,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.46.naive"
+      },
+      "difference": {
+        "value": 32502.139999999898,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.46.difference"
+      },
+      "relative": {
+        "value": 0.020702345346767216,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.46.relative"
+      }
+    },
+    {
+      "month": "2025-06-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 937,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.47.quantity"
+      },
+      "pit": {
+        "value": 1563300.17,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.47.pit"
+      },
+      "naive": {
+        "value": 1595664.15,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.47.naive"
+      },
+      "difference": {
+        "value": 32363.97999999998,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.47.difference"
+      },
+      "relative": {
+        "value": 0.02070234534676727,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.47.relative"
+      }
+    },
+    {
+      "month": "2025-09-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 566,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.48.quantity"
+      },
+      "pit": {
+        "value": 788409.7,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.48.pit"
+      },
+      "naive": {
+        "value": 756634.46,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.48.naive"
+      },
+      "difference": {
+        "value": -31775.23999999999,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.48.difference"
+      },
+      "relative": {
+        "value": -0.04030295416203022,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.48.relative"
+      }
+    },
+    {
+      "month": "2025-12-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 618,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.49.quantity"
+      },
+      "pit": {
+        "value": 869575.44,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.49.pit"
+      },
+      "naive": {
+        "value": 900877.14,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.49.naive"
+      },
+      "difference": {
+        "value": 31301.70000000007,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.49.difference"
+      },
+      "relative": {
+        "value": 0.03599653182477195,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.49.relative"
+      }
+    },
+    {
+      "month": "2025-02-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 360,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.50.quantity"
+      },
+      "pit": {
+        "value": 511747.2,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.50.pit"
+      },
+      "naive": {
+        "value": 481251.6,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.50.naive"
+      },
+      "difference": {
+        "value": -30495.600000000035,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.50.difference"
+      },
+      "relative": {
+        "value": -0.05959114187630149,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.50.relative"
+      }
+    },
+    {
+      "month": "2025-03-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 354,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.51.quantity"
+      },
+      "pit": {
+        "value": 503218.08,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.51.pit"
+      },
+      "naive": {
+        "value": 473230.74,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.51.naive"
+      },
+      "difference": {
+        "value": -29987.340000000026,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.51.difference"
+      },
+      "relative": {
+        "value": -0.059591141876301476,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.51.relative"
+      }
+    },
+    {
+      "month": "2025-11-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 508,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.52.quantity"
+      },
+      "pit": {
+        "value": 707618.6,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.52.pit"
+      },
+      "naive": {
+        "value": 679099.48,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.52.naive"
+      },
+      "difference": {
+        "value": -28519.119999999995,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.52.difference"
+      },
+      "relative": {
+        "value": -0.04030295416203022,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.52.relative"
+      }
+    },
+    {
+      "month": "2025-10-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 503,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.53.quantity"
+      },
+      "pit": {
+        "value": 700653.85,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.53.pit"
+      },
+      "naive": {
+        "value": 672415.43,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.53.naive"
+      },
+      "difference": {
+        "value": -28238.419999999925,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.53.difference"
+      },
+      "relative": {
+        "value": -0.04030295416203012,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.53.relative"
+      }
+    },
+    {
+      "month": "2025-10-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 730,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.54.quantity"
+      },
+      "pit": {
+        "value": 1219217.28,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.54.pit"
+      },
+      "naive": {
+        "value": 1243153.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.54.naive"
+      },
+      "difference": {
+        "value": 23936.219999999972,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.54.difference"
+      },
+      "relative": {
+        "value": 0.01963244812278249,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.54.relative"
+      }
+    },
+    {
+      "month": "2025-03-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 831,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.55.quantity"
+      },
+      "pit": {
+        "value": 1206345.36,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.55.pit"
+      },
+      "naive": {
+        "value": 1227345.45,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.55.naive"
+      },
+      "difference": {
+        "value": 21000.08999999985,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.55.difference"
+      },
+      "relative": {
+        "value": 0.01740802484621804,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.55.relative"
+      }
+    },
+    {
+      "month": "2025-05-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 815,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.56.quantity"
+      },
+      "pit": {
+        "value": 1184553.6,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.56.pit"
+      },
+      "naive": {
+        "value": 1203714.25,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.56.naive"
+      },
+      "difference": {
+        "value": 19160.649999999907,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.56.difference"
+      },
+      "relative": {
+        "value": 0.01617541831792154,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.56.relative"
+      }
+    },
+    {
+      "month": "2025-04-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 690,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.57.quantity"
+      },
+      "pit": {
+        "value": 1002873.6,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.57.pit"
+      },
+      "naive": {
+        "value": 1019095.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.57.naive"
+      },
+      "difference": {
+        "value": 16221.900000000023,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.57.difference"
+      },
+      "relative": {
+        "value": 0.016175418317921644,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.57.relative"
+      }
+    },
+    {
+      "month": "2025-01-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 435,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.58.quantity"
+      },
+      "pit": {
+        "value": 596590.13,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.58.pit"
+      },
+      "naive": {
+        "value": 581512.35,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.58.naive"
+      },
+      "difference": {
+        "value": -15077.780000000028,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.58.difference"
+      },
+      "relative": {
+        "value": -0.025273264242571408,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.58.relative"
+      }
+    },
+    {
+      "month": "2025-06-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 937,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.59.quantity"
+      },
+      "pit": {
+        "value": 1398641.16,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.59.pit"
+      },
+      "naive": {
+        "value": 1383902.15,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.59.naive"
+      },
+      "difference": {
+        "value": -14739.01000000001,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.59.difference"
+      },
+      "relative": {
+        "value": -0.010538092558351428,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.59.relative"
+      }
+    },
+    {
+      "month": "2025-07-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 905,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.60.quantity"
+      },
+      "pit": {
+        "value": 1350875.4,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.60.pit"
+      },
+      "naive": {
+        "value": 1336639.75,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.60.naive"
+      },
+      "difference": {
+        "value": -14235.649999999907,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.60.difference"
+      },
+      "relative": {
+        "value": -0.010538092558351354,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.60.relative"
+      }
+    },
+    {
+      "month": "2025-08-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 884,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.61.quantity"
+      },
+      "pit": {
+        "value": 1317307.92,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.61.pit"
+      },
+      "naive": {
+        "value": 1305623.8,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.61.naive"
+      },
+      "difference": {
+        "value": -11684.119999999879,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.61.difference"
+      },
+      "relative": {
+        "value": -0.008869695401208761,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.61.relative"
+      }
+    },
+    {
+      "month": "2025-01-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 560,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.62.quantity"
+      },
+      "pit": {
+        "value": 869260,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.62.pit"
+      },
+      "naive": {
+        "value": 862047.2,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.62.naive"
+      },
+      "difference": {
+        "value": -7212.800000000047,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.62.difference"
+      },
+      "relative": {
+        "value": -0.00829763246899667,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.62.relative"
+      }
+    },
+    {
+      "month": "2025-03-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 477,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.63.quantity"
+      },
+      "pit": {
+        "value": 741327.23,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.63.pit"
+      },
+      "naive": {
+        "value": 734279.49,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.63.naive"
+      },
+      "difference": {
+        "value": -7047.739999999991,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.63.difference"
+      },
+      "relative": {
+        "value": -0.009506921794846239,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.63.relative"
+      }
+    },
+    {
+      "month": "2025-02-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 326,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.64.quantity"
+      },
+      "pit": {
+        "value": 506033.5,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.64.pit"
+      },
+      "naive": {
+        "value": 501834.62,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.64.naive"
+      },
+      "difference": {
+        "value": -4198.880000000005,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.64.difference"
+      },
+      "relative": {
+        "value": -0.008297632468996627,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.64.relative"
+      }
+    },
+    {
+      "month": "2025-10-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 698,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.65.quantity"
+      },
+      "pit": {
+        "value": 1074480.26,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.65.pit"
+      },
+      "naive": {
+        "value": 1074480.26,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.65.naive"
+      },
+      "difference": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.65.difference"
+      },
+      "relative": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.65.relative"
+      }
+    },
+    {
+      "month": "2025-11-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 769,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.66.quantity"
+      },
+      "pit": {
+        "value": 1309568.55,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.66.pit"
+      },
+      "naive": {
+        "value": 1309568.55,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.66.naive"
+      },
+      "difference": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.66.difference"
+      },
+      "relative": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.66.relative"
+      }
+    },
+    {
+      "month": "2025-11-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 549,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.67.quantity"
+      },
+      "pit": {
+        "value": 845114.13,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.67.pit"
+      },
+      "naive": {
+        "value": 845114.13,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.67.naive"
+      },
+      "difference": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.67.difference"
+      },
+      "relative": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.67.relative"
+      }
+    },
+    {
+      "month": "2025-12-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "quantity": {
+        "value": 551,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.68.quantity"
+      },
+      "pit": {
+        "value": 1202012.01,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.68.pit"
+      },
+      "naive": {
+        "value": 1202012.01,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.68.naive"
+      },
+      "difference": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.68.difference"
+      },
+      "relative": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.68.relative"
+      }
+    },
+    {
+      "month": "2025-12-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "quantity": {
+        "value": 708,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.69.quantity"
+      },
+      "pit": {
+        "value": 1205688.6,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.69.pit"
+      },
+      "naive": {
+        "value": 1205688.6,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.69.naive"
+      },
+      "difference": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.69.difference"
+      },
+      "relative": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.69.relative"
+      }
+    },
+    {
+      "month": "2025-12-01",
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 525,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.70.quantity"
+      },
+      "pit": {
+        "value": 808169.25,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.70.pit"
+      },
+      "naive": {
+        "value": 808169.25,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.70.naive"
+      },
+      "difference": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.70.difference"
+      },
+      "relative": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.70.relative"
+      }
+    },
+    {
+      "month": "2025-12-01",
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "quantity": {
+        "value": 565,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.71.quantity"
+      },
+      "pit": {
+        "value": 755297.65,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.71.pit"
+      },
+      "naive": {
+        "value": 755297.65,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.71.naive"
+      },
+      "difference": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.71.difference"
+      },
+      "relative": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=top.71.relative"
+      }
+    }
+  ],
+  "versions": [
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 1,
+      "rate": {
+        "value": 1610,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.0.rate"
+      },
+      "valid_from": "2022-08-31",
+      "valid_to": "2022-11-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.0.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.0.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 2,
+      "rate": {
+        "value": 1682.29,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.1.rate"
+      },
+      "valid_from": "2022-11-30",
+      "valid_to": "2023-04-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.1.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.1.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 3,
+      "rate": {
+        "value": 1731.58,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.2.rate"
+      },
+      "valid_from": "2023-04-01",
+      "valid_to": "2023-07-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.2.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.2.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 4,
+      "rate": {
+        "value": 1780.41,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.3.rate"
+      },
+      "valid_from": "2023-07-01",
+      "valid_to": "2023-12-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.3.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.3.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 5,
+      "rate": {
+        "value": 1848.42,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.4.rate"
+      },
+      "valid_from": "2023-12-31",
+      "valid_to": "2024-03-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.4.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.4.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 6,
+      "rate": {
+        "value": 1896.48,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.5.rate"
+      },
+      "valid_from": "2024-03-31",
+      "valid_to": "2024-09-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.5.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.5.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 7,
+      "rate": {
+        "value": 1950.72,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.6.rate"
+      },
+      "valid_from": "2024-09-30",
+      "valid_to": "2025-03-01",
+      "is_current": false,
+      "bookings": {
+        "value": 388,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.6.bookings"
+      },
+      "quantity": {
+        "value": 1367,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.6.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 8,
+      "rate": {
+        "value": 2034.99,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.7.rate"
+      },
+      "valid_from": "2025-03-01",
+      "valid_to": "2025-05-31",
+      "is_current": false,
+      "bookings": {
+        "value": 604,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.7.bookings"
+      },
+      "quantity": {
+        "value": 2236,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.7.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 9,
+      "rate": {
+        "value": 2081.59,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.8.rate"
+      },
+      "valid_from": "2025-05-31",
+      "valid_to": "2025-11-30",
+      "is_current": false,
+      "bookings": {
+        "value": 1275,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.8.bookings"
+      },
+      "quantity": {
+        "value": 4512,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.8.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "version": 10,
+      "rate": {
+        "value": 2181.51,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.9.rate"
+      },
+      "valid_from": "2025-11-30",
+      "valid_to": null,
+      "is_current": true,
+      "bookings": {
+        "value": 163,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.9.bookings"
+      },
+      "quantity": {
+        "value": 566,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.9.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 1,
+      "rate": {
+        "value": 1610,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.10.rate"
+      },
+      "valid_from": "2022-08-31",
+      "valid_to": "2023-01-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.10.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.10.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 2,
+      "rate": {
+        "value": 1652.67,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.11.rate"
+      },
+      "valid_from": "2023-01-30",
+      "valid_to": "2023-08-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.11.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.11.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 3,
+      "rate": {
+        "value": 1582.76,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.12.rate"
+      },
+      "valid_from": "2023-08-01",
+      "valid_to": "2023-10-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.12.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.12.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 4,
+      "rate": {
+        "value": 1537.02,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.13.rate"
+      },
+      "valid_from": "2023-10-31",
+      "valid_to": "2024-03-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.13.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.13.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 5,
+      "rate": {
+        "value": 1604.03,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.14.rate"
+      },
+      "valid_from": "2024-03-31",
+      "valid_to": "2024-08-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.14.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.14.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 6,
+      "rate": {
+        "value": 1552.38,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.15.rate"
+      },
+      "valid_from": "2024-08-30",
+      "valid_to": "2024-12-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.15.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.15.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 7,
+      "rate": {
+        "value": 1613.39,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.16.rate"
+      },
+      "valid_from": "2024-12-30",
+      "valid_to": "2025-05-31",
+      "is_current": false,
+      "bookings": {
+        "value": 1221,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.16.bookings"
+      },
+      "quantity": {
+        "value": 4253,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.16.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 8,
+      "rate": {
+        "value": 1668.41,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.17.rate"
+      },
+      "valid_from": "2025-05-31",
+      "valid_to": "2025-10-30",
+      "is_current": false,
+      "bookings": {
+        "value": 1323,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.17.bookings"
+      },
+      "quantity": {
+        "value": 4623,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.17.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "version": 9,
+      "rate": {
+        "value": 1702.95,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.18.rate"
+      },
+      "valid_from": "2025-10-30",
+      "valid_to": null,
+      "is_current": true,
+      "bookings": {
+        "value": 409,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.18.bookings"
+      },
+      "quantity": {
+        "value": 1514,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.18.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 1,
+      "rate": {
+        "value": 1400,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.19.rate"
+      },
+      "valid_from": "2022-08-31",
+      "valid_to": "2023-03-02",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.19.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.19.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 2,
+      "rate": {
+        "value": 1366.68,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.20.rate"
+      },
+      "valid_from": "2023-03-02",
+      "valid_to": "2023-08-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.20.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.20.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 3,
+      "rate": {
+        "value": 1403.72,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.21.rate"
+      },
+      "valid_from": "2023-08-01",
+      "valid_to": "2023-10-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.21.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.21.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 4,
+      "rate": {
+        "value": 1439.09,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.22.rate"
+      },
+      "valid_from": "2023-10-31",
+      "valid_to": "2024-03-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.22.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.22.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 5,
+      "rate": {
+        "value": 1494.21,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.23.rate"
+      },
+      "valid_from": "2024-03-01",
+      "valid_to": "2024-05-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.23.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.23.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 6,
+      "rate": {
+        "value": 1559.36,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.24.rate"
+      },
+      "valid_from": "2024-05-31",
+      "valid_to": "2024-09-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.24.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.24.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 7,
+      "rate": {
+        "value": 1622.67,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.25.rate"
+      },
+      "valid_from": "2024-09-30",
+      "valid_to": "2024-12-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.25.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.25.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 8,
+      "rate": {
+        "value": 1552.25,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.26.rate"
+      },
+      "valid_from": "2024-12-30",
+      "valid_to": "2025-03-31",
+      "is_current": false,
+      "bookings": {
+        "value": 392,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.26.bookings"
+      },
+      "quantity": {
+        "value": 1349,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.26.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 9,
+      "rate": {
+        "value": 1616.82,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.27.rate"
+      },
+      "valid_from": "2025-03-31",
+      "valid_to": "2025-09-30",
+      "is_current": false,
+      "bookings": {
+        "value": 1049,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.27.bookings"
+      },
+      "quantity": {
+        "value": 3664,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.27.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "version": 10,
+      "rate": {
+        "value": 1539.37,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.28.rate"
+      },
+      "valid_from": "2025-09-30",
+      "valid_to": null,
+      "is_current": true,
+      "bookings": {
+        "value": 496,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.28.bookings"
+      },
+      "quantity": {
+        "value": 1792,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.28.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 1,
+      "rate": {
+        "value": 1265,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.29.rate"
+      },
+      "valid_from": "2022-08-31",
+      "valid_to": "2022-12-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.29.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.29.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 2,
+      "rate": {
+        "value": 1214.02,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.30.rate"
+      },
+      "valid_from": "2022-12-31",
+      "valid_to": "2023-05-02",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.30.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.30.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 3,
+      "rate": {
+        "value": 1273.63,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.31.rate"
+      },
+      "valid_from": "2023-05-02",
+      "valid_to": "2023-09-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.31.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.31.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 4,
+      "rate": {
+        "value": 1235.04,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.32.rate"
+      },
+      "valid_from": "2023-09-01",
+      "valid_to": "2024-01-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.32.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.32.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 5,
+      "rate": {
+        "value": 1275.43,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.33.rate"
+      },
+      "valid_from": "2024-01-31",
+      "valid_to": "2024-05-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.33.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.33.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 6,
+      "rate": {
+        "value": 1229.9,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.34.rate"
+      },
+      "valid_from": "2024-05-01",
+      "valid_to": "2024-07-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.34.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.34.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 7,
+      "rate": {
+        "value": 1278.36,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.35.rate"
+      },
+      "valid_from": "2024-07-31",
+      "valid_to": "2024-10-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.35.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.35.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 8,
+      "rate": {
+        "value": 1316.97,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.36.rate"
+      },
+      "valid_from": "2024-10-30",
+      "valid_to": "2025-03-01",
+      "is_current": false,
+      "bookings": {
+        "value": 452,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.36.bookings"
+      },
+      "quantity": {
+        "value": 1588,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.36.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 9,
+      "rate": {
+        "value": 1356.61,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.37.rate"
+      },
+      "valid_from": "2025-03-01",
+      "valid_to": "2025-07-01",
+      "is_current": false,
+      "bookings": {
+        "value": 1092,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.37.bookings"
+      },
+      "quantity": {
+        "value": 3793,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.37.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 10,
+      "rate": {
+        "value": 1407.08,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.38.rate"
+      },
+      "valid_from": "2025-07-01",
+      "valid_to": "2025-12-31",
+      "is_current": false,
+      "bookings": {
+        "value": 1462,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.38.bookings"
+      },
+      "quantity": {
+        "value": 5141,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.38.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "version": 11,
+      "rate": {
+        "value": 1457.73,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.39.rate"
+      },
+      "valid_from": "2025-12-31",
+      "valid_to": null,
+      "is_current": true,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.39.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.39.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 1,
+      "rate": {
+        "value": 1265,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.40.rate"
+      },
+      "valid_from": "2022-08-31",
+      "valid_to": "2022-12-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.40.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.40.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 2,
+      "rate": {
+        "value": 1309.28,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.41.rate"
+      },
+      "valid_from": "2022-12-31",
+      "valid_to": "2023-06-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.41.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.41.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 3,
+      "rate": {
+        "value": 1368.98,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.42.rate"
+      },
+      "valid_from": "2023-06-01",
+      "valid_to": "2023-10-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.42.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.42.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 4,
+      "rate": {
+        "value": 1407.17,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.43.rate"
+      },
+      "valid_from": "2023-10-01",
+      "valid_to": "2024-04-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.43.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.43.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 5,
+      "rate": {
+        "value": 1448.4,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.44.rate"
+      },
+      "valid_from": "2024-04-01",
+      "valid_to": "2024-08-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.44.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.44.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 6,
+      "rate": {
+        "value": 1401.18,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.45.rate"
+      },
+      "valid_from": "2024-08-31",
+      "valid_to": "2025-03-02",
+      "is_current": false,
+      "bookings": {
+        "value": 412,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.45.bookings"
+      },
+      "quantity": {
+        "value": 1466,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.45.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 7,
+      "rate": {
+        "value": 1453.44,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.46.rate"
+      },
+      "valid_from": "2025-03-02",
+      "valid_to": "2025-06-01",
+      "is_current": false,
+      "bookings": {
+        "value": 674,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.46.bookings"
+      },
+      "quantity": {
+        "value": 2308,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.46.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 8,
+      "rate": {
+        "value": 1492.68,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.47.rate"
+      },
+      "valid_from": "2025-06-01",
+      "valid_to": "2025-08-31",
+      "is_current": false,
+      "bookings": {
+        "value": 756,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.47.bookings"
+      },
+      "quantity": {
+        "value": 2696,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.47.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 9,
+      "rate": {
+        "value": 1418.64,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.48.rate"
+      },
+      "valid_from": "2025-08-31",
+      "valid_to": "2025-12-31",
+      "is_current": false,
+      "bookings": {
+        "value": 874,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.48.bookings"
+      },
+      "quantity": {
+        "value": 3062,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.48.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "version": 10,
+      "rate": {
+        "value": 1476.95,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.49.rate"
+      },
+      "valid_from": "2025-12-31",
+      "valid_to": null,
+      "is_current": true,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.49.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.49.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 1,
+      "rate": {
+        "value": 1100,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.50.rate"
+      },
+      "valid_from": "2022-08-31",
+      "valid_to": "2022-12-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.50.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.50.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 2,
+      "rate": {
+        "value": 1151.81,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.51.rate"
+      },
+      "valid_from": "2022-12-31",
+      "valid_to": "2023-06-01",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.51.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.51.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 3,
+      "rate": {
+        "value": 1190.86,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.52.rate"
+      },
+      "valid_from": "2023-06-01",
+      "valid_to": "2023-08-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.52.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.52.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 4,
+      "rate": {
+        "value": 1229.8,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.53.rate"
+      },
+      "valid_from": "2023-08-31",
+      "valid_to": "2023-12-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.53.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.53.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 5,
+      "rate": {
+        "value": 1290.06,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.54.rate"
+      },
+      "valid_from": "2023-12-31",
+      "valid_to": "2024-05-31",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.54.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.54.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 6,
+      "rate": {
+        "value": 1319.47,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.55.rate"
+      },
+      "valid_from": "2024-05-31",
+      "valid_to": "2024-09-30",
+      "is_current": false,
+      "bookings": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.55.bookings"
+      },
+      "quantity": {
+        "value": 0,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.55.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 7,
+      "rate": {
+        "value": 1368.29,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.56.rate"
+      },
+      "valid_from": "2024-09-30",
+      "valid_to": "2025-01-30",
+      "is_current": false,
+      "bookings": {
+        "value": 124,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.56.bookings"
+      },
+      "quantity": {
+        "value": 409,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.56.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 8,
+      "rate": {
+        "value": 1421.52,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.57.rate"
+      },
+      "valid_from": "2025-01-30",
+      "valid_to": "2025-08-01",
+      "is_current": false,
+      "bookings": {
+        "value": 871,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.57.bookings"
+      },
+      "quantity": {
+        "value": 2988,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.57.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 9,
+      "rate": {
+        "value": 1392.95,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.58.rate"
+      },
+      "valid_from": "2025-08-01",
+      "valid_to": "2025-12-01",
+      "is_current": false,
+      "bookings": {
+        "value": 613,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.58.bookings"
+      },
+      "quantity": {
+        "value": 2167,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.58.quantity"
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "version": 10,
+      "rate": {
+        "value": 1336.81,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.59.rate"
+      },
+      "valid_from": "2025-12-01",
+      "valid_to": null,
+      "is_current": true,
+      "bookings": {
+        "value": 163,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.59.bookings"
+      },
+      "quantity": {
+        "value": 565,
+        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.59.quantity"
+      }
+    }
+  ],
+  "notices": []
+}

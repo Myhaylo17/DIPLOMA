@@ -1,0 +1,816 @@
+{
+  "profile": "car_rental",
+  "metric_id": "revenue",
+  "metric_label": "Revenue",
+  "unit": "money",
+  "zero_mode": "entry_exit",
+  "grain": "monthly",
+  "table": "gold_kpi_agg",
+  "data_version": "18f395fd68614498-dc3000",
+  "base": {
+    "start": "2025-11-01",
+    "end": "2025-12-01",
+    "days": 30
+  },
+  "comparison": {
+    "start": "2025-12-01",
+    "end": "2026-01-01",
+    "days": 31
+  },
+  "base_value": {
+    "value": 6157955.09,
+    "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=base"
+  },
+  "comparison_value": {
+    "value": 7316392.18,
+    "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=comparison"
+  },
+  "change": {
+    "value": 1158437.0899999999,
+    "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=change"
+  },
+  "change_pct": {
+    "value": 0.18812041872166363,
+    "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=change_pct"
+  },
+  "residual": {
+    "value": -9.313225746154785e-10,
+    "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=residual"
+  },
+  "relative_residual": {
+    "value": 6.911819592842352e-17,
+    "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=rel_residual"
+  },
+  "steps": [
+    {
+      "id": "capacity",
+      "label": "Capacity",
+      "symbol": "A",
+      "kind": "factor",
+      "value": {
+        "value": 287115.60008374037,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=step.capacity"
+      },
+      "share_of_change": {
+        "value": 0.24784738209973958,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=share.capacity"
+      },
+      "formula": "A = Σ available_days",
+      "top_segments": [
+        {
+          "segment": {
+            "class": "COMP",
+            "branch": "BR01"
+          },
+          "effect": {
+            "value": 59741.20681753797,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.capacity.0"
+          }
+        },
+        {
+          "segment": {
+            "class": "COMP",
+            "branch": "BR02"
+          },
+          "effect": {
+            "value": 57747.799080561344,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.capacity.1"
+          }
+        },
+        {
+          "segment": {
+            "class": "ECON",
+            "branch": "BR01"
+          },
+          "effect": {
+            "value": 50804.34784735115,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.capacity.2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "utilization",
+      "label": "Utilization",
+      "symbol": "U",
+      "kind": "factor",
+      "value": {
+        "value": 767055.6042606417,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=step.utilization"
+      },
+      "share_of_change": {
+        "value": 0.6621469658405377,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=share.utilization"
+      },
+      "formula": "U = Σ rented_days / Σ available_days",
+      "top_segments": [
+        {
+          "segment": {
+            "class": "COMP",
+            "branch": "BR01"
+          },
+          "effect": {
+            "value": 159604.10190641414,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.utilization.0"
+          }
+        },
+        {
+          "segment": {
+            "class": "COMP",
+            "branch": "BR02"
+          },
+          "effect": {
+            "value": 154278.53068778836,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.utilization.1"
+          }
+        },
+        {
+          "segment": {
+            "class": "ECON",
+            "branch": "BR01"
+          },
+          "effect": {
+            "value": 135728.46520966402,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.utilization.2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "demand_mix",
+      "label": "Demand mix",
+      "symbol": "S_i",
+      "kind": "factor",
+      "value": {
+        "value": 62072.19669880154,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=step.demand_mix"
+      },
+      "share_of_change": {
+        "value": 0.05358270831849967,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=share.demand_mix"
+      },
+      "formula": "S_i = rented_days / Σ rented_days",
+      "top_segments": [
+        {
+          "segment": {
+            "class": "COMP",
+            "branch": "BR02"
+          },
+          "effect": {
+            "value": 191425.4319652717,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.demand_mix.0"
+          }
+        },
+        {
+          "segment": {
+            "class": "ECON",
+            "branch": "BR01"
+          },
+          "effect": {
+            "value": -177467.58469772787,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.demand_mix.1"
+          }
+        },
+        {
+          "segment": {
+            "class": "ECON",
+            "branch": "BR02"
+          },
+          "effect": {
+            "value": -136536.00232551535,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.demand_mix.2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "price",
+      "label": "Price",
+      "symbol": "P_i",
+      "kind": "factor",
+      "value": {
+        "value": 42193.68895681722,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=step.price"
+      },
+      "share_of_change": {
+        "value": 0.036422943741223984,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=share.price"
+      },
+      "formula": "P_i = revenue / rented_days",
+      "top_segments": [
+        {
+          "segment": {
+            "class": "COMP",
+            "branch": "BR01"
+          },
+          "effect": {
+            "value": 59688.26998911524,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.price.0"
+          }
+        },
+        {
+          "segment": {
+            "class": "ECON",
+            "branch": "BR03"
+          },
+          "effect": {
+            "value": -28479.899858744855,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.price.1"
+          }
+        },
+        {
+          "segment": {
+            "class": "ECON",
+            "branch": "BR02"
+          },
+          "effect": {
+            "value": 5934.756318851451,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=top.price.2"
+          }
+        }
+      ]
+    },
+    {
+      "id": "entry_exit",
+      "label": "Entry/Exit",
+      "symbol": null,
+      "kind": "entry_exit",
+      "value": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=step.entry_exit"
+      },
+      "share_of_change": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=share.entry_exit"
+      },
+      "formula": "change of segments that exist in one period only (LMDI mode entry_exit)",
+      "top_segments": []
+    }
+  ],
+  "tree": [
+    {
+      "id": "revenue",
+      "label": "Revenue",
+      "parent": null,
+      "kind": "metric",
+      "sign": 1,
+      "formula": "revenue = A · U · S_i · P_i",
+      "base": {
+        "value": 6157955.09,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.base"
+      },
+      "comparison": {
+        "value": 7316392.18,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.comparison"
+      },
+      "change": {
+        "value": 1158437.0899999999,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.change"
+      },
+      "contribution": {
+        "value": 1158437.0899999999,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.contribution"
+      },
+      "share_of_parent": null
+    },
+    {
+      "id": "revenue.capacity",
+      "label": "Capacity",
+      "parent": "revenue",
+      "kind": "factor",
+      "sign": 1,
+      "formula": "A = Σ available_days",
+      "base": null,
+      "comparison": null,
+      "change": {
+        "value": 287115.60008374037,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.capacity.change"
+      },
+      "contribution": {
+        "value": 287115.60008374037,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.capacity.contribution"
+      },
+      "share_of_parent": {
+        "value": 0.24784738209973958,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.capacity.share"
+      }
+    },
+    {
+      "id": "revenue.utilization",
+      "label": "Utilization",
+      "parent": "revenue",
+      "kind": "factor",
+      "sign": 1,
+      "formula": "U = Σ rented_days / Σ available_days",
+      "base": null,
+      "comparison": null,
+      "change": {
+        "value": 767055.6042606417,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.utilization.change"
+      },
+      "contribution": {
+        "value": 767055.6042606417,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.utilization.contribution"
+      },
+      "share_of_parent": {
+        "value": 0.6621469658405377,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.utilization.share"
+      }
+    },
+    {
+      "id": "revenue.demand_mix",
+      "label": "Demand mix",
+      "parent": "revenue",
+      "kind": "factor",
+      "sign": 1,
+      "formula": "S_i = rented_days / Σ rented_days",
+      "base": null,
+      "comparison": null,
+      "change": {
+        "value": 62072.19669880154,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.demand_mix.change"
+      },
+      "contribution": {
+        "value": 62072.19669880154,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.demand_mix.contribution"
+      },
+      "share_of_parent": {
+        "value": 0.05358270831849967,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.demand_mix.share"
+      }
+    },
+    {
+      "id": "revenue.price",
+      "label": "Price",
+      "parent": "revenue",
+      "kind": "factor",
+      "sign": 1,
+      "formula": "P_i = revenue / rented_days",
+      "base": null,
+      "comparison": null,
+      "change": {
+        "value": 42193.68895681722,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.price.change"
+      },
+      "contribution": {
+        "value": 42193.68895681722,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.price.contribution"
+      },
+      "share_of_parent": {
+        "value": 0.036422943741223984,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=tree.revenue.price.share"
+      }
+    }
+  ],
+  "segments": [
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR01"
+      },
+      "base": {
+        "value": 1225811.72,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.base"
+      },
+      "comparison": {
+        "value": 1583260.4800000002,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.comparison"
+      },
+      "change": {
+        "value": 357448.76000000024,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.change"
+      },
+      "entry_exit": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.entry_exit"
+      },
+      "effects": {
+        "capacity": {
+          "value": 59741.20681753797,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.fx.capacity"
+        },
+        "utilization": {
+          "value": 159604.10190641414,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.fx.utilization"
+        },
+        "demand_mix": {
+          "value": 78415.18128693292,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.fx.demand_mix"
+        },
+        "price": {
+          "value": 59688.26998911524,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.0.fx.price"
+        }
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR02"
+      },
+      "base": {
+        "value": 1160058.28,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.base"
+      },
+      "comparison": {
+        "value": 1560307.31,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.comparison"
+      },
+      "change": {
+        "value": 400249.03,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.change"
+      },
+      "entry_exit": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.entry_exit"
+      },
+      "effects": {
+        "capacity": {
+          "value": 57747.799080561344,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.fx.capacity"
+        },
+        "utilization": {
+          "value": 154278.53068778836,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.fx.utilization"
+        },
+        "demand_mix": {
+          "value": 191425.4319652717,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.fx.demand_mix"
+        },
+        "price": {
+          "value": -3202.73173362126,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.1.fx.price"
+        }
+      }
+    },
+    {
+      "key": {
+        "class": "COMP",
+        "branch": "BR03"
+      },
+      "base": {
+        "value": 820246.87,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.base"
+      },
+      "comparison": {
+        "value": 1016585.75,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.comparison"
+      },
+      "change": {
+        "value": 196338.88,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.change"
+      },
+      "entry_exit": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.entry_exit"
+      },
+      "effects": {
+        "capacity": {
+          "value": 39127.22732958247,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.fx.capacity"
+        },
+        "utilization": {
+          "value": 104531.96898246849,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.fx.utilization"
+        },
+        "demand_mix": {
+          "value": 48865.44108744533,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.fx.demand_mix"
+        },
+        "price": {
+          "value": 3814.2426005039483,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.2.fx.price"
+        }
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR01"
+      },
+      "base": {
+        "value": 1181213.34,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.base"
+      },
+      "comparison": {
+        "value": 1194717.62,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.comparison"
+      },
+      "change": {
+        "value": 13504.280000000028,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.change"
+      },
+      "entry_exit": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.entry_exit"
+      },
+      "effects": {
+        "capacity": {
+          "value": 50804.34784735115,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.fx.capacity"
+        },
+        "utilization": {
+          "value": 135728.46520966402,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.fx.utilization"
+        },
+        "demand_mix": {
+          "value": -177467.58469772787,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.fx.demand_mix"
+        },
+        "price": {
+          "value": 4439.051640712699,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.3.fx.price"
+        }
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR02"
+      },
+      "base": {
+        "value": 1058596.4,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.base"
+      },
+      "comparison": {
+        "value": 1097231.52,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.comparison"
+      },
+      "change": {
+        "value": 38635.12000000011,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.change"
+      },
+      "entry_exit": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.entry_exit"
+      },
+      "effects": {
+        "capacity": {
+          "value": 46093.46241079935,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.fx.capacity"
+        },
+        "utilization": {
+          "value": 123142.90359586466,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.fx.utilization"
+        },
+        "demand_mix": {
+          "value": -136536.00232551535,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.fx.demand_mix"
+        },
+        "price": {
+          "value": 5934.756318851451,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.4.fx.price"
+        }
+      }
+    },
+    {
+      "key": {
+        "class": "ECON",
+        "branch": "BR03"
+      },
+      "base": {
+        "value": 712028.48,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.base"
+      },
+      "comparison": {
+        "value": 864289.5,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.comparison"
+      },
+      "change": {
+        "value": 152261.02000000002,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.change"
+      },
+      "entry_exit": {
+        "value": 0,
+        "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.entry_exit"
+      },
+      "effects": {
+        "capacity": {
+          "value": 33601.556597908086,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.fx.capacity"
+        },
+        "utilization": {
+          "value": 89769.63387844198,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.fx.utilization"
+        },
+        "demand_mix": {
+          "value": 57369.72938239479,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.fx.demand_mix"
+        },
+        "price": {
+          "value": -28479.899858744855,
+          "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=seg.5.fx.price"
+        }
+      }
+    }
+  ],
+  "by_dimension": [
+    {
+      "dimension": "class",
+      "label": "Class",
+      "rows": [
+        {
+          "value": "COMP",
+          "base": {
+            "value": 3206116.87,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.base"
+          },
+          "comparison": {
+            "value": 4160153.54,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.comparison"
+          },
+          "change": {
+            "value": 954036.6699999999,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.change"
+          },
+          "entry_exit": {
+            "value": 0,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.entry_exit"
+          },
+          "effects": {
+            "capacity": {
+              "value": 156616.23322768178,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.fx.capacity"
+            },
+            "utilization": {
+              "value": 418414.601576671,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.fx.utilization"
+            },
+            "demand_mix": {
+              "value": 318706.05433964997,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.fx.demand_mix"
+            },
+            "price": {
+              "value": 60299.780855997924,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.0.fx.price"
+            }
+          }
+        },
+        {
+          "value": "ECON",
+          "base": {
+            "value": 2951838.22,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.base"
+          },
+          "comparison": {
+            "value": 3156238.64,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.comparison"
+          },
+          "change": {
+            "value": 204400.41999999993,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.change"
+          },
+          "entry_exit": {
+            "value": 0,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.entry_exit"
+          },
+          "effects": {
+            "capacity": {
+              "value": 130499.3668560586,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.fx.capacity"
+            },
+            "utilization": {
+              "value": 348641.00268397067,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.fx.utilization"
+            },
+            "demand_mix": {
+              "value": -256633.8576408484,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.fx.demand_mix"
+            },
+            "price": {
+              "value": -18106.091899180705,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.class.1.fx.price"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "dimension": "branch",
+      "label": "Branch",
+      "rows": [
+        {
+          "value": "BR01",
+          "base": {
+            "value": 2407025.06,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.base"
+          },
+          "comparison": {
+            "value": 2777978.1000000006,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.comparison"
+          },
+          "change": {
+            "value": 370953.0400000005,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.change"
+          },
+          "entry_exit": {
+            "value": 0,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.entry_exit"
+          },
+          "effects": {
+            "capacity": {
+              "value": 110545.55466488912,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.fx.capacity"
+            },
+            "utilization": {
+              "value": 295332.56711607816,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.fx.utilization"
+            },
+            "demand_mix": {
+              "value": -99052.40341079496,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.fx.demand_mix"
+            },
+            "price": {
+              "value": 64127.32162982794,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.0.fx.price"
+            }
+          }
+        },
+        {
+          "value": "BR02",
+          "base": {
+            "value": 2218654.6799999997,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.base"
+          },
+          "comparison": {
+            "value": 2657538.83,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.comparison"
+          },
+          "change": {
+            "value": 438884.1500000004,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.change"
+          },
+          "entry_exit": {
+            "value": 0,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.entry_exit"
+          },
+          "effects": {
+            "capacity": {
+              "value": 103841.2614913607,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.fx.capacity"
+            },
+            "utilization": {
+              "value": 277421.43428365304,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.fx.utilization"
+            },
+            "demand_mix": {
+              "value": 54889.42963975636,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.fx.demand_mix"
+            },
+            "price": {
+              "value": 2732.0245852301914,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.1.fx.price"
+            }
+          }
+        },
+        {
+          "value": "BR03",
+          "base": {
+            "value": 1532275.35,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.base"
+          },
+          "comparison": {
+            "value": 1880875.25,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.comparison"
+          },
+          "change": {
+            "value": 348599.8999999999,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.change"
+          },
+          "entry_exit": {
+            "value": 0,
+            "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.entry_exit"
+          },
+          "effects": {
+            "capacity": {
+              "value": 72728.78392749056,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.fx.capacity"
+            },
+            "utilization": {
+              "value": 194301.60286091047,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.fx.utilization"
+            },
+            "demand_mix": {
+              "value": 106235.17046984012,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.fx.demand_mix"
+            },
+            "price": {
+              "value": -24665.657258240906,
+              "explain_key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=dim.branch.2.fx.price"
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "code": "period_length_mismatch",
+      "message": "Periods differ in length; the difference in days is part of the capacity effect.",
+      "context": {
+        "base_days": 30,
+        "comparison_days": 31
+      }
+    }
+  ]
+}
