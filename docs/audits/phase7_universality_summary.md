@@ -20,7 +20,7 @@ Branch `phase/7-should`, 2026-12-23. Real data. All figures come from runs on th
 The file is not in the repository. To reproduce, download it to `.claude-tmp/external/hotel_bookings.csv` and run `make e6`.
 
 ## Verdict
-The claim of KB §1.1 holds for the analytical core and does **not** hold without changes for the platform around it. It took platform work once; a further file of the same shape needs a YAML profile and no code.
+The claim of KB §1.1 holds for the analytical core and does **not** hold without changes for the platform around it. It took platform work once; a further file of the same shape needs a YAML profile and no code, as long as its column names do not collide with those of the loader (known limitation M20).
 
 ### (a) Hotel domain logic in React or `engine/`: 0 lines
 - `git diff main -- src/kpitree/engine` is empty.
@@ -61,7 +61,7 @@ Still visible:
 
 **Latest year on year** (August 2016 to August 2017): revenue 1,822,416.64 € to 2,015,302.46 €; ADR +199,000.15, room nights −7,417.90, room mix +887.58, entry/exit +416.00. Laspeyres and Paasche leave a relative residual of 1.2e-3; sequential substitution depends on the factor order (spread 7.8e-4). There is no ground truth, so this says nothing about the true cause.
 
-**Latency** of one decomposition request over real HTTP (222 requests): median 19.7 ms, p95 53.3 ms, max 422.7 ms in the recorded run. The median stayed between 19.7 and 24.8 ms over three repeats; p95 varied from 22.8 to 271.0 ms and the maximum from 49.1 to 484.4 ms. Other work was loading the machine (87 % CPU when checked), so the tail is not a clean measurement. KB target: under 500 ms.
+**Latency** of one decomposition request over real HTTP (222 requests), recorded run of the second evaluation (2026-12-23, corrected code): median 19.8 ms, p95 23.3 ms, max 51.7 ms. The first run had median 19.7 ms, p95 53.3 ms and max 422.7 ms. Other work was loading the machine in both, so the tail is not a clean measurement. KB target: under 500 ms.
 
 **Data quality.**
 | Rule | Outcome | Rows |
@@ -75,6 +75,9 @@ Still visible:
 | H07 zero rate | warning | 1,066 |
 | H08 guest count missing | warning | 4 |
 | H09 row identical to an earlier one | warning | 31,930 |
+| H10 arrival outside the period of the data (A-049) | error | 0 |
+
+H10 was added after the system audit. E6 was then repeated on the same file (same SHA-256): apart from this rule, the timings and the time of the run, the recorded results did not change.
 
 **What-If.** Disabled (KB §3.12: the rate is endogenous). The API answers 422 `capability_disabled` for What-If and the PIT audit; the page explains why. That the simulator works for revenue without costs is shown separately on generated data (`tests/metrics/test_whatif_revenue_only.py`); it says nothing about hotels.
 
@@ -104,4 +107,6 @@ Demo data: the SHA-256 of `data/gold/analytic.duckdb` and of `app_state/app_stat
 
 After the deletion: `make check` passed (pytest 468, Vitest 251), `pnpm build` succeeded, Playwright with axe passed (25, with the second profile published from the 25-row test fixture into `.claude-tmp/e2e/`).
 
-Without the data set, choosing Hotel Bookings in the application answers "the analytic database is not published yet" until `make e6` has been run.
+Without the data set, choosing Hotel Bookings in the application answers "the analytic database is not published yet" until `make e6` has been run. The page then links back to the default profile, and the profile switch keeps working (audit M14; before that fix the page was a dead end).
+
+The file was downloaded again after the system audit for the second evaluation and the current hotel screenshots, and deleted afterwards together with everything derived from it.
