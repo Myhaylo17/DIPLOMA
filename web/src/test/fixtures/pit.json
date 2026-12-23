@@ -1,6 +1,9 @@
 {
   "audit": "tariffs",
   "label": "Tariffs",
+  "kind": "versioned_rate",
+  "value_label": "value",
+  "entity_label": null,
   "keys": ["class", "branch"],
   "period": {
     "start": "2025-01-01",
@@ -32,8 +35,10 @@
     "unmatched_quantity": {
       "value": 0,
       "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=total.unmatched"
-    }
+    },
+    "moved": null
   },
+  "components": [],
   "by_key": [
     {
       "key": "class",
@@ -2278,10 +2283,17 @@
         "branch": "BR01"
       },
       "version": 1,
-      "rate": {
-        "value": 1610,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.0.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1610,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.0.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-08-31",
       "valid_to": "2022-11-30",
       "is_current": false,
@@ -2300,10 +2312,17 @@
         "branch": "BR01"
       },
       "version": 2,
-      "rate": {
-        "value": 1682.29,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.1.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1682.29,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.1.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-11-30",
       "valid_to": "2023-04-01",
       "is_current": false,
@@ -2322,10 +2341,17 @@
         "branch": "BR01"
       },
       "version": 3,
-      "rate": {
-        "value": 1731.58,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.2.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1731.58,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.2.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-04-01",
       "valid_to": "2023-07-01",
       "is_current": false,
@@ -2344,10 +2370,17 @@
         "branch": "BR01"
       },
       "version": 4,
-      "rate": {
-        "value": 1780.41,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.3.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1780.41,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.3.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-07-01",
       "valid_to": "2023-12-31",
       "is_current": false,
@@ -2366,10 +2399,17 @@
         "branch": "BR01"
       },
       "version": 5,
-      "rate": {
-        "value": 1848.42,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.4.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1848.42,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.4.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-12-31",
       "valid_to": "2024-03-31",
       "is_current": false,
@@ -2388,10 +2428,17 @@
         "branch": "BR01"
       },
       "version": 6,
-      "rate": {
-        "value": 1896.48,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.5.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1896.48,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.5.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-03-31",
       "valid_to": "2024-09-30",
       "is_current": false,
@@ -2410,10 +2457,17 @@
         "branch": "BR01"
       },
       "version": 7,
-      "rate": {
-        "value": 1950.72,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.6.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1950.72,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.6.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-09-30",
       "valid_to": "2025-03-01",
       "is_current": false,
@@ -2432,10 +2486,17 @@
         "branch": "BR01"
       },
       "version": 8,
-      "rate": {
-        "value": 2034.99,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.7.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 2034.99,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.7.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-03-01",
       "valid_to": "2025-05-31",
       "is_current": false,
@@ -2454,10 +2515,17 @@
         "branch": "BR01"
       },
       "version": 9,
-      "rate": {
-        "value": 2081.59,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.8.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 2081.59,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.8.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-05-31",
       "valid_to": "2025-11-30",
       "is_current": false,
@@ -2476,10 +2544,17 @@
         "branch": "BR01"
       },
       "version": 10,
-      "rate": {
-        "value": 2181.51,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.9.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 2181.51,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.9.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-11-30",
       "valid_to": null,
       "is_current": true,
@@ -2498,10 +2573,17 @@
         "branch": "BR02"
       },
       "version": 1,
-      "rate": {
-        "value": 1610,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.10.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1610,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.10.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-08-31",
       "valid_to": "2023-01-30",
       "is_current": false,
@@ -2520,10 +2602,17 @@
         "branch": "BR02"
       },
       "version": 2,
-      "rate": {
-        "value": 1652.67,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.11.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1652.67,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.11.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-01-30",
       "valid_to": "2023-08-01",
       "is_current": false,
@@ -2542,10 +2631,17 @@
         "branch": "BR02"
       },
       "version": 3,
-      "rate": {
-        "value": 1582.76,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.12.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1582.76,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.12.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-08-01",
       "valid_to": "2023-10-31",
       "is_current": false,
@@ -2564,10 +2660,17 @@
         "branch": "BR02"
       },
       "version": 4,
-      "rate": {
-        "value": 1537.02,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.13.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1537.02,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.13.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-10-31",
       "valid_to": "2024-03-31",
       "is_current": false,
@@ -2586,10 +2689,17 @@
         "branch": "BR02"
       },
       "version": 5,
-      "rate": {
-        "value": 1604.03,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.14.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1604.03,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.14.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-03-31",
       "valid_to": "2024-08-30",
       "is_current": false,
@@ -2608,10 +2718,17 @@
         "branch": "BR02"
       },
       "version": 6,
-      "rate": {
-        "value": 1552.38,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.15.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1552.38,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.15.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-08-30",
       "valid_to": "2024-12-30",
       "is_current": false,
@@ -2630,10 +2747,17 @@
         "branch": "BR02"
       },
       "version": 7,
-      "rate": {
-        "value": 1613.39,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.16.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1613.39,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.16.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-12-30",
       "valid_to": "2025-05-31",
       "is_current": false,
@@ -2652,10 +2776,17 @@
         "branch": "BR02"
       },
       "version": 8,
-      "rate": {
-        "value": 1668.41,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.17.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1668.41,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.17.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-05-31",
       "valid_to": "2025-10-30",
       "is_current": false,
@@ -2674,10 +2805,17 @@
         "branch": "BR02"
       },
       "version": 9,
-      "rate": {
-        "value": 1702.95,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.18.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1702.95,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.18.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-10-30",
       "valid_to": null,
       "is_current": true,
@@ -2696,10 +2834,17 @@
         "branch": "BR03"
       },
       "version": 1,
-      "rate": {
-        "value": 1400,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.19.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1400,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.19.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-08-31",
       "valid_to": "2023-03-02",
       "is_current": false,
@@ -2718,10 +2863,17 @@
         "branch": "BR03"
       },
       "version": 2,
-      "rate": {
-        "value": 1366.68,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.20.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1366.68,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.20.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-03-02",
       "valid_to": "2023-08-01",
       "is_current": false,
@@ -2740,10 +2892,17 @@
         "branch": "BR03"
       },
       "version": 3,
-      "rate": {
-        "value": 1403.72,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.21.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1403.72,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.21.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-08-01",
       "valid_to": "2023-10-31",
       "is_current": false,
@@ -2762,10 +2921,17 @@
         "branch": "BR03"
       },
       "version": 4,
-      "rate": {
-        "value": 1439.09,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.22.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1439.09,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.22.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-10-31",
       "valid_to": "2024-03-01",
       "is_current": false,
@@ -2784,10 +2950,17 @@
         "branch": "BR03"
       },
       "version": 5,
-      "rate": {
-        "value": 1494.21,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.23.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1494.21,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.23.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-03-01",
       "valid_to": "2024-05-31",
       "is_current": false,
@@ -2806,10 +2979,17 @@
         "branch": "BR03"
       },
       "version": 6,
-      "rate": {
-        "value": 1559.36,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.24.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1559.36,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.24.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-05-31",
       "valid_to": "2024-09-30",
       "is_current": false,
@@ -2828,10 +3008,17 @@
         "branch": "BR03"
       },
       "version": 7,
-      "rate": {
-        "value": 1622.67,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.25.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1622.67,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.25.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-09-30",
       "valid_to": "2024-12-30",
       "is_current": false,
@@ -2850,10 +3037,17 @@
         "branch": "BR03"
       },
       "version": 8,
-      "rate": {
-        "value": 1552.25,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.26.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1552.25,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.26.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-12-30",
       "valid_to": "2025-03-31",
       "is_current": false,
@@ -2872,10 +3066,17 @@
         "branch": "BR03"
       },
       "version": 9,
-      "rate": {
-        "value": 1616.82,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.27.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1616.82,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.27.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-03-31",
       "valid_to": "2025-09-30",
       "is_current": false,
@@ -2894,10 +3095,17 @@
         "branch": "BR03"
       },
       "version": 10,
-      "rate": {
-        "value": 1539.37,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.28.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1539.37,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.28.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-09-30",
       "valid_to": null,
       "is_current": true,
@@ -2916,10 +3124,17 @@
         "branch": "BR01"
       },
       "version": 1,
-      "rate": {
-        "value": 1265,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.29.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1265,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.29.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-08-31",
       "valid_to": "2022-12-31",
       "is_current": false,
@@ -2938,10 +3153,17 @@
         "branch": "BR01"
       },
       "version": 2,
-      "rate": {
-        "value": 1214.02,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.30.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1214.02,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.30.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-12-31",
       "valid_to": "2023-05-02",
       "is_current": false,
@@ -2960,10 +3182,17 @@
         "branch": "BR01"
       },
       "version": 3,
-      "rate": {
-        "value": 1273.63,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.31.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1273.63,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.31.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-05-02",
       "valid_to": "2023-09-01",
       "is_current": false,
@@ -2982,10 +3211,17 @@
         "branch": "BR01"
       },
       "version": 4,
-      "rate": {
-        "value": 1235.04,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.32.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1235.04,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.32.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-09-01",
       "valid_to": "2024-01-31",
       "is_current": false,
@@ -3004,10 +3240,17 @@
         "branch": "BR01"
       },
       "version": 5,
-      "rate": {
-        "value": 1275.43,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.33.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1275.43,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.33.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-01-31",
       "valid_to": "2024-05-01",
       "is_current": false,
@@ -3026,10 +3269,17 @@
         "branch": "BR01"
       },
       "version": 6,
-      "rate": {
-        "value": 1229.9,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.34.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1229.9,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.34.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-05-01",
       "valid_to": "2024-07-31",
       "is_current": false,
@@ -3048,10 +3298,17 @@
         "branch": "BR01"
       },
       "version": 7,
-      "rate": {
-        "value": 1278.36,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.35.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1278.36,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.35.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-07-31",
       "valid_to": "2024-10-30",
       "is_current": false,
@@ -3070,10 +3327,17 @@
         "branch": "BR01"
       },
       "version": 8,
-      "rate": {
-        "value": 1316.97,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.36.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1316.97,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.36.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-10-30",
       "valid_to": "2025-03-01",
       "is_current": false,
@@ -3092,10 +3356,17 @@
         "branch": "BR01"
       },
       "version": 9,
-      "rate": {
-        "value": 1356.61,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.37.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1356.61,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.37.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-03-01",
       "valid_to": "2025-07-01",
       "is_current": false,
@@ -3114,10 +3385,17 @@
         "branch": "BR01"
       },
       "version": 10,
-      "rate": {
-        "value": 1407.08,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.38.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1407.08,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.38.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-07-01",
       "valid_to": "2025-12-31",
       "is_current": false,
@@ -3136,10 +3414,17 @@
         "branch": "BR01"
       },
       "version": 11,
-      "rate": {
-        "value": 1457.73,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.39.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1457.73,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.39.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-12-31",
       "valid_to": null,
       "is_current": true,
@@ -3158,10 +3443,17 @@
         "branch": "BR02"
       },
       "version": 1,
-      "rate": {
-        "value": 1265,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.40.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1265,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.40.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-08-31",
       "valid_to": "2022-12-31",
       "is_current": false,
@@ -3180,10 +3472,17 @@
         "branch": "BR02"
       },
       "version": 2,
-      "rate": {
-        "value": 1309.28,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.41.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1309.28,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.41.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-12-31",
       "valid_to": "2023-06-01",
       "is_current": false,
@@ -3202,10 +3501,17 @@
         "branch": "BR02"
       },
       "version": 3,
-      "rate": {
-        "value": 1368.98,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.42.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1368.98,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.42.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-06-01",
       "valid_to": "2023-10-01",
       "is_current": false,
@@ -3224,10 +3530,17 @@
         "branch": "BR02"
       },
       "version": 4,
-      "rate": {
-        "value": 1407.17,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.43.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1407.17,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.43.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-10-01",
       "valid_to": "2024-04-01",
       "is_current": false,
@@ -3246,10 +3559,17 @@
         "branch": "BR02"
       },
       "version": 5,
-      "rate": {
-        "value": 1448.4,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.44.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1448.4,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.44.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-04-01",
       "valid_to": "2024-08-31",
       "is_current": false,
@@ -3268,10 +3588,17 @@
         "branch": "BR02"
       },
       "version": 6,
-      "rate": {
-        "value": 1401.18,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.45.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1401.18,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.45.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-08-31",
       "valid_to": "2025-03-02",
       "is_current": false,
@@ -3290,10 +3617,17 @@
         "branch": "BR02"
       },
       "version": 7,
-      "rate": {
-        "value": 1453.44,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.46.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1453.44,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.46.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-03-02",
       "valid_to": "2025-06-01",
       "is_current": false,
@@ -3312,10 +3646,17 @@
         "branch": "BR02"
       },
       "version": 8,
-      "rate": {
-        "value": 1492.68,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.47.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1492.68,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.47.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-06-01",
       "valid_to": "2025-08-31",
       "is_current": false,
@@ -3334,10 +3675,17 @@
         "branch": "BR02"
       },
       "version": 9,
-      "rate": {
-        "value": 1418.64,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.48.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1418.64,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.48.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-08-31",
       "valid_to": "2025-12-31",
       "is_current": false,
@@ -3356,10 +3704,17 @@
         "branch": "BR02"
       },
       "version": 10,
-      "rate": {
-        "value": 1476.95,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.49.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1476.95,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.49.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-12-31",
       "valid_to": null,
       "is_current": true,
@@ -3378,10 +3733,17 @@
         "branch": "BR03"
       },
       "version": 1,
-      "rate": {
-        "value": 1100,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.50.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1100,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.50.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-08-31",
       "valid_to": "2022-12-31",
       "is_current": false,
@@ -3400,10 +3762,17 @@
         "branch": "BR03"
       },
       "version": 2,
-      "rate": {
-        "value": 1151.81,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.51.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1151.81,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.51.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2022-12-31",
       "valid_to": "2023-06-01",
       "is_current": false,
@@ -3422,10 +3791,17 @@
         "branch": "BR03"
       },
       "version": 3,
-      "rate": {
-        "value": 1190.86,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.52.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1190.86,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.52.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-06-01",
       "valid_to": "2023-08-31",
       "is_current": false,
@@ -3444,10 +3820,17 @@
         "branch": "BR03"
       },
       "version": 4,
-      "rate": {
-        "value": 1229.8,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.53.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1229.8,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.53.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-08-31",
       "valid_to": "2023-12-31",
       "is_current": false,
@@ -3466,10 +3849,17 @@
         "branch": "BR03"
       },
       "version": 5,
-      "rate": {
-        "value": 1290.06,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.54.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1290.06,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.54.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2023-12-31",
       "valid_to": "2024-05-31",
       "is_current": false,
@@ -3488,10 +3878,17 @@
         "branch": "BR03"
       },
       "version": 6,
-      "rate": {
-        "value": 1319.47,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.55.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1319.47,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.55.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-05-31",
       "valid_to": "2024-09-30",
       "is_current": false,
@@ -3510,10 +3907,17 @@
         "branch": "BR03"
       },
       "version": 7,
-      "rate": {
-        "value": 1368.29,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.56.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1368.29,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.56.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2024-09-30",
       "valid_to": "2025-01-30",
       "is_current": false,
@@ -3532,10 +3936,17 @@
         "branch": "BR03"
       },
       "version": 8,
-      "rate": {
-        "value": 1421.52,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.57.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1421.52,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.57.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-01-30",
       "valid_to": "2025-08-01",
       "is_current": false,
@@ -3554,10 +3965,17 @@
         "branch": "BR03"
       },
       "version": 9,
-      "rate": {
-        "value": 1392.95,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.58.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1392.95,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.58.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-08-01",
       "valid_to": "2025-12-01",
       "is_current": false,
@@ -3576,10 +3994,17 @@
         "branch": "BR03"
       },
       "version": 10,
-      "rate": {
-        "value": 1336.81,
-        "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.59.rate"
-      },
+      "rates": [
+        {
+          "id": "rate",
+          "label": "Tariffs",
+          "unit": "money",
+          "value": {
+            "value": 1336.81,
+            "explain_key": "pit:a=tariffs:f=branch@BR01,BR02,BR03+class@COMP,ECON:p=car_rental:r=2025-01-01..2026-01-01:t=100:n=version.59.rate.rate"
+          }
+        }
+      ],
       "valid_from": "2025-12-01",
       "valid_to": null,
       "is_current": true,
@@ -3593,5 +4018,6 @@
       }
     }
   ],
+  "moves": [],
   "notices": []
 }

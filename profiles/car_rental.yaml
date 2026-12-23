@@ -63,6 +63,50 @@ audit:
     valid_from_column: valid_from
     valid_to_column: valid_to
     keys: [class, branch]
+  # Today's cost rule applied to all history (A-029). Each term is rounded to cents per
+  # (day, class, branch) row, as etl/sql/gold.sql does; a test keeps the two equal.
+  costs:
+    kind: versioned_cost
+    label: Cost rules
+    value_label: profit
+    actual_table: gold_kpi_daily
+    date_column: date
+    revenue_column: revenue
+    quantity_column: available_days
+    count_column: bookings_count
+    components:
+      - id: variable
+        label: Variable costs
+        stored_column: variable_costs
+        terms:
+          - {id: per_rental, label: Cost per rental, base_column: bookings_count, rate_columns: [variable_cost_per_rental]}
+          - {id: maintenance, label: Maintenance share of revenue, base_column: revenue, rate_columns: [maintenance_pct], unit: share}
+      - id: fixed
+        label: Fixed costs
+        stored_column: fixed_costs
+        terms:
+          - {id: per_day, label: Cost per available day, base_column: available_days, rate_columns: [dpu_per_day, fixed_daily_overhead]}
+    versions_table: dim_cost_rules
+    current_column: is_current
+    version_column: version
+    valid_from_column: valid_from
+    valid_to_column: valid_to
+    keys: [class, branch]
+  # Bookings attributed to the class and branch the vehicle has now (A-029, ADR-0020).
+  fleet:
+    kind: versioned_attribution
+    label: Fleet
+    value_label: booking value
+    fact_table: fact_bookings
+    date_column: pickup_date
+    value_column: price_total
+    quantity_column: billing_days
+    entity_column: vehicle_id
+    entity_label: Vehicle
+    row_filter: {column: status, equals: completed}
+    versions_table: dim_fleet
+    version_column: version
+    keys: [class, branch]
 
 # Overview page (KB §6.4). A KPI is a signed sum of measures, or a ratio of two sums.
 overview:

@@ -15,8 +15,10 @@ import yaml
 from pydantic import (
     BaseModel,
     ConfigDict,
+    Discriminator,
     Field,
     StringConstraints,
+    Tag,
     ValidationError,
     model_validator,
 )
@@ -212,7 +214,10 @@ class RowFilter(_Strict):
 class VersionedRateAudit(_Strict):
     """``quantity x rate`` valued at the PIT version (fact column) and at the current version."""
 
+    kind: Literal["versioned_rate"] = "versioned_rate"
     label: str
+    #: What the PIT and naive values measure, in lower case, for the page wording.
+    value_label: str = "value"
     fact_table: Identifier
     date_column: Identifier
     quantity_column: Identifier
@@ -225,6 +230,151 @@ class VersionedRateAudit(_Strict):
     valid_from_column: Identifier
     valid_to_column: Identifier
     keys: list[Identifier]
+
+    def identifiers(self) -> set[str]:
+        """Every table and column the audit puts into SQL, apart from the key dimensions."""
+        names = {
+            self.fact_table,
+            self.date_column,
+            self.quantity_column,
+            self.pit_rate_column,
+            self.versions_table,
+            self.rate_column,
+            self.current_column,
+            self.version_column,
+            self.valid_from_column,
+            self.valid_to_column,
+        }
+        if self.row_filter is not None:
+            names.add(self.row_filter.column)
+        return names
+
+
+class CostTerm(_Strict):
+    """``round(base x (rate + ...), 2)`` per row of the actual table, as the ETL computes it."""
+
+    id: Identifier
+    label: str
+    base_column: Identifier
+    rate_columns: list[Identifier] = Field(min_length=1)
+    #: Unit of the summed rate, for the version timeline.
+    unit: Literal["money", "share"] = "money"
+
+
+class CostComponent(_Strict):
+    """A cost the actual table stores, and the terms that rebuild it from a rule version."""
+
+    id: Identifier
+    label: str
+    stored_column: Identifier
+    terms: list[CostTerm] = Field(min_length=1)
+
+
+class VersionedCostAudit(_Strict):
+    """``revenue - costs``: stored costs (PIT) against costs at the current rule version."""
+
+    kind: Literal["versioned_cost"]
+    label: str
+    value_label: str
+    actual_table: Identifier
+    date_column: Identifier
+    revenue_column: Identifier
+    #: Quantity of the page (e.g. available days) and the records of the version timeline.
+    quantity_column: Identifier
+    count_column: Identifier
+    components: list[CostComponent] = Field(min_length=1)
+    versions_table: Identifier
+    current_column: Identifier
+    version_column: Identifier
+    valid_from_column: Identifier
+    valid_to_column: Identifier
+    keys: list[Identifier]
+
+    @model_validator(mode="after")
+    def _unique_ids(self) -> VersionedCostAudit:
+        components = [c.id for c in self.components]
+        terms = [term.id for c in self.components for term in c.terms]
+        for ids in (components, terms):
+            if len(set(ids)) != len(ids):
+                raise ValueError(f"cost audit ids must be unique: {ids}")
+        return self
+
+    @property
+    def terms(self) -> list[CostTerm]:
+        """Every term, in component order."""
+        return [term for c in self.components for term in c.terms]
+
+    def identifiers(self) -> set[str]:
+        """Every table and column the audit puts into SQL, apart from the key dimensions."""
+        names = {
+            self.actual_table,
+            self.date_column,
+            self.revenue_column,
+            self.quantity_column,
+            self.count_column,
+            self.versions_table,
+            self.current_column,
+            self.version_column,
+            self.valid_from_column,
+            self.valid_to_column,
+        }
+        names |= {c.stored_column for c in self.components}
+        for term in self.terms:
+            names |= {term.base_column, *term.rate_columns}
+        return names
+
+
+class VersionedAttributionAudit(_Strict):
+    """Facts by the keys they carry (PIT) against the keys of the entity's last version.
+
+    "Last" is the highest version number: an entity that has left has no version flagged
+    current, so its last known keys are its current ones (ADR-0020).
+    """
+
+    kind: Literal["versioned_attribution"]
+    label: str
+    value_label: str
+    fact_table: Identifier
+    date_column: Identifier
+    value_column: Identifier
+    quantity_column: Identifier
+    entity_column: Identifier
+    #: What the entity is called on the page (e.g. "Vehicle").
+    entity_label: str
+    row_filter: RowFilter | None = None
+    versions_table: Identifier
+    version_column: Identifier
+    keys: list[Identifier]
+
+    def identifiers(self) -> set[str]:
+        """Every table and column the audit puts into SQL, apart from the key dimensions."""
+        names = {
+            self.fact_table,
+            self.date_column,
+            self.value_column,
+            self.quantity_column,
+            self.entity_column,
+            self.versions_table,
+            self.version_column,
+        }
+        if self.row_filter is not None:
+            names.add(self.row_filter.column)
+        return names
+
+
+def _audit_kind(value: object) -> object:
+    """The ``kind`` of an audit entry; without one it is a versioned rate."""
+    if isinstance(value, dict):
+        return value.get("kind", "versioned_rate")
+    return getattr(value, "kind", None)
+
+
+AuditDef = Annotated[
+    Annotated[VersionedRateAudit, Tag("versioned_rate")]
+    | Annotated[VersionedCostAudit, Tag("versioned_cost")]
+    | Annotated[VersionedAttributionAudit, Tag("versioned_attribution")],
+    Discriminator(_audit_kind),
+]
 
 
 class VersionedRate(_Strict):
@@ -369,7 +519,7 @@ class Profile(_Strict):
     default_metric: Identifier
     metrics: dict[Identifier, ProductMetric | SumMetric]
     capabilities: Capabilities
-    audit: dict[Identifier, VersionedRateAudit] = {}
+    audit: dict[Identifier, AuditDef] = {}
     whatif: WhatIf | None = None
     overview: Overview | None = None
 
@@ -627,20 +777,7 @@ class Catalog:
         names |= set(p.source.measures.values())
         names |= {d.column for d in p.dimensions.values()}
         for a in p.audit.values():
-            names |= {
-                a.fact_table,
-                a.date_column,
-                a.quantity_column,
-                a.pit_rate_column,
-                a.versions_table,
-                a.rate_column,
-                a.current_column,
-                a.version_column,
-                a.valid_from_column,
-                a.valid_to_column,
-            }
-            if a.row_filter is not None:
-                names.add(a.row_filter.column)
+            names |= a.identifiers()
         share = p.whatif.costs.revenue_share if p.whatif is not None else None
         if share is not None:
             names |= {share.table, share.rate_column, share.valid_from_column}

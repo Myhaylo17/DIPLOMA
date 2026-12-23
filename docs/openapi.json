@@ -2040,6 +2040,48 @@
         "title": "PeriodOut",
         "type": "object"
       },
+      "PitComponent": {
+        "description": "One cost component: as stored (PIT) and at the current rule.",
+        "properties": {
+          "difference": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "naive": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "pit": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "relative": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "pit",
+          "naive",
+          "difference",
+          "relative"
+        ],
+        "title": "PitComponent",
+        "type": "object"
+      },
       "PitDiscrepancy": {
         "description": "One (month, key) cell with a large distortion.",
         "properties": {
@@ -2144,6 +2186,92 @@
         "title": "PitMonthRow",
         "type": "object"
       },
+      "PitMove": {
+        "description": "Records of one entity under keys it no longer has.",
+        "properties": {
+          "bookings": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "current_key": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Current Key",
+            "type": "object"
+          },
+          "entity": {
+            "title": "Entity",
+            "type": "string"
+          },
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "key": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Key",
+            "type": "object"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "quantity": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "entity",
+          "key",
+          "current_key",
+          "first_day",
+          "last_day",
+          "bookings",
+          "quantity",
+          "value"
+        ],
+        "title": "PitMove",
+        "type": "object"
+      },
+      "PitRate": {
+        "description": "One rate of a version.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "money",
+              "share"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "value"
+        ],
+        "title": "PitRate",
+        "type": "object"
+      },
       "PitResponse": {
         "description": "PIT audit of one audited table.",
         "properties": {
@@ -2158,9 +2286,27 @@
             "title": "By Key",
             "type": "array"
           },
+          "components": {
+            "items": {
+              "$ref": "#/components/schemas/PitComponent"
+            },
+            "title": "Components",
+            "type": "array"
+          },
           "data_version": {
             "title": "Data Version",
             "type": "string"
+          },
+          "entity_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entity Label"
           },
           "keys": {
             "items": {
@@ -2168,6 +2314,15 @@
             },
             "title": "Keys",
             "type": "array"
+          },
+          "kind": {
+            "enum": [
+              "versioned_rate",
+              "versioned_cost",
+              "versioned_attribution"
+            ],
+            "title": "Kind",
+            "type": "string"
           },
           "label": {
             "title": "Label",
@@ -2178,6 +2333,13 @@
               "$ref": "#/components/schemas/PitMonthRow"
             },
             "title": "Monthly",
+            "type": "array"
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/PitMove"
+            },
+            "title": "Moves",
             "type": "array"
           },
           "notices": {
@@ -2200,6 +2362,10 @@
           "totals": {
             "$ref": "#/components/schemas/PitTotals"
           },
+          "value_label": {
+            "title": "Value Label",
+            "type": "string"
+          },
           "versions": {
             "items": {
               "$ref": "#/components/schemas/VersionOut"
@@ -2211,24 +2377,39 @@
         "required": [
           "audit",
           "label",
+          "kind",
+          "value_label",
+          "entity_label",
           "keys",
           "period",
           "data_version",
           "totals",
+          "components",
           "by_key",
           "monthly",
           "top_discrepancies",
           "versions",
+          "moves",
           "notices"
         ],
         "title": "PitResponse",
         "type": "object"
       },
       "PitTotals": {
-        "description": "Totals over the period (UAH).",
+        "description": "Totals over the period. ``moved`` (attribution audits) is the gross value that changes\nkeys; the difference of the totals is then zero unless a filter cuts a move in half.",
         "properties": {
           "difference": {
             "$ref": "#/components/schemas/Num"
+          },
+          "moved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "naive": {
             "$ref": "#/components/schemas/Num"
@@ -2259,7 +2440,8 @@
           "naive",
           "difference",
           "relative",
-          "unmatched_quantity"
+          "unmatched_quantity",
+          "moved"
         ],
         "title": "PitTotals",
         "type": "object"
@@ -3356,8 +3538,12 @@
           "quantity": {
             "$ref": "#/components/schemas/Num"
           },
-          "rate": {
-            "$ref": "#/components/schemas/Num"
+          "rates": {
+            "items": {
+              "$ref": "#/components/schemas/PitRate"
+            },
+            "title": "Rates",
+            "type": "array"
           },
           "valid_from": {
             "format": "date",
@@ -3384,7 +3570,7 @@
         "required": [
           "key",
           "version",
-          "rate",
+          "rates",
           "valid_from",
           "valid_to",
           "is_current",

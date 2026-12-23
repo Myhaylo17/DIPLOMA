@@ -1,7 +1,17 @@
 # Progress
 
+## Post-Phase 7 features before Phase 8 (ADR-0020)
+Status: F1 stage 1 is on branch `feat/f1-pit-cost-fleet` (PR #3); CI was green in all three jobs (run 51455802766, commit `f8a00b2`); not merged, it waits for the human's "ok". F2 is not started.
+
+Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is open. F4 after E4; F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
+
+F1 stage 1, done:
+- `/audit/pit` and the PIT Audit page serve three audits declared in the profile: tariffs (unchanged figures), cost rules (profit, by component) and fleet (what moved between segments). No ETL, table or `content_hash` change.
+- On `S-42-92bad0d5` (Synthetic, calibrated), whole history: today's cost rules give a profit of 92,690,662.15 UAH against 180,792,994 UAH point-in-time; today's fleet keys move 32,465,200.46 UAH of booking value between segments, with equal totals.
+- Evidence: `make check` with pytest 556 passed, Vitest 268 passed (18 files); `pnpm build` succeeded; Playwright with axe 31 passed on database copies; SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged.
+
 ## Audit fixes, second round (branch `fix/audit-medium`)
-Status: done, waiting for the human's "ok" to merge.
+Status: merged into `main` with the human's "ok" (PR #2, merge commit `baf4ef0`, 2026-12-23); CI was green in all three jobs.
 
 Done:
 - Fixed with regression tests seen failing before: M2, M3, M14, M15, M16, M17, M18 (section 13 of `docs/audits/phase7_full_system_audit.md`).
@@ -12,7 +22,7 @@ Done:
 
 Evidence: `make check` with pytest 543 passed, Vitest 262 passed (18 files); `pnpm build` succeeded; Playwright with axe 29 passed. SHA-256 of all 11 local databases unchanged.
 
-Next: merge, then Phase 8.
+Next: F1 and F2 of the post-Phase 7 roadmap, then Phase 8 (ADR-0020).
 
 ## Phase 7: Should pages and universality test (branch `phase/7-should`)
 Status: gate accepted by the human (2026-12-23) after the system audit and its fixes, merged into `main`. CI is green in all three jobs (run 51377063989).

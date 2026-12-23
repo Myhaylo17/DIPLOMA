@@ -1063,6 +1063,20 @@ export interface components {
             start: string;
         };
         /**
+         * PitComponent
+         * @description One cost component: as stored (PIT) and at the current rule.
+         */
+        PitComponent: {
+            difference: components["schemas"]["Num"];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            naive: components["schemas"]["Num"];
+            pit: components["schemas"]["Num"];
+            relative: components["schemas"]["Num"] | null;
+        };
+        /**
          * PitDiscrepancy
          * @description One (month, key) cell with a large distortion.
          */
@@ -1109,6 +1123,51 @@ export interface components {
             pit: components["schemas"]["Num"];
         };
         /**
+         * PitMove
+         * @description Records of one entity under keys it no longer has.
+         */
+        PitMove: {
+            bookings: components["schemas"]["Num"];
+            /** Current Key */
+            current_key: {
+                [key: string]: string;
+            };
+            /** Entity */
+            entity: string;
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /** Key */
+            key: {
+                [key: string]: string;
+            };
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            quantity: components["schemas"]["Num"];
+            value: components["schemas"]["Num"];
+        };
+        /**
+         * PitRate
+         * @description One rate of a version.
+         */
+        PitRate: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "money" | "share";
+            value: components["schemas"]["Num"];
+        };
+        /**
          * PitResponse
          * @description PIT audit of one audited table.
          */
@@ -1117,29 +1176,44 @@ export interface components {
             audit: string;
             /** By Key */
             by_key: components["schemas"]["PitKeyBreakdown"][];
+            /** Components */
+            components: components["schemas"]["PitComponent"][];
             /** Data Version */
             data_version: string;
+            /** Entity Label */
+            entity_label: string | null;
             /** Keys */
             keys: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "versioned_rate" | "versioned_cost" | "versioned_attribution";
             /** Label */
             label: string;
             /** Monthly */
             monthly: components["schemas"]["PitMonthRow"][];
+            /** Moves */
+            moves: components["schemas"]["PitMove"][];
             /** Notices */
             notices: components["schemas"]["NoticeOut"][];
             period: components["schemas"]["PeriodOut"];
             /** Top Discrepancies */
             top_discrepancies: components["schemas"]["PitDiscrepancy"][];
             totals: components["schemas"]["PitTotals"];
+            /** Value Label */
+            value_label: string;
             /** Versions */
             versions: components["schemas"]["VersionOut"][];
         };
         /**
          * PitTotals
-         * @description Totals over the period (UAH).
+         * @description Totals over the period. ``moved`` (attribution audits) is the gross value that changes
+         *     keys; the difference of the totals is then zero unless a filter cuts a move in half.
          */
         PitTotals: {
             difference: components["schemas"]["Num"];
+            moved: components["schemas"]["Num"] | null;
             naive: components["schemas"]["Num"];
             pit: components["schemas"]["Num"];
             quantity: components["schemas"]["Num"];
@@ -1608,7 +1682,8 @@ export interface components {
                 [key: string]: string;
             };
             quantity: components["schemas"]["Num"];
-            rate: components["schemas"]["Num"];
+            /** Rates */
+            rates: components["schemas"]["PitRate"][];
             /**
              * Valid From
              * Format: date

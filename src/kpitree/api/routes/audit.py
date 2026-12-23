@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import date
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
@@ -26,21 +26,51 @@ from kpitree.api.schemas import NoticeOut, PeriodOut, period_out
 from kpitree.metrics.audit import AuditResult, TimelineResult, audit_timeline, pit_audit
 from kpitree.metrics.decomposition import Notice
 from kpitree.metrics.meta import data_span
-from kpitree.metrics.models import Catalog
+from kpitree.metrics.models import (
+    AuditDef,
+    Catalog,
+    VersionedAttributionAudit,
+    VersionedCostAudit,
+)
 from kpitree.metrics.sql import Period
 
 router = APIRouter(tags=["audit"], responses=ERROR_RESPONSES)
 
 OPEN_END = date(9999, 12, 31)
-PIT_FORMULA = (
+RATE_FORMULA = (
     "PIT = Σ quantity · rate of the version valid on the booking date "
     "(booking_date >= valid_from AND booking_date < valid_to); "
     "naive = Σ quantity · rate of the current version; difference = naive - PIT"
 )
+ATTRIBUTION_FORMULA = (
+    "PIT = Σ value by the keys each record carries (those on its own date); "
+    "naive = Σ value by the keys of the entity's latest version; difference = naive - PIT"
+)
+
+
+def _formula(a: AuditDef) -> str:
+    if isinstance(a, VersionedCostAudit):
+        terms = "; ".join(
+            f"{c.label} = "
+            + " + ".join(
+                f"round({term.base_column} · ({' + '.join(term.rate_columns)}), 2)"
+                for term in c.terms
+            )
+            for c in a.components
+        )
+        return (
+            "PIT = revenue - stored costs (rule version valid on the day, "
+            "date >= valid_from AND date < valid_to); naive = revenue - costs at the current "
+            f"version on every day, per day and key: {terms}; difference = naive - PIT"
+        )
+    if isinstance(a, VersionedAttributionAudit):
+        return ATTRIBUTION_FORMULA
+    return RATE_FORMULA
 
 
 class PitTotals(BaseModel):
-    """Totals over the period (UAH)."""
+    """Totals over the period. ``moved`` (attribution audits) is the gross value that changes
+    keys; the difference of the totals is then zero unless a filter cuts a move in half."""
 
     quantity: Num
     pit: Num
@@ -48,6 +78,18 @@ class PitTotals(BaseModel):
     difference: Num
     relative: Num | None
     unmatched_quantity: Num
+    moved: Num | None
+
+
+class PitComponent(BaseModel):
+    """One cost component: as stored (PIT) and at the current rule."""
+
+    id: str
+    label: str
+    pit: Num
+    naive: Num
+    difference: Num
+    relative: Num | None
 
 
 class PitValueRow(BaseModel):
@@ -89,12 +131,21 @@ class PitDiscrepancy(BaseModel):
     relative: Num | None
 
 
+class PitRate(BaseModel):
+    """One rate of a version."""
+
+    id: str
+    label: str
+    unit: Literal["money", "share"]
+    value: Num
+
+
 class VersionOut(BaseModel):
     """A version of the audited table (``valid_to`` is ``null`` while the version is open)."""
 
     key: dict[str, str]
     version: int
-    rate: Num
+    rates: list[PitRate]
     valid_from: date
     valid_to: date | None
     is_current: bool
@@ -102,19 +153,37 @@ class VersionOut(BaseModel):
     quantity: Num
 
 
+class PitMove(BaseModel):
+    """Records of one entity under keys it no longer has."""
+
+    entity: str
+    key: dict[str, str]
+    current_key: dict[str, str]
+    first_day: date
+    last_day: date
+    bookings: Num
+    quantity: Num
+    value: Num
+
+
 class PitResponse(BaseModel):
     """PIT audit of one audited table."""
 
     audit: str
     label: str
+    kind: Literal["versioned_rate", "versioned_cost", "versioned_attribution"]
+    value_label: str
+    entity_label: str | None
     keys: list[str]
     period: PeriodOut
     data_version: str
     totals: PitTotals
+    components: list[PitComponent]
     by_key: list[PitKeyBreakdown]
     monthly: list[PitMonthRow]
     top_discrepancies: list[PitDiscrepancy]
     versions: list[VersionOut]
+    moves: list[PitMove]
     notices: list[NoticeOut]
 
 
@@ -146,12 +215,22 @@ def run_pit(
     )
 
 
-# Every other number of the page is money.
+# Every other number of the page is money; the unit of a rate comes from the profile.
 NODE_UNITS = {"quantity": "days", "unmatched": "days", "bookings": "count", "relative": "share"}
 
 
+def _unit(a: AuditDef, node: str) -> str:
+    last = node.rsplit(".", 1)[-1]
+    if ".rate." in node:
+        if isinstance(a, VersionedCostAudit):
+            return next(term.unit for term in a.terms if term.id == last)
+        return "money"
+    return NODE_UNITS.get(last, "money")
+
+
 def _rel(difference: float, pit: float) -> float | None:
-    return finite(difference / pit) if pit != 0 else None
+    """Difference relative to ``|pit|``: a loss that deepens is a negative distortion."""
+    return finite(difference / abs(pit)) if pit != 0 else None
 
 
 def build_pit(
@@ -174,7 +253,23 @@ def build_pit(
         difference=keys.num(c.total_difference, "total.difference"),
         relative=keys.opt(c.total_relative, "total.relative"),
         unmatched_quantity=keys.num(float(sum(res.unmatched_quantity)), "total.unmatched"),
+        moved=keys.num(float(sum(m.value for m in res.moves)), "total.moved")
+        if isinstance(a, VersionedAttributionAudit)
+        else None,
     )
+    components = [
+        PitComponent(
+            id=part.id,
+            label=part.label,
+            pit=keys.num(part.pit, f"component.{part.id}.pit"),
+            naive=keys.num(part.naive, f"component.{part.id}.naive"),
+            difference=keys.num(part.naive - part.pit, f"component.{part.id}.difference"),
+            relative=keys.opt(
+                _rel(part.naive - part.pit, part.pit), f"component.{part.id}.relative"
+            ),
+        )
+        for part in res.components
+    ]
     by_key = []
     for dim in res.keys:
         rows = []
@@ -222,7 +317,15 @@ def build_pit(
         VersionOut(
             key=dict(zip(timeline.keys, v.key, strict=True)),
             version=v.version,
-            rate=keys.num(float(v.rate), f"version.{j}.rate"),
+            rates=[
+                PitRate(
+                    id=r.id,
+                    label=r.label,
+                    unit="share" if r.unit == "share" else "money",
+                    value=keys.num(float(r.value), f"version.{j}.rate.{r.id}"),
+                )
+                for r in v.rates
+            ],
             valid_from=v.valid_from,
             valid_to=None if v.valid_to >= OPEN_END else v.valid_to,
             is_current=v.is_current,
@@ -231,14 +334,40 @@ def build_pit(
         )
         for j, v in enumerate(timeline.versions)
     ]
+    moves = [
+        PitMove(
+            entity=m.entity,
+            key=dict(zip(res.keys, m.key, strict=True)),
+            current_key=dict(zip(res.keys, m.current_key, strict=True)),
+            first_day=m.first_day,
+            last_day=m.last_day,
+            bookings=keys.num(float(m.records), f"move.{j}.bookings"),
+            quantity=keys.num(float(m.quantity), f"move.{j}.quantity"),
+            value=keys.num(float(m.value), f"move.{j}.value"),
+        )
+        for j, m in enumerate(res.moves)
+    ]
     notices: list[Notice] = []
     if float(sum(res.unmatched_quantity)) > 0:
         notices.append(
-            Notice("unmatched_quantity", "Some bookings have a key without a current version.")
+            Notice("unmatched_quantity", "Some records have no current version to value them at.")
+        )
+    if isinstance(a, VersionedAttributionAudit):
+        notices.append(
+            Notice(
+                "records_only",
+                "Only booked records are re-attributed; available capacity and utilization "
+                "are not.",
+            )
         )
     return PitResponse(
         audit=res.audit,
         label=a.label,
+        kind=a.kind,
+        value_label=a.value_label,
+        entity_label=a.entity_label if isinstance(a, VersionedAttributionAudit) else None,
+        components=components,
+        moves=moves,
         keys=list(res.keys),
         period=period_out(period),
         data_version=ctx.data_version,
@@ -302,19 +431,25 @@ def explain_pit(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     if node not in values:
         raise ApiError(404, "unknown_node", "The key does not point to a number of this response.")
     a = ctx.catalog.profile.audit[aid]
+    queries = [("pit_vs_naive", res.query)]
+    if timeline.query is not None:
+        queries.append(("version_timeline", timeline.query))
+    if res.moves_query is not None:
+        queries.append(("moves", res.moves_query))
+    source = a.actual_table if isinstance(a, VersionedCostAudit) else a.fact_table
     return Explanation(
         title=f"{a.label} audit: {node}",
         value=values[node],
-        unit=NODE_UNITS.get(node.rsplit(".", 1)[-1], "money"),
-        formula=PIT_FORMULA,
+        unit=_unit(a, node),
+        formula=_formula(a),
         inputs=[
             ("Audit", a.label),
             ("Period", period_text(period)),
             ("Total PIT", body.totals.pit.value),
             ("Total naive", body.totals.naive.value),
         ],
-        queries=[("pit_vs_naive", res.query), ("version_timeline", timeline.query)],
-        tables=[a.fact_table, a.versions_table],
+        queries=queries,
+        tables=[source, a.versions_table],
         notes=[
             "Versions come from daily snapshots (SCD2); the naive method joins the current "
             "version to the whole history."

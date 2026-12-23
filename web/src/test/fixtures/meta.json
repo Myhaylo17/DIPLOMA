@@ -338,6 +338,16 @@
       "id": "tariffs",
       "label": "Tariffs",
       "keys": ["class", "branch"]
+    },
+    {
+      "id": "costs",
+      "label": "Cost rules",
+      "keys": ["class", "branch"]
+    },
+    {
+      "id": "fleet",
+      "label": "Fleet",
+      "keys": ["class", "branch"]
     }
   ],
   "kpis": [
