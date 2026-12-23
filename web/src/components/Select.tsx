@@ -1,4 +1,4 @@
-import { Check, ChevronDown } from "lucide-react";
+import { Check, ChevronDown, type LucideIcon } from "lucide-react";
 import { Select as Radix } from "radix-ui";
 import { cn } from "@/lib/utils";
 import { controlTrigger } from "./control";
@@ -17,6 +17,8 @@ interface SelectProps {
   onChange: (value: string) => void;
   /** `nav` is for the dark sidebar: full width, the label stands above the control. */
   variant?: "bar" | "nav";
+  /** Stands for the value where the sidebar is a narrow rail. */
+  icon?: LucideIcon;
 }
 
 /** Radix keeps the empty value for "nothing chosen", while here it means "all": mark every value. */
@@ -26,7 +28,14 @@ const MARK = "=";
  * The one drop-down of the application, shown as `Label  value ▾`: a listbox with arrow keys,
  * Home, End and typing to find an option.
  */
-export function Select({ label, value, options, onChange, variant = "bar" }: SelectProps) {
+export function Select({
+  label,
+  value,
+  options,
+  onChange,
+  variant = "bar",
+  icon: Icon,
+}: SelectProps) {
   const nav = variant === "nav";
   const current = options.find((o) => o.value === value);
   return (
@@ -37,21 +46,26 @@ export function Select({ label, value, options, onChange, variant = "bar" }: Sel
       }}
     >
       <Radix.Trigger
+        title={nav ? `${label}: ${current?.label ?? value}` : undefined}
         aria-label={nav ? label : `${label}: ${current?.label ?? value}`}
         className={
           nav
-            ? "flex h-9 w-full items-center justify-between gap-2 rounded border border-nav-muted/50 bg-nav-raised px-2.5 text-sm text-white hover:border-nav-muted focus-visible:outline-nav-active"
+            ? "flex h-9 w-full items-center justify-between gap-2 rounded border border-nav-muted/50 bg-nav-raised px-2.5 text-sm text-white hover:border-nav-muted focus-visible:outline-nav-active max-xl:justify-center max-xl:px-0"
             : controlTrigger(false)
         }
       >
         {!nav && <span className="text-ink-muted">{label}</span>}
-        <span className={cn("truncate", !nav && "max-w-56 font-medium")}>
+        {Icon && <Icon aria-hidden className="size-4.5 shrink-0 xl:hidden" />}
+        <span className={cn("truncate", nav ? "max-xl:sr-only" : "max-w-56 font-medium")}>
           <Radix.Value>{current?.label ?? value}</Radix.Value>
         </span>
         <Radix.Icon asChild>
           <ChevronDown
             aria-hidden
-            className={cn("size-3.5 shrink-0", nav ? "text-nav-muted" : "text-ink-muted")}
+            className={cn(
+              "size-3.5 shrink-0",
+              nav ? "text-nav-muted max-xl:hidden" : "text-ink-muted",
+            )}
           />
         </Radix.Icon>
       </Radix.Trigger>

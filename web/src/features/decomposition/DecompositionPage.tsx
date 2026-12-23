@@ -10,6 +10,7 @@ import { Segmented } from "@/components/Segmented";
 import { byUnit, period } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { isStructureFactor, metricDirection, segmentLabel, useApp } from "@/state/appContext";
+import { parseSegment } from "@/state/urlState";
 import { BreakdownTable } from "./BreakdownTable";
 import { KpiTree } from "./KpiTree";
 import {
@@ -198,8 +199,9 @@ export function DecompositionPage() {
           >
             {/* Another filter has other segments: a path into the old ones would end nowhere. */}
             <BreakdownTable
-              key={`${d.metric_id}:${url.filtersText ?? ""}`}
+              key={`${d.metric_id}:${url.filtersText ?? ""}:${url.get("segment") ?? ""}`}
               data={d}
+              marked={parseSegment(url.get("segment"))}
               zeroModeLabel={mode?.label}
             />
           </Panel>

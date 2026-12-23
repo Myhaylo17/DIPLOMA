@@ -43,7 +43,8 @@ const STYLE: Record<State, string> = {
   selected: "border-accent ring-2 ring-accent/40 shadow-md",
   related: "border-accent/60",
   impacted: "border-warning bg-warning-tint ring-1 ring-warning/40",
-  dimmed: "border-line opacity-45",
+  // Not by opacity: the node can still be chosen, so its text has to stay readable.
+  dimmed: "border-dashed border-line-strong/50 bg-transparent text-ink-muted shadow-none",
 };
 
 const ACCENT: Record<string, string> = {
@@ -73,7 +74,11 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
     >
       <span
         aria-hidden
-        className={cn("absolute inset-y-0 left-0 w-1", ACCENT[node.layer] ?? "bg-line-strong")}
+        className={cn(
+          "absolute inset-y-0 left-0 w-1",
+          ACCENT[node.layer] ?? "bg-line-strong",
+          state === "dimmed" && "opacity-30",
+        )}
       />
       <Handle id="in" type="target" position={Position.Left} className="opacity-0!" />
       {/* For edges inside a column and for lookups that run against the flow. */}

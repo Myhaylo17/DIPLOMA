@@ -1,5 +1,19 @@
 # Progress
 
+## Audit fixes, second round (branch `fix/audit-medium`)
+Status: done, waiting for the human's "ok" to merge.
+
+Done:
+- Fixed with regression tests seen failing before: M2, M3, M14, M15, M16, M17, M18 (section 13 of `docs/audits/phase7_full_system_audit.md`).
+- The remaining 12 MEDIUM and 26 LOW findings are accepted: `docs/known_limitations.md`. Two LOW findings are closed (negative `price_total`, old screenshots).
+- `whatif_check.py` repeated on six databases: only determinism hashes and timings changed. `S-42`: sha256 `934a075dd00abee1…`; simulate median 35.3 ms, p95 37.7 ms; fit median 35.5 ms.
+- E6 repeated on the hotel file (same SHA-256): same results, H10 rejects 0 rows. The file and everything derived from it were deleted again.
+- Screenshots 1 to 8 (`make screens`, copy of the demo run) and the hotel screenshots taken again; three of the six hotel images did not change.
+
+Evidence: `make check` with pytest 543 passed, Vitest 262 passed (18 files); `pnpm build` succeeded; Playwright with axe 29 passed. SHA-256 of all 11 local databases unchanged.
+
+Next: merge, then Phase 8.
+
 ## Phase 7: Should pages and universality test (branch `phase/7-should`)
 Status: gate accepted by the human (2026-12-23) after the system audit and its fixes, merged into `main`. CI is green in all three jobs (run 51377063989).
 
@@ -32,7 +46,7 @@ Open:
 - Not repeated: E6 (raw file deleted), What-If experiments (their stored determinism hash covers the fan baseline, which H2 changed), `make screens`.
 - Open: the other 19 MEDIUM and all 28 LOW findings.
 
-Next: the human decides on the open findings and on Phase 8.
+Next: see the second round above.
 
 ## Linux CI fix (branch `fix/linux-ci`)
 Status: fixed, accepted by the human (2026-12-23), merged into `main` through PR #1. CI is green in all three jobs (run 51323781092).

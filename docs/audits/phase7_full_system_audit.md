@@ -281,3 +281,24 @@ Sections 1 to 11 describe the state at `007a243` and were not edited. The human 
 - E6 was not run again: the raw file is deleted.
 
 All other `MEDIUM` and `LOW` findings are open.
+
+## 13. Second round of fixes
+
+Branch `fix/audit-medium` (2026-12-23), after the merge of Phase 7. Every test below was seen failing on the code before the fix.
+
+| Finding | Fix | Regression test |
+|---|---|---|
+| M2 | The link of the headline opens the whole tree with the segment marked, where its effects equal the sentence | `overview.test.tsx`, `e2e/interactions.spec.ts` |
+| M3 | Fewer than two segments get no medians and no quadrant | `tests/api/test_api_overview.py` |
+| M14 | A profile without published data offers the default profile, and the profile switch keeps its list | `AppShell.test.tsx` |
+| M15 | The profile switch is an icon in the narrow rail | `e2e/interactions.spec.ts` (1024 px) |
+| M16 | Nodes are dimmed by border and fill; the lowest contrast of their text is at least 4.5:1 (1.97:1 before, measured) | `e2e/interactions.spec.ts` |
+| M17 | The dialog takes 80 characters and says so; the test reads the limit from `docs/openapi.json` | `whatif.test.tsx` |
+| M18 | Quote, escape and delimiter are stated; a profile may name another delimiter | `tests/etl/test_flat_pipeline.py` |
+
+The consequences listed in section 12 are resolved:
+- **What-If** was repeated on `S-42`, `S-1` to `S-4` and `M-42`. Estimates, intervals, deltas and coverage are identical to the stored ones; only the determinism hashes and the timings changed. New hash for `S-42`: `934a075dd00abee1…` (was `b0c0124ea1e27f55…`), the same in two separate runs. `S-3` and `M-42` still cover 3 of 5 elasticities, below the gate of 4, as recorded in Phase 4.
+- **E6** was repeated on the downloaded file: the same results, 0 rows for the new rule H10.
+- **Screenshots** in `docs/screens/` are current.
+
+The other 12 `MEDIUM` and 26 `LOW` findings were accepted: `docs/known_limitations.md`.

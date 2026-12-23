@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowUp, FileSpreadsheet } from "lucide-react";
-import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from "react";
+import { type KeyboardEvent, type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import { type Cell as ExportCell, type CellFormat, downloadReport } from "@/lib/excel";
 import { cn } from "@/lib/utils";
 import { type ReportScope, useReport } from "@/shell/useReport";
@@ -32,6 +32,8 @@ interface DataTableProps<T> {
   /** What the report says about the origin of its numbers besides the filters of the page. */
   exportScope?: ReportScope;
   initialSort?: { id: string; desc: boolean };
+  /** The row a link points at: marked and scrolled into view when the table appears. */
+  isMarked?: (row: T) => boolean;
   maxHeight?: number;
   toolbar?: ReactNode;
   footer?: ReactNode;
@@ -83,6 +85,7 @@ export function DataTable<T>({
   exportName,
   exportScope,
   initialSort,
+  isMarked,
   maxHeight = 420,
   toolbar,
   footer,
@@ -93,6 +96,9 @@ export function DataTable<T>({
   const { updating } = useAnswer();
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
   const body = useRef<HTMLTableSectionElement>(null);
+  useEffect(() => {
+    body.current?.querySelector("tr[aria-current]")?.scrollIntoView({ block: "center" });
+  }, []);
 
   const sorted = useMemo(() => {
     const key = columns.find((c) => c.id === sort?.id)?.sort;
@@ -227,7 +233,11 @@ export function DataTable<T>({
             }}
           >
             {sorted.map((row) => (
-              <tr key={rowKey(row)} className="group hover:bg-accent-tint/50">
+              <tr
+                key={rowKey(row)}
+                {...(isMarked?.(row) ? { "aria-current": "true" as const } : {})}
+                className="group hover:bg-accent-tint/50 aria-[current]:bg-accent-tint"
+              >
                 {columns.map((c, i) => {
                   const Cell = i === 0 ? "th" : "td";
                   return (
@@ -236,6 +246,8 @@ export function DataTable<T>({
                       {...(i === 0 ? { scope: "row" as const } : {})}
                       className={cn(
                         "border-b border-line px-3 py-1.5 font-normal group-last:border-b-0",
+                        i === 0 &&
+                          "group-aria-[current]:shadow-[inset_3px_0_0_var(--color-accent)]",
                         c.align === "right" ? "text-right whitespace-nowrap" : "text-left",
                       )}
                     >

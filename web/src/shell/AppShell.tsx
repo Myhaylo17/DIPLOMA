@@ -1,6 +1,6 @@
 import { Tooltip } from "radix-ui";
 import { useMemo } from "react";
-import { Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation } from "react-router-dom";
 import { useHealthQuery, useMetaQuery } from "@/api/queries";
 import { Badge } from "@/components/Badge";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -38,10 +38,14 @@ function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string
 
 export function AppShell() {
   const url = useUrlState();
-  const page = pageAt(useLocation().pathname);
+  const { pathname } = useLocation();
+  const page = pageAt(pathname);
   const metaQuery = useMetaQuery(url.profile);
   const health = useHealthQuery(url.profile);
   const meta = metaQuery.data;
+  // A profile without published data knows nothing, not even its neighbours: ask the default one.
+  const lost = metaQuery.isError && url.profile !== undefined;
+  const fallback = useMetaQuery(undefined, lost).data;
 
   const app = useMemo<AppContextValue | null>(() => {
     if (!meta) return null;
@@ -81,13 +85,25 @@ export function AppShell() {
         Skip to content
       </a>
       <div className="bg-nav print:hidden">
-        <Sidebar meta={meta} health={health.data} url={url} />
+        <Sidebar
+          meta={meta}
+          profiles={(meta ?? fallback)?.profiles ?? []}
+          health={health.data}
+          url={url}
+        />
       </div>
       <div className="min-w-0 flex-1">
         {metaQuery.isError ? (
           <main id="main" className="p-6">
             <h1 className="sr-only">{page.label}</h1>
             <ErrorState error={metaQuery.error} onRetry={() => void metaQuery.refetch()} />
+            {lost && fallback && (
+              <p className="mt-4">
+                <Link to={{ pathname }} className="font-medium text-accent hover:underline">
+                  Open {fallback.profile.label}
+                </Link>
+              </p>
+            )}
           </main>
         ) : !app ? (
           <main id="main" className="p-6">

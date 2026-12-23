@@ -17,8 +17,14 @@ from _support import FLAT_CSV, FLAT_PROFILE, PROFILES, make_settings
 from kpitree.common import db
 from kpitree.common.errors import ConfigError, ContractError
 from kpitree.common.settings import Settings
-from kpitree.contracts.ingest import CancelFlag, Condition
-from kpitree.etl.flat import FlatResult, _complete_months, load_ingest, run_flat
+from kpitree.contracts.ingest import CancelFlag, Condition, FlatIngest
+from kpitree.etl.flat import (
+    FlatResult,
+    _complete_months,
+    _load_source,
+    load_ingest,
+    run_flat,
+)
 
 Flat = tuple[Settings, FlatResult]
 
@@ -233,3 +239,52 @@ def test_a_date_condition_needs_a_date_and_a_range(condition: dict[str, object])
 def test_a_cancel_flag_needs_two_different_values() -> None:
     with pytest.raises(ValueError, match="both"):
         CancelFlag.model_validate({"column": "c", "cancelled": ["1"], "kept": ["1", "0"]})
+
+
+def _ingest(**update: object) -> FlatIngest:
+    section = load_ingest(Settings(profiles_dir=PROFILES), FLAT_PROFILE).model_dump()
+    return FlatIngest.model_validate(section | update)
+
+
+def _hotels(source: Path, ingest: FlatIngest) -> dict[object, object]:
+    con = duckdb.connect()
+    try:
+        _load_source(con, ingest, source)
+        return dict(con.execute("SELECT hotel, count(*) FROM src_rows GROUP BY ALL").fetchall())
+    finally:
+        con.close()
+
+
+# Far more rows than the CSV reader looks at when it guesses the quote character.
+MANY = 30_000
+
+
+@pytest.mark.parametrize(
+    ("late", "name"),
+    [
+        ('"City Hotel"', "City Hotel"),
+        ('"City, Old Town"', "City, Old Town"),
+        ('"The ""City"""', 'The "City"'),
+    ],
+)
+def test_quotes_late_in_the_file_are_not_part_of_the_value(
+    tmp_path: Path, late: str, name: str
+) -> None:
+    """The quote character was guessed from the start of the file (audit M18)."""
+    header, first, *_ = FLAT_CSV.read_text(encoding="utf-8").splitlines()
+    rest = first.removeprefix("City Hotel")
+    source = tmp_path / "late.csv"
+    source.write_text(
+        "\n".join([header, *[first] * MANY, late + rest, ""]), encoding="utf-8", newline="\n"
+    )
+    want = {"City Hotel": MANY}
+    want[name] = want.get(name, 0) + 1
+    assert _hotels(source, _ingest()) == want
+
+
+def test_the_delimiter_is_stated_by_the_profile(tmp_path: Path) -> None:
+    source = tmp_path / "semicolons.csv"
+    source.write_text(FLAT_CSV.read_text(encoding="utf-8").replace(",", ";"), encoding="utf-8")
+    assert _hotels(source, _ingest(delimiter=";")) == _hotels(FLAT_CSV, _ingest())
+    with pytest.raises(ContractError, match="lacks columns"):
+        _hotels(source, _ingest())

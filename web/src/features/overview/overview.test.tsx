@@ -1,6 +1,9 @@
 import { screen } from "@testing-library/react";
 import type { OverviewResponse } from "@/api/types";
+import userEvent from "@testing-library/user-event";
 import { fixtures, mockApi } from "@/test/api";
+import { changeByUnit } from "@/lib/format";
+import { valueLabel } from "@/state/appContext";
 import { renderApp } from "@/test/render";
 
 const { overview } = fixtures;
@@ -52,5 +55,40 @@ describe("overview page", () => {
     renderApp("/");
     expect(await screen.findByRole("region", { name: "Summary" })).toBeInTheDocument();
     expect(screen.queryByText("No data in this selection")).toBeNull();
+  });
+
+  // The link used to filter to the segment, where a mix effect is 0 by definition (audit M2).
+  it("opens the drop inside the whole tree, where its effects are the ones of the headline", async () => {
+    const row = [...fixtures.decomposition.segments].sort(
+      (a, b) => a.change.value - b.change.value,
+    )[0];
+    const [factor = "", effect] =
+      Object.entries(row?.effects ?? {}).sort(([, a], [, b]) => a.value - b.value)[0] ?? [];
+    if (!row || !effect) throw new Error("fixture without segments");
+    const top_drop = {
+      segment: row.key,
+      change: row.change,
+      factor,
+      factor_label: fixtures.meta.factors.find((f) => f.id === factor)?.label ?? factor,
+      factor_effect: effect,
+      filters: Object.fromEntries(Object.entries(row.key).map(([dim, value]) => [dim, [value]])),
+    };
+    mockApi({
+      "/overview": () => ({ ...overview, headline: { ...overview.headline, top_drop } }),
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp("/");
+    await user.click(await screen.findByRole("link", { name: /^Jump to Top Drop/ }));
+
+    const params = new URLSearchParams(router.state.location.search);
+    expect(router.state.location.pathname).toBe("/tree");
+    expect(params.get("filters")).toBeNull();
+    const marked = await screen.findByRole("row", { current: true });
+    for (const [dim, value] of Object.entries(row.key)) {
+      expect(marked).toHaveTextContent(valueLabel(fixtures.meta, dim, value));
+    }
+    // The matcher reads a no-break space as a space.
+    const text = changeByUnit(effect.value, "money", { digits: 0 }).replace(/\s/gu, " ");
+    expect(marked).toHaveTextContent(text);
   });
 });

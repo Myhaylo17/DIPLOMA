@@ -9,7 +9,7 @@ import { EmptyState, QueryState } from "@/components/QueryState";
 import { period, relativeChange } from "@/lib/format";
 import { PAGES } from "@/shell/pages";
 import { metricDirection, metricLabel, segmentLabel, useApp } from "@/state/appContext";
-import { encodeFilters } from "@/state/urlState";
+import { encodeSegment } from "@/state/urlState";
 import { KpiCard } from "./KpiCard";
 import { MatrixChart } from "./MatrixChart";
 import { SegmentTable } from "./SegmentTable";
@@ -24,9 +24,11 @@ function Headline({ data }: { data: OverviewResponse }) {
   const direction = metricDirection(meta, headline.metric_id);
   const base = data.kpis.find((k) => k.id === headline.metric_id)?.base?.value ?? null;
 
+  // The segment is marked, not filtered: alone it would have no mix effect, and the page would
+  // contradict the sentence above the link.
   const search = new URLSearchParams({
     ...scope,
-    ...(drop ? { filters: encodeFilters(drop.filters) ?? "" } : {}),
+    ...(drop ? { segment: encodeSegment(drop.segment) } : {}),
   });
 
   return (
@@ -125,7 +127,11 @@ export function OverviewPage() {
             {data.matrix && (
               <Panel
                 title={`${metricLabel(meta, data.matrix.x_kpi)} vs ${metricLabel(meta, data.matrix.y_kpi)}`}
-                hint={`One bubble per segment; area is its share of ${metricLabel(meta, axes?.size ?? data.matrix.size_kpi)}. Dashed lines are the medians of the shown segments.`}
+                hint={`One bubble per segment; area is its share of ${metricLabel(meta, axes?.size ?? data.matrix.size_kpi)}. ${
+                  data.matrix.x_threshold
+                    ? "Dashed lines are the medians of the shown segments."
+                    : "One segment has nothing to be compared with, so it gets no quadrant."
+                }`}
               >
                 <MatrixChart matrix={data.matrix} />
               </Panel>

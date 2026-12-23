@@ -25,6 +25,25 @@ export interface AuditPeriod {
 
 export const PERIOD_KEYS = ["base_from", "base_to", "period_from", "period_to"] as const;
 
+/** Everything in a link that names things of one profile; cleared when the profile changes. */
+export const NO_SCOPE = {
+  metric_id: undefined,
+  filters: undefined,
+  levers: undefined,
+  base_from: undefined,
+  base_to: undefined,
+  period_from: undefined,
+  period_to: undefined,
+  audit_from: undefined,
+  audit_to: undefined,
+  zero_mode: undefined,
+  segment: undefined,
+  elasticity: undefined,
+  batch_id: undefined,
+  rule_code: undefined,
+  audit_id: undefined,
+} as const;
+
 /** Parses `filters`; `null` when the text is not a map of non-empty string lists. */
 export function parseFilters(text: string | null): Filters | null {
   if (!text) return {};
@@ -41,6 +60,26 @@ export function parseFilters(text: string | null): Filters | null {
   } catch {
     return null;
   }
+}
+
+/** Parses `segment`, one value per dimension; anything malformed marks nothing. */
+export function parseSegment(text: string | null | undefined): Record<string, string> | null {
+  if (!text) return null;
+  try {
+    const data: unknown = JSON.parse(text);
+    if (typeof data !== "object" || data === null || Array.isArray(data)) return null;
+    const entries = Object.entries(data);
+    const valid = entries.length > 0 && entries.every(([, v]) => typeof v === "string");
+    return valid ? (data as Record<string, string>) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function encodeSegment(segment: Record<string, string>): string {
+  return JSON.stringify(
+    Object.fromEntries(Object.entries(segment).sort(([a], [b]) => a.localeCompare(b))),
+  );
 }
 
 /** Parses `levers`; anything malformed is dropped because the page can start from the baseline. */

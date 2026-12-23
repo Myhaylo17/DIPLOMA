@@ -33,20 +33,31 @@ export function rowsAt(data: DecompositionResponse, next: string, path: Path): R
   return data.segments.filter((s) => path.every(([dim, value]) => s.key[dim] === value));
 }
 
+const isSame = (a: Row["key"], b: Row["key"]) => Object.keys(b).every((dim) => a[dim] === b[dim]);
+
 /**
  * Contributions along the dimensions of the profile (`segment_by`), as many levels as it has. Every
  * row comes from the same decomposition, so the effects of a level add up to the level above.
  */
 export function BreakdownTable({
   data,
+  marked,
   zeroModeLabel,
 }: {
   data: DecompositionResponse;
+  /** The segment a link points at: the table opens on its level and marks its row. */
+  marked: Record<string, string> | null;
   zeroModeLabel: string | undefined;
 }) {
   const { meta, url } = useApp();
   const [root, setRoot] = useState(meta.segment_by[0] ?? "");
-  const [path, setPath] = useState<Path>([]);
+  const target = data.segments.find(
+    (s) => marked && meta.segment_by.every((dim) => s.key[dim] === marked[dim]),
+  );
+  const [path, setPath] = useState<Path>(() =>
+    // One level above the segment, where its neighbours stand next to it.
+    target ? meta.segment_by.slice(0, -1).map((dim) => [dim, target.key[dim] ?? ""]) : [],
+  );
 
   const order = [root, ...meta.segment_by.filter((d) => d !== root)];
   const next = order[path.length];
@@ -140,6 +151,7 @@ export function BreakdownTable({
         ],
       }}
       initialSort={{ id: "change", desc: false }}
+      isMarked={(r) => target !== undefined && isSame(r.key, target.key)}
       toolbar={
         <>
           {meta.segment_by.length > 1 && (

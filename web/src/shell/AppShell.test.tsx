@@ -125,6 +125,39 @@ describe("AppShell", () => {
     for (const d of fixtures.meta.dimensions) expect(screen.queryByText(d.label)).toBeNull();
   });
 
+  it("leads back from a profile without published data", async () => {
+    const [first] = fixtures.meta.profiles;
+    const other = { id: "shop", label: "Corner shop", data_label: "Real data" };
+    const meta = { ...fixtures.meta, profiles: [...fixtures.meta.profiles, other] };
+    mockApi({
+      "/meta/schema": ({ url }) =>
+        url.searchParams.get("profile") === "shop"
+          ? new Response(
+              JSON.stringify({
+                code: "data_unavailable",
+                message: "Not published.",
+                trace_id: "t",
+              }),
+              { status: 422 },
+            )
+          : meta,
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp(
+      "/quality?profile=shop&filters=%7B%22aisle%22%3A%5B%22Bread%22%5D%7D",
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("Not published.");
+    // The switch still knows every profile and where the reader is.
+    const profile = await screen.findByRole("combobox", { name: /^Profile/ });
+    await waitFor(() => {
+      expect(profile).toHaveTextContent("Corner shop");
+    });
+    await user.click(screen.getByRole("link", { name: `Open ${first?.label ?? ""}` }));
+    // The filters of the other domain are left behind.
+    expect(router.state.location).toMatchObject({ pathname: "/quality", search: "" });
+    expect(await screen.findByRole("region", { name: "Data Health" })).toBeInTheDocument();
+  });
+
   it("shows the error with its trace id and recovers", async () => {
     let broken = true;
     mockApi({

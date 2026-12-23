@@ -346,7 +346,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 ## A-049: period and cancellation flag of the hotel file
 - Question: which arrival dates are plausible, and what does an unknown text in `is_canceled` mean?
 - Decision: the profile rejects arrivals outside 2015-07-01 to 2017-08-31 (H10), the period stated for the data set. `1` means cancelled, `0` kept; anything else is unknown and rejected by H01.
-- Reason: one mistyped year moved the window of complete months (audit H7), and any text other than `1` counted as sold (audit H6). E6 recorded arrivals from 2015-07-01 to 2017-08-31, so H10 rejects no row of that file. The file was deleted after E6; E6 was not run again.
+- Reason: one mistyped year moved the window of complete months (audit H7), and any text other than `1` counted as sold (audit H6). E6 recorded arrivals from 2015-07-01 to 2017-08-31, so H10 rejects no row of that file. A repeated E6 on the same file confirmed it (0 rows for H10, 717 quarantined as before).
 - Limit: a wrong year inside the period is not detected.
 - Date: 2026-12-23
 - Status: closed
