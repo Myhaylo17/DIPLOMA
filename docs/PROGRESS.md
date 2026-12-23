@@ -1,5 +1,31 @@
 # Progress
 
+## Phase 7: Should pages and universality test (branch `phase/7-should`)
+Status: built, waiting for the human's gate. Not merged and not pushed to `main`: a system audit of this branch comes first.
+
+Done:
+- Scenario Comparison (up to three saved scenarios against the baseline, P5-median-P95, levers and risks, Excel) and Data Lineage & Schema (pipeline graph, Impact Mode, column schema, read-only profile).
+- Second profile `hotel_bookings` on real bookings (revenue only) through a generic flat-file adapter; currency, wording, axis formats, DQ rules, lineage and experiments come from the profile (ADR-0019). `engine/` unchanged.
+- E6 (`make e6`, `experiments/e6_hotel_bookings.py`); findings and the line count of the generalisation in `docs/audits/phase7_universality_summary.md`.
+- Screenshots in `docs/screens/hotel_bookings/`, `docs/screens/7-*` and `8-*`. CI publishes the second profile from the test fixture and switches to it in the browser.
+- Assumptions A-042..A-047.
+
+Evidence (runs on this machine, after the raw data set was deleted):
+- `make check`: pytest 468 passed, Vitest 251 passed (17 files), ruff, mypy (86 files), import-linter (6 kept), `tsc`, ESLint, Prettier.
+- `pnpm build`: main bundle 1,796 kB, 585 kB gzipped.
+- Playwright with axe: 25 passed (demo run `S-42-92bad0d5`, second profile from the fixture).
+- E6: 222 decompositions, largest relative LMDI residual 6.7e-16; 717 of 119,390 rows quarantined.
+- `data/gold/analytic.duckdb` and `app_state/app_state.sqlite`: SHA-256 unchanged over the phase.
+
+Reviewer (one pass, no blocking finding), 8 findings: fixed with tests (Impact Mode claimed "nothing depends" while loading; report of stored scenarios named the current data version; first month of a flat file served as complete; `dq_warnings` edge missing; last scenario tick), fixed (room type read twice; booking date of KB §3.12 not derived), recorded as open (A-047: no KPI layer and no column dependencies in the lineage graph). The fixes were not re-reviewed.
+
+Open:
+- `.claude/rules/web.md` and `.claude/agents/frontend-engineer.md` still say money is in ₴; it now follows the profile.
+- `etl/pipeline.py` passes `table=` to `validate_batch`: a contract violation would raise `TypeError` instead of `ContractError` (found while writing the flat adapter, not changed).
+- The Explain title of headline numbers is a node id.
+
+Next: the human's system audit of `phase/7-should`.
+
 ## Linux CI fix (branch `fix/linux-ci`)
 Status: fixed, accepted by the human (2026-12-23), merged into `main` through PR #1. CI is green in all three jobs (run 51323781092).
 
