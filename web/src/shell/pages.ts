@@ -1,11 +1,13 @@
 import {
   FlaskConical,
+  GitCompareArrows,
   GitFork,
   History,
   LayoutDashboard,
   type LucideIcon,
   ShieldCheck,
   SlidersHorizontal,
+  Workflow,
 } from "lucide-react";
 import type { MetaSchema } from "@/api/types";
 
@@ -49,6 +51,15 @@ export const PAGES = {
     filters: ["dimensions"],
     capability: "whatif",
   },
+  compare: {
+    path: "/scenarios",
+    label: "Scenario Comparison",
+    shows: "Saved scenarios side by side: what each is expected to bring, and what it risks.",
+    zone: "business",
+    icon: GitCompareArrows,
+    filters: [],
+    capability: "whatif",
+  },
   pit: {
     path: "/pit-audit",
     label: "SCD2 PIT Audit",
@@ -64,6 +75,14 @@ export const PAGES = {
     shows: "Which rows were trusted, which were set aside, and by which rule.",
     zone: "audit",
     icon: ShieldCheck,
+    filters: [],
+  },
+  lineage: {
+    path: "/lineage",
+    label: "Data Lineage & Schema",
+    shows: "Where every table and metric comes from, and what a change would reach.",
+    zone: "audit",
+    icon: Workflow,
     filters: [],
   },
   methods: {

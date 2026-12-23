@@ -16,6 +16,7 @@ import type {
   DecompositionResponse,
   ExplainResponse,
   HealthResponse,
+  LineageResponse,
   MetaSchema,
   OverviewQuery,
   OverviewResponse,
@@ -145,6 +146,14 @@ export const useQuarantineQuery = (query: QuarantineQuery) =>
   useQuery({
     queryKey: ["quarantine", query],
     queryFn: ({ signal }) => apiGet<QuarantineResponse>("/quality/quarantine", query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+/** The pipeline graph; with a node also what that node depends on and what depends on it. */
+export const useLineageQuery = (profile: Profile, impact?: string) =>
+  useQuery({
+    queryKey: ["lineage", profile, impact],
+    queryFn: ({ signal }) => apiGet<LineageResponse>("/lineage", { profile, impact }, signal),
     placeholderData: keepPreviousData,
   });
 

@@ -1,6 +1,7 @@
 import { Save, X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { type SubmitEvent, useId, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 import { useSaveScenario, useScenariosQuery } from "@/api/queries";
 import type { Scenario, SimulateRequest } from "@/api/types";
 import { Badge } from "@/components/Badge";
@@ -8,6 +9,7 @@ import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { timestamp } from "@/lib/format";
+import { PAGES } from "@/shell/pages";
 import { useApp } from "@/state/appContext";
 import { encodeFilters, encodeLevers } from "@/state/urlState";
 import { describeLevers } from "./LeverPanel";
@@ -109,6 +111,7 @@ export function SaveScenario({ request, disabled }: SaveScenarioProps) {
 
 export function SavedScenarios() {
   const { meta, url } = useApp();
+  const { search } = useLocation();
   const query = useScenariosQuery(url.profile);
   const open = (s: Scenario) => {
     url.patch({
@@ -118,7 +121,18 @@ export function SavedScenarios() {
     });
   };
   return (
-    <Panel title="Saved scenarios" hint="Opening one sets its levers and filters and recalculates.">
+    <Panel
+      title="Saved scenarios"
+      hint="Opening one sets its levers and filters and recalculates."
+      actions={
+        <Link
+          to={{ pathname: PAGES.compare.path, search }}
+          className="rounded-xs text-sm font-medium text-accent hover:underline"
+        >
+          Compare side by side
+        </Link>
+      }
+    >
       <QueryState
         query={query}
         height={80}

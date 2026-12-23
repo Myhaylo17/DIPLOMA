@@ -10,10 +10,49 @@ const SCREENS_DIR = path.resolve(import.meta.dirname, "../../docs/screens");
 interface Screen {
   name: string;
   url: string;
+  /** What must be in place before the page is opened. */
+  prepare?: (page: Page) => Promise<void>;
   /** What the page is for: if this is missing, the page has failed whatever else renders. */
   proves: (page: Page) => Promise<void>;
   /** Brings the page into a telling state for the documentation screenshot. */
   stage?: (page: Page) => Promise<void>;
+}
+
+/**
+ * Something to compare on a database nobody has saved into: real simulation results, handed to the
+ * page in place of the saved list. Nothing is written.
+ */
+async function offerScenarios(page: Page): Promise<void> {
+  const saved = (await (await page.request.get("/api/v1/whatif/scenarios")).json()) as {
+    scenarios: unknown[];
+  };
+  if (saved.scenarios.length >= 2) return;
+  const meta = (await (await page.request.get("/api/v1/meta/schema")).json()) as {
+    dimensions: { id: string; values: string[] }[];
+    whatif: { levers: { id: string; by: string | null; max: number }[] };
+  };
+  const scenarios: unknown[] = [];
+  for (const [i, lever] of meta.whatif.levers.slice(0, 3).entries()) {
+    const key = meta.dimensions.find((d) => d.id === lever.by)?.values[0] ?? "*";
+    const body = { levers: { [lever.id]: { [key]: lever.max / 4 } }, use_elasticity: true };
+    const result = (await (
+      await page.request.post("/api/v1/whatif/simulate", { data: body })
+    ).json()) as { data_version: string };
+    scenarios.push({
+      ...body,
+      id: `smoke-${i}`,
+      name: `Smoke scenario ${i + 1}`,
+      profile: "any",
+      created_at: `2026-01-0${i + 1}T00:00:00Z`,
+      data_version: result.data_version,
+      stale: false,
+      filters: {},
+      result,
+    });
+  }
+  await page.route("**/api/v1/whatif/scenarios*", (route) =>
+    route.fulfill({ json: { scenarios } }),
+  );
 }
 
 const SCREEN_LIST: Screen[] = [
@@ -71,11 +110,42 @@ const SCREEN_LIST: Screen[] = [
       await expect(page.getByRole("heading", { name: "All experiments" })).toBeVisible();
     },
   },
+  {
+    name: "7-scenario-comparison",
+    url: "/scenarios",
+    prepare: offerScenarios,
+    proves: async (page) => {
+      await expect(page.getByText(/^Baseline vs A vs B/)).toBeVisible();
+      await expect(page.getByRole("img", { name: /5th percentile/ })).toBeVisible();
+      await expect(page.getByRole("table", { name: /Levers and risks/ })).toBeVisible();
+    },
+  },
+  {
+    name: "8-data-lineage",
+    url: "/lineage",
+    proves: async (page) => {
+      const graph = page.getByTestId("lineage-graph");
+      await expect(graph.locator("[data-testid^=lineage-node-]").first()).toBeVisible();
+      // A real click on a node: the canvas must not swallow it.
+      await graph.locator("[data-state]").first().click();
+      await expect(page.getByRole("table", { name: /^Columns of/ })).toBeVisible();
+    },
+    stage: async (page) => {
+      await page.getByRole("switch", { name: "Impact Mode" }).click();
+      await page.getByTestId("lineage-node-silver_bookings").click();
+      await expect(page.getByTestId("lineage-node-gold_kpi_daily")).toHaveAttribute(
+        "data-state",
+        "impacted",
+      );
+      await expect(page.getByRole("table", { name: "Columns of silver_bookings" })).toBeVisible();
+    },
+  },
 ];
 
 for (const screen of SCREEN_LIST) {
   test(`${screen.name} renders, is accessible and keeps the console clean`, async ({ page }) => {
     const problems = watchConsole(page);
+    await screen.prepare?.(page);
     await open(page, screen.url);
     await screen.proves(page);
     await expectAccessible(page);
