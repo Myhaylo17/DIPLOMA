@@ -1,7 +1,7 @@
 """The flat-file ETL on the hand-written fixture ``tests/fixtures/flat_bookings.csv``.
 
-The expected numbers are added up by hand from the 24 rows of the file. Arrivals run from
-2016-05-01 to 2016-07-10, so May and June are complete and July is not.
+The expected numbers are added up by hand from the 25 rows of the file. Arrivals run from
+2016-04-10 to 2016-07-10, so May and June are complete; April and July are not.
 """
 
 from __future__ import annotations
@@ -17,7 +17,7 @@ from _support import FLAT_CSV, FLAT_PROFILE, PROFILES, make_settings
 from kpitree.common import db
 from kpitree.common.errors import ConfigError, ContractError
 from kpitree.common.settings import Settings
-from kpitree.etl.flat import FlatResult, load_ingest, run_flat
+from kpitree.etl.flat import FlatResult, _complete_months, load_ingest, run_flat
 
 Flat = tuple[Settings, FlatResult]
 
@@ -37,11 +37,35 @@ def _rows(flat: Flat, sql: str) -> list[tuple[object, ...]]:
 
 def test_every_row_is_accounted_for(two_profiles: Flat) -> None:
     _, r = two_profiles
-    assert (r.rows_in, r.rows_quarantined, r.rows_warned) == (24, 5, 4)
+    assert (r.rows_in, r.rows_quarantined, r.rows_warned) == (25, 5, 4)
     assert r.by_rule == {f"H0{i}": 1 for i in range(1, 10)}
-    assert (r.first_date, r.as_of) == (date(2016, 5, 1), date(2016, 7, 10))
+    assert (r.first_date, r.as_of) == (date(2016, 4, 10), date(2016, 7, 10))
     assert _rows(two_profiles, "SELECT rows_in, rows_ok, rows_warned FROM dq_batch_summary") == [
-        (24, 19, 4)
+        (25, 20, 4)
+    ]
+
+
+@pytest.mark.parametrize("first", [date(2016, 5, 1), date(2016, 5, 17)])
+def test_the_month_of_the_first_arrival_is_never_complete(first: date) -> None:
+    # Stays that began before the file would have had nights in it, even when it starts on day 1.
+    assert _complete_months(first, date(2016, 7, 31)) == (date(2016, 6, 1), date(2016, 8, 1))
+
+
+def test_the_booking_date_is_the_arrival_minus_the_lead_time(two_profiles: Flat) -> None:
+    settings, r = two_profiles
+    files = settings.data_dir / "silver" / FLAT_PROFILE
+    con = db.connect(r.database, read_only=True, settings=settings)
+    try:
+        got = con.execute(
+            "SELECT extract_seq, start_date, booked_date FROM read_parquet($files) "
+            "WHERE extract_seq IN (1, 12) ORDER BY extract_seq",
+            {"files": (files / "**" / "silver_bookings*.parquet").as_posix()},
+        ).fetchall()
+    finally:
+        con.close()
+    assert got == [
+        (1, date(2016, 5, 1), date(2016, 4, 21)),
+        (12, date(2016, 6, 25), date(2016, 6, 14)),
     ]
 
 

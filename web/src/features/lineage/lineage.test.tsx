@@ -82,6 +82,23 @@ describe("Data Lineage & Schema page", () => {
     });
   });
 
+  it("does not claim that nothing depends on a node while the answer is unknown", async () => {
+    const error = {
+      code: "invalid_request",
+      message: "The dependencies could not be read.",
+      trace_id: "t-1",
+    };
+    mockApi({
+      "/lineage": ({ url }) =>
+        url.searchParams.has("impact")
+          ? new Response(JSON.stringify(error), { status: 422 })
+          : lineage,
+    });
+    renderApp(`/lineage?node=${table.id}&impact=1`);
+    expect(await screen.findByText(error.message)).toBeInTheDocument();
+    expect(screen.queryByText("Nothing is built from", { exact: false })).not.toBeInTheDocument();
+  });
+
   it("lists what a change would reach in Impact Mode", async () => {
     serve();
     renderApp(`/lineage?node=${table.id}&impact=1`);

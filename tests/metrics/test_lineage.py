@@ -40,3 +40,4 @@ def test_upstream_of_revenue_reaches_raw_bookings(catalog: Catalog) -> None:
 def test_downstream_of_quarantine_is_the_batch_summary(catalog: Catalog) -> None:
     g = build_graph(catalog)
     assert [n.id for n in g.downstream("quarantine_records")] == ["dq_batch_summary"]
+    assert "dq_batch_summary" in [n.id for n in g.downstream("dq_warnings")]

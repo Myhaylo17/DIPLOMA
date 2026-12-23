@@ -15,7 +15,7 @@ import { Segmented } from "@/components/Segmented";
 import { byUnit, EMPTY, exactPercent, probability, timestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { PAGES } from "@/shell/pages";
-import { filterText } from "@/shell/useReport";
+import { filterText, type ReportScope } from "@/shell/useReport";
 import { metricDirection, metricLabel, useApp } from "@/state/appContext";
 import { describeLevers, keyLabel } from "@/features/whatif/LeverPanel";
 import {
@@ -119,7 +119,8 @@ function Picker({
                   type="checkbox"
                   className="size-4 accent-accent"
                   checked={on}
-                  disabled={!on && ids.length >= MAX_PICKED}
+                  // At least one stays: an empty choice would mean "the newest three" again.
+                  disabled={on ? ids.length === 1 : ids.length >= MAX_PICKED}
                   onChange={(e) => {
                     onChange(e.target.checked ? [...ids, s.id] : ids.filter((id) => id !== s.id));
                   }}
@@ -134,6 +135,28 @@ function Picker({
       </ul>
     </fieldset>
   );
+}
+
+/** The report of stored runs: what each one was, not the filters and version on screen. */
+function useStoredScope(picked: Picked[]): ReportScope {
+  const { meta } = useApp();
+  return {
+    stored: true,
+    facts: [
+      ["Profile", `${meta.profile.label} · ${meta.profile.data_label}`],
+      ...picked.map(({ letter, scenario: s }): [string, string] => [
+        `Scenario ${letter}`,
+        [
+          s.name,
+          describeLevers(meta, s.levers),
+          `filters ${filterText(meta, s.filters)}`,
+          `elasticity ${s.use_elasticity ? "on" : "off"}`,
+          `saved ${timestamp(s.created_at)}`,
+          `data ${s.data_version}`,
+        ].join("; "),
+      ]),
+    ],
+  };
 }
 
 function Card({ picked, outcome }: { picked: Picked; outcome: OutcomeId }) {
@@ -206,6 +229,7 @@ interface MatrixRow {
 function LeversAndRisks({ picked }: { picked: Picked[] }) {
   const { meta } = useApp();
   const scenarios = picked.map((p) => p.scenario);
+  const scope = useStoredScope(picked);
   const leverLabel = (id: string) => meta.whatif?.levers.find((l) => l.id === id)?.label ?? id;
   const risk = (
     id: string,
@@ -286,12 +310,7 @@ function LeversAndRisks({ picked }: { picked: Picked[] }) {
         rowKey={(r) => r.id}
         caption="Levers and risks by scenario"
         exportName="levers and risks"
-        exportScope={{
-          facts: picked.map(({ letter, scenario }) => [
-            `Scenario ${letter}`,
-            `${scenario.name}; filters ${filterText(meta, scenario.filters)}; data ${scenario.data_version}`,
-          ]),
-        }}
+        exportScope={scope}
       />
     </Panel>
   );
@@ -317,6 +336,7 @@ function Dumbbell({ picked, outcome }: { picked: Picked[]; outcome: OutcomeId })
     [picked],
   );
   const option = useMemo(() => dumbbellOption(rows, label), [rows, label]);
+  const scope = useStoredScope(picked);
   const money = (id: string, header: string, pick: (s: Spread) => NumValue): Column<Picked> => ({
     id,
     header,
@@ -372,12 +392,7 @@ function Dumbbell({ picked, outcome }: { picked: Picked[]; outcome: OutcomeId })
         rowKey={(p) => p.scenario.id}
         caption={`Change of ${label} by scenario`}
         exportName={`scenarios ${label}`}
-        exportScope={{
-          facts: picked.map(({ letter, scenario }) => [
-            `Scenario ${letter}`,
-            `${describeLevers(meta, scenario.levers)}; data ${scenario.data_version}`,
-          ]),
-        }}
+        exportScope={scope}
       />
     </Panel>
   );

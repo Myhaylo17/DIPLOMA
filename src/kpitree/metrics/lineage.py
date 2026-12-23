@@ -134,6 +134,7 @@ _EDGES: tuple[tuple[str, str, str], ...] = (
     (GATE, "dq_warnings", "R08 price outside the tariff band"),
     ("bronze_bookings", "dq_batch_summary", "rows in per batch"),
     ("quarantine_records", "dq_batch_summary", "rows quarantined per batch"),
+    ("dq_warnings", "dq_batch_summary", "rows flagged per batch"),
     ("bronze_tariff_snapshots", "dim_tariffs", "SCD2 from daily snapshots"),
     ("bronze_cost_rule_snapshots", "dim_cost_rules", "SCD2 from daily snapshots"),
     ("bronze_fleet_events", "dim_fleet", "SCD2 from events"),
@@ -200,6 +201,7 @@ def _flat_graph(
         (GATE, "dq_warnings", f"accepted rows flagged by {flagged or 'no rule'}"),
         (t.bronze.name, "dq_batch_summary", "rows in per batch"),
         ("quarantine_records", "dq_batch_summary", "rows quarantined per batch"),
+        ("dq_warnings", "dq_batch_summary", "rows flagged per batch"),
         (t.silver.name, t.daily.name, "units and value spread over the days of each booking"),
         (t.daily.name, t.monthly.name, "sum over complete months"),
     ]

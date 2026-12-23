@@ -39,10 +39,10 @@ def _bookings(path: Path) -> None:
                 price = 80 + 10 * step
                 for n in range(8 - step):
                     day = 2 + n * 3
-                    rows.append(f"{hotel},0,{year},{month},{day},0,2,2,0,0,{room},{price}.00")
+                    rows.append(f"{hotel},0,{year},{month},{day},0,2,2,0,0,{room},{price}.00,7")
     # A last arrival on the last day of June completes that month.
-    rows.append("City Hotel,0,2016,June,30,0,1,2,0,0,A,90.00")
-    path.write_text("\n".join([HEADER, *rows]) + "\n", encoding="utf-8")
+    rows.append("City Hotel,0,2016,June,30,0,1,2,0,0,A,90.00,7")
+    path.write_text("\n".join([HEADER + ",lead_time", *rows]) + "\n", encoding="utf-8")
 
 
 def _revenue_only_whatif() -> dict[str, Any]:

@@ -96,6 +96,7 @@ FROM n;
 CREATE OR REPLACE TABLE silver_bookings AS
 SELECT extract_seq, {dims},
        event_date AS start_date,
+       {booked} AS booked_date,
        units,
        unit_price,
        CAST(units * unit_price AS DECIMAL(12, 2)) AS price_total,

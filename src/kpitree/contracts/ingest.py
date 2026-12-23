@@ -121,6 +121,7 @@ class FlatIngest(_Strict):
     arrival: ArrivalDate
     units: list[Column] = Field(min_length=1)
     unit_price: Column
+    lead_time: Column | None = None  # days between the booking and the start
     cancelled: CancelFlag
     dimensions: dict[Column, Column]  # gold column -> source column
     rules: list[FlatRule] = Field(min_length=1)
@@ -141,6 +142,7 @@ class FlatIngest(_Strict):
             self.arrival.day,
             *self.units,
             self.unit_price,
+            *([self.lead_time] if self.lead_time else []),
             self.cancelled.column,
             *self.dimensions.values(),
         ]
@@ -241,6 +243,7 @@ def flat_tables(ingest: FlatIngest) -> FlatTables:
                 seq,
                 *dims,
                 ("start_date", DATE, False, "First day of the booking."),
+                ("booked_date", DATE, True, "Start date minus the lead time, if the file has it."),
                 ("units", pa.int64(), False, "Number of units (sum of the unit columns)."),
                 ("unit_price", MONEY, False, "Price of one unit."),
                 ("price_total", MONEY, False, "units x unit_price."),

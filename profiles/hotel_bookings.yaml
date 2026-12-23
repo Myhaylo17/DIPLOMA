@@ -35,6 +35,7 @@ ingest:
   arrival: {year: arrival_date_year, month: arrival_date_month, day: arrival_date_day_of_month}
   units: [stays_in_weekend_nights, stays_in_week_nights]
   unit_price: adr
+  lead_time: lead_time
   cancelled: {column: is_canceled, equals: "1"}
   dimensions: {hotel: hotel, room_type: reserved_room_type}
   # Error rules apply in this order and quarantine a row; warnings keep it (KB §3.11).
@@ -129,17 +130,6 @@ dimensions:
   room_type:
     column: room_type
     label: Room type
-    value_labels:
-      A: Room type A
-      B: Room type B
-      C: Room type C
-      D: Room type D
-      E: Room type E
-      F: Room type F
-      G: Room type G
-      H: Room type H
-      L: Room type L
-      P: Room type P
 segment_by: [hotel, room_type]
 
 default_metric: revenue

@@ -125,6 +125,8 @@ def test_lineage_has_typed_columns_and_the_profile_text(hotel: TestClient) -> No
     body = _get(hotel, "/lineage", impact="quarantine_records")
     nodes = {n["id"]: n for n in body["nodes"]}
     assert body["impacted"] == ["dq_batch_summary"]
+    flagged = _get(hotel, "/lineage", impact="dq_warnings")
+    assert flagged["impacted"] == ["dq_batch_summary"]
     assert "dim_tariffs" not in nodes
     revenue = next(c for c in nodes["gold_kpi_agg"]["columns"] if c["name"] == "revenue")
     assert revenue["type"] == "decimal128(12, 2)" and revenue["nullable"] is False

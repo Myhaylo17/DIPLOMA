@@ -19,7 +19,7 @@ import { Badge } from "@/components/Badge";
 import { type Column, DataTable } from "@/components/DataTable";
 import { FlowViewport } from "@/components/FlowViewport";
 import { Panel } from "@/components/Panel";
-import { QueryState } from "@/components/QueryState";
+import { ErrorState, QueryState } from "@/components/QueryState";
 import { Select } from "@/components/Select";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/state/appContext";
@@ -402,13 +402,18 @@ function Lineage({ data }: { data: LineageResponse }) {
           onSelect={select}
         />
       </Panel>
-      {impactMode && (
+      {node && !answer && related.isError && (
+        <ErrorState error={related.error} onRetry={() => void related.refetch()} />
+      )}
+      {impactMode && !(node && related.isError) && (
         <p role="status" className="rounded border border-line bg-surface px-4 py-3 text-sm">
           {!node
             ? "Impact Mode: choose a node to list everything that would be affected by a change of it."
-            : affected.length === 0
-              ? `Nothing is built from ${node.label}.`
-              : `A change of ${node.label} affects ${affected.length}: ${affected.map((n) => n.label).join(", ")}.`}
+            : !answer
+              ? `Looking up what is built from ${node.label}…`
+              : affected.length === 0
+                ? `Nothing is built from ${node.label}.`
+                : `A change of ${node.label} affects ${affected.length}: ${affected.map((n) => n.label).join(", ")}.`}
         </p>
       )}
       {node && <Inspector data={data} node={node} onSelect={select} />}

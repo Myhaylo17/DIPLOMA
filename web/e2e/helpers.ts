@@ -38,3 +38,40 @@ export async function expectAccessible(page: Page, within = "body"): Promise<voi
   }));
   expect(found).toEqual([]);
 }
+
+/**
+ * Something to compare on a database nobody has saved into: real simulation results, handed to the
+ * page in place of the saved list. Nothing is written.
+ */
+export async function offerScenarios(page: Page): Promise<void> {
+  const saved = (await (await page.request.get("/api/v1/whatif/scenarios")).json()) as {
+    scenarios: unknown[];
+  };
+  if (saved.scenarios.length >= 2) return;
+  const meta = (await (await page.request.get("/api/v1/meta/schema")).json()) as {
+    dimensions: { id: string; values: string[] }[];
+    whatif: { levers: { id: string; by: string | null; max: number }[] };
+  };
+  const scenarios: unknown[] = [];
+  for (const [i, lever] of meta.whatif.levers.slice(0, 3).entries()) {
+    const key = meta.dimensions.find((d) => d.id === lever.by)?.values[0] ?? "*";
+    const body = { levers: { [lever.id]: { [key]: lever.max / 4 } }, use_elasticity: true };
+    const result = (await (
+      await page.request.post("/api/v1/whatif/simulate", { data: body })
+    ).json()) as { data_version: string };
+    scenarios.push({
+      ...body,
+      id: `smoke-${i}`,
+      name: `Smoke scenario ${i + 1}`,
+      profile: "any",
+      created_at: `2026-01-0${i + 1}T00:00:00Z`,
+      data_version: result.data_version,
+      stale: false,
+      filters: {},
+      result,
+    });
+  }
+  await page.route("**/api/v1/whatif/scenarios*", (route) =>
+    route.fulfill({ json: { scenarios } }),
+  );
+}

@@ -290,3 +290,46 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: requested by the human. The probability is about the change against the baseline, not about the level.
 - Date: 2026-12-23
 - Status: closed
+
+## A-042: currency of the hotel booking file
+- Question: the file has no currency column.
+- Decision: rates are shown in euro (`currency: {code: EUR, symbol: "€"}` in `profiles/hotel_bookings.yaml`).
+- Reason: both hotels are in Portugal. The amounts are not converted, so only the symbol depends on this.
+- Date: 2026-12-23
+- Status: open, check against the data article before citing amounts.
+
+## A-043: complete months of a flat booking file
+- Question: which months of a file without an extract calendar are complete?
+- Decision: from the month after the month of the first arrival to the last month that ends on or before the last arrival. The month of the first arrival is never complete, even when arrivals start on its first day. Nights after the last arrival are left out of the daily table.
+- Reason: stays that began before the file are not in it, so their nights of the first month are missing. In `hotel_bookings` such carried-over nights were 5.3 to 6.6 % of the revenue of August to November 2015 (measured from the file by the Phase 7 reviewer), so July 2015 served as complete would overstate later growth.
+- Date: 2026-12-23
+- Status: closed
+
+## A-044: repeated rows without a booking id
+- Question: the hotel file has no booking id and many identical rows.
+- Decision: a row identical to an earlier one is kept and counted by rule H09 (warning).
+- Reason: identical bookings are possible (group reservations), and removing them would change revenue on a guess.
+- Date: 2026-12-23
+- Status: open
+
+## A-045: implausible daily rate
+- Question: the file has one rate far above all others. Where is the limit?
+- Decision: a rate above 1000 sends the row to quarantine (rule H04 in the profile).
+- Reason: an explicit, editable threshold; in this file it catches one row.
+- Date: 2026-12-23
+- Status: closed
+
+## A-046: which copy of the hotel booking data
+- Question: KB §2 names the Zenodo copy; other copies exist.
+- Decision: E6 reads `hotels.csv` of TidyTuesday (2020-02-11) at a pinned commit; `experiments/results/e6_hotel_bookings.json` records its URL and SHA-256.
+- Reason: a fixed public address that can be downloaded without an account. The data article (Antonio, de Almeida, Nunes 2019) is the source to cite.
+- Date: 2026-12-23
+- Status: closed
+
+## A-047: what the lineage page leaves out of KB §6.4
+- Question: KB §6.4 #7 asks for a graph down to "Metrics & UI" and a dependency card of a column.
+- Decision: Phase 7 shows the graph from raw tables to metrics, the columns of every table with types and meaning, and dependencies between tables. There is no layer of KPIs and pages, and no dependencies between single columns.
+- Reason: the lineage service records dependencies between tables only; column lineage would have to be written by hand for every SQL step.
+- Date: 2026-12-23
+- Status: open, the human decides whether to build it.
+

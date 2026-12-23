@@ -7,7 +7,8 @@ rebuilds everything from the one file, which keeps a re-run on the same file byt
 content.
 
 Days after the last start date hold only the tail of earlier bookings, so gold stops there and
-months are complete only up to it (assumption A-043).
+months are complete only up to it, and only from the month after the first arrival: the file
+does not hold the stays that began before it (assumption A-043).
 
 SQL is assembled from identifiers of the validated profile (quoted by :func:`ident`); every
 value, including thresholds and texts, is a bound parameter.
@@ -249,8 +250,12 @@ def _build_dq(
 
 
 def _complete_months(first: date, last: date) -> tuple[date, date]:
-    """First day of the first complete month and the day after the last complete one."""
-    start = first if first.day == 1 else (first.replace(day=28) + timedelta(days=4)).replace(day=1)
+    """First day of the first complete month and the day after the last complete one.
+
+    The month of the first arrival never counts: stays that began before the file are not in it,
+    so their nights of that month are missing (A-043).
+    """
+    start = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
     month_end = calendar.monthrange(last.year, last.month)[1]
     end = last + timedelta(days=1) if last.day == month_end else last.replace(day=1)
     return start, end
@@ -264,7 +269,11 @@ def _build_gold(
     silver_dims = ", ".join(
         f"{ident(column)} AS {ident(gold)}" for gold, column in ingest.dimensions.items()
     )
-    con.execute(_sql("silver_bookings", dims=silver_dims))
+    booked = "CAST(NULL AS DATE)"
+    if ingest.lead_time:
+        lead = f"TRY_CAST({ident(ingest.lead_time)} AS INTEGER)"
+        booked = f"CAST(event_date - {lead} AS DATE)"
+    con.execute(_sql("silver_bookings", dims=silver_dims, booked=booked))
     # Fails loudly if the profile's rules let a row through that the contract cannot hold.
     for batch in reader(con, select_ordered(tables.silver, "silver_bookings")):
         validate_batch(tables.silver, batch)

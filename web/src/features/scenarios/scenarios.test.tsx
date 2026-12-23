@@ -82,6 +82,13 @@ describe("Scenario Comparison page", () => {
     expect(screen.getByRole("checkbox", { name: /Plan one/ })).toBeEnabled();
   });
 
+  it("keeps at least one scenario ticked", async () => {
+    withScenarios(four);
+    renderApp("/scenarios?compare=two");
+    expect(await screen.findByRole("checkbox", { name: /Plan two/ })).toBeDisabled();
+    expect(screen.getByRole("checkbox", { name: /Plan one/ })).toBeEnabled();
+  });
+
   it("states the data label and the version, and compares levers and risks", async () => {
     withScenarios(four.slice(0, 2));
     renderApp("/scenarios");
