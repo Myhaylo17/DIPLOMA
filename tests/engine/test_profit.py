@@ -12,7 +12,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 
 from kpitree.common.errors import EngineError
-from kpitree.engine import composite, factors
+from kpitree.engine import baselines, composite, factors
 from kpitree.engine.factors import FactorSpec, ProductSpec, Term
 from kpitree.engine.lmdi import RESIDUAL_RTOL, ZERO_MODES
 
@@ -230,3 +230,58 @@ def test_factor_inputs_feed_lmdi_and_reproduce_the_segment_values() -> None:
 
     again = decompose(x0, x1, REVENUE.factor_ids, "entry_exit")
     np.testing.assert_array_equal(direct.effects, again.effects)
+
+
+# ---- a period in which nothing was sold in the whole selection (audit H3) ----------------------
+
+VOLUME = FactorSpec("volume", Term("rented_days", TOT))
+SOLD = ProductSpec("revenue", "revenue", (VOLUME, DEMAND_MIX, PRICE))
+# Methods that put a zero base into the factors; `lmdi` leaves it to entry/exit.
+FACTOR_METHODS = ("lmdi_delta", "shapley", "sequential")
+
+
+def _sold(nights: list[float], price: list[float]) -> Measures:
+    n = np.array(nights)
+    return {"rented_days": n, "revenue": n * np.array(price)}
+
+
+@pytest.mark.parametrize("method", FACTOR_METHODS)
+@pytest.mark.parametrize("swap", [False, True])
+def test_the_only_segment_has_no_mix_effect_when_a_period_is_empty(method: str, swap: bool) -> None:
+    empty, busy = _sold([0.0], [0.0]), _sold([2.0], [100.0])
+    x0, x1 = factors.factor_inputs(SOLD, *((busy, empty) if swap else (empty, busy)))
+    r = baselines.run(method, x0, x1, SOLD.factor_ids)  # type: ignore[arg-type]
+    # Its share of the total is 1 whenever anything is sold, so only the volume moved.
+    want = -200.0 if swap else 200.0
+    np.testing.assert_allclose(r.effects, [[want, 0.0, 0.0]], atol=1e-6)
+
+
+@pytest.mark.parametrize("spec", [REVENUE, VARIABLE])
+def test_a_day_without_rentals_is_utilization_not_mix(spec: ProductSpec) -> None:
+    fleet = [900.0, 300.0]
+    m0 = measures(fleet, [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [700.0, 650.0])
+    m1 = measures(fleet, [600.0, 60.0], [1_200.0, 900.0], [150.0, 100.0], [700.0, 650.0])
+    for a, b in ((m0, m1), (m1, m0)):
+        d = factors.decompose_product(spec, a, b, "delta")
+        utilization = d.factors.index("utilization")
+        np.testing.assert_allclose(d.effects[:, utilization], d.v1 - d.v0, rtol=1e-9)
+        assert np.delete(d.effects, utilization, axis=1).ravel().tolist() == [0.0] * 6
+
+
+def test_a_selection_without_a_fleet_moves_capacity_only() -> None:
+    none = measures([0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0], [0.0, 0.0])
+    some = measures([900.0, 300.0], [600.0, 60.0], [1_200.0, 900.0], [150.0, 100.0], [700.0, 650.0])
+    for spec in (REVENUE, VARIABLE, FIXED):
+        d = factors.decompose_product(spec, none, some, "delta")
+        np.testing.assert_allclose(d.effects[:, 0], d.v1, rtol=1e-9)
+        assert not np.any(d.effects[:, 1:])
+
+
+@pytest.mark.parametrize("method", FACTOR_METHODS)
+def test_one_segment_entering_and_one_leaving_is_still_mix(method: str) -> None:
+    # The selection sells in both periods, so the shares 1 -> 0 and 0 -> 1 are real.
+    x0, x1 = factors.factor_inputs(
+        SOLD, _sold([2.0, 0.0], [100.0, 0.0]), _sold([0.0, 2.0], [0.0, 100.0])
+    )
+    r = baselines.run(method, x0, x1, SOLD.factor_ids)  # type: ignore[arg-type]
+    np.testing.assert_allclose(r.effects, [[0.0, -200.0, 0.0], [0.0, 200.0, 0.0]], atol=1e-6)
