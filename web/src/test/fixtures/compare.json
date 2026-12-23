@@ -87,7 +87,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.lmdi.spread"
       },
       "permutations": 24,
-      "elapsed_us": 86.29995863884687
+      "elapsed_us": 97.60004468262196
     },
     {
       "method": "lmdi_delta",
@@ -128,7 +128,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.lmdi_delta.spread"
       },
       "permutations": 24,
-      "elapsed_us": 85.40006820112467
+      "elapsed_us": 84.50006134808064
     },
     {
       "method": "laspeyres",
@@ -169,7 +169,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.laspeyres.spread"
       },
       "permutations": 24,
-      "elapsed_us": 34.90003291517496
+      "elapsed_us": 32.70001616328955
     },
     {
       "method": "paasche",
@@ -251,7 +251,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.shapley.spread"
       },
       "permutations": 24,
-      "elapsed_us": 110.30002497136593
+      "elapsed_us": 112.50004172325134
     },
     {
       "method": "sequential",
@@ -292,7 +292,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.sequential.spread"
       },
       "permutations": 24,
-      "elapsed_us": 26.20008308440447
+      "elapsed_us": 28.19998189806938
     }
   ],
   "notices": []

@@ -446,13 +446,17 @@ export interface components {
         };
         /**
          * DimensionOut
-         * @description A filter dimension and its values.
+         * @description A filter dimension and its values; ``value_labels`` names some of them for display.
          */
         DimensionOut: {
             /** Id */
             id: string;
             /** Label */
             label: string;
+            /** Value Labels */
+            value_labels: {
+                [key: string]: string;
+            };
             /** Values */
             values: string[];
         };
@@ -1194,17 +1198,27 @@ export interface components {
         /**
          * RuleOut
          * @description A rule of the catalog with the rows it caught in the selection.
+         *
+         *     ``title``, ``checks``, ``risk`` and ``action`` explain the rule in plain words.
          */
         RuleOut: {
+            /** Action */
+            action: string;
+            /** Checks */
+            checks: string;
             /** Code */
             code: string;
             /** Description */
             description: string;
             /** Name */
             name: string;
+            /** Risk */
+            risk: string;
             rows: components["schemas"]["Num"];
             /** Severity */
             severity: string;
+            /** Title */
+            title: string;
         };
         /**
          * RunOut
@@ -1634,6 +1648,8 @@ export interface components {
          * @description An LMDI zero-handling mode.
          */
         ZeroModeOut: {
+            /** Description */
+            description: string;
             /** Id */
             id: string;
             /** Label */

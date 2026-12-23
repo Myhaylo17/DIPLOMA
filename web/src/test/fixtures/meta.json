@@ -16,12 +16,24 @@
     {
       "id": "class",
       "label": "Class",
-      "values": ["COMP", "ECON", "PREM", "SUV", "VAN"]
+      "values": ["COMP", "ECON", "PREM", "SUV", "VAN"],
+      "value_labels": {}
     },
     {
       "id": "branch",
       "label": "Branch",
-      "values": ["BR01", "BR02", "BR03", "BR04", "BR05", "BR06", "BR07", "BR08", "BR09"]
+      "values": ["BR01", "BR02", "BR03", "BR04", "BR05", "BR06", "BR07", "BR08", "BR09"],
+      "value_labels": {
+        "BR01": "Kyiv",
+        "BR02": "Lviv",
+        "BR03": "Odesa",
+        "BR04": "Dnipro",
+        "BR05": "Kharkiv",
+        "BR06": "Vinnytsia",
+        "BR07": "Ivano-Frankivsk",
+        "BR08": "Ternopil",
+        "BR09": "Chernivtsi"
+      }
     }
   ],
   "segment_by": ["class", "branch"],
@@ -356,11 +368,13 @@
   "zero_modes": [
     {
       "id": "entry_exit",
-      "label": "Entry/Exit"
+      "label": "Entry/Exit",
+      "description": "A segment that is zero in one of the periods goes into a bar of its own, Entry/Exit."
     },
     {
       "id": "delta",
-      "label": "δ = 1e-10"
+      "label": "δ = 1e-10",
+      "description": "Zeros are replaced by 1e-10, so the change of such a segment is spread over the factors."
     }
   ],
   "data_span": {

@@ -124,7 +124,10 @@ class OverviewResponse(BaseModel):
 
 def _segment_text(catalog: Catalog, dims: tuple[str, ...], segment: tuple[str, ...]) -> str:
     dimensions = catalog.profile.dimensions
-    return " · ".join(f"{dimensions[d].label} {v}" for d, v in zip(dims, segment, strict=True))
+    return " · ".join(
+        f"{dimensions[d].label} {dimensions[d].value_text(v)}"
+        for d, v in zip(dims, segment, strict=True)
+    )
 
 
 def _factor_label(catalog: Catalog, factor: str) -> str:

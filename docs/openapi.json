@@ -414,7 +414,7 @@
         "type": "object"
       },
       "DimensionOut": {
-        "description": "A filter dimension and its values.",
+        "description": "A filter dimension and its values; ``value_labels`` names some of them for display.",
         "properties": {
           "id": {
             "title": "Id",
@@ -423,6 +423,13 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "value_labels": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Value Labels",
+            "type": "object"
           },
           "values": {
             "items": {
@@ -435,7 +442,8 @@
         "required": [
           "id",
           "label",
-          "values"
+          "values",
+          "value_labels"
         ],
         "title": "DimensionOut",
         "type": "object"
@@ -2356,8 +2364,16 @@
         "type": "object"
       },
       "RuleOut": {
-        "description": "A rule of the catalog with the rows it caught in the selection.",
+        "description": "A rule of the catalog with the rows it caught in the selection.\n\n``title``, ``checks``, ``risk`` and ``action`` explain the rule in plain words.",
         "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "checks": {
+            "title": "Checks",
+            "type": "string"
+          },
           "code": {
             "title": "Code",
             "type": "string"
@@ -2370,11 +2386,19 @@
             "title": "Name",
             "type": "string"
           },
+          "risk": {
+            "title": "Risk",
+            "type": "string"
+          },
           "rows": {
             "$ref": "#/components/schemas/Num"
           },
           "severity": {
             "title": "Severity",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
             "type": "string"
           }
         },
@@ -2383,6 +2407,10 @@
           "name",
           "severity",
           "description",
+          "title",
+          "checks",
+          "risk",
+          "action",
           "rows"
         ],
         "title": "RuleOut",
@@ -3454,6 +3482,10 @@
       "ZeroModeOut": {
         "description": "An LMDI zero-handling mode.",
         "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -3465,7 +3497,8 @@
         },
         "required": [
           "id",
-          "label"
+          "label",
+          "description"
         ],
         "title": "ZeroModeOut",
         "type": "object"

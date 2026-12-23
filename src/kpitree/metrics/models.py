@@ -107,10 +107,27 @@ class Source(_Strict):
 
 
 class Dimension(_Strict):
-    """A segment / filter dimension."""
+    """A segment / filter dimension.
+
+    ``value_labels`` gives values a display name. Data, filters and links keep the value itself,
+    so a value without a name is shown as it is.
+    """
 
     column: Identifier
     label: str
+    value_labels: dict[str, Annotated[str, StringConstraints(min_length=1, max_length=60)]] = {}
+
+    @model_validator(mode="after")
+    def _distinct_labels(self) -> Dimension:
+        shown = [*self.value_labels.values()]
+        if len(set(shown)) != len(shown):
+            raise ValueError("value_labels must be distinct: two values would look the same")
+        return self
+
+    def value_text(self, value: str) -> str:
+        """``Name (value)``, or the value alone when it has no name."""
+        name = self.value_labels.get(value)
+        return value if name is None else f"{name} ({value})"
 
 
 class ProductMetric(_Strict):

@@ -629,9 +629,9 @@ def _describe(
         i = int(order[int(parts[2])])
         key = dict(zip(res.dimensions, seg[i], strict=True))
         return (
-            f"{reg.factors[parts[1]].label} effect of segment {_seg_text(key)}",
+            f"{reg.factors[parts[1]].label} effect of segment {_seg_text(cat, key)}",
             LMDI_FORMULA,
-            [("Segment", _seg_text(key))],
+            [("Segment", _seg_text(cat, key))],
         )
     if head == "tree":
         field = parts[-1]
@@ -651,18 +651,18 @@ def _describe(
         what = ".".join(parts[2:])
         if parts[2] == "fx":
             return (
-                f"{reg.factors[parts[3]].label} effect of segment {_seg_text(key)}",
+                f"{reg.factors[parts[3]].label} effect of segment {_seg_text(cat, key)}",
                 LMDI_FORMULA,
-                [("Segment", _seg_text(key))],
+                [("Segment", _seg_text(cat, key))],
             )
         return (
-            f"Segment {_seg_text(key)}: {what}",
+            f"Segment {_seg_text(cat, key)}: {what}",
             metric_formula(cat, metric),
-            [("Segment", _seg_text(key))],
+            [("Segment", _seg_text(cat, key))],
         )
     if head == "dim":
         dim, j = parts[1], int(parts[2])
-        value = list(res.by_dimension(dim))[j]
+        value = cat.profile.dimensions[dim].value_text(list(res.by_dimension(dim))[j])
         what = ".".join(parts[3:])
         return (
             f"{cat.profile.dimensions[dim].label} {value}: {what}",
@@ -672,8 +672,9 @@ def _describe(
     raise _bad_node()
 
 
-def _seg_text(key: Mapping[str, str]) -> str:
-    return " · ".join(f"{k}={v}" for k, v in key.items())
+def _seg_text(cat: Catalog, key: Mapping[str, str]) -> str:
+    dims = cat.profile.dimensions
+    return " · ".join(f"{dims[d].label} {dims[d].value_text(v)}" for d, v in key.items())
 
 
 def explain_compare(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:

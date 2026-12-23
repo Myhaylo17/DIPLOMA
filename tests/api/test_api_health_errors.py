@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
+from urllib.parse import quote
 
 from fastapi.testclient import TestClient
 
@@ -53,3 +55,19 @@ def test_meta_schema_describes_the_profile(client: TestClient) -> None:
     assert body["whatif"]["levers"][0]["id"] == "price" and body["capabilities"]["whatif"]
     assert body["data_span"]["first_month"] <= body["data_span"]["last_month"]
     assert [z["id"] for z in body["zero_modes"]] == ["entry_exit", "delta"]
+    assert all(z["description"] for z in body["zero_modes"])
+
+
+def test_value_labels_name_values_without_replacing_them(client: TestClient) -> None:
+    dims = {d["id"]: d for d in client.get(f"{API}/meta/schema").json()["dimensions"]}
+    branch = dims["branch"]
+    # Only values of the data are named; the ids stay what filters and links use.
+    assert set(branch["value_labels"]) == set(branch["values"])
+    assert "BR01" in branch["values"] and branch["value_labels"]["BR01"] == "Kyiv"
+    assert dims["class"]["value_labels"] == {}
+    flt = json.dumps({"branch": ["BR01"]})
+    body = client.get(f"{API}/decomposition", params={"filters": flt}).json()
+    assert {s["key"]["branch"] for s in body["segments"]} == {"BR01"}
+    key = quote(body["segments"][0]["change"]["explain_key"], safe="")
+    explained = client.get(f"{API}/lineage/explain/{key}").json()
+    assert "Branch Kyiv (BR01)" in explained["title"]

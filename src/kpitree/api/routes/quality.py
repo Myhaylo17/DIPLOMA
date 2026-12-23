@@ -70,12 +70,19 @@ class Sankey(BaseModel):
 
 
 class RuleOut(BaseModel):
-    """A rule of the catalog with the rows it caught in the selection."""
+    """A rule of the catalog with the rows it caught in the selection.
+
+    ``title``, ``checks``, ``risk`` and ``action`` explain the rule in plain words.
+    """
 
     code: str
     name: str
     severity: str
     description: str
+    title: str
+    checks: str
+    risk: str
+    action: str
     rows: Num
 
 
@@ -182,6 +189,10 @@ def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummary
                 name=r.name,
                 severity=r.severity,
                 description=r.description,
+                title=r.title,
+                checks=r.checks,
+                risk=r.risk,
+                action=r.action,
                 rows=keys.num(count, f"rule.{r.code}"),
             )
         )
