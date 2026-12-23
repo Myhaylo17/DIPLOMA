@@ -1,7 +1,7 @@
 # Progress
 
 ## Phase 6: Frontend, Must pages (branch `phase/6-frontend`)
-Status: gate passed locally (2026-12-23); waiting for the human's review of the running application. Not merged, not pushed.
+Status: gate passed locally (2026-12-23), feedback round of the human done (below); waiting for the final approval. Not merged, not pushed.
 
 Done:
 - Foundation: API types generated from `docs/openapi.json` (`make api-types`), design tokens, `<Num>` with Explain, `<Chart>` and `<ChartTooltip>`, sortable tables with CSV, filters in the URL, profile switcher (ADR-0018).
@@ -33,12 +33,26 @@ Findings about the data, shown as they are:
 Not verified:
 - The CI workflow has never run on GitHub (no push), including the new `e2e` job; its steps were run here on Windows.
 - The reviewer has not re-reviewed the fixes; they are covered by the tests above.
-- Only Chromium. Print output was not checked on paper or in PDF.
+- Print output was not checked on paper or in PDF.
 - The batch selector has one batch to offer on S-42.
 
 Deviations: `docs/openapi.json` and the API are unchanged. Two files were written to `C:` early in the phase by pre-commit and npm; both were deleted and their caches redirected.
 
-Next: the human's review, then the merge and Phase 7 (Should).
+### Feedback round after the live review (2026-12-23, 8 points)
+1. Zero-mode switch: arrow keys moved the focus without choosing (failing test in Chromium, Firefox and WebKit), and the switch disappeared when an answer failed. Native radio buttons now; the switch stays on an error; the standard mode leaves no parameter in the link. By mouse the reported "cannot return" was not reproduced (720 API calls, clicks at 8 widths). On S-42 both modes give the same bars, because no segment is zero in one period; the page now says so.
+2. One accessible `<Select>` instead of native selects.
+3. KPI tree: the black canvas was React Flow following the dark theme of the OS; it is pinned to the light one. New cards, weighted Bézier edges, lit path, refit on resize, zoom panel.
+4. Branch names through `value_labels` (A-039); the database, links and API keep ids.
+5. Tooltips: a heading and two to five figures (A-040), counted by a test on every chart.
+6. Rules R01..R09 explain themselves on hover and focus; texts in `contracts/pipeline.py`.
+7. Formatted `.xlsx` reports (A-041); `exceljs` is a chunk of its own (926 kB, 255 kB gzipped) loaded on the first click; the main bundle is 1,772 kB (572 kB gzipped).
+8. `Probability Δ {label} > 0`.
+
+Evidence: `make check` green (pytest 436, Vitest 224 in 15 files); Playwright 21 passed on `S-42-92bad0d5` in Chromium, Firefox and WebKit, and 21 passed on the production build with tier T. The e2e suite downloads and re-reads the workbook of every table that has a visible export button.
+
+Reviewer: 13 findings (1 blocking), all closed. Blocking: an export during a refetch put the new filters on the old rows; export now waits, and the facts of a report come from the exported answer. Others: elasticity report claimed the filters of the page; levers rounded to whole percent; tornado report without the elasticity mode; data version from a cached query; inexact texts of R03, R06, R08 and R09; sign of a subtracted cost in the tree tooltip; formulas left in two hints; ids missing in the tornado report; three charts without a tooltip test. The fixes have tests or were checked by hand; they were not re-reviewed.
+
+Next: the human's final approval, then the merge and Phase 7 (Should).
 
 ## Phase 5: API (branch `phase/5-api`)
 Status: gate accepted by the human (2026-12-23), merged into `main`.

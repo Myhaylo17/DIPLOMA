@@ -7,7 +7,7 @@ import { Num } from "@/components/Num";
 import { byUnit, changeByUnit, date, EMPTY, relativeChange } from "@/lib/format";
 import { color } from "@/theme/tokens";
 
-function sparkline(kpi: Kpi): ChartOption {
+export function sparkline(kpi: Kpi): ChartOption {
   const points = kpi.sparkline;
   const last = points.findLastIndex((p) => p.value !== null);
   const line: LineSeriesOption = {

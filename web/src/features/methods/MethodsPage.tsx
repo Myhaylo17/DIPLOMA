@@ -6,7 +6,6 @@ import type { CompareResponse, Experiment, MethodResult } from "@/api/types";
 import { Badge } from "@/components/Badge";
 import { Chart } from "@/components/chart/Chart";
 import { type Column, DataTable } from "@/components/DataTable";
-import { Hint } from "@/components/Hint";
 import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
@@ -42,16 +41,7 @@ function LiveComparison({ data }: { data: CompareResponse }) {
       id: "method",
       header: "Method",
       sort: (m) => m.label,
-      render: (m) => (
-        <Hint info content={m.formula}>
-          <button
-            type="button"
-            className="cursor-help rounded-xs text-left whitespace-nowrap underline decoration-line-strong decoration-dotted underline-offset-4"
-          >
-            {m.label}
-          </button>
-        </Hint>
-      ),
+      render: (m) => <span className="whitespace-nowrap">{m.label}</span>,
     },
     {
       id: "verdict",

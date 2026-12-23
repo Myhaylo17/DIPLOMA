@@ -126,6 +126,7 @@ class QuarantineItem(BaseModel):
 class QuarantineResponse(BaseModel):
     """A page of the quarantine (``total`` counts rows of the filter)."""
 
+    data_version: str
     total: int
     limit: int
     offset: int
@@ -256,6 +257,7 @@ def get_quarantine(
         ctx.con, batch_id=batch_id, rule_code=rule_code, limit=limit, offset=offset
     )
     return QuarantineResponse(
+        data_version=ctx.data_version,
         total=page.total,
         limit=page.limit,
         offset=page.offset,

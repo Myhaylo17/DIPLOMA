@@ -4,6 +4,7 @@ import { type Cell as ExportCell, type CellFormat, downloadReport } from "@/lib/
 import { cn } from "@/lib/utils";
 import { type ReportScope, useReport } from "@/shell/useReport";
 import { Hint } from "./Hint";
+import { useAnswer } from "./QueryState";
 import { Button } from "./ui/button";
 
 export interface Column<T> {
@@ -89,6 +90,7 @@ export function DataTable<T>({
 }: DataTableProps<T>) {
   const [sort, setSort] = useState(initialSort);
   const report = useReport();
+  const { updating } = useAnswer();
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
   const body = useRef<HTMLTableSectionElement>(null);
 
@@ -161,7 +163,11 @@ export function DataTable<T>({
               <span role="status" className="text-xs text-negative">
                 {exporting === "failed" && "The report could not be built. Try again."}
               </span>
-              <Button onClick={exportExcel} disabled={rows.length === 0 || exporting === "busy"}>
+              <Button
+                onClick={exportExcel}
+                // Until the new answer is here, the filters on screen do not describe these rows.
+                disabled={rows.length === 0 || exporting === "busy" || updating}
+              >
                 <FileSpreadsheet aria-hidden className="size-4" />
                 {exporting === "busy" ? "Exporting…" : "Export Excel"}
               </Button>

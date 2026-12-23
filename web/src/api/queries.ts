@@ -1,6 +1,7 @@
 /** One TanStack Query hook per endpoint. Every hook passes the abort signal to `fetch`. */
 import {
   keepPreviousData,
+  QueryCache,
   QueryClient,
   useMutation,
   useQuery,
@@ -30,8 +31,25 @@ import type {
   WhatIfResponse,
 } from "./types";
 
+const versionOf = (data: unknown) =>
+  (data as { data_version?: string | null } | undefined)?.data_version;
+
 export function createQueryClient(): QueryClient {
-  return new QueryClient({
+  const client: QueryClient = new QueryClient({
+    queryCache: new QueryCache({
+      // An answer from another version of the data: the database was published again, so what the
+      // shell knows about it (profile, periods, run) is out of date as well.
+      onSuccess: (data, { queryKey: [endpoint] }) => {
+        const version = versionOf(data);
+        if (!version || endpoint === "meta" || endpoint === "health") return;
+        for (const key of ["meta", "health"]) {
+          const known = client.getQueriesData({ queryKey: [key] });
+          if (known.some(([, cached]) => cached && versionOf(cached) !== version)) {
+            void client.invalidateQueries({ queryKey: [key] });
+          }
+        }
+      },
+    }),
     defaultOptions: {
       queries: {
         staleTime: 60_000,
@@ -41,6 +59,7 @@ export function createQueryClient(): QueryClient {
       },
     },
   });
+  return client;
 }
 
 type Profile = string | undefined;

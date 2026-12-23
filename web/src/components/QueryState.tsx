@@ -1,6 +1,6 @@
 import type { UseQueryResult } from "@tanstack/react-query";
 import { CircleAlert, Inbox } from "lucide-react";
-import type { ReactNode } from "react";
+import { createContext, type ReactNode, use, useMemo } from "react";
 import { ApiError } from "@/api/client";
 import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
@@ -55,6 +55,26 @@ export function ErrorState({ error, onRetry }: { error: unknown; onRetry?: () =>
   );
 }
 
+interface Answer {
+  /** The old answer is on screen while the one for the current filters is loading. */
+  updating: boolean;
+  /** Version of the data the answer was computed from, when the endpoint names it. */
+  dataVersion: string | null;
+}
+
+const AnswerContext = createContext<Answer>({ updating: false, dataVersion: null });
+
+/** The answer that the surrounding part of the page shows. */
+export const useAnswer = () => use(AnswerContext);
+
+const versionOf = (data: unknown): string | null =>
+  typeof data === "object" &&
+  data !== null &&
+  "data_version" in data &&
+  typeof data.data_version === "string"
+    ? data.data_version
+    : null;
+
 interface QueryStateProps<T> {
   query: UseQueryResult<T>;
   height?: number;
@@ -65,15 +85,18 @@ interface QueryStateProps<T> {
 
 /** Loading, error and empty states of a query in one place; old data stays, marked as updating. */
 export function QueryState<T>({ query, height, empty, children }: QueryStateProps<T>) {
+  const { isPlaceholderData: updating } = query;
+  const dataVersion = versionOf(query.data);
+  const answer = useMemo(() => ({ updating, dataVersion }), [updating, dataVersion]);
   if (query.isError) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
   }
   if (query.data === undefined) return <LoadingState {...(height ? { height } : {})} />;
   const nothing = empty?.(query.data);
   return (
-    <div aria-busy={query.isPlaceholderData}>
+    <div aria-busy={updating}>
       {/* Not by dimming: faded text fails the contrast that WCAG AA asks for. */}
-      {query.isPlaceholderData && (
+      {updating && (
         <div className="sticky top-24 z-20 h-0 text-right">
           <span
             role="status"
@@ -83,7 +106,7 @@ export function QueryState<T>({ query, height, empty, children }: QueryStateProp
           </span>
         </div>
       )}
-      {nothing ? nothing : children(query.data)}
+      <AnswerContext value={answer}>{nothing ? nothing : children(query.data)}</AnswerContext>
     </div>
   );
 }

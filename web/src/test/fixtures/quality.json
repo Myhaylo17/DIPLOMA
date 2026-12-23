@@ -270,7 +270,7 @@
       "title": "One car rented twice at once",
       "checks": "A completed rental overlaps another completed rental of the same car.",
       "risk": "The same car-day would be sold twice, so Utilization could pass 100% and Revenue would be inflated.",
-      "action": "The rental booked first is used. This one is quarantined with its original record.",
+      "action": "The rental booked later is quarantined with its original record.",
       "rows": {
         "value": 1819,
         "explain_key": "dq:p=car_rental:n=rule.R03"
@@ -310,7 +310,7 @@
       "severity": "error",
       "description": "vehicle not in the fleet at start_ts (completed: for the whole rental, in its segment)",
       "title": "Car not in the fleet",
-      "checks": "The car was not in the fleet at pickup, or left its class or branch before the return.",
+      "checks": "The car was not in the fleet at pickup, was booked in another class or branch than its own, or left them before the return.",
       "risk": "Rented days without available days would push Utilization up.",
       "action": "Quarantined: left out of every total, kept with its reason and original record.",
       "rows": {
@@ -340,7 +340,7 @@
       "title": "Price far from the tariff",
       "checks": "The booked amount is outside the band that the tariff and the allowed discount give.",
       "risk": "Average price and the price effect may include discounts nobody approved.",
-      "action": "Kept and flagged: the money was really charged, so it stays in every total.",
+      "action": "Kept and flagged: a completed rental still counts in every total.",
       "rows": {
         "value": 1255,
         "explain_key": "dq:p=car_rental:n=rule.R08"
@@ -354,7 +354,7 @@
       "title": "Segment lost money in a month",
       "checks": "The costs of a class and branch were higher than its revenue in a month.",
       "risk": "None for the data: a loss is a business fact. Hiding it would overstate Profit.",
-      "action": "No row is touched. The month is only marked as an alert.",
+      "action": "No row is touched. The month is only marked as an alert, counted on all data and not per batch.",
       "rows": {
         "value": 320,
         "explain_key": "dq:p=car_rental:n=rule.R09"

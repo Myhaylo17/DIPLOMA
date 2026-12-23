@@ -2,9 +2,11 @@ import { act, fireEvent, screen, waitFor, within } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import type { SimulateRequest, WhatIfResponse } from "@/api/types";
 import { percent, probability } from "@/lib/format";
+import { valueWithId } from "@/state/appContext";
 import { type Call, fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { fanOption, tornadoBars } from "./charts";
+import { describeLevers } from "./LeverPanel";
 import { DEBOUNCE_MS } from "./useLeverDraft";
 
 const { simulate, meta } = fixtures;
@@ -235,6 +237,22 @@ describe("saving a scenario", () => {
       name: "Plan A",
       levers: { [lever.id]: { [key]: 0.05 } },
     });
+  });
+});
+
+const labelsOf = (dimension: string) =>
+  fixtures.meta.dimensions.find((d) => d.id === dimension)?.value_labels ?? {};
+
+describe("levers in words", () => {
+  it("names the value and keeps every digit the user has set", () => {
+    const lever = meta.whatif?.levers.find((l) => l.by && Object.keys(labelsOf(l.by)).length > 0);
+    const [id = "", name = ""] = Object.entries(labelsOf(lever?.by ?? ""))[0] ?? [];
+    const levers = { [lever?.id ?? ""]: { [id]: 0.025 } };
+    expect(describeLevers(meta, levers)).toBe(`${lever?.label ?? ""} ${name} +2.5%`);
+    // Reports name the id as well.
+    expect(describeLevers(meta, levers, valueWithId)).toContain(`${name} (${id}) +2.5%`);
+    expect(describeLevers(meta, { [lever?.id ?? ""]: { [id]: -0.004 } })).toContain("−0.4%");
+    expect(describeLevers(meta, {})).toBe("Baseline");
   });
 });
 

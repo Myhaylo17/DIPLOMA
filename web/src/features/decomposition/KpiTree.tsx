@@ -35,6 +35,7 @@ interface TreeNodeData extends Record<string, unknown> {
   tone: Tone;
   leaf: boolean;
   parentLabel: string | null;
+  rootLabel: string;
   state: State;
   onHover: (factor: string | null) => void;
 }
@@ -53,15 +54,16 @@ const EDGE: Record<Tone, string> = {
 };
 
 function NodeTooltip({ data }: { data: TreeNodeData }) {
-  const { value: v, unit, parentLabel } = data;
+  const { value: v, unit, parentLabel, rootLabel } = data;
   const level = (value: number | undefined) => (value === undefined ? EMPTY : byUnit(value, unit));
   return (
     <ChartTooltip
       title={v.label}
       rows={[
         {
-          label: v.kind === "metric" ? "Change" : "Effect on the change",
-          value: byUnit(v.change.value, unit, { signed: true }),
+          // The figure of the card, exact: a cost that grows lowers the metric on top.
+          label: v.parent === null ? "Change" : `Effect on ${rootLabel}`,
+          value: byUnit(v.contribution.value, unit, { signed: true }),
         },
         ...(v.share_of_parent && parentLabel
           ? [
@@ -261,6 +263,7 @@ export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
           tone: toneOf(value),
           leaf,
           parentLabel: value.parent ? (labels.get(value.parent) ?? null) : null,
+          rootLabel: data.metric_label,
           state: stateOf(value),
           onHover,
         },

@@ -95,7 +95,6 @@ export function BreakdownTable({
         return {
           id: step.id,
           header: step.label,
-          title: step.formula,
           align: "right" as const,
           sort: (r: Row) => pick(r)?.value ?? null,
           format,

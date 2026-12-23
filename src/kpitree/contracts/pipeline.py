@@ -87,7 +87,7 @@ DQ_RULES: Final[tuple[DqRule, ...]] = (
         "A completed rental overlaps another completed rental of the same car.",
         "The same car-day would be sold twice, so Utilization could pass 100% and Revenue "
         "would be inflated.",
-        "The rental booked first is used. This one is quarantined with its original record.",
+        "The rental booked later is quarantined with its original record.",
     ),
     DqRule(
         "R04",
@@ -115,7 +115,8 @@ DQ_RULES: Final[tuple[DqRule, ...]] = (
         "error",
         "vehicle not in the fleet at start_ts (completed: for the whole rental, in its segment)",
         "Car not in the fleet",
-        "The car was not in the fleet at pickup, or left its class or branch before the return.",
+        "The car was not in the fleet at pickup, was booked in another class or branch than its "
+        "own, or left them before the return.",
         "Rented days without available days would push Utilization up.",
         _QUARANTINED,
     ),
@@ -138,7 +139,7 @@ DQ_RULES: Final[tuple[DqRule, ...]] = (
         "Price far from the tariff",
         "The booked amount is outside the band that the tariff and the allowed discount give.",
         "Average price and the price effect may include discounts nobody approved.",
-        "Kept and flagged: the money was really charged, so it stays in every total.",
+        "Kept and flagged: a completed rental still counts in every total.",
     ),
     DqRule(
         "R09",
@@ -148,7 +149,8 @@ DQ_RULES: Final[tuple[DqRule, ...]] = (
         "Segment lost money in a month",
         "The costs of a class and branch were higher than its revenue in a month.",
         "None for the data: a loss is a business fact. Hiding it would overstate Profit.",
-        "No row is touched. The month is only marked as an alert.",
+        "No row is touched. The month is only marked as an alert, counted on all data and not "
+        "per batch.",
     ),
 )
 DQ_RULES_BY_CODE: Final[dict[str, DqRule]] = {r.code: r for r in DQ_RULES}

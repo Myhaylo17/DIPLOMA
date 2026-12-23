@@ -6,12 +6,15 @@ import type { ChartOption } from "@/components/chart/echarts";
 import { waterfallOption } from "@/features/decomposition/waterfall";
 import { eventsOption, precisionOption } from "@/features/methods/charts";
 import { readEvents } from "@/features/methods/payload";
+import { sparkline } from "@/features/overview/KpiCard";
+import { matrixOption } from "@/features/overview/MatrixChart";
+import { trend } from "@/features/overview/TrendPanel";
 import { distortionOption, timelineOption, versionsOf } from "@/features/pit/charts";
 import { sankeyOption } from "@/features/quality/sankey";
 import { fanOption, tornadoBars, tornadoOption } from "@/features/whatif/charts";
 import { fixtures } from "./api";
 
-const { decomposition, compare, benchmarks, pit, quality, simulate } = fixtures;
+const { decomposition, compare, benchmarks, pit, quality, simulate, meta, overview } = fixtures;
 const key = (values: Record<string, string>) => Object.values(values).join(" · ");
 const events = benchmarks.experiments
   .flatMap((e) => e.runs)
@@ -31,6 +34,17 @@ function tooltips(option: ChartOption, count: number, extra: Record<string, unkn
 const versions = versionsOf(pit, pit.versions[0]?.key ?? {});
 const bars = tornadoBars(simulate, "profit", (_lever, value) => value);
 const CHARTS: [string, string[]][] = [
+  ...overview.kpis.map((kpi): [string, string[]] => [
+    `sparkline of ${kpi.id}`,
+    tooltips(sparkline(kpi), kpi.sparkline.length),
+  ]),
+  ["weekly trend", tooltips(trend(overview, "money"), overview.weekly.length)],
+  [
+    "matrix",
+    overview.matrix
+      ? tooltips(matrixOption(meta, overview.matrix), overview.matrix.points.length)
+      : [],
+  ],
   [
     "waterfall",
     tooltips(waterfallOption(decomposition, { tone: () => "neutral", segmentLabel: key }), 6),

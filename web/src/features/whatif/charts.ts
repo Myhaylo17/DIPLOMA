@@ -141,6 +141,9 @@ export interface TornadoBar {
   high: Num;
 }
 
+export const leverName = (row: TornadoRow, key: string) =>
+  row.key === "*" ? row.lever_label : `${row.lever_label} · ${key}`;
+
 /** Levers of one outcome, the strongest first; levers without any effect on it are left out. */
 export function tornadoBars(
   data: WhatIfResponse,
@@ -156,10 +159,7 @@ export function tornadoBars(
       return [
         {
           row,
-          name:
-            row.key === "*"
-              ? row.lever_label
-              : `${row.lever_label} · ${keyLabel(row.lever, row.key)}`,
+          name: leverName(row, keyLabel(row.lever, row.key)),
           low,
           high,
         },

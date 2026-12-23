@@ -23,7 +23,7 @@ test("the tree and the waterfall highlight each other", async ({ page }) => {
   const node = page.locator('[data-testid^="tree-node-"][data-testid*="."]').first();
   await node.hover();
   await expect(node).toHaveAttribute("data-highlight", "highlighted");
-  await expect(page.getByRole("tooltip")).toContainText("Effect on the change");
+  await expect(page.getByRole("tooltip")).toContainText("Effect on ");
   // The branch up to the root is lit as well.
   await expect(page.locator('[data-highlight="path"]').first()).toBeVisible();
 

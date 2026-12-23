@@ -2309,6 +2309,10 @@
       "QuarantineResponse": {
         "description": "A page of the quarantine (``total`` counts rows of the filter).",
         "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
           "items": {
             "items": {
               "$ref": "#/components/schemas/QuarantineItem"
@@ -2330,6 +2334,7 @@
           }
         },
         "required": [
+          "data_version",
           "total",
           "limit",
           "offset",

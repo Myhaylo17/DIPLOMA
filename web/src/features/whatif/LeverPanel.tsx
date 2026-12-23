@@ -5,7 +5,7 @@ import type { LeverMeta, MetaSchema, WhatIfResponse } from "@/api/types";
 import { Badge } from "@/components/Badge";
 import { Panel } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
-import { percent } from "@/lib/format";
+import { exactPercent, percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { dimensionLabel, metricLabel, useApp, valueLabel } from "@/state/appContext";
 import type { Levers } from "@/state/urlState";
@@ -13,21 +13,28 @@ import type { Levers } from "@/state/urlState";
 /** Key of a lever without a dimension: one value for everything. */
 export const EVERYTHING = "*";
 
+type ValueText = typeof valueLabel;
+
 /** How the key of a lever is shown: the name of the value in the dimension the lever works on. */
-export function keyLabel(meta: MetaSchema, leverId: string, key: string): string {
+export function keyLabel(
+  meta: MetaSchema,
+  leverId: string,
+  key: string,
+  text: ValueText = valueLabel,
+): string {
   if (key === EVERYTHING) return "All";
   const by = meta.whatif?.levers.find((l) => l.id === leverId)?.by;
-  return by ? valueLabel(meta, by, key) : key;
+  return by ? text(meta, by, key) : key;
 }
 
 /** The moved levers in one line, such as `Fleet Size Δ Lviv +10%`. */
-export function describeLevers(meta: MetaSchema, levers: Levers): string {
+export function describeLevers(meta: MetaSchema, levers: Levers, text?: ValueText): string {
   const parts = Object.entries(levers).flatMap(([lever, values]) =>
     Object.entries(values).map(([key, v]) =>
       [
         meta.whatif?.levers.find((l) => l.id === lever)?.label ?? lever,
-        ...(key === EVERYTHING ? [] : [keyLabel(meta, lever, key)]),
-        percent(v, { signed: true, digits: 0 }),
+        ...(key === EVERYTHING ? [] : [keyLabel(meta, lever, key, text)]),
+        exactPercent(v, { signed: true }),
       ].join(" "),
     ),
   );
@@ -63,7 +70,7 @@ function Slider({ name, label, lever, value, note, onChange }: SliderProps) {
         <input
           type="range"
           aria-label={label}
-          aria-valuetext={percent(value, { signed: true, digits: 0 })}
+          aria-valuetext={exactPercent(value, { signed: true })}
           {...(note ? { "aria-describedby": id } : {})}
           min={min}
           max={max}

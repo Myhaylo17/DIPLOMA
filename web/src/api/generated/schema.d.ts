@@ -1172,6 +1172,8 @@ export interface components {
          * @description A page of the quarantine (``total`` counts rows of the filter).
          */
         QuarantineResponse: {
+            /** Data Version */
+            data_version: string;
             /** Items */
             items: components["schemas"]["QuarantineItem"][];
             /** Limit */

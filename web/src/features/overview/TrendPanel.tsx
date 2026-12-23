@@ -34,7 +34,7 @@ export function periodsOfWeeks(weeks: Week[], first: number, last: number): Peri
   };
 }
 
-function trend(data: OverviewResponse, unit: string): ChartOption {
+export function trend(data: OverviewResponse, unit: string): ChartOption {
   const { weekly } = data;
   const sides = [
     { id: "base", days: "base_days", name: "P0", color: color.basePeriod, period: data.base },

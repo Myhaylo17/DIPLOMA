@@ -73,6 +73,12 @@ export function percent(value: number, style: NumberStyle = {}): string {
   return `${withSign(value, plain(Math.abs(value) * 100, style.digits ?? 1), style.signed)}%`;
 }
 
+/** A percentage with as many digits (two at most) as it needs, for values a user has set. */
+export function exactPercent(value: number, style: Omit<NumberStyle, "digits"> = {}): string {
+  const text = String(Number((Math.abs(value) * 100).toFixed(2)));
+  return percent(value, { ...style, digits: text.split(".")[1]?.length ?? 0 });
+}
+
 /** A share of simulated outcomes: `n` draws cannot show a probability of exactly 0 or 1. */
 export function probability(value: number, draws: number): string {
   const least = 1 / draws;

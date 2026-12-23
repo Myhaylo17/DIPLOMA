@@ -17,7 +17,14 @@ import { month, number, percent, period } from "@/lib/format";
 import type { ReportScope } from "@/shell/useReport";
 import { dimensionLabel, metricLabel, useApp, valueLabel, valueWithId } from "@/state/appContext";
 import { encodeLevers, parseLevers } from "@/state/urlState";
-import { fanOption, TORNADO_ROW, type TornadoBar, tornadoBars, tornadoOption } from "./charts";
+import {
+  fanOption,
+  TORNADO_ROW,
+  type TornadoBar,
+  leverName,
+  tornadoBars,
+  tornadoOption,
+} from "./charts";
 import { describeLevers, EVERYTHING, keyLabel, LeverPanel } from "./LeverPanel";
 import { outcomesOf, ResultCards } from "./ResultCards";
 import { SavedScenarios, SaveScenario } from "./Scenarios";
@@ -126,7 +133,9 @@ function ElasticityPanel({ data }: { data: WhatIfResponse }) {
         rowKey={(e) => e.group}
         caption="Estimated elasticities with 95% intervals"
         exportName="elasticities"
+        // The model is fitted on all segments, whatever the page is filtered by.
         exportScope={{
+          filters: {},
           facts: [
             [
               "Fitted on",
@@ -145,12 +154,15 @@ interface OutcomePanelProps {
   label: string;
 }
 
+const reaction = (data: Simulation): [string, string] => [
+  "Elasticity",
+  data.use_elasticity ? "Customers react to the rate" : "Off",
+];
+
 /** The scenario behind the numbers: it belongs to the answer, not to sliders still in motion. */
 const scenarioScope = (meta: MetaSchema, data: Simulation): ReportScope => ({
-  facts: [
-    ["Levers", describeLevers(meta, data.request.levers ?? {})],
-    ["Elasticity", data.use_elasticity ? "Customers react to the rate" : "Off"],
-  ],
+  filters: data.request.filters ?? {},
+  facts: [["Levers", describeLevers(meta, data.request.levers ?? {}, valueWithId)], reaction(data)],
 });
 
 function FanPanel({ data, selected, label, moved }: OutcomePanelProps & { moved: boolean }) {
@@ -233,7 +245,13 @@ function TornadoPanel({ data, selected, label, step }: OutcomePanelProps & { ste
     render: (b) => <Num num={b[id]} unit="money" compact direction="neutral" />,
   });
   const columns: Column<TornadoBar>[] = [
-    { id: "lever", header: "Lever", sort: (b) => b.name, render: (b) => b.name },
+    {
+      id: "lever",
+      header: "Lever",
+      sort: (b) => b.name,
+      value: (b) => leverName(b.row, keyLabel(meta, b.row.lever, b.row.key, valueWithId)),
+      render: (b) => b.name,
+    },
     side("low", `Lever −${stepText}`),
     side("high", `Lever +${stepText}`),
   ];
@@ -265,7 +283,10 @@ function TornadoPanel({ data, selected, label, step }: OutcomePanelProps & { ste
         rowKey={(b) => b.name}
         caption={`Effect of each lever on ${label}`}
         exportName={`tornado ${label}`}
-        exportScope={{ facts: [["Starting point", "Baseline, one lever at a time"]] }}
+        exportScope={{
+          filters: data.request.filters ?? {},
+          facts: [["Starting point", "Baseline, one lever at a time"], reaction(data)],
+        }}
       />
     </Panel>
   );
