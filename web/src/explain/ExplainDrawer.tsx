@@ -188,7 +188,7 @@ export function ExplainProvider({ children }: { children: ReactNode }) {
               <div>
                 <p className="text-xs text-ink-muted">Explain this number</p>
                 <Dialog.Title className="font-display text-lg leading-snug font-semibold">
-                  {query.data?.title ?? "Loading"}
+                  {query.data?.title ?? (query.isError ? "No explanation" : "Loading")}
                 </Dialog.Title>
               </div>
               <Dialog.Close asChild>

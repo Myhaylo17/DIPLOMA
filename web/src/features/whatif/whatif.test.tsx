@@ -73,6 +73,36 @@ describe("levers", () => {
     expect(simulations(calls)[2]?.init?.signal?.aborted).toBe(false);
   });
 
+  it("take a typed negative percentage", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp("/what-if");
+    await slider();
+    const field = screen.getByRole("spinbutton", { name: `${lever.label}, ${key}, percent` });
+    await user.clear(field);
+    expect(field).toHaveValue(null);
+    await user.type(field, "-5");
+    expect(field).toHaveValue(-5);
+    expect(await slider()).toHaveValue("-0.05");
+    await waitFor(() => {
+      expect(new URLSearchParams(router.state.location.search).get("levers")).toBe(
+        JSON.stringify({ [lever.id]: { [key]: -0.05 } }),
+      );
+    });
+    await user.clear(field);
+    await user.tab();
+    expect(field).toHaveValue(-5); // an empty field changes nothing
+  });
+
+  it("keep a moved lever on screen when the filter leaves it out", async () => {
+    mockApi();
+    const other = meta.dimensions.find((d) => d.id === lever.by)?.values[1] ?? "";
+    const filters = encodeURIComponent(JSON.stringify({ [lever.by ?? ""]: [other] }));
+    renderApp(`${link(0.05)}&filters=${filters}`);
+    expect(await slider()).toHaveValue("0.05");
+    expect(screen.getByText("Not in the selected filter: no effect.")).toBeInTheDocument();
+  });
+
   it("start from the link and go back to the baseline", async () => {
     const calls = mockApi();
     const user = userEvent.setup();
@@ -123,6 +153,37 @@ describe("results", () => {
     expect(await screen.findByText("No levers moved.")).toBeInTheDocument();
     const card = screen.getByRole("region", { name: /^Probability / });
     expect(within(card).getByText("—")).toBeInTheDocument();
+  });
+
+  it("keep the old answer apart from the levers of the next one", async () => {
+    let answers = 0;
+    mockApi({
+      // The baseline answers, the moved lever waits for ever.
+      "/whatif/simulate": () => (answers++ === 0 ? simulate : new Promise(() => undefined)),
+    });
+    renderApp("/what-if");
+    await screen.findByText("No levers moved.");
+    fireEvent.change(await slider(), { target: { value: "0.05" } });
+    expect(await screen.findByText("Updating…")).toBeInTheDocument();
+    expect(screen.getByText("No levers moved.")).toBeInTheDocument();
+  });
+
+  it("do not answer for everything when the filter of a link is broken", async () => {
+    mockApi();
+    renderApp("/what-if?filters=%7Boops");
+    expect(await screen.findByRole("alert")).toHaveTextContent("filter in this link");
+    expect(screen.queryByRole("region", { name: /^Probability / })).not.toBeInTheDocument();
+  });
+
+  it("offer the numbers of the charts as tables", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderApp(link(0.18));
+    const [button] = await screen.findAllByRole("button", { name: /^Show as table/ });
+    if (!button) throw new Error("no table");
+    await user.click(button);
+    const table = screen.getByRole("region", { name: /per month$/ });
+    expect(within(table).getAllByRole("row")).toHaveLength(simulate.horizon.length + 1);
   });
 
   it("show the message of a rejected request and keep the levers usable", async () => {
@@ -187,7 +248,7 @@ describe("chart data", () => {
   });
 
   it("stacks each interval from its lower edge", () => {
-    const option = fanOption(simulate, "profit", "x");
+    const option = fanOption(simulate, "profit", "x", true);
     const series = option.series as { name: string; data: number[] }[];
     const [low, width] = series;
     const point = simulate.fan_profit?.[1];
@@ -195,6 +256,17 @@ describe("chart data", () => {
       point?.level["0.975"]?.value ?? NaN,
       4,
     );
+  });
+
+  it("shows a probability only when a lever moved", () => {
+    const tooltip = (moved: boolean) => {
+      const option = fanOption(simulate, "profit", "x", moved).tooltip as {
+        formatter: (p: { dataIndex: number }) => string;
+      };
+      return option.formatter({ dataIndex: 0 });
+    };
+    expect(tooltip(true)).toContain("P(Δ");
+    expect(tooltip(false)).not.toContain("P(Δ");
   });
 
   it("bounds a simulated probability by the number of draws", () => {

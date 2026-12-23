@@ -37,10 +37,6 @@ interface PeriodPickerProps {
   meta: MetaSchema;
   value: Periods;
   explicit: boolean;
-  /** The audit reads one period, so P0 is not offered. */
-  single?: boolean;
-  /** Text on the button when the page uses its own default. */
-  fallback?: string;
   onChange: (periods: Periods) => void;
 }
 
@@ -51,14 +47,7 @@ const FIELDS = [
   ["period_to", "P1 to"],
 ] as const;
 
-export function PeriodPicker({
-  meta,
-  value,
-  explicit,
-  single = false,
-  fallback,
-  onChange,
-}: PeriodPickerProps) {
+export function PeriodPicker({ meta, value, explicit, onChange }: PeriodPickerProps) {
   const [open, setOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { first_day, last_day, first_month, months_end } = meta.data_span;
@@ -80,8 +69,8 @@ export function PeriodPicker({
     };
     // Shown with the last day included; stored half-open.
     const next: Periods = {
-      base_from: single ? value.base_from : read("base_from"),
-      base_to: single ? value.base_to : addDays(read("base_to"), 1),
+      base_from: read("base_from"),
+      base_to: addDays(read("base_to"), 1),
       period_from: read("period_from"),
       period_to: addDays(read("period_to"), 1),
     };
@@ -92,16 +81,11 @@ export function PeriodPicker({
     apply(next);
   };
 
-  const p1 = period(value.period_from, value.period_to);
-  const text = single
-    ? explicit
-      ? p1
-      : (fallback ?? p1)
-    : `${period(value.base_from, value.base_to)} → ${p1}`;
+  const text = `${period(value.base_from, value.base_to)} → ${period(value.period_from, value.period_to)}`;
 
   return (
     <FilterPopover
-      label={single ? "Audited period" : "Period (P0 vs P1)"}
+      label="Period (P0 vs P1)"
       value={text}
       active={explicit}
       open={open}
@@ -128,7 +112,7 @@ export function PeriodPicker({
           ))}
         </ul>
         <form onSubmit={submit} className="grid grid-cols-2 gap-2 border-t border-line pt-3">
-          {FIELDS.filter(([name]) => !single || name.startsWith("period")).map(([name, label]) => (
+          {FIELDS.map(([name, label]) => (
             <label key={name} className="text-xs text-ink-muted">
               {label}
               <input

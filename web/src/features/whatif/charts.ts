@@ -14,7 +14,12 @@ const item = (num: Num | undefined) =>
 
 export const TRUST_NOTE = "conditional on the model and its data, not a guarantee";
 
-export function fanOption(data: WhatIfResponse, outcome: OutcomeId, label: string): ChartOption {
+export function fanOption(
+  data: WhatIfResponse,
+  outcome: OutcomeId,
+  label: string,
+  moved: boolean,
+): ChartOption {
   const points = data[FAN_FIELD[outcome]] ?? [];
 
   /** A band is an invisible line at its lower edge with the width stacked on top of it. */
@@ -108,7 +113,15 @@ export function fanOption(data: WhatIfResponse, outcome: OutcomeId, label: strin
               value: `${money(at(p, "0.025"))} to ${money(at(p, "0.975"))}`,
             },
             { label: `Baseline (${month(p.baseline_month)})`, value: money(p.baseline.value) },
-            { label: "P(Δ > 0)", value: probability(p.probability_positive.value, data.n_draws) },
+            // Without a lever Δ is zero in every draw, and "< 0.1%" would read as a warning.
+            ...(moved
+              ? [
+                  {
+                    label: "P(Δ > 0)",
+                    value: probability(p.probability_positive.value, data.n_draws),
+                  },
+                ]
+              : []),
           ],
           source: `${data.n_draws} Monte Carlo draws on the same month a year earlier`,
           trust: TRUST_NOTE,
@@ -154,7 +167,13 @@ export function tornadoBars(data: WhatIfResponse, outcome: OutcomeId): TornadoBa
 
 export const TORNADO_ROW = 30;
 
-export function tornadoOption(bars: TornadoBar[], step: number, label: string): ChartOption {
+/** `total` counts all ranked levers, also those that are not drawn. */
+export function tornadoOption(
+  bars: TornadoBar[],
+  step: number,
+  label: string,
+  total: number,
+): ChartOption {
   const names = {
     low: percent(-step, { digits: 0, signed: true }),
     high: percent(step, { digits: 0, signed: true }),
@@ -206,13 +225,15 @@ export function tornadoOption(bars: TornadoBar[], step: number, label: string): 
       axisPointer: { type: "shadow" },
       formatter: (params) => {
         const first = Array.isArray(params) ? params[0] : params;
-        const b = bars[first?.dataIndex ?? -1];
+        const at = first?.dataIndex ?? -1;
+        const b = bars[at];
         if (!b) return "";
         return tooltipHtml({
           title: b.name,
           rows: [
             { label: `Lever ${names.low}`, value: signed(b.low.value) },
             { label: `Lever ${names.high}`, value: signed(b.high.value) },
+            { label: "Rank by effect", value: `${at + 1} of ${total}` },
           ],
           source: `Δ ${label} when only this lever moves from the baseline`,
           trust: "point estimate without an interval; compare the order, not the exact amounts",

@@ -159,7 +159,8 @@ export function DecompositionPage() {
             title="Contributions by segment"
             hint="Every column adds up to the level above. Open a value to see what is inside."
           >
-            <BreakdownTable key={d.metric_id} data={d} />
+            {/* Another filter has other segments: a path into the old ones would end nowhere. */}
+            <BreakdownTable key={`${d.metric_id}:${url.filtersText ?? ""}`} data={d} />
           </Panel>
           <Notices notices={d.notices} />
         </div>

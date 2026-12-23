@@ -3,6 +3,9 @@ import { useMemo, useState } from "react";
 import type { OverviewResponse, Week } from "@/api/types";
 import { axisLabel, axisLine, crosshair, splitLine } from "@/components/chart/axis";
 import { Chart } from "@/components/chart/Chart";
+import { ChartTable } from "@/components/ChartTable";
+import type { Column } from "@/components/DataTable";
+import { Num } from "@/components/Num";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { ChartOption } from "@/components/chart/echarts";
 import { Panel } from "@/components/Panel";
@@ -145,6 +148,35 @@ export function TrendPanel({ data }: { data: OverviewResponse }) {
     () => trend(data, unit, meta.profile.data_label),
     [data, unit, meta.profile.data_label],
   );
+  const columns: Column<Week>[] = [
+    {
+      id: "week",
+      header: "Week",
+      sort: (w) => w.index,
+      csv: (w) => w.index + 1,
+      render: (w) => `Week ${w.index + 1}`,
+    },
+    {
+      id: "days",
+      header: "Days",
+      csv: (w) => `${w.base_days}/${w.comparison_days}`,
+      render: (w) => `${w.base_days} vs ${w.comparison_days}`,
+    },
+    {
+      id: "p0",
+      header: "P0",
+      align: "right",
+      sort: (w) => w.base?.value ?? null,
+      render: (w) => <Num num={w.base} unit={unit} compact />,
+    },
+    {
+      id: "p1",
+      header: "P1",
+      align: "right",
+      sort: (w) => w.comparison?.value ?? null,
+      render: (w) => <Num num={w.comparison} unit={unit} compact />,
+    },
+  ];
   const partial = data.weekly.some((w) => w.base_days < FULL_WEEK || w.comparison_days < FULL_WEEK);
 
   return (
@@ -174,17 +206,26 @@ export function TrendPanel({ data }: { data: OverviewResponse }) {
       {data.weekly.length === 0 ? (
         <EmptyState title="No weekly data">This profile has no daily table.</EmptyState>
       ) : (
-        <Chart
-          option={option}
-          height={320}
-          label={`${data.metric_label} per week for both periods`}
-          brushActive={picking}
-          onBrush={(first, last) => {
-            const next = periodsOfWeeks(data.weekly, first, last);
-            setPicking(false);
-            if (next) url.patch({ ...next });
-          }}
-        />
+        <>
+          <Chart
+            option={option}
+            height={320}
+            label={`${data.metric_label} per week for both periods`}
+            brushActive={picking}
+            onBrush={(first, last) => {
+              const next = periodsOfWeeks(data.weekly, first, last);
+              setPicking(false);
+              if (next) url.patch({ ...next });
+            }}
+          />
+          <ChartTable
+            columns={columns}
+            rows={data.weekly}
+            rowKey={(w) => String(w.index)}
+            caption={`${data.metric_label} per week`}
+            csvName="weekly"
+          />
+        </>
       )}
     </Panel>
   );

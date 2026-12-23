@@ -60,7 +60,11 @@ test("a lever set with the keyboard goes into the link and changes the answer", 
 
 test("the save dialog is accessible and closes without saving", async ({ page }) => {
   await open(page, "/what-if");
-  await page.getByRole("slider").first().press("ArrowRight");
+  // Typed, with a minus sign on the way: the field must not swallow it.
+  const field = page.getByRole("spinbutton").first();
+  await field.selectText();
+  await page.keyboard.type("-5");
+  await expect(page.getByRole("slider").first()).toHaveValue("-0.05");
   await page.getByRole("button", { name: "Save Scenario As..." }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   await expectAccessible(page);

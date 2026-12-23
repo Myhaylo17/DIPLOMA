@@ -42,6 +42,14 @@ describe("AppShell", () => {
     expect(router.state.location.search).toBe("");
   });
 
+  it("knows a page by its address with a trailing slash", async () => {
+    mockApi();
+    renderApp("/quality/");
+    expect(
+      await screen.findByRole("heading", { level: 1, name: "Data Quality & Quarantine" }),
+    ).toBeInTheDocument();
+  });
+
   it("carries the filters to another page", async () => {
     mockApi();
     const user = userEvent.setup();

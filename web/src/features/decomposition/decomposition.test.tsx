@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { DecompositionResponse } from "@/api/types";
 import { fixtures, mockApi } from "@/test/api";
@@ -101,6 +101,22 @@ describe("drill-down", () => {
 });
 
 describe("KPI Tree page", () => {
+  it("starts the drill-down over when the filter changes", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp("/tree");
+    const dim = meta.dimensions.find((x) => x.id === meta.segment_by[0]);
+    const value = d.by_dimension.find((b) => b.dimension === dim?.id)?.rows[0]?.value ?? "";
+    await user.click(await screen.findByRole("button", { name: value }));
+    const path = () => within(screen.getByRole("navigation", { name: "Drill-down" }));
+    expect(path().getByText(value)).toBeInTheDocument();
+    const filters = encodeURIComponent(JSON.stringify({ [dim?.id ?? ""]: [dim?.values[1]] }));
+    await act(() => router.navigate(`/tree?filters=${filters}`));
+    await waitFor(() => {
+      expect(path().queryByText(value)).not.toBeInTheDocument();
+    });
+  });
+
   it("shows the residual, highlights a factor and drills down with breadcrumbs", async () => {
     mockApi();
     const user = userEvent.setup();

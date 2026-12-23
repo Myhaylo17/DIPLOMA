@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 import { useApp } from "@/state/appContext";
 import { encodeFilters, type Filters } from "@/state/urlState";
 import { PAGES, type PageDef } from "./pages";
+import { AuditPeriodPicker } from "./AuditPeriodPicker";
 import { PeriodPicker } from "./PeriodPicker";
 
 function DimensionFilter({
@@ -71,7 +72,16 @@ function DimensionFilter({
 function HealthBadge({ profile }: { profile: string | undefined }) {
   const quality = useQualityQuery(profile);
   const { search } = useLocation();
-  if (quality.isError) return null;
+  if (quality.isError) {
+    return (
+      <Link
+        to={{ pathname: PAGES.quality.path, search }}
+        className="inline-flex h-8 items-center rounded border border-line-strong/60 px-2.5 text-sm text-ink-muted"
+      >
+        Data Health unknown
+      </Link>
+    );
+  }
   if (!quality.data) return <Skeleton className="h-8 w-40" />;
   const { score, sla, meets_sla } = quality.data.health;
   if (!score) return null;
@@ -127,22 +137,32 @@ export function FilterBar({ page }: { page: PageDef }) {
   const { meta, url, metricId, periods } = useApp();
   const filters = url.filters ?? {};
   const has = (kind: PageDef["filters"][number]) => page.filters.includes(kind);
-  const dirty = Boolean(url.metricId ?? url.filtersText ?? url.periods ?? url.zeroMode);
+  const dirty = Boolean(
+    url.metricId ?? url.filtersText ?? url.periods ?? url.auditPeriod ?? url.zeroMode,
+  );
 
   return (
     <div
       data-print="hide"
       className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b border-line bg-surface px-6 py-2.5"
     >
-      {(has("period") || has("auditPeriod")) && (
+      {has("auditPeriod") && (
+        <AuditPeriodPicker
+          key={Object.values(url.auditPeriod ?? {}).join()}
+          meta={meta}
+          value={url.auditPeriod}
+          onChange={(next) => {
+            url.patch({ audit_from: next.period_from, audit_to: next.period_to });
+          }}
+        />
+      )}
+      {has("period") && (
         <PeriodPicker
           // A new pair resets the uncontrolled date inputs.
           key={Object.values(periods).join()}
           meta={meta}
           value={periods}
           explicit={url.periods !== null}
-          single={has("auditPeriod")}
-          fallback="Last 12 months"
           onChange={(next) => {
             url.patch({ ...next });
           }}
@@ -191,6 +211,8 @@ export function FilterBar({ page }: { page: PageDef }) {
               base_to: undefined,
               period_from: undefined,
               period_to: undefined,
+              audit_from: undefined,
+              audit_to: undefined,
             });
           }}
         >

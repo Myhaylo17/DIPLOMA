@@ -110,9 +110,8 @@ function KpiNodeView({ data }: NodeProps<KpiNode>) {
           </p>
           {!leaf && (
             <p className="truncate text-xs text-ink-muted">
-              {v.comparison
-                ? `${byUnit(v.comparison.value, unit, { compact: true })} in P1`
-                : EMPTY}
+              <Num num={v.comparison} unit={unit} compact label={`${v.label}, P1`} />
+              {v.comparison && " in P1"}
             </p>
           )}
           {!leaf && <Handle type="source" position={Position.Right} className="opacity-0!" />}

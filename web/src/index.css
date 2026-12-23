@@ -111,6 +111,20 @@
   }
 }
 
+/* Appears only when an answer takes longer than a blink. */
+.updating {
+  animation: updating 0s 0.2s both;
+}
+
+@keyframes updating {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

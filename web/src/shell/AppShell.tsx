@@ -36,7 +36,8 @@ function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string
 
 export function AppShell() {
   const url = useUrlState();
-  const { pathname } = useLocation();
+  // The router also matches a trailing slash.
+  const pathname = useLocation().pathname.replace(/(?<=.)\/+$/u, "");
   const page = PAGE_LIST.find((p) => p.path === pathname) ?? PAGES.overview;
   const metaQuery = useMetaQuery(url.profile);
   const health = useHealthQuery(url.profile);

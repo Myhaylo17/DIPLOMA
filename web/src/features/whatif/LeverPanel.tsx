@@ -19,15 +19,17 @@ interface SliderProps {
   label: string;
   lever: LeverMeta;
   value: number;
-  /** Range of changes the model has seen, when the value is outside it. */
-  outside: string | null;
+  /** What to know about this value: outside the seen range, or outside the filter. */
+  note: string | null;
   onChange: (value: number) => void;
 }
 
-function Slider({ name, label, lever, value, outside, onChange }: SliderProps) {
+function Slider({ name, label, lever, value, note, onChange }: SliderProps) {
   const id = useId();
   const { min, max, step } = lever;
-  const shown = Math.round(value * 1000) / 10;
+  const shown = String(Math.round(value * 1000) / 10);
+  /** Text while the field is edited: "-" and "" are steps on the way to a number. */
+  const [typing, setTyping] = useState<string | null>(null);
   const set = (next: number) => {
     if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, Number(next.toFixed(4)))));
   };
@@ -41,7 +43,7 @@ function Slider({ name, label, lever, value, outside, onChange }: SliderProps) {
           type="range"
           aria-label={label}
           aria-valuetext={percent(value, { signed: true, digits: 0 })}
-          {...(outside ? { "aria-describedby": id } : {})}
+          {...(note ? { "aria-describedby": id } : {})}
           min={min}
           max={max}
           step={step}
@@ -58,9 +60,13 @@ function Slider({ name, label, lever, value, outside, onChange }: SliderProps) {
             min={min * 100}
             max={max * 100}
             step={step * 100}
-            value={shown}
+            value={typing ?? shown}
             onChange={(e) => {
+              setTyping(e.currentTarget.value);
               set(e.currentTarget.valueAsNumber / 100);
+            }}
+            onBlur={() => {
+              setTyping(null);
             }}
             className={cn(
               "h-7 w-14 rounded border border-line-strong/60 bg-surface px-1.5 text-right text-sm",
@@ -72,9 +78,9 @@ function Slider({ name, label, lever, value, outside, onChange }: SliderProps) {
           </span>
         </span>
       </div>
-      {outside && (
+      {note && (
         <p id={id} className="pl-[4.5rem] text-xs text-warning">
-          {outside}
+          {note}
         </p>
       )}
     </div>
@@ -153,7 +159,12 @@ export function LeverPanel({
     if (lever.by === null) return [EVERYTHING];
     const all = meta.dimensions.find((d) => d.id === lever.by)?.values ?? [];
     const kept = url.filters?.[lever.by];
-    return kept ? all.filter((v) => kept.includes(v)) : all;
+    // A moved lever stays on screen when a filter leaves its value out: it is still in the link.
+    return kept ? all.filter((v) => kept.includes(v) || (draft[lever.id]?.[v] ?? 0) !== 0) : all;
+  };
+  const isFilteredOut = (lever: LeverMeta, key: string) => {
+    const kept = lever.by === null ? undefined : url.filters?.[lever.by];
+    return kept !== undefined && !kept.includes(key);
   };
   const movedIn = (lever: LeverMeta) =>
     Object.values(draft[lever.id] ?? {}).filter((v) => v !== 0).length;
@@ -209,10 +220,12 @@ export function LeverPanel({
                   label={`${lever.label}, ${name}`}
                   lever={lever}
                   value={draft[lever.id]?.[key] ?? 0}
-                  outside={
-                    risk
-                      ? `Seen in history: ${percent(risk.range_low.value, { signed: true })} to ${percent(risk.range_high.value, { signed: true })}`
-                      : null
+                  note={
+                    isFilteredOut(lever, key)
+                      ? "Not in the selected filter: no effect."
+                      : risk
+                        ? `Seen in history: ${percent(risk.range_low.value, { signed: true })} to ${percent(risk.range_high.value, { signed: true })}`
+                        : null
                   }
                   onChange={(value) => {
                     onMove(lever.id, key, value);

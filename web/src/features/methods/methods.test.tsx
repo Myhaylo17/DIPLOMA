@@ -73,6 +73,21 @@ describe("Methods Lab page", () => {
     expect(await screen.findAllByText("Not run yet")).toHaveLength(idle.length);
   });
 
+  it("keeps the sign of a residual, on screen and in the order of Laspeyres and Paasche", async () => {
+    const signed: typeof compare = {
+      ...compare,
+      methods: compare.methods.map((m) =>
+        m.method === "paasche" ? { ...m, residual: { ...m.residual, value: -1234.5 } } : m,
+      ),
+    };
+    mockApi({ "/decomposition/compare": () => signed });
+    renderApp("/methods");
+    const label = method("paasche").label;
+    const row = (await screen.findAllByRole("row")).find((r) => r.textContent.startsWith(label));
+    if (!row) throw new Error("no row");
+    expect(within(row).getByRole("button", { name: /^Residual: \u22121,234\.50/ })).toBeVisible();
+  });
+
   it("survives a stored file of an unknown shape", async () => {
     const odd: BenchmarksResponse = {
       experiments: benchmarks.experiments.map((e) => ({

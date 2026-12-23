@@ -78,9 +78,12 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
         />
         {/* The change of a share is already relative; a percentage of it would mislead. */}
         {kpi.unit !== "share" && kpi.change_pct && (
-          <span className="text-ink-muted">
-            {relativeChange(kpi.change_pct.value, kpi.base?.value ?? null)}
-          </span>
+          <Num
+            num={kpi.change_pct}
+            text={relativeChange(kpi.change_pct.value, kpi.base?.value ?? null)}
+            className="text-ink-muted"
+            label={`${kpi.label}, relative change`}
+          />
         )}
         <span className="text-xs text-ink-muted">
           from <Num num={kpi.base} unit={kpi.unit} compact label={`${kpi.label}, P0`} />

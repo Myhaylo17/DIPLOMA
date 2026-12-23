@@ -11,7 +11,7 @@ import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
 import { Select } from "@/components/Select";
-import { byUnit, month, number, percent, period, timestamp } from "@/lib/format";
+import { byUnit, month, number, percent, period, residual, timestamp } from "@/lib/format";
 import { PAGES } from "@/shell/pages";
 import { metricLabel, useApp } from "@/state/appContext";
 import { eventsOption, failuresOf, precisionOption, ratioText, smallText } from "./charts";
@@ -86,9 +86,11 @@ function LiveComparison({ data }: { data: CompareResponse }) {
       id: "residual",
       header: "Residual",
       align: "right",
+      title: "What the effects leave unexplained: change − sum of the effects",
       sort: (m) => Math.abs(m.residual.value),
+      csv: (m) => m.residual.value,
       render: (m) => (
-        <Num num={m.residual} text={byUnit(Math.abs(m.residual.value), "money")} label="Residual" />
+        <Num num={m.residual} text={residual(m.residual.value, "money")} label="Residual" />
       ),
     },
     {

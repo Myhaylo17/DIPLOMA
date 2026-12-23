@@ -79,11 +79,16 @@ export const useCompareQuery = (query: CompareQuery) =>
     placeholderData: keepPreviousData,
   });
 
+export type Simulation = WhatIfResponse & { request: SimulateRequest };
+
 export const useSimulateQuery = (profile: Profile, request: SimulateRequest) =>
   useQuery({
     queryKey: ["simulate", profile, request],
-    queryFn: ({ signal }) =>
-      apiPost<WhatIfResponse>("/whatif/simulate", request, { profile }, signal),
+    // The answer keeps its request: while the next one loads, the old answer is still on screen.
+    queryFn: async ({ signal }): Promise<Simulation> => ({
+      ...(await apiPost<WhatIfResponse>("/whatif/simulate", request, { profile }, signal)),
+      request,
+    }),
     placeholderData: keepPreviousData,
   });
 

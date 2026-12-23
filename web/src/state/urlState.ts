@@ -18,6 +18,11 @@ export interface Periods {
   period_to: string;
 }
 
+export interface AuditPeriod {
+  period_from: string;
+  period_to: string;
+}
+
 export const PERIOD_KEYS = ["base_from", "base_to", "period_from", "period_to"] as const;
 
 /** Parses `filters`; `null` when the text is not a map of non-empty string lists. */
@@ -113,6 +118,7 @@ export function useUrlState() {
   return useMemo(() => {
     const explicit = PERIOD_KEYS.map((k) => params.get(k));
     const [base_from, base_to, period_from, period_to] = explicit;
+    const [audit_from, audit_to] = [params.get("audit_from"), params.get("audit_to")];
     return {
       profile: params.get("profile") ?? undefined,
       metricId: params.get("metric_id") ?? undefined,
@@ -124,6 +130,14 @@ export function useUrlState() {
         base_from && base_to && period_from && period_to
           ? { base_from, base_to, period_from, period_to }
           : null,
+      /**
+       * The audit reads one period. Its own dates come first, then P1 of the pair; picking a year
+       * to audit must not turn the comparison of the other pages into a year against a month.
+       */
+      auditPeriod: ((): AuditPeriod | null => {
+        if (audit_from && audit_to) return { period_from: audit_from, period_to: audit_to };
+        return period_from && period_to ? { period_from, period_to } : null;
+      })(),
       get: (name: string) => params.get(name) ?? undefined,
       patch,
     };

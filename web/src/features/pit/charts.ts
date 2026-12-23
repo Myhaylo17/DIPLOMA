@@ -59,7 +59,7 @@ export function distortionOption(data: PitResponse): ChartOption {
                 : "n/m",
             },
           ],
-          source: "the same rentals valued twice: by the version of that day and by today's one",
+          source: "the same records valued twice: by the version of that day and by today's one",
           trust: "both sums are exact; only the choice of version differs",
         });
       },
@@ -188,8 +188,8 @@ export function timelineOption(versions: PitVersion[], period: PitResponse["peri
           title: `Version ${v.version}${v.is_current ? " (current)" : ""}`,
           rows: [
             { label: "valid_from → valid_to", value: validity(v) },
-            { label: "Rate per day", value: byUnit(v.rate.value, "money") },
-            { label: "Bookings in the period", value: byUnit(v.bookings.value, "count") },
+            { label: "Rate", value: byUnit(v.rate.value, "money") },
+            { label: "Records in the period", value: byUnit(v.bookings.value, "count") },
             {
               label: "Naive uses",
               value: v.is_current ? "the same rate" : `${percent(gap, { signed: true })} of it`,

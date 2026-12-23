@@ -2,7 +2,7 @@ import type { DecompositionResponse, Step } from "@/api/types";
 import { axisLabel, axisLine, splitLine } from "@/components/chart/axis";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { ChartOption, CustomSeriesOption } from "@/components/chart/echarts";
-import { byUnit, percent, segment, tick } from "@/lib/format";
+import { byUnit, percent, residual, segment, tick } from "@/lib/format";
 import { color } from "@/theme/tokens";
 
 export interface Bar {
@@ -45,9 +45,7 @@ export function waterfallBars(d: DecompositionResponse): Bar[] {
   return bars;
 }
 
-/** Residual as the UI shows it; the sign of a float error carries no meaning. */
-export const residualText = (d: DecompositionResponse) =>
-  byUnit(Math.abs(d.residual.value), d.unit);
+export const residualText = (d: DecompositionResponse) => residual(d.residual.value, d.unit);
 
 /** The decomposition is exact up to float64 error (KB §4.4, target of E3). */
 export const isExact = (d: DecompositionResponse) => Math.abs(d.relative_residual.value) <= 1e-9;

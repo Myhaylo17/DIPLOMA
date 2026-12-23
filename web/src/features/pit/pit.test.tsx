@@ -6,7 +6,9 @@ import { timelineOption, versionsOf } from "./charts";
 
 const { pit } = fixtures;
 const audits = (calls: Call[]) => calls.filter((c) => c.url.pathname.endsWith("/audit/pit"));
-const [first] = pit.top_discrepancies;
+/** The recorded list ends with keys where both valuations agree; the page leaves them out. */
+const listed = pit.top_discrepancies.filter((r) => Math.abs(r.difference.value) >= 0.005);
+const [first] = listed;
 if (!first) throw new Error("fixture without discrepancies");
 
 describe("PIT audit page", () => {
@@ -30,6 +32,22 @@ describe("PIT audit page", () => {
     expect(params?.has("base_from")).toBe(false);
   });
 
+  it("has a period of its own that leaves the pair of the other pages alone", async () => {
+    const calls = mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp("/pit-audit");
+    await screen.findByRole("region", { name: "Verdict" });
+    await user.click(screen.getByRole("button", { name: /^Audited period/ }));
+    await user.click(await screen.findByRole("button", { name: /^Last 3 months/ }));
+    await waitFor(() => {
+      expect(audits(calls)).toHaveLength(2);
+    });
+    const link = new URLSearchParams(router.state.location.search);
+    expect(audits(calls)[1]?.url.searchParams.get("period_from")).toBe(link.get("audit_from"));
+    expect(audits(calls)[1]?.url.searchParams.get("period_to")).toBe(link.get("audit_to"));
+    expect([...link.keys()].sort()).toEqual(["audit_from", "audit_to"]);
+  });
+
   it("says in words which way the past is distorted", async () => {
     mockApi();
     renderApp("/pit-audit");
@@ -45,11 +63,9 @@ describe("PIT audit page", () => {
     renderApp("/pit-audit");
     const search = await screen.findByRole("searchbox");
     const value = Object.values(first.key)[0] ?? "";
-    const expected = pit.top_discrepancies.filter((r) => Object.values(r.key).includes(value));
+    const expected = listed.filter((r) => Object.values(r.key).includes(value));
     await user.type(search, value.toLowerCase());
-    expect(
-      screen.getByText(`${expected.length} of ${pit.top_discrepancies.length} rows`),
-    ).toBeInTheDocument();
+    expect(screen.getByText(`${expected.length} of ${listed.length} rows`)).toBeInTheDocument();
     await user.type(search, "zzz");
     expect(screen.getByText("Nothing found")).toBeInTheDocument();
   });

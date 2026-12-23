@@ -181,6 +181,11 @@ export function addMonths(iso: string, months: number): string {
 }
 
 /** A half-open period `[start, end)` shown with its last day included (A-027). */
+/** A residual keeps its sign, except for a float error that rounds to nothing. */
+export function residual(value: number, unit: Unit): string {
+  return Math.abs(value) < 0.005 ? byUnit(0, unit) : byUnit(value, unit, { signed: true });
+}
+
 export function period(start: string, end: string): string {
   const a = parts(start);
   const b = parts(addDays(end, -1));

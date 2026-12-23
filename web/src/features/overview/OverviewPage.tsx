@@ -47,7 +47,13 @@ function Headline({ data }: { data: OverviewResponse }) {
           {headline.change_pct && (
             <span className="text-ink-muted">
               {" "}
-              ({relativeChange(headline.change_pct.value, base)})
+              (
+              <Num
+                num={headline.change_pct}
+                text={relativeChange(headline.change_pct.value, base)}
+                label={`Relative change of ${data.metric_label}`}
+              />
+              )
             </span>
           )}{" "}
           in {period(data.comparison.start, data.comparison.end)} against{" "}

@@ -81,9 +81,13 @@ export function Sidebar({ meta, health, url }: SidebarProps) {
               base_to: undefined,
               period_from: undefined,
               period_to: undefined,
-              batch: undefined,
-              rule: undefined,
-              audit: undefined,
+              audit_from: undefined,
+              audit_to: undefined,
+              zero_mode: undefined,
+              elasticity: undefined,
+              batch_id: undefined,
+              rule_code: undefined,
+              audit_id: undefined,
             });
           }}
         >

@@ -63,7 +63,7 @@ interface QueryStateProps<T> {
   children: (data: T) => ReactNode;
 }
 
-/** Loading, error and empty states of a query in one place; stale data stays dimmed on screen. */
+/** Loading, error and empty states of a query in one place; old data stays, marked as updating. */
 export function QueryState<T>({ query, height, empty, children }: QueryStateProps<T>) {
   if (query.isError) {
     return <ErrorState error={query.error} onRetry={() => void query.refetch()} />;
@@ -71,10 +71,18 @@ export function QueryState<T>({ query, height, empty, children }: QueryStateProp
   if (query.data === undefined) return <LoadingState {...(height ? { height } : {})} />;
   const nothing = empty?.(query.data);
   return (
-    <div
-      aria-busy={query.isPlaceholderData}
-      className={cn("transition-opacity", query.isPlaceholderData && "opacity-60")}
-    >
+    <div aria-busy={query.isPlaceholderData}>
+      {/* Not by dimming: faded text fails the contrast that WCAG AA asks for. */}
+      {query.isPlaceholderData && (
+        <div className="sticky top-24 z-20 h-0 text-right">
+          <span
+            role="status"
+            className="updating inline-block rounded bg-accent px-2 py-0.5 text-xs font-medium text-white shadow"
+          >
+            Updating…
+          </span>
+        </div>
+      )}
       {nothing ? nothing : children(query.data)}
     </div>
   );

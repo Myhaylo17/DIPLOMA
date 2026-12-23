@@ -1,21 +1,22 @@
 import { TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { useSimulateQuery } from "@/api/queries";
-import { OUTCOMES, type OutcomeId } from "@/api/contract";
-import type { WhatIfResponse } from "@/api/types";
+import { FAN_FIELD, OUTCOMES, type OutcomeId } from "@/api/contract";
+import type { FanPoint, WhatIfResponse } from "@/api/types";
 import { Badge } from "@/components/Badge";
 import { Chart } from "@/components/chart/Chart";
+import { ChartTable } from "@/components/ChartTable";
 import { type Column, DataTable } from "@/components/DataTable";
 import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
-import { QueryState } from "@/components/QueryState";
+import { ErrorState, QueryState } from "@/components/QueryState";
 import { Segmented } from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
-import { number, percent, period } from "@/lib/format";
+import { month, number, percent, period } from "@/lib/format";
 import { dimensionLabel, metricLabel, useApp } from "@/state/appContext";
 import { encodeLevers, parseLevers } from "@/state/urlState";
-import { fanOption, TORNADO_ROW, tornadoBars, tornadoOption } from "./charts";
+import { fanOption, TORNADO_ROW, type TornadoBar, tornadoBars, tornadoOption } from "./charts";
 import { EVERYTHING, LeverPanel } from "./LeverPanel";
 import { outcomesOf, ResultCards } from "./ResultCards";
 import { SavedScenarios, SaveScenario } from "./Scenarios";
@@ -64,7 +65,10 @@ function ElasticityPanel({ data }: { data: WhatIfResponse }) {
     by ??
     meta.dimensions.find((d) => data.elasticity.every((e) => d.values.includes(e.group)))?.id ??
     "";
-  const uncertain = (e: Elasticity) => e.ci95_low.value <= 0 && e.ci95_high.value >= 0;
+  const reading = (e: Elasticity) => {
+    if (e.ci95_high.value < 0) return "volume falls when the rate rises";
+    return e.ci95_low.value > 0 ? "volume rises with the rate" : "CI includes 0";
+  };
   const columns: Column<Elasticity>[] = [
     {
       id: "group",
@@ -97,14 +101,14 @@ function ElasticityPanel({ data }: { data: WhatIfResponse }) {
     {
       id: "note",
       header: "Reading",
-      csv: (e) => (uncertain(e) ? "interval includes 0" : ""),
+      csv: reading,
       render: (e) =>
-        uncertain(e) ? (
-          <Badge tone="warning" title="The data do not show that volume reacts to the rate here">
-            CI includes 0
-          </Badge>
+        e.ci95_high.value < 0 ? (
+          <span className="text-ink-muted">{reading(e)}</span>
         ) : (
-          <span className="text-ink-muted">volume falls when the rate rises</span>
+          <Badge tone="warning" title="The data do not show that a higher rate costs volume here">
+            {reading(e)}
+          </Badge>
         ),
     },
   ];
@@ -130,8 +134,33 @@ interface OutcomePanelProps {
   label: string;
 }
 
-function FanPanel({ data, selected, label }: OutcomePanelProps) {
-  const option = useMemo(() => fanOption(data, selected, label), [data, selected, label]);
+function FanPanel({ data, selected, label, moved }: OutcomePanelProps & { moved: boolean }) {
+  const option = useMemo(
+    () => fanOption(data, selected, label, moved),
+    [data, selected, label, moved],
+  );
+  const level = (id: string, header: string): Column<FanPoint> => ({
+    id,
+    header,
+    align: "right",
+    sort: (p) => p.level[id]?.value ?? null,
+    render: (p) => <Num num={p.level[id]} unit="money" compact />,
+  });
+  const columns: Column<FanPoint>[] = [
+    { id: "month", header: "Month", sort: (p) => p.month, render: (p) => month(p.month) },
+    {
+      id: "baseline",
+      header: "Baseline",
+      align: "right",
+      sort: (p) => p.baseline.value,
+      render: (p) => <Num num={p.baseline} unit="money" compact />,
+    },
+    level("0.5", "Median"),
+    level("0.25", "50%, low"),
+    level("0.75", "50%, high"),
+    level("0.025", "95%, low"),
+    level("0.975", "95%, high"),
+  ];
   return (
     <Panel
       title="Forecast Fan Chart"
@@ -142,6 +171,13 @@ function FanPanel({ data, selected, label }: OutcomePanelProps) {
         height={320}
         label={`${label} per month: median, 50% and 95% intervals and the baseline`}
       />
+      <ChartTable
+        columns={columns}
+        rows={data[FAN_FIELD[selected]] ?? []}
+        rowKey={(p) => p.month}
+        caption={`${label} per month`}
+        csvName="forecast"
+      />
     </Panel>
   );
 }
@@ -150,8 +186,23 @@ function TornadoPanel({ data, selected, label, step }: OutcomePanelProps & { ste
   const [all, setAll] = useState(false);
   const bars = useMemo(() => tornadoBars(data, selected), [data, selected]);
   const shown = useMemo(() => (all ? bars : bars.slice(0, TOP)), [all, bars]);
-  const option = useMemo(() => tornadoOption(shown, step, label), [shown, step, label]);
+  const option = useMemo(
+    () => tornadoOption(shown, step, label, bars.length),
+    [shown, step, label, bars.length],
+  );
   const stepText = percent(step, { digits: 0 });
+  const side = (id: "low" | "high", header: string): Column<TornadoBar> => ({
+    id,
+    header,
+    align: "right",
+    sort: (b) => b[id].value,
+    render: (b) => <Num num={b[id]} unit="money" compact direction="neutral" />,
+  });
+  const columns: Column<TornadoBar>[] = [
+    { id: "lever", header: "Lever", sort: (b) => b.name, render: (b) => b.name },
+    side("low", `Lever −${stepText}`),
+    side("high", `Lever +${stepText}`),
+  ];
   return (
     <Panel
       title={`Tornado Chart (±${stepText})`}
@@ -173,6 +224,13 @@ function TornadoPanel({ data, selected, label, step }: OutcomePanelProps & { ste
         option={option}
         height={shown.length * TORNADO_ROW + 44}
         label={`Effect of each lever on ${label}, the strongest first`}
+      />
+      <ChartTable
+        columns={columns}
+        rows={bars}
+        rowKey={(b) => b.name}
+        caption={`Effect of each lever on ${label}`}
+        csvName="tornado"
       />
     </Panel>
   );
@@ -209,7 +267,7 @@ function Results({ data, moved }: { data: WhatIfResponse; moved: boolean }) {
           />
         </div>
       )}
-      <FanPanel data={data} selected={selected} label={label} />
+      <FanPanel data={data} selected={selected} label={label} moved={moved} />
       <TornadoPanel
         data={data}
         selected={selected}
@@ -241,6 +299,7 @@ export function WhatIfPage() {
   const request = { filters: url.filters ?? {}, levers, use_elasticity: useElasticity };
   const query = useSimulateQuery(url.profile, request);
   const moved = encodeLevers(levers) !== undefined;
+  const brokenFilter = url.filters === null;
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
@@ -255,12 +314,22 @@ export function WhatIfPage() {
             url.patch({ elasticity: on ? undefined : "0" });
           }}
         />
-        <SaveScenario request={request} disabled={!moved || pending || !query.isSuccess} />
+        <SaveScenario
+          request={request}
+          disabled={!moved || pending || brokenFilter || !query.isSuccess}
+        />
       </div>
       <div className="min-w-0 space-y-4">
-        <QueryState query={query} height={640}>
-          {(d) => <Results data={d} moved={moved} />}
-        </QueryState>
+        {brokenFilter ? (
+          // Without this the page would quietly answer for all segments.
+          <ErrorState
+            error={new Error("The filter in this link cannot be read. Reset the filters.")}
+          />
+        ) : (
+          <QueryState query={query} height={640}>
+            {(d) => <Results data={d} moved={encodeLevers(d.request.levers ?? {}) !== undefined} />}
+          </QueryState>
+        )}
         <SavedScenarios />
       </div>
     </div>

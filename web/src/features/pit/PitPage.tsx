@@ -4,6 +4,7 @@ import { usePitQuery } from "@/api/queries";
 import type { PitDiscrepancy, PitQuery, PitResponse } from "@/api/types";
 import { Badge } from "@/components/Badge";
 import { Chart } from "@/components/chart/Chart";
+import { ChartTable } from "@/components/ChartTable";
 import { type Column, DataTable } from "@/components/DataTable";
 import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
@@ -20,6 +21,32 @@ const TOP = 100;
 
 type Key = Record<string, string>;
 type Breakdown = PitResponse["by_key"][number];
+type Monthly = PitResponse["monthly"][number];
+
+const MONTHLY: Column<Monthly>[] = [
+  { id: "month", header: "Month", sort: (r) => r.month, render: (r) => month(r.month) },
+  {
+    id: "pit",
+    header: "PIT (Truth)",
+    align: "right",
+    sort: (r) => r.pit.value,
+    render: (r) => <Num num={r.pit} unit="money" compact />,
+  },
+  {
+    id: "naive",
+    header: "Naive",
+    align: "right",
+    sort: (r) => r.naive.value,
+    render: (r) => <Num num={r.naive} unit="money" compact />,
+  },
+  {
+    id: "difference",
+    header: "Distortion",
+    align: "right",
+    sort: (r) => r.difference.value,
+    render: (r) => <Num num={r.difference} unit="money" compact direction="neutral" />,
+  },
+];
 
 function Verdict({ data }: { data: PitResponse }) {
   const { totals, period: p } = data;
@@ -79,12 +106,13 @@ function Verdict({ data }: { data: PitResponse }) {
             label="Distortion"
           />
           <p className="mt-1 font-sans text-xs text-ink-muted">
-            over {byUnit(totals.quantity.value, "days")}
+            over <Num num={totals.quantity} unit="days" label="Valued quantity" />
           </p>
         </div>
         {totals.unmatched_quantity.value > 0 && (
           <Badge tone="warning">
-            {byUnit(totals.unmatched_quantity.value, "days")} without a version are left out
+            <Num num={totals.unmatched_quantity} unit="days" label="Quantity without a version" />
+            &nbsp;without a version are left out
           </Badge>
         )}
       </div>
@@ -211,7 +239,8 @@ function TimelinePanel({
 function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (key: Key) => void }) {
   const { meta } = useApp();
   const [search, setSearch] = useState("");
-  const all = data.top_discrepancies;
+  // A short period can end the list with keys where both valuations agree.
+  const all = data.top_discrepancies.filter((r) => Math.abs(r.difference.value) >= 0.005);
   const needle = search.trim().toLowerCase();
   const rows = all.filter((r) =>
     [month(r.month), r.month, ...Object.values(r.key)].join(" ").toLowerCase().includes(needle),
@@ -285,8 +314,8 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
     <Panel
       title="Largest discrepancies"
       hint={
-        all.length >= TOP
-          ? `The ${number(TOP)} largest month and key pairs. The API returns no more than that, so search and CSV cover only these rows; the totals above cover all.`
+        data.top_discrepancies.length >= TOP
+          ? `The ${number(all.length)} largest month and key pairs. The API returns no more than ${number(TOP)}, so search and CSV cover only these rows; the totals above cover all.`
           : "Every month and key pair with a difference."
       }
     >
@@ -343,6 +372,13 @@ function Results({ data }: { data: PitResponse }) {
           hint="Naive minus PIT. Above zero the past looks better than it was."
         >
           <Chart option={distortion} height={300} label="Naive minus PIT valuation per month" />
+          <ChartTable
+            columns={MONTHLY}
+            rows={data.monthly}
+            rowKey={(r) => r.month}
+            caption="Valuations per month"
+            csvName="pit_monthly"
+          />
         </Panel>
         <BreakdownPanel data={data} />
       </div>
@@ -362,9 +398,7 @@ export function PitPage() {
     ...(url.profile ? { profile: url.profile } : {}),
     ...(url.filtersText ? { filters: url.filtersText } : {}),
     // Without explicit dates the API audits its own default, the last 12 months.
-    ...(url.periods
-      ? { period_from: url.periods.period_from, period_to: url.periods.period_to }
-      : {}),
+    ...url.auditPeriod,
   };
   const query = usePitQuery(request);
   return (
@@ -383,7 +417,7 @@ export function PitPage() {
         empty={(d) =>
           d.totals.quantity.value === 0 && (
             <EmptyState title="Nothing to audit">
-              No rentals in this period and selection. Choose another period or remove a filter.
+              No records in this period and selection. Choose another period or remove a filter.
             </EmptyState>
           )
         }
