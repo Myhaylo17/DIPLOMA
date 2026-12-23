@@ -3,7 +3,7 @@
 # Disabled by KB §3.12: PIT audit (no rate history), What-If (the rate is endogenous) and the
 # capacity factor (the number of rooms is not in the data).
 id: hotel_bookings
-label: Hotel Bookings (Real data)
+label: Hotel Bookings
 data_label: Real data
 # The file has no currency column; the hotels are in Portugal (assumption A-042).
 currency: {code: EUR, symbol: "€"}
