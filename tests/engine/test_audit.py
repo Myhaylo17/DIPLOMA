@@ -22,6 +22,14 @@ def test_distortion_is_naive_minus_pit_with_relative_share() -> None:
     assert a.top(2).tolist() == [0, 1]  # ties by |difference| keep input order
 
 
+def test_relative_distortion_of_a_loss_keeps_the_sign_of_the_difference() -> None:
+    """Profit can be negative: a deeper loss in the naive view is a negative distortion."""
+    a = compare(np.array([-100.0, -100.0, 40.0]), np.array([-120.0, -90.0, 20.0]))
+    assert a.difference.tolist() == [-20.0, 10.0, -20.0]
+    assert a.relative.tolist() == [-0.2, 0.1, -0.5]
+    assert a.total_relative == pytest.approx(-30.0 / 160.0)
+
+
 @given(st.lists(st.tuples(st.floats(0, 1e9), st.floats(0, 1e9)), min_size=1, max_size=50))
 def test_totals_add_up(rows: list[tuple[float, float]]) -> None:
     pit, naive = np.array([r[0] for r in rows]), np.array([r[1] for r in rows])

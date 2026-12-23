@@ -4,9 +4,10 @@ For each cell (e.g. class x month) the value is computed twice: with the version
 on the business date (point in time, the truth) and with the current version (the naive join
 to the latest snapshot). The distortion of the naive method is
 
-    d = naive - pit,   d% = d / pit  (undefined when pit = 0),
+    d = naive - pit,   d% = d / |pit|  (undefined when pit = 0),
 
-in the unit of the value (UAH for revenue at tariff).
+in the unit of the value (UAH). The absolute value matters for a value that can be negative,
+such as profit: ``d%`` then has the sign of ``d``.
 """
 
 from __future__ import annotations
@@ -36,9 +37,9 @@ class AuditComparison:
 
     @property
     def relative(self) -> Array:
-        """``(naive - pit) / pit`` per cell; NaN where ``pit = 0``."""
+        """``(naive - pit) / |pit|`` per cell; NaN where ``pit = 0``."""
         out: Array = np.full_like(self.pit, np.nan)
-        np.divide(self.difference, self.pit, out=out, where=self.pit != 0)
+        np.divide(self.difference, np.abs(self.pit), out=out, where=self.pit != 0)
         return out
 
     @property
@@ -59,7 +60,8 @@ class AuditComparison:
     @property
     def total_relative(self) -> float | None:
         """Total difference relative to the PIT total (``None`` when that is 0)."""
-        return self.total_difference / self.total_pit if self.total_pit != 0 else None
+        total = abs(self.total_pit)
+        return self.total_difference / total if total != 0 else None
 
     def top(self, n: int) -> NDArray[np.intp]:
         """Indices of the ``n`` cells with the largest ``|naive - pit|`` (stable for ties)."""

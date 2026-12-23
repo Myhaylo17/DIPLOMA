@@ -24,7 +24,8 @@ F2 to F6 go beyond the KB; this ADR is the record of the approval (`docs/KNOWLED
 
 ### The two audits
 - **Cost rules.** Naive = the current rule (`is_current`) applied to all history, for the variable costs (per rental and maintenance share) **and** the fixed costs per available day. The point-in-time side is the stored `variable_costs` and `fixed_costs` of gold. The formula repeats `etl/sql/gold.sql` cell by cell, with the same rounding; a test requires that the formula with the version valid on the day reproduces gold to the cent.
-- **Fleet.** Naive = history attributed to the vehicle's current class and branch, instead of those on the rental date. Stage 1 covers bookings; vehicle availability (also named in A-029) needs the stage 2 table and is left out. The page says so.
+- **Fleet.** Naive = history attributed to the vehicle's current class and branch, instead of those on the rental date. Stage 1 covers bookings; vehicle availability (also named in A-029) needs the stage 2 table and is left out. The page says so. A vehicle that left the fleet has no `is_current` row, so its **latest version** counts as today's (roadmap, F1; in `S-42`: 47 vehicles, 4,412 completed bookings, 28.6M UAH).
+- **Relative distortion** is `(naive - PIT) / |PIT|` for every audit, so that it keeps the sign of the difference where the value is a loss. The tariff figures do not change: revenue is never negative.
 - **Where it lives.** The profile declares each audit with a `kind`; `versioned_rate` (the existing tariff audit) is the default, so that entry does not change. The service builds SQL per kind from allow-listed identifiers. No ETL step, table or `content_hash` changes.
 
 ## Consequences

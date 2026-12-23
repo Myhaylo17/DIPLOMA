@@ -20,6 +20,8 @@ import health from "./fixtures/health.json";
 import meta from "./fixtures/meta.json";
 import overview from "./fixtures/overview.json";
 import pit from "./fixtures/pit.json";
+import pitCosts from "./fixtures/pit_costs.json";
+import pitFleet from "./fixtures/pit_fleet.json";
 import quality from "./fixtures/quality.json";
 import quarantine from "./fixtures/quarantine.json";
 import simulate from "./fixtures/simulate.json";
@@ -33,6 +35,8 @@ export const fixtures = {
   decompositionSum: decompositionSum as unknown as DecompositionResponse,
   compare: compare as unknown as CompareResponse,
   pit: pit as unknown as PitResponse,
+  pitCosts: pitCosts as unknown as PitResponse,
+  pitFleet: pitFleet as unknown as PitResponse,
   quality: quality as unknown as QualitySummary,
   quarantine: quarantine as unknown as QuarantineResponse,
   benchmarks: benchmarks as unknown as BenchmarksResponse,
@@ -56,7 +60,10 @@ const DEFAULTS: Record<string, Handler> = {
       ? fixtures.decompositionSum
       : fixtures.decomposition,
   "/decomposition/compare": () => fixtures.compare,
-  "/audit/pit": () => fixtures.pit,
+  "/audit/pit": ({ url }) => {
+    const id = url.searchParams.get("audit_id");
+    return [fixtures.pitCosts, fixtures.pitFleet].find((f) => f.audit === id) ?? fixtures.pit;
+  },
   "/quality/summary": () => fixtures.quality,
   "/quality/quarantine": () => fixtures.quarantine,
   "/benchmarks": () => fixtures.benchmarks,

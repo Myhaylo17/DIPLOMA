@@ -58,6 +58,26 @@ const SCREEN_LIST: Screen[] = [
     },
   },
   {
+    name: "4b-pit-audit-costs",
+    url: "/pit-audit?audit_id=costs",
+    proves: async (page) => {
+      const verdict = page.getByRole("region", { name: "Verdict" });
+      await expect(verdict.getByRole("heading")).toContainText("cost rules");
+      await expect(page.getByRole("table", { name: /cost component/ })).toBeVisible();
+      await expect(page.getByRole("img", { name: /^Versions of/ })).toBeVisible();
+    },
+  },
+  {
+    name: "4c-pit-audit-fleet",
+    url: "/pit-audit?audit_id=fleet",
+    proves: async (page) => {
+      const verdict = page.getByRole("region", { name: "Verdict" });
+      await expect(verdict.getByRole("heading")).toContainText("between segments");
+      await expect(page.getByRole("heading", { name: "What moved" })).toBeVisible();
+      await expect(page.getByRole("img", { name: /^Naive minus PIT by/ })).toBeVisible();
+    },
+  },
+  {
     name: "5-data-quality",
     url: "/quality",
     proves: async (page) => {

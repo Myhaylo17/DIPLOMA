@@ -38,6 +38,12 @@ const total = meta.metrics.find((m) => m.kind === "sum").id;
 save("decomposition_sum", (await call(`/decomposition?metric_id=${total}&${q}`)).body);
 save("compare", (await call(`/decomposition/compare?${q}`)).body);
 save("pit", (await call(`/audit/pit?${q}&top=100`)).body);
+// The other two kinds of audit, over the whole history so that versions differ.
+const { first_month, months_end } = meta.data_span;
+const history = `period_from=${first_month}&period_to=${months_end}`;
+for (const id of meta.audits.slice(1).map((a) => a.id)) {
+  save(`pit_${id}`, (await call(`/audit/pit?audit_id=${id}&${q}&${history}&top=100`)).body);
+}
 save("quality", (await call("/quality/summary")).body);
 save("quarantine", (await call("/quality/quarantine?limit=5")).body);
 save("benchmarks", (await call("/benchmarks")).body);

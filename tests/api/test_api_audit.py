@@ -18,6 +18,10 @@ def _get(client: TestClient, **params: Any) -> Any:
     return r.json()
 
 
+def _months_end(client: TestClient) -> str:
+    return str(client.get(f"{API}/meta/schema").json()["data_span"]["months_end"])
+
+
 def test_totals_months_and_keys_agree(client: TestClient) -> None:
     body = _get(client)
     t = body["totals"]
@@ -72,9 +76,61 @@ def test_explain_pit_numbers(client: TestClient) -> None:
         body["by_key"][0]["rows"][0]["pit"],
         body["monthly"][0]["naive"],
         body["top_discrepancies"][0]["difference"],
-        body["versions"][0]["rate"],
+        body["versions"][0]["rates"][0]["value"],
     ):
         e = client.get(f"{API}/lineage/explain/{num['explain_key']}").json()
         assert e["value"] == pytest.approx(num["value"]), num["explain_key"]
         assert "valid_from" in e["formula"] and len(e["queries"]) == 2
         assert {"fact_bookings", "dim_tariffs"} <= {s["id"] for s in e["lineage"]}
+
+
+def test_cost_audit_values_profit_and_its_components(client: TestClient) -> None:
+    body = _get(client, audit_id="costs", period_from="2023-01-01", period_to=_months_end(client))
+    assert (body["kind"], body["value_label"]) == ("versioned_cost", "profit")
+    t = body["totals"]
+    assert t["difference"]["value"] == pytest.approx(t["naive"]["value"] - t["pit"]["value"])
+    assert t["moved"] is None and body["moves"] == []
+    parts = {p["id"]: p for p in body["components"]}
+    assert set(parts) == {"variable", "fixed"}
+    # More cost in the naive view is less profit, to the cent.
+    extra = sum(p["difference"]["value"] for p in parts.values())
+    assert t["difference"]["value"] == pytest.approx(-extra, abs=0.01)
+    assert [r["unit"] for r in body["versions"][0]["rates"]] == ["money", "share", "money"]
+
+
+def test_fleet_audit_lists_the_vehicles_that_moved(client: TestClient) -> None:
+    body = _get(client, audit_id="fleet", period_from="2023-01-01", period_to=_months_end(client))
+    assert body["kind"] == "versioned_attribution"
+    t = body["totals"]
+    assert t["difference"]["value"] == pytest.approx(0, abs=0.01)
+    assert t["moved"]["value"] == pytest.approx(sum(m["value"]["value"] for m in body["moves"]))
+    assert body["moves"] and body["versions"] == [] and body["components"] == []
+    assert all(m["key"] != m["current_key"] for m in body["moves"])
+    assert [n["code"] for n in body["notices"]] == ["records_only"]
+
+
+@pytest.mark.parametrize("audit", ["costs", "fleet"])
+def test_explain_new_audit_numbers(client: TestClient, audit: str) -> None:
+    body = _get(client, audit_id=audit, period_from="2023-01-01", period_to=_months_end(client))
+    nums: list[tuple[Any, str]] = [
+        (body["totals"]["naive"], "money"),
+        (body["totals"]["quantity"], "days"),
+        (body["by_key"][0]["rows"][0]["difference"], "money"),
+    ]
+    if audit == "costs":
+        rates = body["versions"][0]["rates"]
+        nums += [(body["components"][0]["naive"], "money"), (rates[1]["value"], "share")]
+        nums += [(rates[2]["value"], "money")]
+        source = {"gold_kpi_daily", "dim_cost_rules"}
+    else:
+        move = body["moves"][0]
+        nums += [(body["totals"]["moved"], "money"), (move["value"], "money")]
+        nums += [(move["quantity"], "days"), (move["bookings"], "count")]
+        source = {"fact_bookings", "dim_fleet"}
+    for num, unit in nums:
+        e = client.get(f"{API}/lineage/explain/{num['explain_key']}").json()
+        assert e["value"] == pytest.approx(num["value"]), num["explain_key"]
+        assert e["unit"] == unit, num["explain_key"]
+        assert "current version" in e["formula"] or "latest version" in e["formula"]
+        assert len(e["queries"]) == 2
+        assert source <= {s["id"] for s in e["lineage"]}

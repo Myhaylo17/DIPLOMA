@@ -5,7 +5,7 @@ import { type Call, fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { timelineOption, versionsOf } from "./charts";
 
-const { pit } = fixtures;
+const { pit, pitCosts, pitFleet } = fixtures;
 const audits = (calls: Call[]) => calls.filter((c) => c.url.pathname.endsWith("/audit/pit"));
 /** The recorded list ends with keys where both valuations agree; the page leaves them out. */
 const listed = pit.top_discrepancies.filter((r) => Math.abs(r.difference.value) >= 0.005);
@@ -101,7 +101,62 @@ describe("validity timeline", () => {
 
   it("draws the rate of the current version as the naive line", () => {
     const current = versions.find((v) => v.is_current);
-    const json = JSON.stringify(timelineOption(versions, pit.period).series);
-    expect(json).toContain(`"data":[{"yAxis":${current?.rate.value}}]`);
+    const json = JSON.stringify(timelineOption(versions, pit.period, "rate").series);
+    expect(json).toContain(`"data":[{"yAxis":${current?.rates[0]?.value.value}}]`);
+  });
+
+  it("draws the picked rate of a version that has several", () => {
+    const own = versionsOf(pitCosts, pitCosts.versions[0]?.key ?? {});
+    const current = own.find((v) => v.is_current);
+    for (const rate of current?.rates ?? []) {
+      const json = JSON.stringify(timelineOption(own, pitCosts.period, rate.id).series);
+      expect(json).toContain(`"data":[{"yAxis":${rate.value.value}}]`);
+    }
+  });
+});
+
+const visit = async (audit: string) => {
+  mockApi();
+  renderApp(`/pit-audit?audit_id=${audit}`);
+  return within(await screen.findByRole("region", { name: "Verdict" }));
+};
+
+describe("audit of cost rules", () => {
+  it("speaks of the value the profile names, not of a rate", async () => {
+    const verdict = await visit(pitCosts.audit);
+    const heading = verdict.getByRole("heading");
+    expect(heading).toHaveTextContent(
+      `Applying today's ${pitCosts.label.toLowerCase()} to the past understates ` +
+        `${pitCosts.value_label} for`,
+    );
+    expect(verdict.getByText("version valid on the day of each cost")).toBeInTheDocument();
+  });
+
+  it("splits the distortion by cost component and offers each rate", async () => {
+    await visit(pitCosts.audit);
+    const table = screen.getByRole("table", { name: /cost component/ });
+    for (const c of pitCosts.components) {
+      expect(within(table).getByText(c.label)).toBeInTheDocument();
+    }
+    expect(screen.getByRole("combobox", { name: /^Rate:/ })).toBeInTheDocument();
+  });
+});
+
+describe("audit of attribution", () => {
+  it("says what moved although the totals are equal", async () => {
+    const verdict = await visit(pitFleet.audit);
+    expect(verdict.getByRole("heading")).toHaveTextContent(
+      `of the ${pitFleet.value_label} between segments`,
+    );
+    expect(verdict.getByText("booked elsewhere than today")).toBeInTheDocument();
+  });
+
+  it("lists the moves and has no version timeline", async () => {
+    await visit(pitFleet.audit);
+    const table = screen.getByRole("table", { name: /other keys/ });
+    // A header row and one row per move.
+    expect(within(table).getAllByRole("row")).toHaveLength(pitFleet.moves.length + 1);
+    expect(screen.queryByRole("heading", { name: "Validity timeline" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /^Show versions of/ })).not.toBeInTheDocument();
   });
 });

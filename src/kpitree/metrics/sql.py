@@ -19,7 +19,15 @@ from typing import Literal
 
 from kpitree.common.errors import ConfigError, RequestError
 from kpitree.common.sql import ident
-from kpitree.metrics.models import Catalog, TableSource, VersionedRate, VersionedRateAudit
+from kpitree.metrics.models import (
+    AuditDef,
+    Catalog,
+    TableSource,
+    VersionedAttributionAudit,
+    VersionedCostAudit,
+    VersionedRate,
+    VersionedRateAudit,
+)
 
 Grain = Literal["monthly", "daily"]
 # Sums are exact and independent of row order: doubles are summed as decimals (ADR-0013).
@@ -115,9 +123,12 @@ def check_coverage(
 
 
 def _filters(
-    catalog: Catalog, filters: Mapping[str, Sequence[str]], prefix: str = ""
+    catalog: Catalog, filters: Mapping[str, Sequence[str]], prefix: str = "", side: str = ""
 ) -> tuple[list[str], dict[str, object]]:
     """``list_contains($f_dim, column)`` per filtered dimension.
+
+    ``prefix`` qualifies the column with a table alias; ``side`` names a copy of the column
+    (``pit_`` or ``now_``).
 
     Raises:
         RequestError: for an unknown dimension or an empty value list.
@@ -131,9 +142,8 @@ def _filters(
         if not values or not all(isinstance(v, str) for v in values):
             raise RequestError("a filter needs one or more string values", dimension=dim)
         name = f"f_{dim}"
-        clauses.append(
-            f"list_contains(${name}, {prefix}{ident(catalog.profile.dimensions[dim].column)})"
-        )
+        column = ident(side + catalog.profile.dimensions[dim].column)
+        clauses.append(f"list_contains(${name}, {prefix}{column})")
         params[name] = sorted(set(values))
     return clauses, params
 
@@ -171,24 +181,56 @@ def segment_measures_query(
     return Query("\nUNION ALL\n".join(parts) + f"\nORDER BY {keys}", params)
 
 
-def audit_query(
-    catalog: Catalog, audit_id: str, period: Period, filters: Mapping[str, Sequence[str]]
-) -> Query:
-    """PIT and naive valuation per month and key.
-
-    Columns: ``month, <keys>, quantity, pit, naive, unmatched_quantity``; a key without a
-    current version has no naive value (``naive`` NULL) and its quantity is reported.
-
-    ``pit = sum(quantity x rate of the version valid on the business date)`` (stored on the
-    fact) and ``naive = sum(quantity x rate of the current version)``.
-
-    Raises:
-        RequestError: if the profile has no such audit.
-    """
+def _audit(catalog: Catalog, audit_id: str) -> AuditDef:
     p = catalog.profile
     if audit_id not in p.audit:
         raise RequestError("unknown audit", profile=p.id, audit=audit_id)
-    a: VersionedRateAudit = p.audit[audit_id]
+    return p.audit[audit_id]
+
+
+def audit_query(
+    catalog: Catalog,
+    audit_id: str,
+    period: Period,
+    filters: Mapping[str, Sequence[str]],
+    *,
+    at_record_date: bool = False,
+) -> Query:
+    """PIT and naive valuation per month and key.
+
+    Columns of every kind: ``month, <keys>, quantity, pit, naive, unmatched_quantity``. A key
+    without a naive value has ``naive`` NULL and its quantity is reported.
+
+    * ``versioned_rate``: ``pit = sum(quantity x rate of the version valid on the business
+      date)`` (stored on the fact), ``naive = sum(quantity x rate of the current version)``.
+    * ``versioned_cost``: ``pit = revenue - stored costs``, ``naive = revenue - costs of the
+      current rule``; then ``pit_<component>, naive_<component>`` for every component.
+    * ``versioned_attribution``: the same facts, ``pit`` by the keys they carry and ``naive``
+      by the keys of the entity's last version; filters apply to the key of each side, and
+      ``quantity`` is that of the PIT side.
+
+    ``at_record_date`` (cost audits only) rebuilds ``naive`` with the version valid on each
+    day instead of the current one. It must then equal ``pit``: this is how the rebuilt
+    formula is checked against the ETL.
+
+    Raises:
+        RequestError: if the profile has no such audit, or for a bad filter.
+    """
+    a = _audit(catalog, audit_id)
+    if isinstance(a, VersionedCostAudit):
+        return _cost_audit_query(catalog, a, period, filters, at_record_date=at_record_date)
+    if isinstance(a, VersionedAttributionAudit):
+        return _attribution_audit_query(catalog, a, period, filters)
+    return _rate_audit_query(catalog, a, period, filters)
+
+
+def _rate_audit_query(
+    catalog: Catalog,
+    a: VersionedRateAudit,
+    period: Period,
+    filters: Mapping[str, Sequence[str]],
+) -> Query:
+    p = catalog.profile
     cols = {k: ident(p.dimensions[k].column) for k in a.keys}
     keys = ", ".join(f"f.{c} AS {ident(k)}" for k, c in cols.items())
     on = " AND ".join(f"v.{c} = f.{c}" for c in cols.values())
@@ -211,6 +253,180 @@ def audit_query(
         f"LEFT JOIN {ident(a.versions_table)} v ON {on} AND v.{ident(a.current_column)}\n"
         f"WHERE {' AND '.join(conds)}\n"
         f"GROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, params)
+
+
+def _rate_sum(prefix: str, rate_columns: Sequence[str]) -> str:
+    return " + ".join(f"{prefix}{ident(c)}" for c in rate_columns)
+
+
+def _cost_audit_query(
+    catalog: Catalog,
+    a: VersionedCostAudit,
+    period: Period,
+    filters: Mapping[str, Sequence[str]],
+    *,
+    at_record_date: bool,
+) -> Query:
+    p = catalog.profile
+    cols = {k: ident(p.dimensions[k].column) for k in a.keys}
+    keys = ", ".join(f"f.{c} AS {ident(k)}" for k, c in cols.items())
+    names = ", ".join(ident(k) for k in cols)
+    on = " AND ".join(f"v.{c} = f.{c}" for c in cols.values())
+    d = f"f.{ident(a.date_column)}"
+    version = (
+        f"{d} >= v.{ident(a.valid_from_column)} AND {d} < v.{ident(a.valid_to_column)}"
+        if at_record_date
+        else f"v.{ident(a.current_column)}"
+    )
+    stored, rebuilt = [], []
+    for c in a.components:
+        stored.append(f"f.{ident(c.stored_column)} AS {ident(f'pit_{c.id}')}")
+        # Cents per term and row, the rounding of the ETL (etl/sql/gold.sql).
+        terms = " + ".join(
+            f"round(CAST(f.{ident(term.base_column)} AS DECIMAL(18, 6))"
+            f" * ({_rate_sum('v.', term.rate_columns)}), 2)"
+            for term in c.terms
+        )
+        rebuilt.append(f"{terms} AS {ident(f'naive_{c.id}')}")
+    pit_costs = " - ".join(ident(f"pit_{c.id}") for c in a.components)
+    naive_costs = " - ".join(ident(f"naive_{c.id}") for c in a.components)
+    parts = ",\n       ".join(
+        f"sum({ident(f'{side}_{c.id}')}) AS {ident(f'{side}_{c.id}')}"
+        for c in a.components
+        for side in ("pit", "naive")
+    )
+    where, params = _filters(catalog, filters, prefix="f.")
+    conds = [f"{d} >= $start", f"{d} < $end", *where]
+    params |= {"start": period.start, "end": period.end}
+    columns = ",\n         ".join([*stored, *rebuilt])
+    sql = (
+        "WITH rows AS (\n"
+        f"  SELECT CAST(date_trunc('month', {d}) AS DATE) AS month, {keys},\n"
+        f"         CAST(f.{ident(a.quantity_column)} AS DECIMAL(38, 12)) AS quantity,\n"
+        f"         f.{ident(a.revenue_column)} AS revenue,\n"
+        f"         v.{ident(a.version_column)} IS NULL AS unmatched,\n"
+        f"         {columns}\n"
+        f"  FROM {ident(a.actual_table)} f\n"
+        f"  LEFT JOIN {ident(a.versions_table)} v ON {on} AND {version}\n"
+        f"  WHERE {' AND '.join(conds)}\n"
+        ")\n"
+        f"SELECT month, {names},\n"
+        "       sum(quantity) AS quantity,\n"
+        f"       sum(revenue - {pit_costs}) AS pit,\n"
+        f"       sum(revenue - {naive_costs}) AS naive,\n"
+        "       sum(CASE WHEN unmatched THEN quantity ELSE 0 END) AS unmatched_quantity,\n"
+        f"       {parts}\n"
+        "FROM rows\nGROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, params)
+
+
+def _attribution_facts(
+    catalog: Catalog, a: VersionedAttributionAudit, period: Period
+) -> tuple[str, dict[str, object]]:
+    """CTEs ``latest`` (last keys per entity) and ``facts`` (each fact with both keys).
+
+    ``facts`` holds every key column twice, as ``pit_<column>`` and ``now_<column>``.
+    """
+    p = catalog.profile
+    names = [p.dimensions[k].column for k in a.keys]
+    columns = [ident(c) for c in names]
+    entity, version = ident(a.entity_column), ident(a.version_column)
+    d = f"f.{ident(a.date_column)}"
+    conds = [f"{d} >= $start", f"{d} < $end"]
+    params: dict[str, object] = {"start": period.start, "end": period.end}
+    if a.row_filter is not None:
+        conds.append(f"f.{ident(a.row_filter.column)} = $row_value")
+        params["row_value"] = a.row_filter.equals
+    pit = ", ".join(f"f.{ident(c)} AS {ident(f'pit_{c}')}" for c in names)
+    now = ", ".join(f"l.{ident(c)} AS {ident(f'now_{c}')}" for c in names)
+    sql = (
+        "WITH latest AS (\n"
+        f"  SELECT {entity}, {', '.join(columns)}\n"
+        f"  FROM {ident(a.versions_table)}\n"
+        f"  QUALIFY row_number() OVER (PARTITION BY {entity} ORDER BY {version} DESC) = 1\n"
+        "), facts AS (\n"
+        f"  SELECT CAST(date_trunc('month', {d}) AS DATE) AS month, {d} AS day,\n"
+        f"         f.{entity} AS entity, l.{entity} IS NOT NULL AS matched, {pit}, {now},\n"
+        f"         CAST(f.{ident(a.value_column)} AS DECIMAL(38, 2)) AS value,\n"
+        f"         CAST(f.{ident(a.quantity_column)} AS DECIMAL(38, 12)) AS quantity\n"
+        f"  FROM {ident(a.fact_table)} f\n"
+        f"  LEFT JOIN latest l ON l.{entity} = f.{entity}\n"
+        f"  WHERE {' AND '.join(conds)}\n"
+        ")"
+    )
+    return sql, params
+
+
+def _attribution_audit_query(
+    catalog: Catalog,
+    a: VersionedAttributionAudit,
+    period: Period,
+    filters: Mapping[str, Sequence[str]],
+) -> Query:
+    p = catalog.profile
+    facts, params = _attribution_facts(catalog, a, period)
+    names = [p.dimensions[k].column for k in a.keys]
+    pit_keys = ", ".join(f"{ident(f'pit_{c}')} AS {ident(c)}" for c in names)
+    now_keys = ", ".join(f"{ident(f'now_{c}')} AS {ident(c)}" for c in names)
+    out = ", ".join(f"{ident(c)} AS {ident(k)}" for k, c in zip(a.keys, names, strict=True))
+    where, fparams = _filters(catalog, filters)
+    params |= fparams
+    sql = (
+        f"{facts}, sides AS (\n"
+        f"  SELECT month, {pit_keys}, value AS pit, NULL AS naive, quantity,\n"
+        "         CASE WHEN matched THEN 0 ELSE quantity END AS unmatched\n"
+        "  FROM facts\n"
+        "  UNION ALL\n"
+        f"  SELECT month, {now_keys}, 0 AS pit, value AS naive, 0, 0\n"
+        "  FROM facts WHERE matched\n"
+        ")\n"
+        f"SELECT month, {out}, sum(quantity) AS quantity, sum(pit) AS pit, sum(naive) AS naive,\n"
+        "       sum(unmatched) AS unmatched_quantity\n"
+        "FROM sides\n"
+        + (f"WHERE {' AND '.join(where)}\n" if where else "")
+        + "GROUP BY ALL\nORDER BY ALL"
+    )
+    return Query(sql, params)
+
+
+def audit_moves_query(
+    catalog: Catalog, audit_id: str, period: Period, filters: Mapping[str, Sequence[str]]
+) -> Query:
+    """Entities whose facts carry other keys than their last version (``versioned_attribution``).
+
+    Columns: ``entity, <keys>, <current keys>, first_day, last_day, records, quantity, value``,
+    largest value first. A filter keeps a move when either its old or its current key passes.
+
+    Raises:
+        RequestError: if the profile has no such audit, or it is not an attribution audit.
+    """
+    a = _audit(catalog, audit_id)
+    if not isinstance(a, VersionedAttributionAudit):
+        raise RequestError("this audit has no moves", audit=audit_id)
+    p = catalog.profile
+    facts, params = _attribution_facts(catalog, a, period)
+    names = [p.dimensions[k].column for k in a.keys]
+    pit = [ident(f"pit_{c}") for c in names]
+    now = [ident(f"now_{c}") for c in names]
+    changed = " OR ".join(f"{old} <> {new}" for old, new in zip(pit, now, strict=True))
+    conds = ["matched", f"({changed})"]
+    if filters:
+        old, fparams = _filters(catalog, filters, side="pit_")
+        new, _ = _filters(catalog, filters, side="now_")
+        params |= fparams
+        conds.append(f"(({' AND '.join(old)}) OR ({' AND '.join(new)}))")
+    group = ", ".join(["entity", *pit, *now])
+    sql = (
+        f"{facts}\n"
+        f"SELECT {group}, min(day) AS first_day, max(day) AS last_day, count(*) AS records,\n"
+        "       sum(quantity) AS quantity, sum(value) AS value\n"
+        "FROM facts\n"
+        f"WHERE {' AND '.join(conds)}\n"
+        f"GROUP BY {group}\n"
+        f"ORDER BY value DESC, {group}"
     )
     return Query(sql, params)
 
@@ -274,19 +490,20 @@ def monthly_rate_query(catalog: Catalog, rate: VersionedRate, period: Period) ->
 def audit_timeline_query(
     catalog: Catalog, audit_id: str, period: Period, filters: Mapping[str, Sequence[str]]
 ) -> Query:
-    """Versions of the audited table with the bookings each one priced in ``period``.
+    """Versions of the audited table with what each one priced in ``period``.
 
-    Columns: ``<keys>, version, rate, valid_from, valid_to, is_current, bookings, quantity``. A
-    version without bookings in the period is kept (zeros). The join is point-in-time:
+    Columns: ``<keys>, version, <rates>, valid_from, valid_to, is_current, records, quantity``;
+    one rate for ``versioned_rate``, one per cost term for ``versioned_cost``. A version that
+    priced nothing in the period is kept (zeros). The join is point-in-time:
     ``date >= valid_from AND date < valid_to``.
 
     Raises:
-        RequestError: if the profile has no such audit, or for a bad filter.
+        RequestError: for an unknown audit, one without versioned rates, or a bad filter.
     """
+    a = _audit(catalog, audit_id)
+    if isinstance(a, VersionedAttributionAudit):
+        raise RequestError("this audit has no version timeline", audit=audit_id)
     p = catalog.profile
-    if audit_id not in p.audit:
-        raise RequestError("unknown audit", profile=p.id, audit=audit_id)
-    a: VersionedRateAudit = p.audit[audit_id]
     cols = {k: ident(p.dimensions[k].column) for k in a.keys}
     keys = ", ".join(f"v.{c} AS {ident(k)}" for k, c in cols.items())
     on = " AND ".join(f"f.{c} = v.{c}" for c in cols.values())
@@ -295,19 +512,30 @@ def audit_timeline_query(
     joins = [on, f"{d} >= v.{ident(a.valid_from_column)}", f"{d} < v.{ident(a.valid_to_column)}"]
     joins += [f"{d} >= $start", f"{d} < $end"]
     params: dict[str, object] = {"start": period.start, "end": period.end}
-    if a.row_filter is not None:
-        joins.append(f"f.{ident(a.row_filter.column)} = $row_value")
-        params["row_value"] = a.row_filter.equals
+    if isinstance(a, VersionedCostAudit):
+        table = a.actual_table
+        rates = ", ".join(
+            f"{_rate_sum('v.', term.rate_columns)} AS {ident(f'rate_{term.id}')}"
+            for term in a.terms
+        )
+        records = f"coalesce(sum(f.{ident(a.count_column)}), 0)"
+    else:
+        table = a.fact_table
+        rates = f"v.{ident(a.rate_column)} AS rate"
+        records = f"count({d})"
+        if a.row_filter is not None:
+            joins.append(f"f.{ident(a.row_filter.column)} = $row_value")
+            params["row_value"] = a.row_filter.equals
     where, fparams = _filters(catalog, filters, prefix="v.")
     params |= fparams
     sql = (
         f"SELECT {keys}, v.{ident(a.version_column)} AS version,\n"
-        f"       v.{ident(a.rate_column)} AS rate, v.{ident(a.valid_from_column)} AS valid_from,\n"
+        f"       {rates}, v.{ident(a.valid_from_column)} AS valid_from,\n"
         f"       v.{ident(a.valid_to_column)} AS valid_to,\n"
         f"       v.{ident(a.current_column)} AS is_current,\n"
-        f"       count({d}) AS bookings, coalesce(sum({qty}), 0) AS quantity\n"
+        f"       {records} AS records, coalesce(sum({qty}), 0) AS quantity\n"
         f"FROM {ident(a.versions_table)} v\n"
-        f"LEFT JOIN {ident(a.fact_table)} f ON {' AND '.join(joins)}\n"
+        f"LEFT JOIN {ident(table)} f ON {' AND '.join(joins)}\n"
         + (f"WHERE {' AND '.join(where)}\n" if where else "")
         + "GROUP BY ALL\nORDER BY ALL"
     )

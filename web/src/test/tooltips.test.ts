@@ -10,14 +10,16 @@ import { readEvents } from "@/features/methods/payload";
 import { sparkline } from "@/features/overview/KpiCard";
 import { matrixOption } from "@/features/overview/MatrixChart";
 import { trend } from "@/features/overview/TrendPanel";
-import { distortionOption, timelineOption, versionsOf } from "@/features/pit/charts";
+import { distortionOption, shiftOption, timelineOption, versionsOf } from "@/features/pit/charts";
 import { sankeyOption } from "@/features/quality/sankey";
 import { spreadOf } from "@/features/scenarios/compare";
 import { dumbbellOption } from "@/features/scenarios/dumbbell";
 import { fanOption, tornadoBars, tornadoOption } from "@/features/whatif/charts";
 import { fixtures } from "./api";
 
-const { decomposition, compare, benchmarks, pit, quality, simulate, meta, overview } = fixtures;
+const { decomposition, compare, benchmarks, pit, pitFleet, quality, simulate, meta, overview } =
+  fixtures;
+const shifts = (pitFleet.by_key[0]?.rows ?? []).map((r) => ({ ...r, label: r.value }));
 const key = (values: Record<string, string>) => Object.values(values).join(" · ");
 const events = benchmarks.experiments
   .flatMap((e) => e.runs)
@@ -67,9 +69,12 @@ const CHARTS: [string, string[]][] = [
       : [],
   ],
   ["distortion", tooltips(distortionOption(pit), pit.monthly.length)],
+  ["shift", tooltips(shiftOption(shifts), shifts.length)],
   [
     "versions",
-    tooltips(timelineOption(versions, pit.period), versions.length, { seriesType: "custom" }),
+    tooltips(timelineOption(versions, pit.period, "rate"), versions.length, {
+      seriesType: "custom",
+    }),
   ],
   ["row flow", tooltips(sankeyOption(quality), 4, { dataType: "edge" })],
   ["fan", tooltips(fanOption(simulate, "profit", "x", true), 12)],

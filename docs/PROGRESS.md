@@ -1,9 +1,14 @@
 # Progress
 
 ## Post-Phase 7 features before Phase 8 (ADR-0020)
-Status: in progress on branch `feat/f1-pit-cost-fleet`.
+Status: F1 stage 1 is built on branch `feat/f1-pit-cost-fleet`; not merged, it waits for CI and the human's "ok". F2 is not started.
 
 Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is open. F4 after E4; F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
+
+F1 stage 1, done:
+- `/audit/pit` and the PIT Audit page serve three audits declared in the profile: tariffs (unchanged figures), cost rules (profit, by component) and fleet (what moved between segments). No ETL, table or `content_hash` change.
+- On `S-42-92bad0d5` (Synthetic, calibrated), whole history: today's cost rules give a profit of 92,690,662.15 UAH against 180,792,994 UAH point-in-time; today's fleet keys move 32,465,200.46 UAH of booking value between segments, with equal totals.
+- Evidence: `make check` with pytest 556 passed, Vitest 268 passed (18 files); `pnpm build` succeeded; Playwright with axe 31 passed on database copies; SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged.
 
 ## Audit fixes, second round (branch `fix/audit-medium`)
 Status: merged into `main` with the human's "ok" (PR #2, merge commit `baf4ef0`, 2026-12-23); CI was green in all three jobs.
