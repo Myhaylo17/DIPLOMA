@@ -1,7 +1,7 @@
 # Progress
 
 ## Phase 7: Should pages and universality test (branch `phase/7-should`)
-Status: built, waiting for the human's gate. Not merged and not pushed to `main`: a system audit of this branch comes first.
+Status: built, audited, blockers of the audit fixed. Not merged: waiting for the human's final word.
 
 Done:
 - Scenario Comparison (up to three saved scenarios against the baseline, P5-median-P95, levers and risks, Excel) and Data Lineage & Schema (pipeline graph, Impact Mode, column schema, read-only profile).
@@ -24,7 +24,15 @@ Open:
 - `etl/pipeline.py` passes `table=` to `validate_batch`: a contract violation would raise `TypeError` instead of `ContractError` (found while writing the flat adapter, not changed).
 - The Explain title of headline numbers is a node id.
 
-Next: the human's system audit of `phase/7-should`.
+### System audit and fixes (2026-12-23)
+- Audit: `docs/audits/phase7_full_system_audit.md` (0 CRITICAL, 7 HIGH, 23 MEDIUM, 28 LOW).
+- Fixed with regression tests: H1 to H7, M1, M5, M6, M7, and a negative `price_total` goes to quarantine (new rule R10). Table of fixes and tests: section 12 of the report. Assumptions A-048, A-049; A-039 corrected; ADR-0013, 0015, 0019 amended.
+- The order of the error rules changed (R01 after the row-local rules). `content_hash` of a rebuilt `S-42-92bad0d5` is unchanged (`cc6e01ce63bbe38a…`).
+- Evidence: `make check` with pytest 538 passed, Vitest 259 passed (18 files); `pnpm build` succeeded; Playwright with axe 26 passed (copy of the demo run, second profile from the fixture).
+- Not repeated: E6 (raw file deleted), What-If experiments (their stored determinism hash covers the fan baseline, which H2 changed), `make screens`.
+- Open: the other 19 MEDIUM and all 28 LOW findings.
+
+Next: the human's "ok" to merge `phase/7-should` into `main`.
 
 ## Linux CI fix (branch `fix/linux-ci`)
 Status: fixed, accepted by the human (2026-12-23), merged into `main` through PR #1. CI is green in all three jobs (run 51323781092).

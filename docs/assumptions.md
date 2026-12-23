@@ -274,8 +274,9 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Status: closed
 
 ## A-039: display names of branches
-- Decision: the profile gives every branch id a Ukrainian city as its display name (`dimensions.branch.value_labels`: BR01 Kyiv, BR02 Lviv, BR03 Odesa, BR04 Dnipro, BR05 Kharkiv, BR06 Vinnytsia, BR07 Ivano-Frankivsk, BR08 Ternopil, BR09 Chernivtsi). Screens show the name; pickers and Excel reports show the name and the id. The database, the API parameters, the links and the `explain_key`s keep the ids, so the hash of the demo data does not change. Raw records and quarantine reasons keep ids as well: they show what was received.
-- Reason: requested by the human. The mapping is illustrative; the generator does not model these cities, so no conclusion about a real city follows from the numbers.
+- Decision: the profile gives every branch id the city of `dim_branch` as its display name (`dimensions.branch.value_labels`: BR01 Kyiv, BR02 Lviv, BR03 Odesa, BR04 Dnipro, BR05 Kharkiv, BR06 Zaporizhzhia, BR07 Vinnytsia, BR08 Poltava, BR09 Chernivtsi). Screens show the name; pickers and Excel reports show the name and the id. The database, the API parameters, the links and the `explain_key`s keep the ids, so the hash of the demo data does not change. Raw records and quarantine reasons keep ids as well: they show what was received.
+- Reason: requested by the human. The data are synthetic, so no conclusion about a real city follows from the numbers.
+- Corrected after the Phase 7 audit (M6): the first version named BR06, BR07 and BR08 differently from the generator, which does give every branch a city. A test now compares the names with the generator. Tier M has branches from BR10 on that show their id.
 - Date: 2026-12-23
 - Status: closed
 
@@ -333,3 +334,19 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Date: 2026-12-23
 - Status: open, the human decides whether to build it.
 
+
+## A-048: rule R10 and the order of the error rules
+- Question: KB §3.11 lists R01 to R09 and has no rule for a negative `price_total`. It asks to keep the first copy of a booking (R01) and does not say what happens when the first copy is itself defective.
+- Decision: a negative `price_total` is an error (R10, quarantine), as in the hotel profile; zero is allowed. R01 runs after the row-local rules, so the first *valid* copy is kept: order R07, R10, R02, R05, R04, R06, R01, R03.
+- Reason: decided by the human after the Phase 7 audit (H5). With R01 second, a corrected resend was rejected as a duplicate of the defective original and the booking was lost altogether. A negative margin stays a business fact (R09); this rule is about the amount of one booking.
+- Evidence: rebuilding `S-42-92bad0d5` gives the same `content_hash` (`cc6e01ce63bbe38a…`), the same counts per rule and 0 rows for R10; the generator plants neither case.
+- Date: 2026-12-23
+- Status: closed
+
+## A-049: period and cancellation flag of the hotel file
+- Question: which arrival dates are plausible, and what does an unknown text in `is_canceled` mean?
+- Decision: the profile rejects arrivals outside 2015-07-01 to 2017-08-31 (H10), the period stated for the data set. `1` means cancelled, `0` kept; anything else is unknown and rejected by H01.
+- Reason: one mistyped year moved the window of complete months (audit H7), and any text other than `1` counted as sold (audit H6). E6 recorded arrivals from 2015-07-01 to 2017-08-31, so H10 rejects no row of that file. The file was deleted after E6; E6 was not run again.
+- Limit: a wrong year inside the period is not detected.
+- Date: 2026-12-23
+- Status: closed

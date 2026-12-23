@@ -13,6 +13,8 @@ KB §3.10 asks for idempotent re-runs (`_row_hash` + watermark) and KB §3.9 for
 - `batch_id` is `B0001, B0002, ...` per run id; `_ingested_at` and `detected_at` are wall-clock values and are excluded from content hashes (`TableSpec.volatile`).
 - Float measures in gold are summed as `DECIMAL(38, 12)`: a parallel sum of doubles depends on row order and broke rebuild equality (measured on tier T before the fix).
 
+**Amended 2026-12-23 (Phase 7 audit, H5):** the row-local rules run before R01, so "the later copy" is judged among valid rows only. A corrected resend of a defective row is accepted (A-048).
+
 ## Consequences
 - Positive: re-running with no new rows is a no-op with identical hashes; replaying the extract in batches gives the same silver, gold and quarantine as one batch (tested on T, apart from batch-id columns).
 - Negative: every run costs a full rebuild of silver and gold (tier S: about 3 s per run, 27 s for a 13-batch quarterly replay). Health of an old batch can change when a later batch arrives; `dq_batch_summary` shows the current judgement, `app_state.sqlite` the numbers at run time.
