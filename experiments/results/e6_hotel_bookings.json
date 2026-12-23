@@ -11,7 +11,7 @@
     "first_arrival": "2015-07-01",
     "last_arrival": "2017-08-31",
     "complete_months": {
-      "first_month": "2015-07-01",
+      "first_month": "2015-08-01",
       "last_month": "2017-08-01",
       "months_end": "2017-09-01",
       "first_day": "2015-07-01",
@@ -89,30 +89,30 @@
     }
   },
   "lmdi": {
-    "comparisons": 234,
+    "comparisons": 222,
     "scopes": [
       "all",
       "City Hotel",
       "Resort Hotel"
     ],
-    "month_pairs": 39,
+    "month_pairs": 37,
     "zero_modes": [
       "entry_exit",
       "delta"
     ],
     "max_relative_residual": 6.709787119036545e-16,
     "max_absolute_residual": 6.984919309616089e-10,
-    "largest_change": 814390.7699999997,
+    "largest_change": 693262.9199999995,
     "comparisons_with_entry_exit": {
-      "entry_exit": 35,
+      "entry_exit": 30,
       "delta": 0
     }
   },
   "latency": {
-    "median_us": 18180.950020905584,
-    "p95_us": 20383.59991274774,
-    "max_us": 47631.600056774914,
-    "requests": 234
+    "median_us": 19678.05007006973,
+    "p95_us": 53315.70003181696,
+    "max_us": 422653.3999899402,
+    "requests": 222
   },
   "latest_year_on_year": {
     "base_from": "2016-08-01",
@@ -173,5 +173,5 @@
     "platform": "Windows-11-10.0.26300-SP0",
     "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD"
   },
-  "run_at": "2026-12-23T12:34:50+00:00"
+  "run_at": "2026-12-23T12:50:51+00:00"
 }

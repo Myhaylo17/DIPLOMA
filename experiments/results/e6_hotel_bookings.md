@@ -1,6 +1,6 @@
 # E6: universality on real data (hotel bookings)
 
-Real data. Run `hotel_bookings-7c2ae42a` at 2026-12-23T12:34:50+00:00 on Windows-11-10.0.26300-SP0, Python 3.12.10.
+Real data. Run `hotel_bookings-7c2ae42a` at 2026-12-23T12:50:51+00:00 on Windows-11-10.0.26300-SP0, Python 3.12.10.
 
 ## Data set
 
@@ -29,9 +29,9 @@ Quarantined 717 rows (0.601%), warned 32,946; health score 0.9940.
 
 ## LMDI and latency
 
-234 decompositions of revenue (39 month pairs, scopes ['all', 'City Hotel', 'Resort Hotel'], zero modes ['entry_exit', 'delta']).
-Largest relative residual 6.71e-16, largest absolute residual 6.98e-10 EUR. Comparisons with a non-zero entry/exit term: {'entry_exit': 35, 'delta': 0}.
-One request over HTTP: median 18.2 ms, p95 20.4 ms, max 47.6 ms.
+222 decompositions of revenue (37 month pairs, scopes ['all', 'City Hotel', 'Resort Hotel'], zero modes ['entry_exit', 'delta']).
+Largest relative residual 6.71e-16, largest absolute residual 6.98e-10 EUR. Comparisons with a non-zero entry/exit term: {'entry_exit': 30, 'delta': 0}.
+One request over HTTP: median 19.7 ms, p95 53.3 ms, max 422.7 ms.
 
 ## Latest year on year (2016-08-01 to 2017-08-01)
 

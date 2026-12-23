@@ -2043,6 +2043,11 @@
       "note": "rows quarantined per batch"
     },
     {
+      "source": "dq_warnings",
+      "target": "dq_batch_summary",
+      "note": "rows flagged per batch"
+    },
+    {
       "source": "bronze_tariff_snapshots",
       "target": "dim_tariffs",
       "note": "SCD2 from daily snapshots"
