@@ -11,10 +11,11 @@ symbolically when a profile is loaded, :func:`factor_matrix` evaluates the facto
 :func:`decompose_product` checks that they reproduce the measure before running LMDI.
 
 A ratio whose denominator is zero is never divided. :func:`factor_matrix` writes 0; for the
-decomposition, a ratio with a zero segment denominator (``P_i``, ``c_i`` of a segment without
-rentals) is undefined and takes the segment's value from the other period (0 if it is undefined
-there too), so that only the share ``S_i = 0`` moves. Either way the product still equals the
-measure, because the zero denominator measure is also the numerator of another factor.
+decomposition such a ratio is undefined and takes the segment's value from the other period (0 if
+it is undefined there too). A segment without rentals has no ``P_i`` or ``c_i``, so only its share
+``S_i = 0`` moves; a selection without any rentals has no shares ``S_i`` either, so only the total
+moves (``U``, or the volume ``N``). Either way the product still equals the measure, because the
+zero denominator measure is also the numerator of another factor.
 """
 
 from __future__ import annotations
@@ -170,7 +171,7 @@ def factor_inputs(
     """Factor matrices ``(x0, x1)`` of two periods, ready for any decomposition method.
 
     ``x[i, k]`` is factor ``k`` of segment ``i`` with ``prod_k x[i, k] = V_i`` (the factors
-    telescope, checked here). A ratio with a zero segment-scope denominator is undefined, not
+    telescope, checked here). A ratio with a zero denominator is undefined, not
     zero: it takes the other period's value (see :func:`_fill_undefined`). All methods
     (LMDI, Laspeyres, Paasche, Shapley, sequential) are fed the same matrices, so their
     effects are comparable.
@@ -207,14 +208,17 @@ def decompose_product(
 
 
 def undefined(spec: ProductSpec, values: Mapping[str, Values]) -> NDArray[np.bool_]:
-    """Cells whose ratio has a zero segment-scope denominator (e.g. ``P_i`` with ``R_i = 0``)."""
+    """Cells whose ratio has a zero denominator.
+
+    ``P_i`` where the segment sold nothing (``R_i = 0``), ``S_i`` of every segment where the whole
+    selection sold nothing (``sum R_i = 0``).
+    """
     columns = []
     for f in spec.factors:
-        den = f.denominator
-        if den is None or den.scope == "total":
+        if f.denominator is None:
             columns.append(np.zeros(len(np.asarray(values[f.numerator.measure])), dtype=bool))
         else:
-            columns.append(_term(values, den) == 0)
+            columns.append(_term(values, f.denominator) == 0)
     return np.stack(columns, axis=1)
 
 
@@ -230,8 +234,10 @@ def _fill_undefined(
     ``P_i = Rev_i / R_i`` of a segment without rentals is undefined, not zero. Writing 0 would make
     the delta mode substitute delta for it and attribute part of an entering segment's revenue to
     price. With the other period's price the factor does not move, so the change goes to the
-    factor that did (``S_i``). The product is unchanged: the factors telescope, so the zero
-    denominator measure is also the numerator of another factor, which is 0.
+    factor that did (``S_i``). The same holds for ``S_i`` in a period without any rentals: a share
+    of nothing is undefined, and the change belongs to the total. The product is unchanged:
+    the factors telescope, so the zero denominator measure is also the numerator of another
+    factor, which is 0.
     """
     u0, u1 = undefined(spec, base), undefined(spec, comparison)
     y0 = np.where(u0, np.where(u1, 0.0, x1), x0)

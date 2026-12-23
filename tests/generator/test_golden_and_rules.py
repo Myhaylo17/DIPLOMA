@@ -46,13 +46,14 @@ WITH b AS (
 SELECT extract_seq, injected,
   CASE
     WHEN vehicle_id IS NULL OR start_ts IS NULL OR end_ts IS NULL OR price_total IS NULL THEN 'R07'
-    WHEN EXISTS (SELECT 1 FROM raw o WHERE o.booking_id = b.booking_id
-                   AND o.extract_seq < b.extract_seq) THEN 'R01'
+    WHEN price_total < 0 THEN 'R10'
     WHEN end_ts <= start_ts THEN 'R02'
     WHEN currency <> 'UAH' THEN 'R05'
     WHEN CAST(timezone('Europe/Kyiv', booking_ts) AS DATE) < first_tariff THEN 'R04'
     WHEN NOT EXISTS (SELECT 1 FROM fleet f WHERE f.vehicle_id = b.vehicle_id
                        AND f.valid_from <= b.start_ts AND b.start_ts < f.valid_to) THEN 'R06'
+    WHEN EXISTS (SELECT 1 FROM raw o WHERE o.booking_id = b.booking_id
+                   AND o.extract_seq < b.extract_seq) THEN 'R01'
     WHEN status = 'completed' AND EXISTS (
            SELECT 1 FROM raw o WHERE o.vehicle_id = b.vehicle_id AND o.status = 'completed'
              AND o.booking_id <> b.booking_id AND o.booking_ts < b.booking_ts

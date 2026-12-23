@@ -7,6 +7,13 @@ describe("format", () => {
     expect(f.money(5492913.24, { signed: true, compact: true })).toBe("+5.49M\u00a0₴");
   });
 
+  it("shows the currency of the active profile, or none", () => {
+    f.setCurrency("€");
+    expect(f.money(1234.5)).toBe("1,234.50\u00a0€");
+    f.setCurrency("");
+    expect(f.money(1234.5)).toBe("1,234.50");
+  });
+
   it("never shows a signed zero", () => {
     expect(f.money(-6.5e-9)).toBe("0.00\u00a0₴");
     expect(f.money(6.5e-9, { signed: true })).toBe("0.00\u00a0₴");
@@ -28,6 +35,11 @@ describe("format", () => {
   it("shows the change of a share in percentage points", () => {
     expect(f.changeByUnit(0.0478, "share")).toBe("+4.8\u00a0pp");
     expect(f.changeByUnit(-0.0478, "share")).toBe("−4.8\u00a0pp");
+  });
+
+  it("reads the unit of a changed share from the API as percentage points", () => {
+    expect(f.byUnit(0.0478, "points", { digits: 2 })).toBe("+4.78\u00a0pp");
+    expect(f.byUnit(-0.0478, "points")).toBe("−4.8\u00a0pp");
   });
 
   it("shows half-open periods with the last day included", () => {

@@ -16,6 +16,7 @@ import type {
   DecompositionResponse,
   ExplainResponse,
   HealthResponse,
+  LineageResponse,
   MetaSchema,
   OverviewQuery,
   OverviewResponse,
@@ -148,10 +149,18 @@ export const useQuarantineQuery = (query: QuarantineQuery) =>
     placeholderData: keepPreviousData,
   });
 
-export const useBenchmarksQuery = () =>
+/** The pipeline graph; with a node also what that node depends on and what depends on it. */
+export const useLineageQuery = (profile: Profile, impact?: string) =>
   useQuery({
-    queryKey: ["benchmarks"],
-    queryFn: ({ signal }) => apiGet<BenchmarksResponse>("/benchmarks", {}, signal),
+    queryKey: ["lineage", profile, impact],
+    queryFn: ({ signal }) => apiGet<LineageResponse>("/lineage", { profile, impact }, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useBenchmarksQuery = (profile: Profile) =>
+  useQuery({
+    queryKey: ["benchmarks", profile],
+    queryFn: ({ signal }) => apiGet<BenchmarksResponse>("/benchmarks", { profile }, signal),
   });
 
 export const useExplainQuery = (key: string | null) =>

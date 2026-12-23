@@ -17,6 +17,23 @@ test("the Explain drawer works from the keyboard and gives focus back", async ({
   await expect(number).toBeFocused();
 });
 
+test("the Explain drawer repeats a number in the unit of the page", async ({ page }) => {
+  for (const [url, label] of [
+    ["/pit-audit", "Valued quantity"],
+    ["/quality", "Data Health"],
+  ] as const) {
+    await open(page, url);
+    const number = page
+      .locator("main [data-num]", { hasText: /\d/ })
+      .and(page.getByRole("button", { name: new RegExp(`^${label}`) }));
+    const text = (await number.innerText()).trim();
+    expect(text).toMatch(/ days$|%$/);
+    await number.click();
+    const drawer = page.getByRole("dialog");
+    await expect(drawer.getByText(text, { exact: true })).toBeVisible();
+  }
+});
+
 test("the tree and the waterfall highlight each other", async ({ page }) => {
   await open(page, "/tree");
   const lit = page.locator('[data-highlight="highlighted"]');

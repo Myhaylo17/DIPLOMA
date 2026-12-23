@@ -98,10 +98,12 @@ def _term_text(measure: str, scope: str) -> str:
 
 def factor_formula(catalog: Catalog, factor_id: str) -> str:
     """``U = Σ rented_days / Σ available_days`` (Σ: sum over all segments of the period)."""
-    f = catalog.registry.factors[factor_id]
-    text = _term_text(f.numerator.measure, f.numerator.scope)
+    reg = catalog.registry
+    f = reg.factors[factor_id]
+    text = _term_text(reg.measure_name(f.numerator.measure), f.numerator.scope)
     if f.denominator is not None:
-        text += f" / {_term_text(f.denominator.measure, f.denominator.scope)}"
+        name = reg.measure_name(f.denominator.measure)
+        text += f" / {_term_text(name, f.denominator.scope)}"
     return f"{f.symbol} = {text}"
 
 

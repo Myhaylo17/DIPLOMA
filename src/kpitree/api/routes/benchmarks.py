@@ -8,16 +8,18 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import datetime
+from pathlib import Path
 from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
-from kpitree.api.context import AppState, Ctx, get_state
+from kpitree.api.context import AppState, Ctx, ProfileParam, get_state, profile_catalog
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num
 from kpitree.metrics.benchmarks import ExperimentResult, list_experiments
+from kpitree.metrics.models import Catalog
 
 router = APIRouter(tags=["benchmarks"], responses=ERROR_RESPONSES)
 
@@ -61,14 +63,19 @@ class BenchmarksResponse(BaseModel):
     experiments: list[ExperimentOut]
 
 
-def build_benchmarks(results: list[ExperimentResult]) -> BenchmarksResponse:
+def _experiments(results_dir: Path, catalog: Catalog) -> list[ExperimentResult]:
+    real = catalog.profile.ingest is not None
+    return list_experiments(results_dir, catalog.profile.id, real=real)
+
+
+def build_benchmarks(results: list[ExperimentResult], profile: str) -> BenchmarksResponse:
     """API form of the stored results; keys name the file and the headline index."""
     out = []
     for r in results:
         d = r.definition
         runs = []
         for run in r.runs:
-            keys = KeyMaker("bench", e=d.id, r=run.stem)
+            keys = KeyMaker("bench", e=d.id, r=run.stem, p=profile)
             runs.append(
                 RunOut(
                     file=run.file,
@@ -103,14 +110,18 @@ def build_benchmarks(results: list[ExperimentResult]) -> BenchmarksResponse:
 
 
 @router.get("/benchmarks", operation_id="benchmarks", response_model=BenchmarksResponse)
-def get_benchmarks(state: Annotated[AppState, Depends(get_state)]) -> BenchmarksResponse:
-    """Stored results of E1-E6 and the What-If check (`not_run` for those without a file)."""
-    return build_benchmarks(list_experiments(state.settings.results_dir))
+def get_benchmarks(
+    state: Annotated[AppState, Depends(get_state)], profile: ProfileParam = None
+) -> BenchmarksResponse:
+    """Stored results of the experiments that concern the profile (`not_run`: no file yet)."""
+    catalog = profile_catalog(state, profile)
+    results = _experiments(state.settings.results_dir, catalog)
+    return build_benchmarks(results, catalog.profile.id)
 
 
 def explain_benchmark(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a headline: the file and the JSON path it was read from."""
-    results = list_experiments(ctx.settings.results_dir)
+    results = _experiments(ctx.settings.results_dir, ctx.catalog)
     exp, stem = params.get("e"), params.get("r")
     run = next(
         (
@@ -132,7 +143,7 @@ def explain_benchmark(ctx: Ctx, params: Mapping[str, str], node: str) -> Explana
     return Explanation(
         title=f"{definition.title}: {head.label}",
         value=head.value,
-        unit=None if head.unit in ("share", "count", "microseconds", "elasticity") else head.unit,
+        unit=head.unit,
         formula=f"Value stored at `{head.path}` of experiments/results/{file.file}",
         inputs=[
             ("File", file.file),

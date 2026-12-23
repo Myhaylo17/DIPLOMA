@@ -1317,7 +1317,7 @@
   "notices": [
     {
       "code": "period_length_mismatch",
-      "message": "Periods differ in length; the difference in days is part of the capacity effect.",
+      "message": "Periods differ in length; the difference in days is part of the Capacity effect.",
       "context": {
         "base_days": 30,
         "comparison_days": 31

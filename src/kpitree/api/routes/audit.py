@@ -146,6 +146,10 @@ def run_pit(
     )
 
 
+# Every other number of the page is money.
+NODE_UNITS = {"quantity": "days", "unmatched": "days", "bookings": "count", "relative": "share"}
+
+
 def _rel(difference: float, pit: float) -> float | None:
     return finite(difference / pit) if pit != 0 else None
 
@@ -248,6 +252,8 @@ def build_pit(
 
 
 def _audit_id(cat: Catalog, audit_id: str | None) -> str:
+    if not cat.profile.capabilities.scd2_audit:
+        raise ApiError(422, "capability_disabled", "This profile has no SCD2 audit.")
     aid = audit_id or next(iter(cat.profile.audit), None)
     if aid is None or aid not in cat.profile.audit:
         raise ApiError(
@@ -296,13 +302,10 @@ def explain_pit(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     if node not in values:
         raise ApiError(404, "unknown_node", "The key does not point to a number of this response.")
     a = ctx.catalog.profile.audit[aid]
-    is_rel = node.endswith("relative")
     return Explanation(
         title=f"{a.label} audit: {node}",
         value=values[node],
-        unit=None
-        if is_rel or (node.startswith("version") and node.endswith("bookings"))
-        else "money",
+        unit=NODE_UNITS.get(node.rsplit(".", 1)[-1], "money"),
         formula=PIT_FORMULA,
         inputs=[
             ("Audit", a.label),

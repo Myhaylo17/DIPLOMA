@@ -1,0 +1,168 @@
+-- ETL of one flat booking file (profiles with an `ingest` section, ADR-0019).
+-- {placeholders} are identifiers from the validated profile, quoted by ident(); every value is a
+-- bound parameter.
+
+-- name: src_rows
+CREATE OR REPLACE TABLE src_rows AS
+SELECT row_number() OVER () AS extract_seq,
+       sha256(CAST(to_json(s) AS VARCHAR)) AS _row_hash,
+       CAST(to_json(s) AS VARCHAR) AS _payload,
+       s.*
+FROM src AS s;
+
+-- name: bronze
+CREATE OR REPLACE TABLE {bronze} AS
+SELECT extract_seq, {columns},
+       $batch_id AS _batch_id,
+       CAST($ingested_at AS TIMESTAMPTZ) AS _ingested_at,
+       $source_file AS _source_file,
+       _row_hash
+FROM src_rows
+ORDER BY extract_seq;
+
+-- name: typed
+CREATE OR REPLACE TABLE typed AS
+SELECT extract_seq, _payload, {columns},
+       CAST(try_strptime({year} || '-' || {month} || '-' || {day}, ['%Y-%B-%d', '%Y-%m-%d'])
+            AS DATE) AS event_date,
+       {units} AS units,
+       TRY_CAST({price} AS DECIMAL(12, 2)) AS unit_price,
+       CASE WHEN list_contains($cancelled_values, trim({cancel})) THEN TRUE
+            WHEN list_contains($kept_values, trim({cancel})) THEN FALSE
+       END AS cancelled,  -- NULL: neither, for a rule to reject
+       row_number() OVER (PARTITION BY _row_hash ORDER BY extract_seq) > 1 AS is_copy
+FROM src_rows;
+
+-- name: dq_hits
+CREATE OR REPLACE TABLE dq_hits AS
+SELECT extract_seq, hit
+FROM (SELECT extract_seq, {hit} AS hit FROM typed)
+WHERE hit IS NOT NULL;
+
+-- name: quarantine_records
+CREATE OR REPLACE TABLE quarantine_records AS
+SELECT $batch_id AS batch_id,
+       $batch_id AS detected_batch_id,
+       $source_table AS source_table,
+       t.extract_seq,
+       t.extract_seq AS booking_id,
+       h.hit.code AS rule_code,
+       h.hit.name AS rule_name,
+       'error' AS severity,
+       h.hit.reason AS reason,
+       t._payload AS raw_payload,
+       CAST($detected_at AS TIMESTAMPTZ) AS detected_at
+FROM dq_hits AS h
+JOIN typed AS t USING (extract_seq)
+ORDER BY t.extract_seq;
+
+-- name: warning
+SELECT extract_seq, {code} AS rule_code, {reason} AS reason
+FROM typed
+WHERE ({condition}) AND extract_seq NOT IN (SELECT extract_seq FROM dq_hits)
+
+-- name: dq_warnings
+CREATE OR REPLACE TABLE dq_warnings AS
+SELECT $batch_id AS batch_id,
+       $source_table AS source_table,
+       extract_seq,
+       extract_seq AS booking_id,
+       rule_code,
+       'warning' AS severity,
+       reason
+FROM ({union})
+ORDER BY extract_seq, rule_code;
+
+-- name: dq_warnings_empty
+CREATE OR REPLACE TABLE dq_warnings (
+    batch_id VARCHAR, source_table VARCHAR, extract_seq BIGINT, booking_id BIGINT,
+    rule_code VARCHAR, severity VARCHAR, reason VARCHAR
+);
+
+-- name: dq_batch_summary
+CREATE OR REPLACE TABLE dq_batch_summary AS
+WITH n AS (
+    SELECT (SELECT count(*) FROM typed) AS rows_in,
+           (SELECT count(*) FROM quarantine_records) AS quarantined,
+           (SELECT count(DISTINCT extract_seq) FROM dq_warnings) AS warned
+)
+SELECT $batch_id AS batch_id,
+       CAST(rows_in AS BIGINT) AS rows_in,
+       CAST(rows_in - quarantined AS BIGINT) AS rows_ok,
+       CAST(warned AS BIGINT) AS rows_warned,
+       CAST(quarantined AS BIGINT) AS rows_quarantined,
+       CASE WHEN rows_in = 0 THEN NULL ELSE 1 - quarantined / rows_in END AS health_score
+FROM n;
+
+-- name: silver_bookings
+CREATE OR REPLACE TABLE silver_bookings AS
+SELECT extract_seq, {dims},
+       event_date AS start_date,
+       {booked} AS booked_date,
+       units,
+       unit_price,
+       CAST(units * unit_price AS DECIMAL(12, 2)) AS price_total,
+       cancelled
+FROM typed
+WHERE extract_seq NOT IN (SELECT extract_seq FROM dq_hits)
+ORDER BY extract_seq;
+
+-- name: start_dates
+SELECT min(start_date), max(start_date) FROM silver_bookings;
+
+-- name: gold_kpi_daily
+CREATE OR REPLACE TABLE gold_kpi_daily AS
+WITH stays AS (
+    SELECT {dims}, start_date, unit_price, unnest(range(units)) AS day_index
+    FROM silver_bookings
+    WHERE NOT cancelled
+), nights AS (
+    SELECT start_date + CAST(day_index AS INTEGER) AS "date", {dims},
+           count(*) AS units_sold,
+           sum(unit_price) AS revenue
+    FROM stays
+    GROUP BY ALL
+), starts AS (
+    SELECT start_date AS "date", {dims},
+           count(*) FILTER (WHERE NOT cancelled) AS bookings_count,
+           count(*) FILTER (WHERE cancelled) AS cancelled_count
+    FROM silver_bookings
+    GROUP BY ALL
+)
+SELECT "date", {dims},
+       CAST(coalesce(units_sold, 0) AS BIGINT) AS units_sold,
+       CAST(coalesce(bookings_count, 0) AS BIGINT) AS bookings_count,
+       CAST(coalesce(cancelled_count, 0) AS BIGINT) AS cancelled_count,
+       CAST(coalesce(revenue, 0) AS DECIMAL(12, 2)) AS revenue
+FROM nights
+FULL JOIN starts USING ("date", {dims})
+WHERE "date" <= $last
+ORDER BY "date", {dims};
+
+-- name: gold_kpi_agg
+CREATE OR REPLACE TABLE gold_kpi_agg AS
+SELECT CAST(date_trunc('month', "date") AS DATE) AS period, {dims},
+       CAST(sum(units_sold) AS BIGINT) AS units_sold,
+       CAST(sum(bookings_count) AS BIGINT) AS bookings_count,
+       CAST(sum(cancelled_count) AS BIGINT) AS cancelled_count,
+       CAST(sum(revenue) AS DECIMAL(12, 2)) AS revenue
+FROM gold_kpi_daily
+WHERE "date" >= $start AND "date" < $end
+GROUP BY ALL
+ORDER BY period, {dims};
+
+-- name: dq_alerts
+CREATE OR REPLACE TABLE dq_alerts AS SELECT * FROM dq_alerts_src;
+
+-- name: etl_meta
+CREATE OR REPLACE TABLE etl_meta AS SELECT key, value FROM etl_meta_src;
+
+-- name: rows_by_rule
+SELECT rule_code, count(*)
+FROM (
+    SELECT rule_code FROM quarantine_records
+    UNION ALL
+    SELECT rule_code FROM dq_warnings
+)
+GROUP BY rule_code
+ORDER BY rule_code;

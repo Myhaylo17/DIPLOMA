@@ -1,7 +1,7 @@
 import { mkdirSync } from "node:fs";
 import path from "node:path";
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, open, watchConsole } from "./helpers";
+import { expectAccessible, offerScenarios, open, watchConsole } from "./helpers";
 
 /** `SCREENS=1` refreshes the screenshots of the documentation (make screens). */
 const SCREENS = process.env["SCREENS"] === "1";
@@ -10,6 +10,8 @@ const SCREENS_DIR = path.resolve(import.meta.dirname, "../../docs/screens");
 interface Screen {
   name: string;
   url: string;
+  /** What must be in place before the page is opened. */
+  prepare?: (page: Page) => Promise<void>;
   /** What the page is for: if this is missing, the page has failed whatever else renders. */
   proves: (page: Page) => Promise<void>;
   /** Brings the page into a telling state for the documentation screenshot. */
@@ -71,11 +73,42 @@ const SCREEN_LIST: Screen[] = [
       await expect(page.getByRole("heading", { name: "All experiments" })).toBeVisible();
     },
   },
+  {
+    name: "7-scenario-comparison",
+    url: "/scenarios",
+    prepare: offerScenarios,
+    proves: async (page) => {
+      await expect(page.getByText(/^Baseline vs A vs B/)).toBeVisible();
+      await expect(page.getByRole("img", { name: /5th percentile/ })).toBeVisible();
+      await expect(page.getByRole("table", { name: /Levers and risks/ })).toBeVisible();
+    },
+  },
+  {
+    name: "8-data-lineage",
+    url: "/lineage",
+    proves: async (page) => {
+      const graph = page.getByTestId("lineage-graph");
+      await expect(graph.locator("[data-testid^=lineage-node-]").first()).toBeVisible();
+      // A real click on a node: the canvas must not swallow it.
+      await graph.locator("[data-state]").first().click();
+      await expect(page.getByRole("table", { name: /^Columns of/ })).toBeVisible();
+    },
+    stage: async (page) => {
+      await page.getByRole("switch", { name: "Impact Mode" }).click();
+      await page.getByTestId("lineage-node-silver_bookings").click();
+      await expect(page.getByTestId("lineage-node-gold_kpi_daily")).toHaveAttribute(
+        "data-state",
+        "impacted",
+      );
+      await expect(page.getByRole("table", { name: "Columns of silver_bookings" })).toBeVisible();
+    },
+  },
 ];
 
 for (const screen of SCREEN_LIST) {
   test(`${screen.name} renders, is accessible and keeps the console clean`, async ({ page }) => {
     const problems = watchConsole(page);
+    await screen.prepare?.(page);
     await open(page, screen.url);
     await screen.proves(page);
     await expectAccessible(page);

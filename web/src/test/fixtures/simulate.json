@@ -215,7 +215,7 @@
       "month": "2026-01-01",
       "baseline_month": "2025-01-01",
       "baseline": {
-        "value": 38722815.40943622,
+        "value": 38670150.769999996,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.0.baseline"
       },
       "level": {
@@ -287,7 +287,7 @@
       "month": "2026-02-01",
       "baseline_month": "2025-02-01",
       "baseline": {
-        "value": 32605059.807190586,
+        "value": 32591086.610000007,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.1.baseline"
       },
       "level": {
@@ -359,7 +359,7 @@
       "month": "2026-03-01",
       "baseline_month": "2025-03-01",
       "baseline": {
-        "value": 38024829.308326,
+        "value": 37973594.70999999,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.2.baseline"
       },
       "level": {
@@ -431,7 +431,7 @@
       "month": "2026-04-01",
       "baseline_month": "2025-04-01",
       "baseline": {
-        "value": 39279820.049376585,
+        "value": 39317021.5,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.3.baseline"
       },
       "level": {
@@ -503,7 +503,7 @@
       "month": "2026-05-01",
       "baseline_month": "2025-05-01",
       "baseline": {
-        "value": 43718604.26839245,
+        "value": 43698928.480000004,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.4.baseline"
       },
       "level": {
@@ -575,7 +575,7 @@
       "month": "2026-06-01",
       "baseline_month": "2025-06-01",
       "baseline": {
-        "value": 43121263.64698244,
+        "value": 43134022.460000016,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.5.baseline"
       },
       "level": {
@@ -647,7 +647,7 @@
       "month": "2026-07-01",
       "baseline_month": "2025-07-01",
       "baseline": {
-        "value": 47086147.55628909,
+        "value": 47048562.68,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.6.baseline"
       },
       "level": {
@@ -719,7 +719,7 @@
       "month": "2026-08-01",
       "baseline_month": "2025-08-01",
       "baseline": {
-        "value": 48004860.347694665,
+        "value": 48014605.89,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.7.baseline"
       },
       "level": {
@@ -791,7 +791,7 @@
       "month": "2026-09-01",
       "baseline_month": "2025-09-01",
       "baseline": {
-        "value": 41431712.25583733,
+        "value": 41454589.480000004,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.8.baseline"
       },
       "level": {
@@ -863,7 +863,7 @@
       "month": "2026-10-01",
       "baseline_month": "2025-10-01",
       "baseline": {
-        "value": 40095031.96795846,
+        "value": 40077565.66,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.9.baseline"
       },
       "level": {
@@ -935,7 +935,7 @@
       "month": "2026-11-01",
       "baseline_month": "2025-11-01",
       "baseline": {
-        "value": 37708896.24215721,
+        "value": 37684460.51,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.10.baseline"
       },
       "level": {
@@ -1007,7 +1007,7 @@
       "month": "2026-12-01",
       "baseline_month": "2025-12-01",
       "baseline": {
-        "value": 43266233.957124375,
+        "value": 43177373.750000015,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.revenue.11.baseline"
       },
       "level": {
@@ -1081,7 +1081,7 @@
       "month": "2026-01-01",
       "baseline_month": "2025-01-01",
       "baseline": {
-        "value": 1123915.0690825665,
+        "value": 1075570.2599999995,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.0.baseline"
       },
       "level": {
@@ -1153,7 +1153,7 @@
       "month": "2026-02-01",
       "baseline_month": "2025-02-01",
       "baseline": {
-        "value": -975142.3286190858,
+        "value": -988115.4700000014,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.1.baseline"
       },
       "level": {
@@ -1225,7 +1225,7 @@
       "month": "2026-03-01",
       "baseline_month": "2025-03-01",
       "baseline": {
-        "value": 743797.923582506,
+        "value": 697037.1599999999,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.2.baseline"
       },
       "level": {
@@ -1297,7 +1297,7 @@
       "month": "2026-04-01",
       "baseline_month": "2025-04-01",
       "baseline": {
-        "value": 1137445.5380404533,
+        "value": 1169620.36,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.3.baseline"
       },
       "level": {
@@ -1369,7 +1369,7 @@
       "month": "2026-05-01",
       "baseline_month": "2025-05-01",
       "baseline": {
-        "value": 3978307.2329283804,
+        "value": 3960933.83,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.4.baseline"
       },
       "level": {
@@ -1441,7 +1441,7 @@
       "month": "2026-06-01",
       "baseline_month": "2025-06-01",
       "baseline": {
-        "value": 4544301.45562055,
+        "value": 4555484.129999999,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.5.baseline"
       },
       "level": {
@@ -1513,7 +1513,7 @@
       "month": "2026-07-01",
       "baseline_month": "2025-07-01",
       "baseline": {
-        "value": 6680533.297795755,
+        "value": 6647608.760000002,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.6.baseline"
       },
       "level": {
@@ -1585,7 +1585,7 @@
       "month": "2026-08-01",
       "baseline_month": "2025-08-01",
       "baseline": {
-        "value": 7510141.286820497,
+        "value": 7518796.639999999,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.7.baseline"
       },
       "level": {
@@ -1657,7 +1657,7 @@
       "month": "2026-09-01",
       "baseline_month": "2025-09-01",
       "baseline": {
-        "value": 3050527.3449929496,
+        "value": 3070677.98,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.8.baseline"
       },
       "level": {
@@ -1729,7 +1729,7 @@
       "month": "2026-10-01",
       "baseline_month": "2025-10-01",
       "baseline": {
-        "value": 1004205.0542566159,
+        "value": 988647.6399999992,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.9.baseline"
       },
       "level": {
@@ -1801,7 +1801,7 @@
       "month": "2026-11-01",
       "baseline_month": "2025-11-01",
       "baseline": {
-        "value": 31594.543396234163,
+        "value": 9835.000000000058,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.10.baseline"
       },
       "level": {
@@ -1873,7 +1873,7 @@
       "month": "2026-12-01",
       "baseline_month": "2025-12-01",
       "baseline": {
-        "value": 3622705.155536008,
+        "value": 3544530.5200000005,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=fan.profit.11.baseline"
       },
       "level": {

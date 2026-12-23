@@ -1,0 +1,26 @@
+hotel,is_canceled,lead_time,arrival_date_year,arrival_date_month,arrival_date_day_of_month,stays_in_weekend_nights,stays_in_week_nights,adults,children,babies,reserved_room_type,adr
+City Hotel,0,10,2016,May,1,1,1,2,0,0,A,100.00
+City Hotel,0,10,2016,May,10,0,3,2,0,0,A,90.00
+City Hotel,1,10,2016,May,12,0,2,2,0,0,A,95.00
+Resort Hotel,0,10,2016,May,20,2,5,2,0,0,D,120.50
+City Hotel,0,10,2016,May,30,0,4,2,0,0,B,80.00
+City Hotel,0,10,2016,June,3,0,2,2,0,0,A,110.00
+Resort Hotel,0,10,2016,June,15,1,2,2,0,0,D,130.00
+Resort Hotel,0,10,2016,June,20,0,1,2,0,0,E,200.00
+City Hotel,1,10,2016,June,21,1,0,2,0,0,A,100.00
+City Hotel,0,10,2016,June,25,0,1,2,0,0,A,105.00
+City Hotel,0,10,2016,June,25,0,1,2,0,0,A,105.00
+City Hotel,0,11,2016,June,25,0,1,2,0,0,A,105.00
+City Hotel,0,10,2016,June,26,0,1,2,0,0,A,-5.00
+City Hotel,0,10,2016,June,26,0,1,2,0,0,A,5400.00
+City Hotel,0,10,2016,June,27,0,0,2,0,0,A,100.00
+City Hotel,0,10,2016,June,28,0,1,0,0,0,A,100.00
+Resort Hotel,0,10,2016,June,29,0,1,2,0,0,D,0.00
+Resort Hotel,1,10,2016,June,29,0,1,2,0,0,D,0.00
+City Hotel,0,10,2016,June,30,0,1,2,NA,0,A,100.00
+City Hotel,0,10,2016,June,5,0,1,2,0,0,,100.00
+City Hotel,0,10,2016,February,30,0,1,2,0,0,A,100.00
+City Hotel,0,10,2016,July,10,0,3,2,0,0,A,150.00
+City Hotel,0,10,2016,July,2,0,1,2,0,0,A,100.00
+Resort Hotel,0,10,2016,June,1,0,2,2,0,0,D,100.00
+City Hotel,0,10,2016,April,10,0,2,2,0,0,A,80.00

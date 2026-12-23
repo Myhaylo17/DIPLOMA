@@ -3,7 +3,7 @@
   "profile": "car_rental",
   "profile_label": "Car Rental (Full)",
   "data_label": "Synthetic (calibrated)",
-  "profiles": ["car_rental"],
+  "profiles": ["car_rental", "hotel_bookings"],
   "data_version": "18f395fd68614498-dc3000",
   "data": {
     "run_id": "S-42-92bad0d5",

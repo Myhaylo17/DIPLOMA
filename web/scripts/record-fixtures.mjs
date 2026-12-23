@@ -41,6 +41,9 @@ save("pit", (await call(`/audit/pit?${q}&top=100`)).body);
 save("quality", (await call("/quality/summary")).body);
 save("quarantine", (await call("/quality/quarantine?limit=5")).body);
 save("benchmarks", (await call("/benchmarks")).body);
+save("lineage", (await call("/lineage")).body);
+const table = (await call("/lineage")).body.nodes.find((n) => n.layer === "silver").id;
+save("lineage_impact", (await call(`/lineage?impact=${table}`)).body);
 save(
   "simulate",
   (

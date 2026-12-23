@@ -104,7 +104,7 @@ class QualitySummaryResponse(BaseModel):
     health: HealthOut
     sankey: Sankey
     rules: list[RuleOut]
-    alerts: AlertsOut
+    alerts: AlertsOut | None
 
 
 class QuarantineItem(BaseModel):
@@ -224,11 +224,14 @@ def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummary
         ),
         sankey=Sankey(nodes=nodes, links=links),
         rules=rules,
+        # A profile without an alert rule has nothing to report here (no costs, no margin).
         alerts=AlertsOut(
             negative_margin_cells=keys.num(s.alert_cells, "alerts.negative"),
             total_cells=keys.num(s.total_cells, "alerts.cells"),
             note=NEGATIVE_MARGIN_NOTE,
-        ),
+        )
+        if any(r.severity == "alert" for r in s.rules)
+        else None,
     )
 
 
@@ -238,7 +241,7 @@ def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummary
 def get_summary(ctx: CtxDep, batch_id: BatchParam = None) -> QualitySummaryResponse:
     """Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),
     rule counts and the R09 alert count for one batch or all batches."""
-    s = quality_summary(ctx.con, batch_id)
+    s = quality_summary(ctx.con, batch_id, ctx.catalog.dq_rules)
     return build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch_id))
 
 
@@ -254,7 +257,12 @@ def get_quarantine(
 ) -> QuarantineResponse:
     """Paginated quarantine with the raw source row as JSON, in extract order."""
     page = quarantine_page(
-        ctx.con, batch_id=batch_id, rule_code=rule_code, limit=limit, offset=offset
+        ctx.con,
+        batch_id=batch_id,
+        rule_code=rule_code,
+        limit=limit,
+        offset=offset,
+        rules=ctx.catalog.dq_rules,
     )
     return QuarantineResponse(
         data_version=ctx.data_version,
@@ -268,25 +276,26 @@ def get_quarantine(
 def explain_quality(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/quality/summary`` by recomputing it."""
     batch = params.get("b")
-    s = quality_summary(ctx.con, batch)
+    s = quality_summary(ctx.con, batch, ctx.catalog.dq_rules)
     body = build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch))
     values = collect_nums(body)
     if node not in values:
         raise ApiError(404, "unknown_node", "The key does not point to a number of this response.")
     is_ratio = node.endswith(("health", "share")) or node == "sla"
     sel = s.selected
+    order = ", ".join(ctx.catalog.error_rule_order)
     formula = (
         HEALTH_FORMULA
         if node.endswith("health") or node == "sla"
         else (
             "Rows counted per batch from the DQ gate; error rules apply in order and a row is "
-            "quarantined by the first rule it fails (R07, R01, R02, R05, R04, R06, R03)."
+            f"quarantined by the first rule it fails ({order})."
         )
     )
     return Explanation(
         title=f"Data quality: {node}",
         value=values[node],
-        unit=None if is_ratio else "count",
+        unit="share" if is_ratio else "count",
         formula=formula,
         inputs=[
             ("Batch", s.batch_id or "all"),
@@ -296,5 +305,5 @@ def explain_quality(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanati
         ],
         queries=list(s.queries),
         tables=["dq_batch_summary", "quarantine_records", "dq_warnings", "dq_alerts"],
-        notes=[NEGATIVE_MARGIN_NOTE],
+        notes=[NEGATIVE_MARGIN_NOTE] if body.alerts else [],
     )

@@ -20,8 +20,16 @@ SELECT extract_seq,
 FROM dq_candidates
 WHERE vehicle_id IS NULL OR start_ts IS NULL OR end_ts IS NULL OR price_total IS NULL;
 
+-- name: r10
+-- An amount below zero. Zero is allowed: a free rental is possible.
+SELECT extract_seq,
+       'price_total ' || price_total || ' is negative' AS reason
+FROM dq_candidates
+WHERE price_total < 0;
+
 -- name: r01
--- A later copy of a booking_id; the row with the lowest extract_seq is kept.
+-- A later copy of a booking_id; the row with the lowest extract_seq is kept. It runs after the
+-- row-local rules, so the first copy is the first valid one.
 SELECT extract_seq,
        'booking_id ' || booking_id || ' first seen at extract_seq ' || first_seq AS reason
 FROM (

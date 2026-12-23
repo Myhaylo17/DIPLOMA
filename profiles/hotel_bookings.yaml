@@ -1,0 +1,177 @@
+# Hotel Booking Demand profile (KB §1.1, §3.12): real data, revenue only.
+# Source: Antonio, de Almeida, Nunes (2019), "Hotel booking demand datasets", Data in Brief 22.
+# Disabled by KB §3.12: PIT audit (no rate history), What-If (the rate is endogenous) and the
+# capacity factor (the number of rooms is not in the data).
+id: hotel_bookings
+label: Hotel Bookings
+data_label: Real data
+# The file has no currency column; the hotels are in Portugal (assumption A-042).
+currency: {code: EUR, symbol: "€"}
+
+labels:
+  measures:
+    rented_days:
+      label: Room nights
+      name: room_nights
+      description: Nights of the stays that were not cancelled.
+    revenue: {label: Revenue, description: ADR x nights of the stays that were not cancelled.}
+  factors:
+    volume: {label: Room nights, description: Nights sold in the period.}
+    demand_mix: {label: Room mix, description: Segment share of the nights sold.}
+    price: {label: ADR, description: Revenue per night in the segment (average daily rate).}
+
+notes:
+  whatif: >-
+    The simulator needs to know how demand reacts to the rate. In real bookings the rate rises
+    together with demand, so an elasticity estimated from this data would be wrong. Overview,
+    KPI Tree, Data Quality, Lineage and Methods Lab work on this profile.
+  scd2_audit: >-
+    The data set keeps no history of rate versions, so there is nothing to audit point in time.
+
+# How the CSV is read (kpitree-etl flat). Dimension columns: gold name -> source column.
+ingest:
+  kind: flat_bookings
+  source_table: hotel_bookings
+  arrival: {year: arrival_date_year, month: arrival_date_month, day: arrival_date_day_of_month}
+  units: [stays_in_weekend_nights, stays_in_week_nights]
+  unit_price: adr
+  lead_time: lead_time
+  # Any other text is unknown and H01 rejects the row; it is never taken for "not cancelled".
+  cancelled: {column: is_canceled, cancelled: ["1"], kept: ["0"]}
+  dimensions: {hotel: hotel, room_type: reserved_room_type}
+  # Error rules apply in this order and quarantine a row; warnings keep it (KB §3.11).
+  rules:
+    - code: H01
+      name: missing_required_field
+      severity: error
+      when: {fields: [hotel, reserved_room_type, cancelled, units, unit_price], op: is_null}
+      title: Required field is empty or unreadable
+      checks: >-
+        The hotel, the room type, the nights or the rate is missing, or the cancellation flag is
+        neither 0 nor 1.
+      risk: The stay could not be placed or valued, so Revenue would silently miss it.
+      action: "Quarantined: left out of every total, kept with its reason and original record."
+    - code: H02
+      name: invalid_arrival_date
+      severity: error
+      when: {fields: [event_date], op: is_null}
+      title: Arrival date does not exist
+      checks: Year, month and day of arrival do not form a calendar date.
+      risk: The stay could not be assigned to a period.
+      action: "Quarantined: left out of every total, kept with its reason and original record."
+    - code: H03
+      name: negative_rate
+      severity: error
+      when: {fields: [unit_price], op: lt, value: 0}
+      title: Negative daily rate
+      checks: The average daily rate is below zero.
+      risk: Revenue and ADR would be lowered by money nobody paid back through a night.
+      action: "Quarantined: left out of every total, kept with its reason and original record."
+    - code: H04
+      name: extreme_rate
+      severity: error
+      when: {fields: [unit_price], op: gt, value: 1000}
+      title: Implausibly high daily rate
+      checks: The average daily rate is above 1,000 for one room and night.
+      risk: One typing error could move ADR and Revenue of a whole segment.
+      action: "Quarantined: left out of every total, kept with its reason and original record."
+    - code: H05
+      name: no_nights
+      severity: error
+      when: {fields: [units], op: le, value: 0}
+      title: Stay without a night
+      checks: Weekend nights and week nights add up to zero.
+      risk: A booking without a night would be counted although it sold nothing.
+      action: "Quarantined: left out of every total, kept with its reason and original record."
+    - code: H06
+      name: no_guests
+      severity: warning
+      when: {fields: [adults, children, babies], op: eq, value: 0}
+      title: Booking without a guest
+      checks: Adults, children and babies add up to zero.
+      risk: The row may be a test or a block booking.
+      action: "Kept and flagged: its nights and rate still count."
+    - code: H07
+      name: zero_rate
+      severity: warning
+      include_cancelled: false
+      when: {fields: [unit_price], op: eq, value: 0}
+      title: Stay sold at a zero rate
+      checks: The stay was not cancelled and its average daily rate is zero.
+      risk: Complimentary or unpriced nights lower ADR.
+      action: "Kept and flagged: its nights count in the room nights."
+    - code: H08
+      name: missing_guest_count
+      severity: warning
+      when: {fields: [adults, children, babies], op: is_null}
+      title: Guest count is missing
+      checks: The number of adults, children or babies is empty.
+      risk: Guest totals would be too low. No indicator of this profile uses them.
+      action: "Kept and flagged."
+    - code: H09
+      name: repeated_row
+      severity: warning
+      duplicate: true
+      title: Identical to an earlier row
+      checks: Every column equals a row that appears earlier in the file.
+      risk: >-
+        Could be a copy, which would count the stay twice. The file has no booking number, so a
+        copy cannot be told from a group booking of identical rooms.
+      action: "Kept and flagged."
+    - code: H10
+      name: implausible_arrival_date
+      severity: error
+      # The data article states arrivals from 1 July 2015 to 31 August 2017 (A-049).
+      when: {fields: [event_date], op: outside, range: [2015-07-01, 2017-08-31]}
+      title: Arrival outside the period of the data
+      checks: The arrival is before 1 July 2015 or after 31 August 2017.
+      risk: >-
+        One mistyped year would stretch the period, and months the file holds only in part would
+        be shown as complete.
+      action: "Quarantined: left out of every total, kept with its reason and original record."
+
+source:
+  monthly: {table: gold_kpi_agg, time_column: period}  # complete months only
+  daily: {table: gold_kpi_daily, time_column: date}
+  measures:
+    rented_days: units_sold
+    revenue: revenue
+    bookings_count: bookings_count
+    cancelled_count: cancelled_count
+
+dimensions:
+  hotel: {column: hotel, label: Hotel}
+  room_type:
+    column: room_type
+    label: Room type
+segment_by: [hotel, room_type]
+
+default_metric: revenue
+metrics:
+  revenue: {factors: [volume, demand_mix, price]}
+
+capabilities:
+  scd2_audit: false
+  whatif: false
+  capacity_cap: false
+
+overview:
+  kpis:
+    - {id: revenue, label: Revenue, unit: money, numerator: [revenue]}
+    - {id: room_nights, label: Room nights, unit: count, numerator: [rented_days]}
+    - {id: adr, label: ADR, unit: money, numerator: [revenue], denominator: [rented_days]}
+    - id: cancellation_rate
+      label: Cancellation rate
+      unit: share
+      numerator: [cancelled_count]
+      denominator: [bookings_count, cancelled_count]
+      higher_is_better: false
+  matrix:
+    x: room_nights
+    y: adr
+    size: revenue
+    quadrants:
+      high_high: Core earners
+      high_low: Volume drivers
+      low_high: Premium niche
+      low_low: Long tail

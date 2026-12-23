@@ -1,10 +1,10 @@
 """Defect injection: new rows appended to the raw bookings extract, clean rows never change.
 
 Every injector builds *new* rows (new ``extract_seq``) from a clean source row so that each row
-trips exactly its own rule when the DQ rules run in the documented order R07, R01, R02, R05, R04,
-R06, R03 (structural, then per-row, then cross-row). To keep R03 free of side effects, copies made
-for R02, R04, R05, R06 and R07 carry status ``cancelled``: a cancelled booking occupies no vehicle,
-so it can never overlap another rental.
+trips exactly its own rule when the DQ rules run in the documented order R07, R10, R02, R05,
+R04, R06, R01, R03 (structural, then per-row, then cross-row). To keep R03 free of side effects,
+copies made for R02, R04, R05, R06 and R07 carry status ``cancelled``: a cancelled booking
+occupies no vehicle, so it can never overlap another rental.
 
 Counts per rule are allocated cumulatively (running total x share), so the global counts match the
 configured shares to within one row even at tier T. Defect ``booking_id`` values come from a

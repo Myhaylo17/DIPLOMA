@@ -1,4 +1,4 @@
-.PHONY: e2e screens setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
+.PHONY: e2e screens e6 setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -69,6 +69,12 @@ etl:
 	uv run kpitree-etl run --tier $(TIER) --seed $(SEED) --mode full $(if $(STEP),--step $(STEP),) --verify
 
 # Latency of every API endpoint on the published database (real HTTP, writes experiments/results/).
+# E6 on a real booking file; needs the file, which is not part of the repository.
+HOTEL_CSV ?= .claude-tmp/external/hotel_bookings.csv
+e6:
+	uv run kpitree-etl flat --profile hotel_bookings --source $(HOTEL_CSV)
+	uv run python experiments/e6_hotel_bookings.py
+
 bench:
 	uv run python experiments/api_latency.py
 

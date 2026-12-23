@@ -46,7 +46,7 @@ def test_batch_selection_and_unknown_batch(client: TestClient) -> None:
 def test_rule_catalog_and_negative_margin_note(client: TestClient) -> None:
     s = _summary(client)
     rules = {r["code"]: r for r in s["rules"]}
-    assert [r["code"] for r in s["rules"]] == [f"R0{i}" for i in range(1, 10)]
+    assert [r["code"] for r in s["rules"]] == [f"R{i:02d}" for i in range(1, 11)]
     assert rules["R09"]["severity"] == "alert"
     assert rules["R09"]["rows"]["value"] == s["alerts"]["negative_margin_cells"]["value"]
     assert "not a data error" in s["alerts"]["note"]

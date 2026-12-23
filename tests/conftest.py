@@ -9,10 +9,11 @@ from collections.abc import Iterator
 import duckdb
 import pytest
 
-from _support import PROFILES, REGISTRY, make_settings
+from _support import FLAT_CSV, FLAT_PROFILE, PROFILES, REGISTRY, make_settings
 from kpitree.common import db
 from kpitree.common.settings import Settings
 from kpitree.etl.config import EtlConfig
+from kpitree.etl.flat import FlatResult, run_flat
 from kpitree.etl.paths import RunPaths, resolve_run
 from kpitree.etl.pipeline import run_etl
 from kpitree.generator.run import generate
@@ -47,6 +48,21 @@ def gold_t(
     paths = resolve_run(root, settings.analytic_db, run_id=src.run_id)
     run_etl(paths, EtlConfig(), mode="full", settings=settings)
     return paths, settings
+
+
+@pytest.fixture(scope="session")
+def two_profiles(
+    gold_t: tuple[RunPaths, Settings], tmp_path_factory: pytest.TempPathFactory
+) -> tuple[Settings, FlatResult]:
+    """A copy of the tier-T database with the flat profile published next to it."""
+    _, source = gold_t
+    root = tmp_path_factory.mktemp("two_profiles")
+    settings = make_settings(root).model_copy(
+        update={"profiles_dir": PROFILES, "registry_path": REGISTRY}
+    )
+    settings.analytic_db.parent.mkdir(parents=True)
+    shutil.copyfile(source.analytic_db, settings.analytic_db)
+    return settings, run_flat(FLAT_PROFILE, FLAT_CSV, settings=settings)
 
 
 @pytest.fixture

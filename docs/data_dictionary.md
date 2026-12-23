@@ -200,15 +200,15 @@ Grain: noise-free expectation per (month, class, branch) from fluid mode. Natura
 
 # Pipeline tables
 
-Pipeline schema version `1.0.0`, hash `ad32523c9b6b0918`.
+Pipeline schema version `1.1.0`, hash `394c652a91a25778`.
 
 ## DQ rules
 
-Error rules are applied in the order R07, R01, R02, R05, R04, R06, R03; a row is quarantined by the first rule it fails.
+Error rules are applied in the order R07, R10, R02, R05, R04, R06, R01, R03; a row is quarantined by the first rule it fails.
 
 | Code | Name | Severity | Check |
 |---|---|---|---|
-| R01 | `duplicate_booking_id` | error | booking_id seen with a lower extract_seq |
+| R01 | `duplicate_booking_id` | error | booking_id seen with a lower extract_seq among rows that pass every rule before it |
 | R02 | `end_not_after_start` | error | end_ts <= start_ts |
 | R03 | `vehicle_overlap` | error | overlaps an earlier-booked rental of the vehicle |
 | R04 | `no_tariff_on_booking_date` | error | no tariff version on booking_date |
@@ -217,6 +217,7 @@ Error rules are applied in the order R07, R01, R02, R05, R04, R06, R03; a row is
 | R07 | `missing_mandatory_field` | error | a mandatory field is null |
 | R08 | `price_off_tariff` | warning | price_total outside the tariff x days band |
 | R09 | `negative_segment_margin` | alert | segment-month profit below zero |
+| R10 | `negative_price` | error | price_total < 0 |
 
 ## `bronze_bookings` (bronze)
 

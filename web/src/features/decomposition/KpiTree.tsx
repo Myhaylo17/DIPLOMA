@@ -6,18 +6,16 @@ import {
   Handle,
   type Node,
   type NodeProps,
-  Panel as FlowPanel,
   Position,
   ReactFlow,
   ReactFlowProvider,
-  useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { Maximize, Minus, Plus } from "lucide-react";
 import { Tooltip } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { DecompositionResponse, TreeValue } from "@/api/types";
 import { ChartTooltip } from "@/components/chart/ChartTooltip";
+import { FlowViewport } from "@/components/FlowViewport";
 import { Num } from "@/components/Num";
 import { byUnit, EMPTY, percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -164,51 +162,6 @@ function KpiNodeView({ data }: NodeProps<KpiNode>) {
 const nodeTypes = { kpi: KpiNodeView };
 
 const FIT: FitViewOptions = { padding: "20px", maxZoom: 1.15, minZoom: 0.35 };
-const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-/** Zoom buttons, and a new fit whenever the canvas gets another size. */
-function Viewport({ width, height }: { width: number; height: number }) {
-  const flow = useReactFlow();
-  const duration = reducedMotion() ? 0 : 200;
-  useEffect(() => {
-    // After React Flow has measured the new size itself.
-    const frame = requestAnimationFrame(() => {
-      void flow.fitView(FIT);
-    });
-    return () => {
-      cancelAnimationFrame(frame);
-    };
-  }, [flow, width, height]);
-
-  const buttons = [
-    { label: "Zoom out", icon: Minus, act: () => flow.zoomOut({ duration }) },
-    { label: "Zoom in", icon: Plus, act: () => flow.zoomIn({ duration }) },
-    { label: "Fit the tree", icon: Maximize, act: () => flow.fitView({ ...FIT, duration }) },
-  ];
-  return (
-    <FlowPanel position="bottom-left" className="m-3!">
-      <div
-        role="group"
-        aria-label="Zoom"
-        data-print="hide"
-        className="flex overflow-hidden rounded-md border border-line bg-surface shadow-sm"
-      >
-        {buttons.map(({ label, icon: Icon, act }) => (
-          <button
-            key={label}
-            type="button"
-            aria-label={label}
-            className="flex size-7 items-center justify-center border-r border-line text-ink-muted last:border-r-0 hover:bg-accent-tint hover:text-ink focus-visible:-outline-offset-2"
-            onClick={() => void act()}
-          >
-            <Icon aria-hidden className="size-3.5" />
-          </button>
-        ))}
-      </div>
-    </FlowPanel>
-  );
-}
-
 interface KpiTreeProps {
   data: DecompositionResponse;
   tone: (stepId: string, value: number) => Tone;
@@ -332,7 +285,7 @@ export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
             color={color.treeDot}
             bgColor={color.treeCanvas}
           />
-          <Viewport {...canvas} />
+          <FlowViewport {...canvas} fit={FIT} fitLabel="Fit the tree" />
         </ReactFlow>
       </ReactFlowProvider>
     </div>

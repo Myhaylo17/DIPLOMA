@@ -49,12 +49,13 @@ def polars_dtype(arrow_type: pa.DataType) -> pl.DataType:
     raise ContractError("no polars mapping for contract type", type=str(arrow_type))
 
 
-_CACHE: dict[tuple[str, str], pa_pl.DataFrameSchema] = {}
+# Keyed with the schema: two pipelines may each have a table of the same name.
+_CACHE: dict[tuple[str, str, str], pa_pl.DataFrameSchema] = {}
 
 
 def pandera_schema(spec: TableSpec) -> pa_pl.DataFrameSchema:
     """Pandera schema of a table contract: dtype, nullability and vocabularies (cached)."""
-    key = (spec.layer, spec.name)
+    key = (spec.layer, spec.name, str(spec.schema))
     if key not in _CACHE:
         _CACHE[key] = _build(spec)
     return _CACHE[key]

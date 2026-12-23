@@ -4,6 +4,9 @@ The API never runs an experiment and never invents a number: it lists the JSON f
 experiment scripts wrote to ``experiments/results/`` and reads headline values out of them. An
 experiment without a file is reported as ``not_run``. File names are found by listing the
 directory and matching a fixed pattern, never by building a path from a request.
+
+A profile sees only the experiments that say something about its data: results on one data set
+must not be read as results on another (:data:`Scope`).
 """
 
 from __future__ import annotations
@@ -13,7 +16,12 @@ import re
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Final
+from typing import Any, Final, Literal
+
+# generator: needs the generator's runs and ground truth (profiles with the SCD2 pipeline).
+# engine: a property of the math, true for every profile.
+# real: measured on one real file; only the profile named in the result file sees it.
+Scope = Literal["generator", "engine", "real"]
 
 
 @dataclass(frozen=True)
@@ -27,6 +35,7 @@ class ExperimentDef:
         pattern: Glob of the result files, ``None`` while no script exists.
         command: Command that produces the result.
         note: Status of the experiment in the plan.
+        scope: Which profiles the results speak about.
     """
 
     id: str
@@ -35,6 +44,7 @@ class ExperimentDef:
     pattern: str | None
     command: str
     note: str
+    scope: Scope = "generator"
 
 
 EXPERIMENTS: Final[tuple[ExperimentDef, ...]] = (
@@ -61,6 +71,7 @@ EXPERIMENTS: Final[tuple[ExperimentDef, ...]] = (
         "e3_methods.json",
         "make experiments",
         "10,000 seeded scenarios.",
+        "engine",
     ),
     ExperimentDef(
         "whatif",
@@ -72,7 +83,15 @@ EXPERIMENTS: Final[tuple[ExperimentDef, ...]] = (
     ),
     ExperimentDef("e4", "E4: WAPE backtest", "Should", None, "", "Phase 8."),
     ExperimentDef("e5", "E5: scale benchmark S / M / L", "Should", None, "", "Phase 8."),
-    ExperimentDef("e6", "E6: real data (hotel_bookings)", "Should", None, "", "Phase 7-8."),
+    ExperimentDef(
+        "e6",
+        "E6: real data",
+        "Should",
+        "e6_*.json",
+        "make e6",
+        "Universality check on a real booking file (revenue only).",
+        "real",
+    ),
 )
 
 
@@ -181,7 +200,19 @@ def _read_headlines(exp: str, p: dict[str, Any]) -> list[Headline]:
                     f"elasticity[{i}].estimate",
                 )
             )
+    elif exp == "e6":
+        for label, unit, section, key in _E6_HEADLINES:
+            out.append(Headline(label, p[section][key], unit, f"{section}.{key}"))
     return out
+
+
+_E6_HEADLINES: Final[tuple[tuple[str, str, str, str], ...]] = (
+    ("Rows in the source file", "count", "dataset", "rows"),
+    ("Share of rows quarantined", "share", "dq", "quarantine_share"),
+    ("Comparisons decomposed", "count", "lmdi", "comparisons"),
+    ("Largest relative LMDI residual", "share", "lmdi", "max_relative_residual"),
+    ("Median time of one decomposition request", "microseconds", "latency", "median_us"),
+)
 
 
 _STEM = re.compile(r"^[A-Za-z0-9_.\-]{1,120}$")
@@ -210,15 +241,24 @@ def _read(path: Path, exp: str) -> RunFile | None:
     )
 
 
-def list_experiments(results_dir: Path) -> list[ExperimentResult]:
-    """Every experiment of KB §4.4 with the result files that exist now."""
+def list_experiments(results_dir: Path, profile: str, *, real: bool) -> list[ExperimentResult]:
+    """The experiments of KB §4.4 that concern ``profile``, with the result files that exist now.
+
+    Args:
+        results_dir: Where the experiment scripts write.
+        profile: Profile id.
+        real: Whether the profile reads a real flat file instead of generator runs.
+    """
     out = []
+    skipped = "generator" if real else "real"
     for d in EXPERIMENTS:
+        if d.scope == skipped:
+            continue
         runs: list[RunFile] = []
         if d.pattern is not None and results_dir.is_dir():
             for path in sorted(results_dir.glob(d.pattern)):
                 run = _read(path, d.id)
-                if run is not None:
+                if run is not None and (d.scope != "real" or run.payload.get("profile") == profile):
                     runs.append(run)
         out.append(ExperimentResult(d, tuple(runs)))
     return out

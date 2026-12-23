@@ -142,6 +142,32 @@ class CapabilitiesOut(BaseModel):
     whatif: bool
     capacity_cap: bool
     scd2_audit: bool
+    whatif_note: str | None
+    scd2_audit_note: str | None
+
+
+class CurrencyOut(BaseModel):
+    """The currency of every money number of the profile."""
+
+    code: str
+    symbol: str
+
+
+class AxisOut(BaseModel):
+    """Tick step (``None``: from the data) and digits of an axis of the matrix."""
+
+    step: float | None
+    digits: int
+
+
+class MatrixAxesOut(BaseModel):
+    """KPI ids of the Overview matrix and how its axes are drawn."""
+
+    x: str
+    y: str
+    size: str
+    x_axis: AxisOut
+    y_axis: AxisOut
 
 
 class DataSpanOut(BaseModel):
@@ -167,6 +193,7 @@ class MetaSchema(BaseModel):
 
     profile: ProfileRef
     profiles: list[ProfileRef]
+    currency: CurrencyOut
     data_version: str
     dimensions: list[DimensionOut]
     segment_by: list[str]
@@ -178,7 +205,7 @@ class MetaSchema(BaseModel):
     whatif: WhatIfMeta | None
     audits: list[AuditMeta]
     kpis: list[KpiMeta]
-    matrix_axes: dict[str, str] | None
+    matrix_axes: MatrixAxesOut | None
     zero_modes: list[ZeroModeOut]
     data_span: DataSpanOut
 
@@ -200,6 +227,7 @@ def meta_schema(ctx: CtxDep) -> MetaSchema:
             for c in ctx.state.catalogs.values()
             if analytic_path(ctx.settings, c.profile.id).exists()
         ],
+        currency=CurrencyOut(code=p.currency.code, symbol=p.currency.symbol),
         data_version=ctx.data_version,
         dimensions=[
             DimensionOut(
@@ -241,6 +269,8 @@ def meta_schema(ctx: CtxDep) -> MetaSchema:
             whatif=p.capabilities.whatif,
             capacity_cap=p.capabilities.capacity_cap,
             scd2_audit=p.capabilities.scd2_audit,
+            whatif_note=p.notes.whatif,
+            scd2_audit_note=p.notes.scd2_audit,
         ),
         whatif=None
         if w is None
@@ -273,7 +303,13 @@ def meta_schema(ctx: CtxDep) -> MetaSchema:
         ],
         matrix_axes=None
         if o is None or o.matrix is None
-        else {"x": o.matrix.x, "y": o.matrix.y, "size": o.matrix.size},
+        else MatrixAxesOut(
+            x=o.matrix.x,
+            y=o.matrix.y,
+            size=o.matrix.size,
+            x_axis=AxisOut(**o.matrix.x_axis.model_dump()),
+            y_axis=AxisOut(**o.matrix.y_axis.model_dump()),
+        ),
         zero_modes=[ZeroModeOut(id=i, label=lbl, description=d) for i, lbl, d in ZERO_MODES],
         data_span=DataSpanOut(
             first_month=span.first_month,

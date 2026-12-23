@@ -4,11 +4,12 @@ import { Outlet, useLocation } from "react-router-dom";
 import { useHealthQuery, useMetaQuery } from "@/api/queries";
 import { Badge } from "@/components/Badge";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
-import { EmptyState, ErrorState, LoadingState } from "@/components/QueryState";
+import { ErrorState, LoadingState } from "@/components/QueryState";
 import { ExplainProvider } from "@/explain/ExplainDrawer";
-import { date } from "@/lib/format";
+import { date, setCurrency } from "@/lib/format";
 import { AppContext, type AppContextValue } from "@/state/appContext";
 import { defaultPeriods, useUrlState } from "@/state/urlState";
+import { CapabilityGate } from "./CapabilityGate";
 import { FilterBar } from "./FilterBar";
 import { isAvailable, pageAt, type PageDef } from "./pages";
 import { Sidebar } from "./Sidebar";
@@ -44,6 +45,8 @@ export function AppShell() {
 
   const app = useMemo<AppContextValue | null>(() => {
     if (!meta) return null;
+    // Before the children below are drawn: every money number reads it.
+    setCurrency(meta.currency.symbol);
     const metricId = url.metricId ?? meta.default_metric;
     const periods = url.periods ?? defaultPeriods(meta);
     return {
@@ -92,20 +95,15 @@ export function AppShell() {
             <LoadingState height={480} />
           </main>
         ) : (
-          <AppContext value={app}>
+          // Another profile is another application: nothing of the previous one stays on screen.
+          <AppContext key={app.meta.profile.id} value={app}>
             <Tooltip.Provider delayDuration={150}>
               <ExplainProvider>
                 <FilterBar page={page} />
                 <main id="main" className="mx-auto max-w-[1680px] px-6 py-5">
                   <PageHeader page={page} evidence={evidence} />
                   <ErrorBoundary resetKey={page.path}>
-                    {isAvailable(page, meta) ? (
-                      <Outlet />
-                    ) : (
-                      <EmptyState title="Not available for this profile">
-                        This profile has no data for this page. Pick another profile to use it.
-                      </EmptyState>
-                    )}
+                    {isAvailable(page, meta) ? <Outlet /> : <CapabilityGate page={page} />}
                   </ErrorBoundary>
                   <footer className="mt-6 flex items-center gap-2 text-xs text-ink-muted">
                     <Badge>{app.meta.profile.data_label}</Badge>

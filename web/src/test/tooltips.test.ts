@@ -2,6 +2,7 @@
  * Every chart tooltip keeps one shape (A-040): a heading and two to five aligned figures. Formulas,
  * sources and SQL belong to the Explain drawer.
  */
+import type { Scenario } from "@/api/types";
 import type { ChartOption } from "@/components/chart/echarts";
 import { waterfallOption } from "@/features/decomposition/waterfall";
 import { eventsOption, precisionOption } from "@/features/methods/charts";
@@ -11,6 +12,8 @@ import { matrixOption } from "@/features/overview/MatrixChart";
 import { trend } from "@/features/overview/TrendPanel";
 import { distortionOption, timelineOption, versionsOf } from "@/features/pit/charts";
 import { sankeyOption } from "@/features/quality/sankey";
+import { spreadOf } from "@/features/scenarios/compare";
+import { dumbbellOption } from "@/features/scenarios/dumbbell";
 import { fanOption, tornadoBars, tornadoOption } from "@/features/whatif/charts";
 import { fixtures } from "./api";
 
@@ -33,6 +36,10 @@ function tooltips(option: ChartOption, count: number, extra: Record<string, unkn
 
 const versions = versionsOf(pit, pit.versions[0]?.key ?? {});
 const bars = tornadoBars(simulate, "profit", (_lever, value) => value);
+const spread = spreadOf({ result: simulate } as Scenario, "profit");
+const dumbbell = spread
+  ? dumbbellOption([{ name: "A", spread, stale: false, draws: 1000 }], "x")
+  : {};
 const CHARTS: [string, string[]][] = [
   ...overview.kpis.map((kpi): [string, string[]] => [
     `sparkline of ${kpi.id}`,
@@ -67,6 +74,8 @@ const CHARTS: [string, string[]][] = [
   ["row flow", tooltips(sankeyOption(quality), 4, { dataType: "edge" })],
   ["fan", tooltips(fanOption(simulate, "profit", "x", true), 12)],
   ["tornado", tooltips(tornadoOption(bars, 0.1, "x", bars.length), bars.length)],
+  // The first mark is the baseline itself: it has nothing to say.
+  ["dumbbell", tooltips(dumbbell, 2)],
 ];
 
 describe("chart tooltips", () => {

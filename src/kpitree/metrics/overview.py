@@ -115,7 +115,7 @@ class MatrixPoint:
 class TopDrop:
     """The segment with the largest drop of the headline metric and its main factor.
 
-    ``factor`` is ``entry_exit`` for a segment that left (its change has no factor effects).
+    ``factor`` is ``entry_exit`` when the drop comes mostly from a segment that left.
     """
 
     segment: Segment
@@ -153,6 +153,18 @@ def _quadrant(q: Quadrants, x: float, y: float, tx: float, ty: float) -> str:
     if x >= tx:
         return q.high_high if y >= ty else q.high_low
     return q.low_high if y >= ty else q.low_low
+
+
+def main_cause(
+    factors: Sequence[str], effects: Sequence[float], entry_exit: float
+) -> tuple[str, float]:
+    """The part of a drop with the most negative effect: a factor or ``entry_exit``.
+
+    Both are compared together: a segment without sales in one period can have factor effects of
+    its fixed costs next to a large entry/exit term.
+    """
+    parts = [*zip(factors, (float(e) for e in effects), strict=True), ("entry_exit", entry_exit)]
+    return min(parts, key=lambda p: p[1])
 
 
 def metric_terms(catalog: Catalog, metric: str) -> list[tuple[int, str]]:
@@ -270,15 +282,8 @@ def overview(
         change = r.v1 - r.v0
         i = int(change.argmin())
         if change[i] < 0:
-            k = int(r.effects[i].argmin())
-            if r.effects[i, k] < 0:
-                top = TopDrop(
-                    dec.segments[i], float(change[i]), r.factors[k], float(r.effects[i, k])
-                )
-            else:
-                top = TopDrop(
-                    dec.segments[i], float(change[i]), "entry_exit", float(r.entry_exit[i])
-                )
+            cause, effect = main_cause(r.factors, r.effects[i], float(r.entry_exit[i]))
+            top = TopDrop(dec.segments[i], float(change[i]), cause, effect)
     base_total = float(r.v0.sum())
     return OverviewResult(
         profile=catalog.profile.id,
@@ -312,6 +317,7 @@ __all__ = [
     "WeekPoint",
     "kpi_measures",
     "kpi_value",
+    "main_cause",
     "metric_terms",
     "overview",
     "week_start",

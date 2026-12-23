@@ -26,11 +26,27 @@ export function quadrantCorners(matrix: Matrix): Corner[] {
   return [...corners.values()];
 }
 
-/** Rounds outwards to a step so that bubbles do not touch the frame. */
-function bounds(values: number[], step: number): [number, number] {
+/** A round step (1, 2 or 5 times a power of ten) that cuts a range into about five parts. */
+function niceStep(range: number): number {
+  const rough = range / 5;
+  if (!(rough > 0)) return 1;
+  const power = 10 ** Math.floor(Math.log10(rough));
+  const factor = rough / power;
+  return (factor <= 1 ? 1 : factor <= 2 ? 2 : factor <= 5 ? 5 : 10) * power;
+}
+
+/**
+ * Rounds outwards to a step so that bubbles do not touch the frame. Without a step from the
+ * profile the step follows the data, and an axis of values that are never negative starts at 0 or
+ * above.
+ */
+export function bounds(values: number[], fixed: number | null): [number, number] {
+  const [low, high] = [Math.min(...values), Math.max(...values)];
+  const step = fixed ?? niceStep(high - low || Math.abs(high));
+  const from = Math.floor((low - step / 3) / step) * step;
   return [
-    Math.floor((Math.min(...values) - step / 3) / step) * step,
-    Math.ceil((Math.max(...values) + step / 3) / step) * step,
+    fixed === null && low >= 0 ? Math.max(0, from) : from,
+    Math.ceil((high + step / 3) / step) * step,
   ];
 }
 
@@ -43,20 +59,21 @@ export function matrixOption(meta: MetaSchema, matrix: Matrix): ChartOption {
     matrix.size_kpi,
   ].map((id) => metricLabel(meta, id));
   const points = matrix.points.filter((p) => p.x && p.y);
+  const [xFormat, yFormat] = [meta.matrix_axes?.x_axis, meta.matrix_axes?.y_axis];
   const [x0, x1] = bounds(
     points.map((p) => p.x?.value ?? 0),
-    0.1,
+    xFormat?.step ?? null,
   );
   const [y0, y1] = bounds(
     points.map((p) => p.y?.value ?? 0),
-    0.1,
+    yFormat?.step ?? null,
   );
   const [tx, ty] = [matrix.x_threshold?.value, matrix.y_threshold?.value];
   const maxShare = Math.max(...points.map((p) => p.size_share.value), 1e-9);
-  const axis = (unitOf: string | undefined) => ({
+  const axis = (unitOf: string | undefined, digits = 0) => ({
     axisLabel: {
       ...axisLabel,
-      formatter: (v: number) => byUnit(v, unitOf, { digits: 0 }),
+      formatter: (v: number) => byUnit(v, unitOf, { digits, compact: Math.abs(v) >= 10_000 }),
     },
     splitLine: { show: false },
     axisLine,
@@ -147,7 +164,7 @@ export function matrixOption(meta: MetaSchema, matrix: Matrix): ChartOption {
       nameLocation: "middle",
       nameGap: 28,
       nameTextStyle: axisName,
-      ...axis(xUnit),
+      ...axis(xUnit, xFormat?.digits),
     },
     yAxis: {
       type: "value",
@@ -157,7 +174,7 @@ export function matrixOption(meta: MetaSchema, matrix: Matrix): ChartOption {
       nameLocation: "middle",
       nameGap: 42,
       nameTextStyle: axisName,
-      ...axis(yUnit),
+      ...axis(yUnit, yFormat?.digits),
     },
     tooltip: {
       trigger: "item",

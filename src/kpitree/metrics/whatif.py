@@ -181,7 +181,11 @@ class OutcomeSummary:
 
 @dataclass(frozen=True)
 class FanMonth:
-    """Fan chart point: one horizon month (KB §6.2)."""
+    """Fan chart point: one horizon month (KB §6.2).
+
+    ``baseline`` is the history of ``baseline_month``; ``level`` and ``change`` are quantiles over
+    the Monte Carlo draws.
+    """
 
     month: date
     baseline_month: date
@@ -376,7 +380,14 @@ def _lever_values(
     return lev, items
 
 
-def _fan(months: Sequence[date], horizon: Sequence[date], outcome: Any) -> tuple[FanMonth, ...]:
+def _fan(
+    months: Sequence[date], horizon: Sequence[date], outcome: Any, history: np.ndarray
+) -> tuple[FanMonth, ...]:
+    """Monthly fan; ``history`` is the metric per baseline month, summed over the segments.
+
+    The baseline shown is the history itself: the simulated baseline carries the noise of the
+    draws, so its mean would differ from gold and move with every lever.
+    """
     out = []
     for t, (m, h) in enumerate(zip(months, horizon, strict=True)):
         level = np.quantile(outcome.scenario[:, t], QUANTILES)
@@ -385,7 +396,7 @@ def _fan(months: Sequence[date], horizon: Sequence[date], outcome: Any) -> tuple
             FanMonth(
                 month=h,
                 baseline_month=m,
-                baseline=float(outcome.baseline[:, t].mean()),
+                baseline=float(history[t]),
                 level={q: float(v) for q, v in zip(QUANTILES, level, strict=True)},
                 change={q: float(v) for q, v in zip(QUANTILES, change, strict=True)},
                 probability_positive=float((outcome.delta[:, t] > 0).mean()),
@@ -525,8 +536,9 @@ def simulate_scenario(
     profit = None
     fan_profit = None
     if sim.profit is not None and d_profit is not None:
-        profit = OutcomeSummary(_history_profit(base), d_profit, summarize(sim.profit.total_delta))
-        fan_profit = _fan(months, horizon, sim.profit)
+        history = _history_profit(base)
+        profit = OutcomeSummary(float(history.sum()), d_profit, summarize(sim.profit.total_delta))
+        fan_profit = _fan(months, horizon, sim.profit, history.sum(axis=0))
     checks = _extrapolation(w, base, model.fit, items) if request.use_elasticity else ()
     idle = [f"{lid}:{key}" for lid, key, _, mask in items if not mask.any()]
     if idle:
@@ -559,7 +571,7 @@ def simulate_scenario(
         segments=segments,
         revenue=revenue,
         profit=profit,
-        fan_revenue=_fan(months, horizon, sim.revenue),
+        fan_revenue=_fan(months, horizon, sim.revenue, base.revenue.sum(axis=0)),
         fan_profit=fan_profit,
         tornado=_tornado(catalog, w, base, engine_model, segments, request.use_elasticity),
         extrapolation=checks,
@@ -570,8 +582,8 @@ def simulate_scenario(
     )
 
 
-def _history_profit(base: Baseline) -> float:
-    """Profit of the baseline months: revenue minus the costs the baseline split reproduces."""
+def _history_profit(base: Baseline) -> np.ndarray:
+    """Profit per segment and baseline month: revenue minus the costs the split reproduces."""
     assert base.unit_cost is not None and base.revenue_share is not None
     assert base.fixed_rate is not None and base.other_cost is not None
     costs = (
@@ -580,4 +592,5 @@ def _history_profit(base: Baseline) -> float:
         + base.other_cost
         + base.fixed_rate * base.available
     )
-    return float((base.revenue - costs).sum())
+    profit: np.ndarray = base.revenue - costs
+    return profit

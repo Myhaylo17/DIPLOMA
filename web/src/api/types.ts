@@ -39,6 +39,7 @@ export type QuarantineItem = S["QuarantineItem"];
 export type BenchmarksResponse = S["BenchmarksResponse"];
 export type Experiment = S["ExperimentOut"];
 export type ExplainResponse = S["ExplainResponse"];
+export type LineageResponse = S["LineageResponse"];
 
 export type DecompositionQuery = NonNullable<operations["decomposition"]["parameters"]["query"]>;
 export type OverviewQuery = NonNullable<operations["overview"]["parameters"]["query"]>;

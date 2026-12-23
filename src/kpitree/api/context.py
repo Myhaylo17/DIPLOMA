@@ -65,14 +65,8 @@ def load_catalogs(settings: Settings) -> dict[str, Catalog]:
 
 
 def analytic_path(settings: Settings, profile_id: str) -> Path:
-    """Database file of a profile: the configured file for the default profile.
-
-    A further profile with its own data (``hotel_bookings``, Phase 7) is published next to it as
-    ``analytic_<profile>.duckdb``.
-    """
-    if profile_id == settings.profile:
-        return settings.analytic_db
-    return settings.analytic_db.with_name(f"analytic_{profile_id}.duckdb")
+    """Database file of a profile (see :meth:`Settings.analytic_path`)."""
+    return settings.analytic_path(profile_id)
 
 
 def data_version(path: Path) -> str:

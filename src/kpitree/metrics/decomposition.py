@@ -5,8 +5,9 @@ query, aligns the segments of the two periods (a segment missing in a period has
 the engine treats as entry or exit), decomposes every product component with LMDI-I and
 combines them with their signs (profit = revenue - variable costs - fixed costs, KB §4.1).
 
-Periods of different length are allowed: the capacity factor ``A`` counts days, so the length
-difference is part of the capacity effect (KB §4.1). The result then carries the warning
+Periods of different length are allowed: the factor that is a total over the period (capacity
+``A``, or the volume ``N`` of a profile without capacity) counts days, so the length difference is
+part of its effect (KB §4.1). The result then carries the warning
 ``period_length_mismatch`` instead of failing.
 """
 
@@ -107,6 +108,15 @@ def _fetch(con: duckdb.DuckDBPyConnection, query: Query) -> list[tuple[Any, ...]
     return con.execute(query.sql, dict(query.params)).fetchall()
 
 
+def _length_factor(catalog: Catalog, metric: str) -> str:
+    """Name of the factor that grows with the number of days: the one that is not a ratio."""
+    for spec, _ in catalog.components(metric):
+        for f in spec.factors:
+            if f.denominator is None:
+                return catalog.registry.factors[f.id].label
+    return "first factor"
+
+
 def _align(
     rows: Sequence[tuple[Any, ...]], n_dims: int, measures: Sequence[str]
 ) -> tuple[tuple[Segment, ...], list[dict[str, list[Decimal]]]]:
@@ -151,7 +161,8 @@ def decompose(
         notices.append(
             Notice(
                 "period_length_mismatch",
-                "Periods differ in length; the difference in days is part of the capacity effect.",
+                "Periods differ in length; the difference in days is part of the "
+                f"{_length_factor(catalog, request.metric)} effect.",
                 {"base_days": request.base.days, "comparison_days": request.comparison.days},
             )
         )

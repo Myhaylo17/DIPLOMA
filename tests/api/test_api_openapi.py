@@ -41,6 +41,8 @@ EXEMPT: dict[str, str] = {
     "WhatIfMeta.n_draws": "configuration of the profile",
     "WhatIfMeta.tornado_step": "configuration of the profile",
     "WhatIfMeta.baseline_months": "configuration of the profile",
+    "AxisOut.step": "tick step of a chart axis (configuration)",
+    "AxisOut.digits": "digits of a chart axis (configuration)",
     "TermOut.sign": "sign of a term",
     "TreeNodeOut.sign": "sign of a term",
     "TreeValueOut.sign": "sign of a term",

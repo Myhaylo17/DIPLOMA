@@ -1,11 +1,13 @@
 import {
   FlaskConical,
+  GitCompareArrows,
   GitFork,
   History,
   LayoutDashboard,
   type LucideIcon,
   ShieldCheck,
   SlidersHorizontal,
+  Workflow,
 } from "lucide-react";
 import type { MetaSchema } from "@/api/types";
 
@@ -20,7 +22,7 @@ export interface PageDef {
   zone: "business" | "audit";
   icon: LucideIcon;
   filters: FilterKind[];
-  capability?: keyof MetaSchema["capabilities"];
+  capability?: "whatif" | "scd2_audit";
 }
 
 export const PAGES = {
@@ -49,6 +51,15 @@ export const PAGES = {
     filters: ["dimensions"],
     capability: "whatif",
   },
+  compare: {
+    path: "/scenarios",
+    label: "Scenario Comparison",
+    shows: "Saved scenarios side by side: what each is expected to bring, and what it risks.",
+    zone: "business",
+    icon: GitCompareArrows,
+    filters: [],
+    capability: "whatif",
+  },
   pit: {
     path: "/pit-audit",
     label: "SCD2 PIT Audit",
@@ -66,10 +77,18 @@ export const PAGES = {
     icon: ShieldCheck,
     filters: [],
   },
+  lineage: {
+    path: "/lineage",
+    label: "Data Lineage & Schema",
+    shows: "Where every table and metric comes from, and what a change would reach.",
+    zone: "audit",
+    icon: Workflow,
+    filters: [],
+  },
   methods: {
     path: "/methods",
     label: "Methods Lab (E1–E6)",
-    shows: "Why this decomposition method, checked against the alternatives and planted events.",
+    shows: "Why this decomposition method, checked against the alternatives and experiments.",
     zone: "audit",
     icon: FlaskConical,
     filters: ["period", "metric", "dimensions"],
@@ -91,4 +110,9 @@ export const ZONES = [
 
 export function isAvailable(page: PageDef, meta: MetaSchema | undefined): boolean {
   return !page.capability || !meta || meta.capabilities[page.capability];
+}
+
+/** Why the profile does not offer a page, in the profile's words. */
+export function capabilityNote(page: PageDef, meta: MetaSchema): string | null {
+  return page.capability ? meta.capabilities[`${page.capability}_note`] : null;
 }

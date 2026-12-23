@@ -1,0 +1,2200 @@
+{
+  "profile": "car_rental",
+  "layers": ["raw", "bronze", "dq_gate", "silver", "gold", "dq", "metric"],
+  "nodes": [
+    {
+      "id": "raw.bookings",
+      "label": "bookings",
+      "layer": "raw",
+      "description": "one row per booking version exported by the booking system",
+      "columns": [
+        {
+          "name": "extract_seq",
+          "type": "int64",
+          "nullable": false,
+          "description": "Monotone export watermark (gaps allowed)."
+        },
+        {
+          "name": "extract_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Export time (nightly batch after the pickup day)."
+        },
+        {
+          "name": "booking_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Booking id; duplicates are defect R01."
+        },
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": true,
+          "description": "Vehicle; null is defect R07."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class at pickup."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Pickup branch."
+        },
+        {
+          "name": "booking_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "When the booking was made (UTC)."
+        },
+        {
+          "name": "start_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Pickup time (UTC); null is defect R07."
+        },
+        {
+          "name": "end_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Return time (UTC); null is defect R07."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "description": "completed, cancelled or no_show."
+        },
+        {
+          "name": "cancelled_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Cancellation time; only for status=cancelled."
+        },
+        {
+          "name": "price_total",
+          "type": "decimal128(12, 2)",
+          "nullable": true,
+          "description": "Booked amount in `currency`; null is defect R07."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "nullable": false,
+          "description": "ISO code; anything but UAH is defect R05."
+        }
+      ],
+      "key": ["extract_seq"]
+    },
+    {
+      "id": "raw.tariff_snapshots",
+      "label": "tariff_snapshots",
+      "layer": "raw",
+      "description": "one row per (day, class, branch): the full current tariff table",
+      "columns": [
+        {
+          "name": "snapshot_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Date of the daily full snapshot (Europe/Kyiv)."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "price_per_day",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Tariff valid on snapshot_date."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "nullable": false,
+          "description": "ISO currency code."
+        }
+      ],
+      "key": ["snapshot_date", "class_id", "branch_id"]
+    },
+    {
+      "id": "raw.cost_rule_snapshots",
+      "label": "cost_rule_snapshots",
+      "layer": "raw",
+      "description": "one row per (day, class, branch): the full current cost-rule table",
+      "columns": [
+        {
+          "name": "snapshot_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Date of the daily full snapshot (Europe/Kyiv)."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "dpu_per_day",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Depreciation per available vehicle-day (A-001)."
+        },
+        {
+          "name": "fixed_daily_overhead",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Overhead per available vehicle-day."
+        },
+        {
+          "name": "variable_cost_per_rental",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Cost per rental (cleaning, admin)."
+        },
+        {
+          "name": "maintenance_pct",
+          "type": "decimal128(7, 4)",
+          "nullable": false,
+          "description": "Maintenance as a share of rental revenue."
+        }
+      ],
+      "key": ["snapshot_date", "class_id", "branch_id"]
+    },
+    {
+      "id": "raw.fleet_events",
+      "label": "fleet_events",
+      "layer": "raw",
+      "description": "one row per fleet event",
+      "columns": [
+        {
+          "name": "event_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Event id, increasing in time."
+        },
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle."
+        },
+        {
+          "name": "event_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "When the event took effect (UTC)."
+        },
+        {
+          "name": "event_type",
+          "type": "string",
+          "nullable": false,
+          "description": "added, removed, transferred or reclassified."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Class after the event (last class for removed)."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch after the event (last branch for removed)."
+        }
+      ],
+      "key": ["event_id"]
+    },
+    {
+      "id": "raw.maintenance",
+      "label": "maintenance",
+      "layer": "raw",
+      "description": "one row per maintenance window",
+      "columns": [
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle out of service."
+        },
+        {
+          "name": "start_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Start of the window (UTC)."
+        },
+        {
+          "name": "end_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "End of the window (UTC)."
+        }
+      ],
+      "key": ["vehicle_id", "start_ts"]
+    },
+    {
+      "id": "raw.dim_class",
+      "label": "dim_class",
+      "layer": "raw",
+      "description": "one row per vehicle class",
+      "columns": [
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Class code."
+        },
+        {
+          "name": "class_name",
+          "type": "string",
+          "nullable": false,
+          "description": "Display name."
+        }
+      ],
+      "key": ["class_id"]
+    },
+    {
+      "id": "raw.dim_branch",
+      "label": "dim_branch",
+      "layer": "raw",
+      "description": "one row per branch",
+      "columns": [
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch code."
+        },
+        {
+          "name": "branch_name",
+          "type": "string",
+          "nullable": false,
+          "description": "Display name."
+        },
+        {
+          "name": "city",
+          "type": "string",
+          "nullable": false,
+          "description": "City."
+        },
+        {
+          "name": "branch_type",
+          "type": "string",
+          "nullable": false,
+          "description": "airport, city_center, station or suburban."
+        },
+        {
+          "name": "price_factor",
+          "type": "double",
+          "nullable": false,
+          "description": "Tariff multiplier of the branch type (assumed)."
+        },
+        {
+          "name": "demand_factor",
+          "type": "double",
+          "nullable": false,
+          "description": "Demand multiplier of the branch type (assumed)."
+        }
+      ],
+      "key": ["branch_id"]
+    },
+    {
+      "id": "bronze_bookings",
+      "label": "bronze_bookings",
+      "layer": "bronze",
+      "description": "one row per booking version exported by the booking system, appended once per batch",
+      "columns": [
+        {
+          "name": "extract_seq",
+          "type": "int64",
+          "nullable": false,
+          "description": "Monotone export watermark (gaps allowed)."
+        },
+        {
+          "name": "extract_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Export time (nightly batch after the pickup day)."
+        },
+        {
+          "name": "booking_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Booking id; duplicates are defect R01."
+        },
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": true,
+          "description": "Vehicle; null is defect R07."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class at pickup."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Pickup branch."
+        },
+        {
+          "name": "booking_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "When the booking was made (UTC)."
+        },
+        {
+          "name": "start_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Pickup time (UTC); null is defect R07."
+        },
+        {
+          "name": "end_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Return time (UTC); null is defect R07."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "description": "completed, cancelled or no_show."
+        },
+        {
+          "name": "cancelled_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Cancellation time; only for status=cancelled."
+        },
+        {
+          "name": "price_total",
+          "type": "decimal128(12, 2)",
+          "nullable": true,
+          "description": "Booked amount in `currency`; null is defect R07."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "nullable": false,
+          "description": "ISO code; anything but UAH is defect R05."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "ETL batch that appended the row to bronze."
+        },
+        {
+          "name": "_ingested_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of ingestion (not part of content hashes)."
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw file the row came from, relative to the data dir."
+        },
+        {
+          "name": "_row_hash",
+          "type": "string",
+          "nullable": false,
+          "description": "SHA-256 of the source columns (idempotent appends)."
+        }
+      ],
+      "key": ["extract_seq"]
+    },
+    {
+      "id": "bronze_tariff_snapshots",
+      "label": "bronze_tariff_snapshots",
+      "layer": "bronze",
+      "description": "one row per (day, class, branch): the full current tariff table, appended once per batch",
+      "columns": [
+        {
+          "name": "snapshot_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Date of the daily full snapshot (Europe/Kyiv)."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "price_per_day",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Tariff valid on snapshot_date."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "nullable": false,
+          "description": "ISO currency code."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "ETL batch that appended the row to bronze."
+        },
+        {
+          "name": "_ingested_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of ingestion (not part of content hashes)."
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw file the row came from, relative to the data dir."
+        },
+        {
+          "name": "_row_hash",
+          "type": "string",
+          "nullable": false,
+          "description": "SHA-256 of the source columns (idempotent appends)."
+        }
+      ],
+      "key": ["snapshot_date", "class_id", "branch_id"]
+    },
+    {
+      "id": "bronze_cost_rule_snapshots",
+      "label": "bronze_cost_rule_snapshots",
+      "layer": "bronze",
+      "description": "one row per (day, class, branch): the full current cost-rule table, appended once per batch",
+      "columns": [
+        {
+          "name": "snapshot_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Date of the daily full snapshot (Europe/Kyiv)."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "dpu_per_day",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Depreciation per available vehicle-day (A-001)."
+        },
+        {
+          "name": "fixed_daily_overhead",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Overhead per available vehicle-day."
+        },
+        {
+          "name": "variable_cost_per_rental",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Cost per rental (cleaning, admin)."
+        },
+        {
+          "name": "maintenance_pct",
+          "type": "decimal128(7, 4)",
+          "nullable": false,
+          "description": "Maintenance as a share of rental revenue."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "ETL batch that appended the row to bronze."
+        },
+        {
+          "name": "_ingested_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of ingestion (not part of content hashes)."
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw file the row came from, relative to the data dir."
+        },
+        {
+          "name": "_row_hash",
+          "type": "string",
+          "nullable": false,
+          "description": "SHA-256 of the source columns (idempotent appends)."
+        }
+      ],
+      "key": ["snapshot_date", "class_id", "branch_id"]
+    },
+    {
+      "id": "bronze_fleet_events",
+      "label": "bronze_fleet_events",
+      "layer": "bronze",
+      "description": "one row per fleet event, appended once per batch",
+      "columns": [
+        {
+          "name": "event_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Event id, increasing in time."
+        },
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle."
+        },
+        {
+          "name": "event_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "When the event took effect (UTC)."
+        },
+        {
+          "name": "event_type",
+          "type": "string",
+          "nullable": false,
+          "description": "added, removed, transferred or reclassified."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Class after the event (last class for removed)."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch after the event (last branch for removed)."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "ETL batch that appended the row to bronze."
+        },
+        {
+          "name": "_ingested_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of ingestion (not part of content hashes)."
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw file the row came from, relative to the data dir."
+        },
+        {
+          "name": "_row_hash",
+          "type": "string",
+          "nullable": false,
+          "description": "SHA-256 of the source columns (idempotent appends)."
+        }
+      ],
+      "key": ["event_id"]
+    },
+    {
+      "id": "bronze_maintenance",
+      "label": "bronze_maintenance",
+      "layer": "bronze",
+      "description": "one row per maintenance window, appended once per batch",
+      "columns": [
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle out of service."
+        },
+        {
+          "name": "start_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Start of the window (UTC)."
+        },
+        {
+          "name": "end_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "End of the window (UTC)."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "ETL batch that appended the row to bronze."
+        },
+        {
+          "name": "_ingested_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of ingestion (not part of content hashes)."
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw file the row came from, relative to the data dir."
+        },
+        {
+          "name": "_row_hash",
+          "type": "string",
+          "nullable": false,
+          "description": "SHA-256 of the source columns (idempotent appends)."
+        }
+      ],
+      "key": ["vehicle_id", "start_ts"]
+    },
+    {
+      "id": "bronze_dim_class",
+      "label": "bronze_dim_class",
+      "layer": "bronze",
+      "description": "one row per vehicle class, appended once per batch",
+      "columns": [
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Class code."
+        },
+        {
+          "name": "class_name",
+          "type": "string",
+          "nullable": false,
+          "description": "Display name."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "ETL batch that appended the row to bronze."
+        },
+        {
+          "name": "_ingested_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of ingestion (not part of content hashes)."
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw file the row came from, relative to the data dir."
+        },
+        {
+          "name": "_row_hash",
+          "type": "string",
+          "nullable": false,
+          "description": "SHA-256 of the source columns (idempotent appends)."
+        }
+      ],
+      "key": ["class_id"]
+    },
+    {
+      "id": "bronze_dim_branch",
+      "label": "bronze_dim_branch",
+      "layer": "bronze",
+      "description": "one row per branch, appended once per batch",
+      "columns": [
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch code."
+        },
+        {
+          "name": "branch_name",
+          "type": "string",
+          "nullable": false,
+          "description": "Display name."
+        },
+        {
+          "name": "city",
+          "type": "string",
+          "nullable": false,
+          "description": "City."
+        },
+        {
+          "name": "branch_type",
+          "type": "string",
+          "nullable": false,
+          "description": "airport, city_center, station or suburban."
+        },
+        {
+          "name": "price_factor",
+          "type": "double",
+          "nullable": false,
+          "description": "Tariff multiplier of the branch type (assumed)."
+        },
+        {
+          "name": "demand_factor",
+          "type": "double",
+          "nullable": false,
+          "description": "Demand multiplier of the branch type (assumed)."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "ETL batch that appended the row to bronze."
+        },
+        {
+          "name": "_ingested_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of ingestion (not part of content hashes)."
+        },
+        {
+          "name": "_source_file",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw file the row came from, relative to the data dir."
+        },
+        {
+          "name": "_row_hash",
+          "type": "string",
+          "nullable": false,
+          "description": "SHA-256 of the source columns (idempotent appends)."
+        }
+      ],
+      "key": ["branch_id"]
+    },
+    {
+      "id": "dq_gate",
+      "label": "DQ Gate",
+      "layer": "dq_gate",
+      "description": "Rules R01, R02, R03, R04, R05, R06, R07, R08, R09, R10 (KB §3.11)",
+      "columns": [],
+      "key": []
+    },
+    {
+      "id": "silver_bookings",
+      "label": "silver_bookings",
+      "layer": "silver",
+      "description": "one row per accepted booking (bronze minus quarantine)",
+      "columns": [
+        {
+          "name": "extract_seq",
+          "type": "int64",
+          "nullable": false,
+          "description": "Monotone export watermark (gaps allowed)."
+        },
+        {
+          "name": "extract_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Export time (nightly batch after the pickup day)."
+        },
+        {
+          "name": "booking_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Booking id; duplicates are defect R01."
+        },
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle; null is defect R07."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class at pickup."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Pickup branch."
+        },
+        {
+          "name": "booking_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "When the booking was made (UTC)."
+        },
+        {
+          "name": "start_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Pickup time (UTC); null is defect R07."
+        },
+        {
+          "name": "end_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Return time (UTC); null is defect R07."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "description": "completed, cancelled or no_show."
+        },
+        {
+          "name": "cancelled_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Cancellation time; only for status=cancelled."
+        },
+        {
+          "name": "price_total",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Booked amount in `currency`; null is defect R07."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "nullable": false,
+          "description": "ISO code; anything but UAH is defect R05."
+        },
+        {
+          "name": "booking_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local date (Europe/Kyiv) of booking_ts; PIT join key."
+        },
+        {
+          "name": "pickup_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local date (Europe/Kyiv) of start_ts."
+        },
+        {
+          "name": "billing_days",
+          "type": "int32",
+          "nullable": false,
+          "description": "Rental days billed: round((end - start) / 24 h)."
+        },
+        {
+          "name": "dq_warning",
+          "type": "string",
+          "nullable": true,
+          "description": "R08 if the price is outside the tariff band."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Bronze batch of the row."
+        }
+      ],
+      "key": ["booking_id"]
+    },
+    {
+      "id": "dim_tariffs",
+      "label": "dim_tariffs",
+      "layer": "silver",
+      "description": "one tariff version (SCD2, from snapshots)",
+      "columns": [
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "version",
+          "type": "int32",
+          "nullable": false,
+          "description": "1-based version number within the segment."
+        },
+        {
+          "name": "price_per_day",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Tariff of this version."
+        },
+        {
+          "name": "valid_from",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "First day (inclusive)."
+        },
+        {
+          "name": "valid_to",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "First day after the version (exclusive); 9999-12-31 if open."
+        },
+        {
+          "name": "is_current",
+          "type": "bool",
+          "nullable": false,
+          "description": "True for the last version."
+        }
+      ],
+      "key": ["class_id", "branch_id", "version"]
+    },
+    {
+      "id": "dim_cost_rules",
+      "label": "dim_cost_rules",
+      "layer": "silver",
+      "description": "one cost-rule version (SCD2, snapshots)",
+      "columns": [
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "version",
+          "type": "int32",
+          "nullable": false,
+          "description": "1-based version number within the segment."
+        },
+        {
+          "name": "dpu_per_day",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Depreciation per available vehicle-day."
+        },
+        {
+          "name": "fixed_daily_overhead",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Overhead per available vehicle-day."
+        },
+        {
+          "name": "variable_cost_per_rental",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Cost per rental."
+        },
+        {
+          "name": "maintenance_pct",
+          "type": "decimal128(7, 4)",
+          "nullable": false,
+          "description": "Maintenance share of revenue."
+        },
+        {
+          "name": "valid_from",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "First day (inclusive)."
+        },
+        {
+          "name": "valid_to",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "First day after the version (exclusive); 9999-12-31 if open."
+        },
+        {
+          "name": "is_current",
+          "type": "bool",
+          "nullable": false,
+          "description": "True for the last version."
+        }
+      ],
+      "key": ["class_id", "branch_id", "version"]
+    },
+    {
+      "id": "dim_fleet",
+      "label": "dim_fleet",
+      "layer": "silver",
+      "description": "one vehicle membership interval (SCD2, events)",
+      "columns": [
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle."
+        },
+        {
+          "name": "version",
+          "type": "int32",
+          "nullable": false,
+          "description": "1-based version number within the vehicle."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Class during the interval."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch during the interval."
+        },
+        {
+          "name": "added_on",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local date the vehicle joined the fleet."
+        },
+        {
+          "name": "removed_on",
+          "type": "date32[day]",
+          "nullable": true,
+          "description": "Local date the vehicle left; null while in the fleet."
+        },
+        {
+          "name": "valid_from",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Interval start (UTC, inclusive)."
+        },
+        {
+          "name": "valid_to",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Interval end (UTC, exclusive); 9999-12-31 if open."
+        },
+        {
+          "name": "is_current",
+          "type": "bool",
+          "nullable": false,
+          "description": "True for the last version."
+        }
+      ],
+      "key": ["vehicle_id", "version"]
+    },
+    {
+      "id": "silver_maintenance",
+      "label": "silver_maintenance",
+      "layer": "silver",
+      "description": "one maintenance window (deduplicated)",
+      "columns": [
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle out of service."
+        },
+        {
+          "name": "start_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Start of the window (UTC)."
+        },
+        {
+          "name": "end_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "End of the window (UTC)."
+        }
+      ],
+      "key": ["vehicle_id", "start_ts"]
+    },
+    {
+      "id": "vehicle_days",
+      "label": "vehicle_days",
+      "layer": "silver",
+      "description": "one row per vehicle x local day x fleet version the vehicle was in the fleet",
+      "columns": [
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle."
+        },
+        {
+          "name": "date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local calendar day (Europe/Kyiv)."
+        },
+        {
+          "name": "fleet_version",
+          "type": "int32",
+          "nullable": false,
+          "description": "dim_fleet version covering this part of the day."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Class of the fleet version."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch of the fleet version."
+        },
+        {
+          "name": "day_hours",
+          "type": "double",
+          "nullable": false,
+          "description": "Length of the local day: 23, 24 or 25 (DST)."
+        },
+        {
+          "name": "fleet_hours",
+          "type": "double",
+          "nullable": false,
+          "description": "Hours of the day in the fleet under this version."
+        },
+        {
+          "name": "maintenance_hours",
+          "type": "double",
+          "nullable": false,
+          "description": "Of those, hours in maintenance."
+        },
+        {
+          "name": "in_service",
+          "type": "bool",
+          "nullable": false,
+          "description": "fleet_hours > maintenance_hours."
+        },
+        {
+          "name": "available_days",
+          "type": "double",
+          "nullable": false,
+          "description": "(fleet - maintenance hours) / day_hours."
+        },
+        {
+          "name": "rented_hours",
+          "type": "double",
+          "nullable": false,
+          "description": "Hours occupied by completed rentals."
+        },
+        {
+          "name": "rented_days",
+          "type": "double",
+          "nullable": false,
+          "description": "rented_hours / day_hours."
+        },
+        {
+          "name": "pickups",
+          "type": "int32",
+          "nullable": false,
+          "description": "Completed rentals starting on this vehicle-day."
+        },
+        {
+          "name": "prorated_revenue",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Revenue of completed rentals falling on this day."
+        }
+      ],
+      "key": ["vehicle_id", "date", "fleet_version"]
+    },
+    {
+      "id": "dim_date",
+      "label": "dim_date",
+      "layer": "gold",
+      "description": "one local calendar day",
+      "columns": [
+        {
+          "name": "date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local calendar day (Europe/Kyiv)."
+        },
+        {
+          "name": "period",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "First day of the month."
+        },
+        {
+          "name": "year",
+          "type": "int32",
+          "nullable": false,
+          "description": "Calendar year."
+        },
+        {
+          "name": "quarter",
+          "type": "int32",
+          "nullable": false,
+          "description": "Quarter 1-4."
+        },
+        {
+          "name": "month",
+          "type": "int32",
+          "nullable": false,
+          "description": "Month 1-12."
+        },
+        {
+          "name": "iso_year",
+          "type": "int32",
+          "nullable": false,
+          "description": "ISO-8601 week-numbering year."
+        },
+        {
+          "name": "iso_week",
+          "type": "int32",
+          "nullable": false,
+          "description": "ISO-8601 week 1-53."
+        },
+        {
+          "name": "day_of_week",
+          "type": "int32",
+          "nullable": false,
+          "description": "ISO day of week, 1 = Monday."
+        },
+        {
+          "name": "is_weekend",
+          "type": "bool",
+          "nullable": false,
+          "description": "Saturday or Sunday."
+        },
+        {
+          "name": "day_start_utc",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Local midnight in UTC (inclusive)."
+        },
+        {
+          "name": "day_end_utc",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Next local midnight in UTC (exclusive)."
+        },
+        {
+          "name": "day_hours",
+          "type": "double",
+          "nullable": false,
+          "description": "23, 24 or 25."
+        }
+      ],
+      "key": ["date"]
+    },
+    {
+      "id": "dim_class",
+      "label": "dim_class",
+      "layer": "gold",
+      "description": "one vehicle class",
+      "columns": [
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Class code."
+        },
+        {
+          "name": "class_name",
+          "type": "string",
+          "nullable": false,
+          "description": "Display name."
+        }
+      ],
+      "key": ["class_id"]
+    },
+    {
+      "id": "dim_branch",
+      "label": "dim_branch",
+      "layer": "gold",
+      "description": "one branch",
+      "columns": [
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch code."
+        },
+        {
+          "name": "branch_name",
+          "type": "string",
+          "nullable": false,
+          "description": "Display name."
+        },
+        {
+          "name": "city",
+          "type": "string",
+          "nullable": false,
+          "description": "City."
+        },
+        {
+          "name": "branch_type",
+          "type": "string",
+          "nullable": false,
+          "description": "airport, city_center, station or suburban."
+        },
+        {
+          "name": "price_factor",
+          "type": "double",
+          "nullable": false,
+          "description": "Tariff multiplier of the branch type (assumed)."
+        },
+        {
+          "name": "demand_factor",
+          "type": "double",
+          "nullable": false,
+          "description": "Demand multiplier of the branch type (assumed)."
+        }
+      ],
+      "key": ["branch_id"]
+    },
+    {
+      "id": "fact_bookings",
+      "label": "fact_bookings",
+      "layer": "gold",
+      "description": "one accepted booking with its point-in-time tariff",
+      "columns": [
+        {
+          "name": "extract_seq",
+          "type": "int64",
+          "nullable": false,
+          "description": "Monotone export watermark (gaps allowed)."
+        },
+        {
+          "name": "extract_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Export time (nightly batch after the pickup day)."
+        },
+        {
+          "name": "booking_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Booking id; duplicates are defect R01."
+        },
+        {
+          "name": "vehicle_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "Vehicle; null is defect R07."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class at pickup."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Pickup branch."
+        },
+        {
+          "name": "booking_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "When the booking was made (UTC)."
+        },
+        {
+          "name": "start_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Pickup time (UTC); null is defect R07."
+        },
+        {
+          "name": "end_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Return time (UTC); null is defect R07."
+        },
+        {
+          "name": "status",
+          "type": "string",
+          "nullable": false,
+          "description": "completed, cancelled or no_show."
+        },
+        {
+          "name": "cancelled_ts",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": true,
+          "description": "Cancellation time; only for status=cancelled."
+        },
+        {
+          "name": "price_total",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Booked amount in `currency`; null is defect R07."
+        },
+        {
+          "name": "currency",
+          "type": "string",
+          "nullable": false,
+          "description": "ISO code; anything but UAH is defect R05."
+        },
+        {
+          "name": "booking_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local date (Europe/Kyiv) of booking_ts; PIT join key."
+        },
+        {
+          "name": "pickup_date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local date (Europe/Kyiv) of start_ts."
+        },
+        {
+          "name": "billing_days",
+          "type": "int32",
+          "nullable": false,
+          "description": "Rental days billed: round((end - start) / 24 h)."
+        },
+        {
+          "name": "dq_warning",
+          "type": "string",
+          "nullable": true,
+          "description": "R08 if the price is outside the tariff band."
+        },
+        {
+          "name": "_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Bronze batch of the row."
+        },
+        {
+          "name": "tariff_version",
+          "type": "int32",
+          "nullable": false,
+          "description": "dim_tariffs version valid on booking_date (PIT)."
+        },
+        {
+          "name": "tariff_price_per_day",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Price per day of that version."
+        }
+      ],
+      "key": ["booking_id"]
+    },
+    {
+      "id": "gold_kpi_daily",
+      "label": "gold_kpi_daily",
+      "layer": "gold",
+      "description": "one (local day, class, branch) with fleet or bookings",
+      "columns": [
+        {
+          "name": "date",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Local calendar day."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "fleet_count",
+          "type": "double",
+          "nullable": false,
+          "description": "Vehicles in the fleet (mean over the days)."
+        },
+        {
+          "name": "available_days",
+          "type": "double",
+          "nullable": false,
+          "description": "In-service vehicle-days (A)."
+        },
+        {
+          "name": "rented_days",
+          "type": "double",
+          "nullable": false,
+          "description": "Rented vehicle-days, prorated by day."
+        },
+        {
+          "name": "bookings_count",
+          "type": "int64",
+          "nullable": false,
+          "description": "Completed bookings with pickup in the period."
+        },
+        {
+          "name": "cancelled_count",
+          "type": "int64",
+          "nullable": false,
+          "description": "Cancelled and no-show bookings, pickup in period."
+        },
+        {
+          "name": "revenue",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Recognized revenue, prorated by day."
+        },
+        {
+          "name": "variable_costs",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Per-rental cost on pickup day + maintenance % x revenue."
+        },
+        {
+          "name": "fixed_costs",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "(dpu + overhead) x available vehicle-days."
+        },
+        {
+          "name": "profit",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "revenue - variable_costs - fixed_costs (may be negative)."
+        }
+      ],
+      "key": ["date", "class_id", "branch_id"]
+    },
+    {
+      "id": "gold_kpi_agg",
+      "label": "gold_kpi_agg",
+      "layer": "gold",
+      "description": "one (month, class, branch); complete months up to the data as-of date only",
+      "columns": [
+        {
+          "name": "period",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "First day of the month (Europe/Kyiv)."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "fleet_count",
+          "type": "double",
+          "nullable": false,
+          "description": "Vehicles in the fleet (mean over the days)."
+        },
+        {
+          "name": "available_days",
+          "type": "double",
+          "nullable": false,
+          "description": "In-service vehicle-days (A)."
+        },
+        {
+          "name": "rented_days",
+          "type": "double",
+          "nullable": false,
+          "description": "Rented vehicle-days, prorated by day."
+        },
+        {
+          "name": "bookings_count",
+          "type": "int64",
+          "nullable": false,
+          "description": "Completed bookings with pickup in the period."
+        },
+        {
+          "name": "cancelled_count",
+          "type": "int64",
+          "nullable": false,
+          "description": "Cancelled and no-show bookings, pickup in period."
+        },
+        {
+          "name": "revenue",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Recognized revenue, prorated by day."
+        },
+        {
+          "name": "variable_costs",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Per-rental cost on pickup day + maintenance % x revenue."
+        },
+        {
+          "name": "fixed_costs",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "(dpu + overhead) x available vehicle-days."
+        },
+        {
+          "name": "profit",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "revenue - variable_costs - fixed_costs (may be negative)."
+        }
+      ],
+      "key": ["period", "class_id", "branch_id"]
+    },
+    {
+      "id": "etl_meta",
+      "label": "etl_meta",
+      "layer": "gold",
+      "description": "one fact about the published data (run id, as-of date, content hashes)",
+      "columns": [
+        {
+          "name": "key",
+          "type": "string",
+          "nullable": false,
+          "description": "Name of the fact."
+        },
+        {
+          "name": "value",
+          "type": "string",
+          "nullable": false,
+          "description": "Value (JSON for structured values)."
+        }
+      ],
+      "key": ["key"]
+    },
+    {
+      "id": "quarantine_records",
+      "label": "quarantine_records",
+      "layer": "dq",
+      "description": "one rejected source row",
+      "columns": [
+        {
+          "name": "batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Bronze batch of the rejected row."
+        },
+        {
+          "name": "detected_batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Batch whose DQ run rejected it first."
+        },
+        {
+          "name": "source_table",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw table of the row."
+        },
+        {
+          "name": "extract_seq",
+          "type": "int64",
+          "nullable": false,
+          "description": "Watermark of the row."
+        },
+        {
+          "name": "booking_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "booking_id of the row."
+        },
+        {
+          "name": "rule_code",
+          "type": "string",
+          "nullable": false,
+          "description": "First error rule the row failed."
+        },
+        {
+          "name": "rule_name",
+          "type": "string",
+          "nullable": false,
+          "description": "Machine name of the rule."
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "nullable": false,
+          "description": "Always error."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "nullable": false,
+          "description": "Human-readable reason with the offending values."
+        },
+        {
+          "name": "raw_payload",
+          "type": "string",
+          "nullable": false,
+          "description": "The source row as JSON (UTC timestamps)."
+        },
+        {
+          "name": "detected_at",
+          "type": "timestamp[us, tz=UTC]",
+          "nullable": false,
+          "description": "Wall-clock time of the DQ run (not hashed)."
+        }
+      ],
+      "key": ["source_table", "extract_seq"]
+    },
+    {
+      "id": "dq_warnings",
+      "label": "dq_warnings",
+      "layer": "dq",
+      "description": "one accepted row flagged by a warning rule",
+      "columns": [
+        {
+          "name": "batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Bronze batch of the row."
+        },
+        {
+          "name": "source_table",
+          "type": "string",
+          "nullable": false,
+          "description": "Raw table of the row."
+        },
+        {
+          "name": "extract_seq",
+          "type": "int64",
+          "nullable": false,
+          "description": "Watermark of the row."
+        },
+        {
+          "name": "booking_id",
+          "type": "int64",
+          "nullable": false,
+          "description": "booking_id of the row."
+        },
+        {
+          "name": "rule_code",
+          "type": "string",
+          "nullable": false,
+          "description": "Warning rule (R08)."
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "nullable": false,
+          "description": "Always warning."
+        },
+        {
+          "name": "reason",
+          "type": "string",
+          "nullable": false,
+          "description": "Human-readable reason."
+        },
+        {
+          "name": "expected_amount",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "tariff_price_per_day x billing_days."
+        },
+        {
+          "name": "actual_amount",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "price_total."
+        },
+        {
+          "name": "deviation",
+          "type": "double",
+          "nullable": false,
+          "description": "actual / expected - 1."
+        }
+      ],
+      "key": ["source_table", "extract_seq"]
+    },
+    {
+      "id": "dq_alerts",
+      "label": "dq_alerts",
+      "layer": "dq",
+      "description": "one segment-month with negative profit (business fact, not a data error)",
+      "columns": [
+        {
+          "name": "period",
+          "type": "date32[day]",
+          "nullable": false,
+          "description": "Month."
+        },
+        {
+          "name": "class_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Vehicle class."
+        },
+        {
+          "name": "branch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Branch."
+        },
+        {
+          "name": "rule_code",
+          "type": "string",
+          "nullable": false,
+          "description": "Alert rule (R09)."
+        },
+        {
+          "name": "severity",
+          "type": "string",
+          "nullable": false,
+          "description": "Always alert."
+        },
+        {
+          "name": "revenue",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Revenue of the segment-month."
+        },
+        {
+          "name": "profit",
+          "type": "decimal128(12, 2)",
+          "nullable": false,
+          "description": "Profit of the segment-month (< 0)."
+        },
+        {
+          "name": "margin",
+          "type": "double",
+          "nullable": true,
+          "description": "profit / revenue; null if revenue is 0."
+        }
+      ],
+      "key": ["period", "class_id", "branch_id"]
+    },
+    {
+      "id": "dq_batch_summary",
+      "label": "dq_batch_summary",
+      "layer": "dq",
+      "description": "one bronze batch of bookings, as judged by the latest DQ run",
+      "columns": [
+        {
+          "name": "batch_id",
+          "type": "string",
+          "nullable": false,
+          "description": "Batch."
+        },
+        {
+          "name": "rows_in",
+          "type": "int64",
+          "nullable": false,
+          "description": "Booking rows the batch appended to bronze."
+        },
+        {
+          "name": "rows_ok",
+          "type": "int64",
+          "nullable": false,
+          "description": "Of those, accepted into silver."
+        },
+        {
+          "name": "rows_warned",
+          "type": "int64",
+          "nullable": false,
+          "description": "Of the accepted, flagged by a warning rule."
+        },
+        {
+          "name": "rows_quarantined",
+          "type": "int64",
+          "nullable": false,
+          "description": "Of those, quarantined."
+        },
+        {
+          "name": "health_score",
+          "type": "double",
+          "nullable": true,
+          "description": "1 - quarantined / rows_in; null if rows_in = 0."
+        }
+      ],
+      "key": ["batch_id"]
+    },
+    {
+      "id": "metric.revenue",
+      "label": "Revenue",
+      "layer": "metric",
+      "description": "revenue = A · U · S_i · P_i",
+      "columns": [],
+      "key": []
+    },
+    {
+      "id": "metric.variable_costs",
+      "label": "Variable costs",
+      "layer": "metric",
+      "description": "variable_costs = A · U · S_i · c_i",
+      "columns": [],
+      "key": []
+    },
+    {
+      "id": "metric.fixed_costs",
+      "label": "Fixed costs",
+      "layer": "metric",
+      "description": "fixed_costs = A · a_i · f_i",
+      "columns": [],
+      "key": []
+    },
+    {
+      "id": "metric.profit",
+      "label": "Profit",
+      "layer": "metric",
+      "description": "profit = revenue - variable_costs - fixed_costs",
+      "columns": [],
+      "key": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "raw.bookings",
+      "target": "bronze_bookings",
+      "note": "append with lineage columns"
+    },
+    {
+      "source": "raw.tariff_snapshots",
+      "target": "bronze_tariff_snapshots",
+      "note": "append with lineage columns"
+    },
+    {
+      "source": "raw.cost_rule_snapshots",
+      "target": "bronze_cost_rule_snapshots",
+      "note": "append with lineage columns"
+    },
+    {
+      "source": "raw.fleet_events",
+      "target": "bronze_fleet_events",
+      "note": "append with lineage columns"
+    },
+    {
+      "source": "raw.maintenance",
+      "target": "bronze_maintenance",
+      "note": "append with lineage columns"
+    },
+    {
+      "source": "raw.dim_class",
+      "target": "bronze_dim_class",
+      "note": "append with lineage columns"
+    },
+    {
+      "source": "raw.dim_branch",
+      "target": "bronze_dim_branch",
+      "note": "append with lineage columns"
+    },
+    {
+      "source": "bronze_bookings",
+      "target": "dq_gate",
+      "note": "error rules R01-R07 and R10; R08 flags; R09 on gold"
+    },
+    {
+      "source": "dim_tariffs",
+      "target": "dq_gate",
+      "note": "R04 and R08 read the derived tariff versions"
+    },
+    {
+      "source": "dim_fleet",
+      "target": "dq_gate",
+      "note": "R06 reads the derived fleet versions"
+    },
+    {
+      "source": "dq_gate",
+      "target": "silver_bookings",
+      "note": "rows that pass every error rule"
+    },
+    {
+      "source": "dq_gate",
+      "target": "quarantine_records",
+      "note": "first failed error rule, raw payload kept"
+    },
+    {
+      "source": "dq_gate",
+      "target": "dq_warnings",
+      "note": "R08 price outside the tariff band"
+    },
+    {
+      "source": "bronze_bookings",
+      "target": "dq_batch_summary",
+      "note": "rows in per batch"
+    },
+    {
+      "source": "quarantine_records",
+      "target": "dq_batch_summary",
+      "note": "rows quarantined per batch"
+    },
+    {
+      "source": "dq_warnings",
+      "target": "dq_batch_summary",
+      "note": "rows flagged per batch"
+    },
+    {
+      "source": "bronze_tariff_snapshots",
+      "target": "dim_tariffs",
+      "note": "SCD2 from daily snapshots"
+    },
+    {
+      "source": "bronze_cost_rule_snapshots",
+      "target": "dim_cost_rules",
+      "note": "SCD2 from daily snapshots"
+    },
+    {
+      "source": "bronze_fleet_events",
+      "target": "dim_fleet",
+      "note": "SCD2 from events"
+    },
+    {
+      "source": "bronze_maintenance",
+      "target": "silver_maintenance",
+      "note": "cleaned maintenance windows"
+    },
+    {
+      "source": "dim_fleet",
+      "target": "vehicle_days",
+      "note": "fleet version per vehicle and local day"
+    },
+    {
+      "source": "silver_maintenance",
+      "target": "vehicle_days",
+      "note": "in-service days (A-016)"
+    },
+    {
+      "source": "silver_bookings",
+      "target": "vehicle_days",
+      "note": "rentals prorated by local day"
+    },
+    {
+      "source": "dim_date",
+      "target": "vehicle_days",
+      "note": "local day boundaries (Europe/Kyiv)"
+    },
+    {
+      "source": "silver_bookings",
+      "target": "fact_bookings",
+      "note": "accepted bookings"
+    },
+    {
+      "source": "dim_tariffs",
+      "target": "fact_bookings",
+      "note": "point-in-time tariff: booking_date >= valid_from AND < valid_to"
+    },
+    {
+      "source": "vehicle_days",
+      "target": "gold_kpi_daily",
+      "note": "available days, rented days, prorated revenue"
+    },
+    {
+      "source": "silver_bookings",
+      "target": "gold_kpi_daily",
+      "note": "bookings count"
+    },
+    {
+      "source": "dim_cost_rules",
+      "target": "gold_kpi_daily",
+      "note": "point-in-time cost rules (A-001)"
+    },
+    {
+      "source": "gold_kpi_daily",
+      "target": "gold_kpi_agg",
+      "note": "sum over complete months"
+    },
+    {
+      "source": "gold_kpi_agg",
+      "target": "dq_alerts",
+      "note": "R09 negative segment-month margin"
+    },
+    {
+      "source": "bronze_dim_class",
+      "target": "dim_class",
+      "note": "copy"
+    },
+    {
+      "source": "bronze_dim_branch",
+      "target": "dim_branch",
+      "note": "copy"
+    },
+    {
+      "source": "gold_kpi_agg",
+      "target": "metric.revenue",
+      "note": "whole months"
+    },
+    {
+      "source": "gold_kpi_daily",
+      "target": "metric.revenue",
+      "note": "any date range"
+    },
+    {
+      "source": "gold_kpi_agg",
+      "target": "metric.variable_costs",
+      "note": "whole months"
+    },
+    {
+      "source": "gold_kpi_daily",
+      "target": "metric.variable_costs",
+      "note": "any date range"
+    },
+    {
+      "source": "gold_kpi_agg",
+      "target": "metric.fixed_costs",
+      "note": "whole months"
+    },
+    {
+      "source": "gold_kpi_daily",
+      "target": "metric.fixed_costs",
+      "note": "any date range"
+    },
+    {
+      "source": "gold_kpi_agg",
+      "target": "metric.profit",
+      "note": "whole months"
+    },
+    {
+      "source": "gold_kpi_daily",
+      "target": "metric.profit",
+      "note": "any date range"
+    }
+  ],
+  "impact_of": "silver_bookings",
+  "impacted": [
+    "vehicle_days",
+    "fact_bookings",
+    "gold_kpi_daily",
+    "gold_kpi_agg",
+    "dq_alerts",
+    "metric.revenue",
+    "metric.variable_costs",
+    "metric.fixed_costs",
+    "metric.profit"
+  ],
+  "upstream": [
+    "raw.bookings",
+    "raw.tariff_snapshots",
+    "raw.fleet_events",
+    "bronze_bookings",
+    "bronze_tariff_snapshots",
+    "bronze_fleet_events",
+    "dq_gate",
+    "dim_tariffs",
+    "dim_fleet"
+  ],
+  "profile_yaml": "# Car-rental profile (KB §1.1, §4.1). Identifiers below form the SQL allow-list (ADR-0007).\nid: car_rental\nlabel: Car Rental (Full)\ndata_label: Synthetic (calibrated)\ncurrency: {code: UAH, symbol: \"₴\"}\n\nsource:\n  monthly: {table: gold_kpi_agg, time_column: period}  # complete months only\n  daily: {table: gold_kpi_daily, time_column: date}     # any date range\n  measures:\n    available_days: available_days\n    rented_days: rented_days\n    revenue: revenue\n    variable_costs: variable_costs\n    fixed_costs: fixed_costs\n\ndimensions:\n  class: {column: class_id, label: Class}\n  branch:\n    column: branch_id\n    label: Branch\n    # Display names only (A-039), the cities of dim_branch: links and the API keep the stable ids.\n    value_labels:\n      BR01: Kyiv\n      BR02: Lviv\n      BR03: Odesa\n      BR04: Dnipro\n      BR05: Kharkiv\n      BR06: Zaporizhzhia\n      BR07: Vinnytsia\n      BR08: Poltava\n      BR09: Chernivtsi\nsegment_by: [class, branch]\n\ndefault_metric: revenue\nmetrics:\n  revenue: {factors: [capacity, utilization, demand_mix, price]}\n  variable_costs: {factors: [capacity, utilization, demand_mix, variable_rate]}\n  fixed_costs: {factors: [capacity, fleet_mix, overhead_rate]}\n  profit:\n    terms:\n      - {metric: revenue, sign: 1}\n      - {metric: variable_costs, sign: -1}\n      - {metric: fixed_costs, sign: -1}\n\ncapabilities:\n  scd2_audit: true\n  whatif: true\n  capacity_cap: true\n\naudit:\n  tariffs:\n    label: Tariffs\n    fact_table: fact_bookings\n    date_column: booking_date\n    quantity_column: billing_days\n    pit_rate_column: tariff_price_per_day\n    row_filter: {column: status, equals: completed}\n    versions_table: dim_tariffs\n    rate_column: price_per_day\n    current_column: is_current\n    version_column: version\n    valid_from_column: valid_from\n    valid_to_column: valid_to\n    keys: [class, branch]\n\n# Overview page (KB §6.4). A KPI is a signed sum of measures, or a ratio of two sums.\noverview:\n  kpis:\n    - {id: revenue, label: Revenue, unit: money, numerator: [revenue]}\n    - {id: profit, label: Profit, unit: money, numerator: [revenue, -variable_costs, -fixed_costs]}\n    - {id: utilization, label: Utilization, unit: share, numerator: [rented_days], denominator: [available_days]}\n    - {id: margin, label: Margin, unit: share, numerator: [revenue, -variable_costs, -fixed_costs], denominator: [revenue]}\n  matrix:\n    x: utilization\n    y: margin\n    size: revenue\n    x_axis: {step: 0.1}\n    y_axis: {step: 0.1}\n    quadrants: {high_high: Stars, high_low: Volume Trap, low_high: Underused Potential, low_low: Laggards}\n\n# What-If (KB §4.3). Lever values are fractions (0.10 = +10 %) per value of `by`.\nwhatif:\n  capacity: available_days\n  u_cap: 0.92                # practical utilisation cap (KB §4.3)\n  baseline_months: 12        # the last complete months, repeated as the horizon\n  n_draws: 1000\n  tornado_step: 0.10         # tornado: each lever at -10 % and +10 %\n  elasticity:\n    quantity: rented_days\n    revenue: revenue         # price = revenue / rented days (factor P_i)\n    group_by: class\n  costs:\n    variable: variable_costs\n    revenue_share:           # maintenance share of revenue, PIT per day, averaged per month\n      table: dim_cost_rules\n      rate_column: maintenance_pct\n      valid_from_column: valid_from\n      valid_to_column: valid_to\n      keys: [class, branch]\n    fixed: fixed_costs\n  levers:\n    price: {label: Price Δ, kind: price, by: class, min: -0.3, max: 0.3, step: 0.01, affects: [revenue, profit]}\n    fleet: {label: Fleet Size Δ, kind: capacity, by: branch, min: -0.3, max: 0.5, step: 0.01, affects: [revenue, profit]}\n    demand: {label: Demand Shift Δ, kind: demand, by: class, min: -0.3, max: 0.3, step: 0.01, affects: [revenue, profit]}\n    costs: {label: Operating Costs Δ, kind: cost, min: -0.3, max: 0.3, step: 0.01, affects: [profit]}\n"
+}

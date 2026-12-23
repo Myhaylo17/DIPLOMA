@@ -238,11 +238,11 @@
       "code": "R01",
       "name": "duplicate_booking_id",
       "severity": "error",
-      "description": "booking_id seen with a lower extract_seq",
+      "description": "booking_id seen with a lower extract_seq among rows that pass every rule before it",
       "title": "Same booking received twice",
-      "checks": "The booking number already arrived earlier in the extract.",
+      "checks": "The booking number already arrived earlier in the extract, in a valid record.",
       "risk": "Revenue and rented days would be counted twice.",
-      "action": "The first copy is used. This one is quarantined with its original record.",
+      "action": "The first valid copy is used. This one is quarantined with its original record.",
       "rows": {
         "value": 1455,
         "explain_key": "dq:p=car_rental:n=rule.R01"
@@ -358,6 +358,20 @@
       "rows": {
         "value": 320,
         "explain_key": "dq:p=car_rental:n=rule.R09"
+      }
+    },
+    {
+      "code": "R10",
+      "name": "negative_price",
+      "severity": "error",
+      "description": "price_total < 0",
+      "title": "Negative price",
+      "checks": "The booked amount is below zero.",
+      "risk": "Revenue and the average price would be lowered by an amount no rental can earn.",
+      "action": "Quarantined: left out of every total, kept with its reason and original record.",
+      "rows": {
+        "value": 0,
+        "explain_key": "dq:p=car_rental:n=rule.R10"
       }
     }
   ],

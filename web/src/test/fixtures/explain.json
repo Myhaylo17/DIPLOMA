@@ -120,7 +120,7 @@
       "id": "dq_gate",
       "label": "DQ Gate",
       "layer": "dq_gate",
-      "description": "Rules R01, R02, R03, R04, R05, R06, R07, R08, R09 (KB §3.11)"
+      "description": "Rules R01, R02, R03, R04, R05, R06, R07, R08, R09, R10 (KB §3.11)"
     },
     {
       "id": "silver_bookings",
@@ -178,7 +178,7 @@
     }
   ],
   "notes": [
-    "Periods differ in length; the difference in days is part of the capacity effect.",
+    "Periods differ in length; the difference in days is part of the Capacity effect.",
     "Residual -0.00: the effects and the entry/exit term add up to the change."
   ],
   "data_version": "18f395fd68614498-dc3000"

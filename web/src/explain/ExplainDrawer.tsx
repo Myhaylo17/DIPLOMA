@@ -14,7 +14,8 @@ function shown(value: number | string | null, unit: string | null): string {
   if (value === null) return EMPTY;
   if (typeof value === "string") return value;
   if (value !== 0 && Math.abs(value) < 1e-6) return scientific(value);
-  return byUnit(value, unit);
+  // Two digits, as the most exact page shows a share, so that both can be compared.
+  return byUnit(value, unit, unit === "share" || unit === "points" ? { digits: 2 } : {});
 }
 
 /** Inputs carry no unit in the API, so small ratios keep enough digits to be checked by hand. */
