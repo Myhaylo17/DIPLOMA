@@ -1,5 +1,14 @@
 # Progress
 
+## Linux CI fix (branch `fix/linux-ci`)
+Status: fixed (2026-12-23); waiting for the human's approval to merge.
+
+- Symptom: the `python` job failed in every run on `main` (`f83205e`, `e23101d`, `0ada634`) on one test, `tests/generator/test_golden_and_rules.py::test_golden_content_hashes`, and only for `expected_gold`. The `web` and `e2e` jobs passed on `0ada634`.
+- Cause: `expected_gold` stored raw floats of the fluid model. Their last bits depend on the BLAS kernel of the CPU and on the math library, so the hash recorded on one Windows machine could not be met on a CI runner. Bookings, tariffs, fleet, defects and money were identical everywhere.
+- Fix: expectations are stored with 6 decimals (ADR-0006, amendment; generator 1.0.1), the golden hash of this table is recorded again, and a new test adds last-bit noise and expects the same hash. With four OpenBLAS kernels the hashes are identical now; before, three of the four changed them.
+- The demo run `S-42-92bad0d5` was not regenerated: its id, data and published database are unchanged.
+- Also: the tooltip rule of the `frontend-engineer` agent follows A-040; `CLAUDE.md` says when `gh`, merge and push to `main` are allowed.
+
 ## Phase 6: Frontend, Must pages (branch `phase/6-frontend`)
 Status: gate accepted by the human (2026-12-23), merged into `main`.
 
@@ -31,7 +40,7 @@ Findings about the data, shown as they are:
 - PIT, last 12 months: today's tariffs overstate the past by 11.97M UAH (+2.4 %).
 
 Not verified:
-- The CI workflow has never run on GitHub (no push), including the new `e2e` job; its steps were run here on Windows.
+- CI on GitHub was not looked at during the phase. It had already run on `main` after Phase 4 (`f83205e`) and Phase 5 (`e23101d`) and failed both times; see "Linux CI fix" above. The `e2e` job ran for the first time after the merge (`0ada634`) and passed.
 - The reviewer has not re-reviewed the fixes; they are covered by the tests above.
 - Print output was not checked on paper or in PDF.
 - The batch selector has one batch to offer on S-42.
