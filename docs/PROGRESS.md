@@ -1,7 +1,12 @@
 # Progress
 
+## Post-Phase 7 features before Phase 8 (ADR-0020)
+Status: in progress on branch `feat/f1-pit-cost-fleet`.
+
+Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is open. F4 after E4; F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
+
 ## Audit fixes, second round (branch `fix/audit-medium`)
-Status: done, waiting for the human's "ok" to merge.
+Status: merged into `main` with the human's "ok" (PR #2, merge commit `baf4ef0`, 2026-12-23); CI was green in all three jobs.
 
 Done:
 - Fixed with regression tests seen failing before: M2, M3, M14, M15, M16, M17, M18 (section 13 of `docs/audits/phase7_full_system_audit.md`).
@@ -12,7 +17,7 @@ Done:
 
 Evidence: `make check` with pytest 543 passed, Vitest 262 passed (18 files); `pnpm build` succeeded; Playwright with axe 29 passed. SHA-256 of all 11 local databases unchanged.
 
-Next: merge, then Phase 8.
+Next: F1 and F2 of the post-Phase 7 roadmap, then Phase 8 (ADR-0020).
 
 ## Phase 7: Should pages and universality test (branch `phase/7-should`)
 Status: gate accepted by the human (2026-12-23) after the system audit and its fixes, merged into `main`. CI is green in all three jobs (run 51377063989).

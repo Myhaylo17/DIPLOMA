@@ -214,6 +214,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
   - `dim_cost_rules`: join every historical booking to the current rule (`is_current = true`) as of the report date, instead of the point-in-time version on the booking date.
   - `dim_fleet`: attribute historical bookings and vehicle availability to the vehicle's current (`is_current = true`) `class_id` and `branch_id`, instead of the point-in-time state on the rental date.
 - Status: closed for Phase 5; the two audits are implemented in a later phase with the definitions above
+- Human decision (2026-12-24, ADR-0020): build both audits from the served tables only. The current cost rule applies to variable costs **and** to fixed costs per available day. The fleet audit covers bookings; vehicle availability is left out, because it needs a new gold table that would change `content_hash`.
 
 ## A-030: scenarios are append-only
 - Decision: `POST /whatif/scenarios` simulates and stores the result with the data version; a name is unique within a profile (409 otherwise). There is no update or delete endpoint.
