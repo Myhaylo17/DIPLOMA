@@ -1,7 +1,7 @@
 # Progress
 
 ## Post-Phase 7 features before Phase 8 (ADR-0020)
-Status: F1 stage 1 is built on branch `feat/f1-pit-cost-fleet`; not merged, it waits for CI and the human's "ok". F2 is not started.
+Status: F1 stage 1 is on branch `feat/f1-pit-cost-fleet` (PR #3); CI was green in all three jobs (run 51455802766, commit `f8a00b2`); not merged, it waits for the human's "ok". F2 is not started.
 
 Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is open. F4 after E4; F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
 
