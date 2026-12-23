@@ -1,0 +1,185 @@
+{
+  "key": "decomp:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=step.capacity",
+  "kind": "decomp",
+  "node": "step.capacity",
+  "title": "Capacity effect on Revenue",
+  "value": 287115.60008374037,
+  "unit": "money",
+  "formula": "effect_ik = L(V_i^1, V_i^0) · ln(x_ik^1 / x_ik^0), L(a, b) = (a - b) / (ln a - ln b) (Ang 2005, LMDI-I); the factor effects and the entry/exit term add up to the change; factor: A = Σ available_days",
+  "inputs": [
+    {
+      "label": "Metric",
+      "value": "Revenue"
+    },
+    {
+      "label": "Base period P0",
+      "value": "2025-11-01..2025-12-01"
+    },
+    {
+      "label": "Comparison period P1",
+      "value": "2025-12-01..2026-01-01"
+    },
+    {
+      "label": "Base value",
+      "value": 6157955.09
+    },
+    {
+      "label": "Comparison value",
+      "value": 7316392.18
+    },
+    {
+      "label": "Change",
+      "value": 1158437.0899999999
+    },
+    {
+      "label": "Zero mode",
+      "value": "entry_exit"
+    }
+  ],
+  "queries": [
+    {
+      "name": "coverage",
+      "sql": "SELECT min(\"period\") AS first, max(\"period\") AS last FROM \"gold_kpi_agg\"",
+      "parameters": {}
+    },
+    {
+      "name": "segment_measures",
+      "sql": "SELECT 0 AS period_index, \"class_id\" AS \"class\", \"branch_id\" AS \"branch\", sum(CAST(\"available_days\" AS DECIMAL(38, 12))) AS \"available_days\", sum(CAST(\"rented_days\" AS DECIMAL(38, 12))) AS \"rented_days\", sum(CAST(\"revenue\" AS DECIMAL(38, 12))) AS \"revenue\"\nFROM \"gold_kpi_agg\"\nWHERE \"period\" >= $start_0 AND \"period\" < $end_0 AND list_contains($f_branch, \"branch_id\") AND list_contains($f_class, \"class_id\")\nGROUP BY ALL\nUNION ALL\nSELECT 1 AS period_index, \"class_id\" AS \"class\", \"branch_id\" AS \"branch\", sum(CAST(\"available_days\" AS DECIMAL(38, 12))) AS \"available_days\", sum(CAST(\"rented_days\" AS DECIMAL(38, 12))) AS \"rented_days\", sum(CAST(\"revenue\" AS DECIMAL(38, 12))) AS \"revenue\"\nFROM \"gold_kpi_agg\"\nWHERE \"period\" >= $start_1 AND \"period\" < $end_1 AND list_contains($f_branch, \"branch_id\") AND list_contains($f_class, \"class_id\")\nGROUP BY ALL\nORDER BY period_index, \"class\", \"branch\"",
+      "parameters": {
+        "f_branch": ["BR01", "BR02", "BR03"],
+        "f_class": ["COMP", "ECON"],
+        "start_0": "2025-11-01",
+        "end_0": "2025-12-01",
+        "start_1": "2025-12-01",
+        "end_1": "2026-01-01"
+      }
+    }
+  ],
+  "lineage": [
+    {
+      "id": "raw.bookings",
+      "label": "bookings",
+      "layer": "raw",
+      "description": "one row per booking version exported by the booking system"
+    },
+    {
+      "id": "raw.tariff_snapshots",
+      "label": "tariff_snapshots",
+      "layer": "raw",
+      "description": "one row per (day, class, branch): the full current tariff table"
+    },
+    {
+      "id": "raw.cost_rule_snapshots",
+      "label": "cost_rule_snapshots",
+      "layer": "raw",
+      "description": "one row per (day, class, branch): the full current cost-rule table"
+    },
+    {
+      "id": "raw.fleet_events",
+      "label": "fleet_events",
+      "layer": "raw",
+      "description": "one row per fleet event"
+    },
+    {
+      "id": "raw.maintenance",
+      "label": "maintenance",
+      "layer": "raw",
+      "description": "one row per maintenance window"
+    },
+    {
+      "id": "bronze_bookings",
+      "label": "bronze_bookings",
+      "layer": "bronze",
+      "description": "one row per booking version exported by the booking system, appended once per batch"
+    },
+    {
+      "id": "bronze_tariff_snapshots",
+      "label": "bronze_tariff_snapshots",
+      "layer": "bronze",
+      "description": "one row per (day, class, branch): the full current tariff table, appended once per batch"
+    },
+    {
+      "id": "bronze_cost_rule_snapshots",
+      "label": "bronze_cost_rule_snapshots",
+      "layer": "bronze",
+      "description": "one row per (day, class, branch): the full current cost-rule table, appended once per batch"
+    },
+    {
+      "id": "bronze_fleet_events",
+      "label": "bronze_fleet_events",
+      "layer": "bronze",
+      "description": "one row per fleet event, appended once per batch"
+    },
+    {
+      "id": "bronze_maintenance",
+      "label": "bronze_maintenance",
+      "layer": "bronze",
+      "description": "one row per maintenance window, appended once per batch"
+    },
+    {
+      "id": "dq_gate",
+      "label": "DQ Gate",
+      "layer": "dq_gate",
+      "description": "Rules R01, R02, R03, R04, R05, R06, R07, R08, R09 (KB §3.11)"
+    },
+    {
+      "id": "silver_bookings",
+      "label": "silver_bookings",
+      "layer": "silver",
+      "description": "one row per accepted booking (bronze minus quarantine)"
+    },
+    {
+      "id": "dim_tariffs",
+      "label": "dim_tariffs",
+      "layer": "silver",
+      "description": "one tariff version (SCD2, from snapshots)"
+    },
+    {
+      "id": "dim_cost_rules",
+      "label": "dim_cost_rules",
+      "layer": "silver",
+      "description": "one cost-rule version (SCD2, snapshots)"
+    },
+    {
+      "id": "dim_fleet",
+      "label": "dim_fleet",
+      "layer": "silver",
+      "description": "one vehicle membership interval (SCD2, events)"
+    },
+    {
+      "id": "silver_maintenance",
+      "label": "silver_maintenance",
+      "layer": "silver",
+      "description": "one maintenance window (deduplicated)"
+    },
+    {
+      "id": "vehicle_days",
+      "label": "vehicle_days",
+      "layer": "silver",
+      "description": "one row per vehicle x local day x fleet version the vehicle was in the fleet"
+    },
+    {
+      "id": "dim_date",
+      "label": "dim_date",
+      "layer": "gold",
+      "description": "one local calendar day"
+    },
+    {
+      "id": "gold_kpi_daily",
+      "label": "gold_kpi_daily",
+      "layer": "gold",
+      "description": "one (local day, class, branch) with fleet or bookings"
+    },
+    {
+      "id": "gold_kpi_agg",
+      "label": "gold_kpi_agg",
+      "layer": "gold",
+      "description": "one (month, class, branch); complete months up to the data as-of date only"
+    }
+  ],
+  "notes": [
+    "Periods differ in length; the difference in days is part of the capacity effect.",
+    "Residual -0.00: the effects and the entry/exit term add up to the change."
+  ],
+  "data_version": "18f395fd68614498-dc3000"
+}

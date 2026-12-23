@@ -1,5 +1,59 @@
 # Progress
 
+## Phase 6: Frontend, Must pages (branch `phase/6-frontend`)
+Status: gate accepted by the human (2026-12-23), merged into `main`.
+
+Done:
+- Foundation: API types generated from `docs/openapi.json` (`make api-types`), design tokens, `<Num>` with Explain, `<Chart>` and `<ChartTooltip>`, sortable tables with CSV, filters in the URL, profile switcher (ADR-0018).
+- Six pages on the unchanged Phase 5 API: Overview, KPI Tree & Decomposition, What-If Simulator, SCD2 PIT Audit, Data Quality & Quarantine, Methods Lab (live comparison, stored E1 and E3).
+- `src/test/domainStrings.test.ts`: no label, id or value of the profile in a component.
+- Playwright on all pages: page content, clean console, axe (WCAG 2.1 A and AA; the inside of ECharts and React Flow drawings excluded), no sideways scroll at 1280 px, keyboard, cross-highlight, links. `make e2e`, `make screens` (writes `docs/screens/`), CI job `e2e` on tier T, `pnpm build` in the CI web job.
+- Assumptions A-035..A-038. Temporary files and caches moved to `.claude-tmp/` (rule in `CLAUDE.md`).
+
+Evidence (runs on this machine):
+- `make check`: ruff, format, actionlint, mypy (84 files), import-linter (6 kept), pytest 433 passed, `tsc`, ESLint, Prettier, Vitest 190 passed (13 files).
+- `pnpm build`: one bundle of 1,744 kB, 570 kB gzipped.
+- Playwright: 11 passed on `S-42-92bad0d5`; 11 passed on the production build with an isolated tier T database (seed 1). `--repeat-each=10`: 110 of 110; the save-dialog test alone: 60 of 60.
+- `make api-types` gives no difference.
+
+Reviewer findings (5 blocking) and how each was closed:
+1. A typed "-5" became +5 %: the percent field now keeps its text while it is edited (unit and browser test).
+2. Old data was dimmed while new data loaded, which failed AA contrast and made a browser test flaky (12 of 60 runs): it is marked "Updating…" instead.
+3. Methods Lab dropped the sign of the residual (Laspeyres +212,327 UAH, Paasche -215,272 UAH): signed on screen and in the CSV.
+4. A period picked on PIT Audit changed the comparison of the other pages to a year against a month: the audit has its own `audit_from` and `audit_to`.
+5. What-If showed "P(Δ > 0) < 0.1%" without levers, and judged the old answer by the new levers: the answer now carries its request.
+Minor, closed: a moved lever outside the filter is explained; relative changes, tree levels and PIT days open Explain; "Show as table" under the charts whose values were reachable by mouse only; profile switch clears the right parameters; PIT list without zero rows; broken `filters` on What-If is an error; trailing slash; drill-down restarts after a filter change; elasticity reading for a positive interval; tornado rank; neutral words on PIT; Explain and Data Health error states.
+Left open: a link with P1 dates only is ignored by the pages that compare a pair (the period on screen is always the one requested).
+
+Findings about the data, shown as they are:
+- E1: 2 of 6 planted events are inside the 2 % target (preliminary, Phase 8).
+- What-If: the SUV elasticity interval includes 0 (A-025), so a higher SUV rate looks free of volume loss; the page warns about it.
+- PIT, last 12 months: today's tariffs overstate the past by 11.97M UAH (+2.4 %).
+
+Not verified:
+- The CI workflow has never run on GitHub (no push), including the new `e2e` job; its steps were run here on Windows.
+- The reviewer has not re-reviewed the fixes; they are covered by the tests above.
+- Print output was not checked on paper or in PDF.
+- The batch selector has one batch to offer on S-42.
+
+Deviations: `docs/openapi.json` and the API are unchanged. Two files were written to `C:` early in the phase by pre-commit and npm; both were deleted and their caches redirected.
+
+### Feedback round after the live review (2026-12-23, 8 points)
+1. Zero-mode switch: arrow keys moved the focus without choosing (failing test in Chromium, Firefox and WebKit), and the switch disappeared when an answer failed. Native radio buttons now; the switch stays on an error; the standard mode leaves no parameter in the link. By mouse the reported "cannot return" was not reproduced (720 API calls, clicks at 8 widths). On S-42 both modes give the same bars, because no segment is zero in one period; the page now says so.
+2. One accessible `<Select>` instead of native selects.
+3. KPI tree: the black canvas was React Flow following the dark theme of the OS; it is pinned to the light one. New cards, weighted Bézier edges, lit path, refit on resize, zoom panel.
+4. Branch names through `value_labels` (A-039); the database, links and API keep ids.
+5. Tooltips: a heading and two to five figures (A-040), counted by a test on every chart.
+6. Rules R01..R09 explain themselves on hover and focus; texts in `contracts/pipeline.py`.
+7. Formatted `.xlsx` reports (A-041); `exceljs` is a chunk of its own (926 kB, 255 kB gzipped) loaded on the first click; the main bundle is 1,772 kB (572 kB gzipped).
+8. `Probability Δ {label} > 0`.
+
+Evidence: `make check` green (pytest 436, Vitest 224 in 15 files); Playwright 21 passed on `S-42-92bad0d5` in Chromium, Firefox and WebKit, and 21 passed on the production build with tier T. The e2e suite downloads and re-reads the workbook of every table that has a visible export button.
+
+Reviewer: 13 findings (1 blocking), all closed. Blocking: an export during a refetch put the new filters on the old rows; export now waits, and the facts of a report come from the exported answer. Others: elasticity report claimed the filters of the page; levers rounded to whole percent; tornado report without the elasticity mode; data version from a cached query; inexact texts of R03, R06, R08 and R09; sign of a subtracted cost in the tree tooltip; formulas left in two hints; ids missing in the tornado report; three charts without a tooltip test. The fixes have tests or were checked by hand; they were not re-reviewed.
+
+Next: Phase 7 (Should) after the human's "go".
+
 ## Phase 5: API (branch `phase/5-api`)
 Status: gate accepted by the human (2026-12-23), merged into `main`.
 

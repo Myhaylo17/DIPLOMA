@@ -25,8 +25,16 @@ from kpitree.metrics.models import ProductMetric
 router = APIRouter(tags=["meta"], responses=ERROR_RESPONSES)
 
 ZERO_MODES = (
-    ("entry_exit", "Entry/Exit"),
-    ("delta", "δ = 1e-10"),
+    (
+        "entry_exit",
+        "Entry/Exit",
+        "A segment that is zero in one of the periods goes into a bar of its own, Entry/Exit.",
+    ),
+    (
+        "delta",
+        "δ = 1e-10",
+        "Zeros are replaced by 1e-10, so the change of such a segment is spread over the factors.",
+    ),
 )
 
 
@@ -39,11 +47,12 @@ class ProfileRef(BaseModel):
 
 
 class DimensionOut(BaseModel):
-    """A filter dimension and its values."""
+    """A filter dimension and its values; ``value_labels`` names some of them for display."""
 
     id: str
     label: str
     values: list[str]
+    value_labels: dict[str, str]
 
 
 class FactorOut(BaseModel):
@@ -150,6 +159,7 @@ class ZeroModeOut(BaseModel):
 
     id: str
     label: str
+    description: str
 
 
 class MetaSchema(BaseModel):
@@ -192,7 +202,13 @@ def meta_schema(ctx: CtxDep) -> MetaSchema:
         ],
         data_version=ctx.data_version,
         dimensions=[
-            DimensionOut(id=d, label=dim.label, values=values[d]) for d, dim in p.dimensions.items()
+            DimensionOut(
+                id=d,
+                label=dim.label,
+                values=values[d],
+                value_labels={v: n for v, n in dim.value_labels.items() if v in values[d]},
+            )
+            for d, dim in p.dimensions.items()
         ],
         segment_by=list(p.segment_by),
         default_metric=p.default_metric,
@@ -258,7 +274,7 @@ def meta_schema(ctx: CtxDep) -> MetaSchema:
         matrix_axes=None
         if o is None or o.matrix is None
         else {"x": o.matrix.x, "y": o.matrix.y, "size": o.matrix.size},
-        zero_modes=[ZeroModeOut(id=i, label=lbl) for i, lbl in ZERO_MODES],
+        zero_modes=[ZeroModeOut(id=i, label=lbl, description=d) for i, lbl, d in ZERO_MODES],
         data_span=DataSpanOut(
             first_month=span.first_month,
             last_month=span.last_month,

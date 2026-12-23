@@ -1,0 +1,56 @@
+/**
+ * Records real API responses as test fixtures (src/test/fixtures/*.json).
+ *
+ * Usage: start the API on the demo run, then `node scripts/record-fixtures.mjs`.
+ * A filter keeps the files small; nothing in them is written by hand.
+ */
+import { writeFileSync } from "node:fs";
+import path from "node:path";
+
+const API = process.env.API_URL ?? "http://127.0.0.1:8000/api/v1";
+const OUT = path.resolve(import.meta.dirname, "../src/test/fixtures");
+
+async function call(route, init) {
+  const response = await fetch(`${API}${route}`, init);
+  return { status: response.status, body: await response.json() };
+}
+
+function save(name, body) {
+  writeFileSync(path.join(OUT, `${name}.json`), `${JSON.stringify(body, null, 1)}\n`);
+  console.log(name);
+}
+
+const { body: meta } = await call("/meta/schema");
+// Two values of the first dimension, three of the second.
+const filters = Object.fromEntries(
+  meta.dimensions.map((d, i) => [d.id, d.values.slice(0, i === 0 ? 2 : 3)]),
+);
+const q = `filters=${encodeURIComponent(JSON.stringify(filters))}`;
+const lever = meta.whatif.levers[0];
+const last = meta.dimensions.find((d) => d.id === lever.by).values.at(-1);
+
+save("meta", meta);
+save("health", (await call("/health")).body);
+save("overview", (await call(`/overview?${q}`)).body);
+const decomposition = (await call(`/decomposition?${q}`)).body;
+save("decomposition", decomposition);
+const total = meta.metrics.find((m) => m.kind === "sum").id;
+save("decomposition_sum", (await call(`/decomposition?metric_id=${total}&${q}`)).body);
+save("compare", (await call(`/decomposition/compare?${q}`)).body);
+save("pit", (await call(`/audit/pit?${q}&top=100`)).body);
+save("quality", (await call("/quality/summary")).body);
+save("quarantine", (await call("/quality/quarantine?limit=5")).body);
+save("benchmarks", (await call("/benchmarks")).body);
+save(
+  "simulate",
+  (
+    await call("/whatif/simulate", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ levers: { [lever.id]: { [last]: 0.18 } }, use_elasticity: true }),
+    })
+  ).body,
+);
+const key = decomposition.steps[0].value.explain_key;
+save("explain", (await call(`/lineage/explain/${encodeURIComponent(key)}`)).body);
+save("error", (await call("/overview?period_from=2025-01-01")).body);

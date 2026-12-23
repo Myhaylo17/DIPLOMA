@@ -50,6 +50,10 @@ def test_rule_catalog_and_negative_margin_note(client: TestClient) -> None:
     assert rules["R09"]["severity"] == "alert"
     assert rules["R09"]["rows"]["value"] == s["alerts"]["negative_margin_cells"]["value"]
     assert "not a data error" in s["alerts"]["note"]
+    for r in s["rules"]:
+        assert all(r[text] for text in ("title", "checks", "risk", "action")), r["code"]
+        # What the reader is told must match what the gate does with the row.
+        assert ("quarantined" in r["action"].lower()) == (r["severity"] == "error"), r["code"]
 
 
 def test_quarantine_pages_filters_and_payload(client: TestClient) -> None:

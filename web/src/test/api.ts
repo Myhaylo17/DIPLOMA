@@ -1,0 +1,83 @@
+import type {
+  BenchmarksResponse,
+  CompareResponse,
+  DecompositionResponse,
+  ExplainResponse,
+  HealthResponse,
+  MetaSchema,
+  OverviewResponse,
+  PitResponse,
+  QualitySummary,
+  QuarantineResponse,
+  WhatIfResponse,
+} from "@/api/types";
+import benchmarks from "./fixtures/benchmarks.json";
+import compare from "./fixtures/compare.json";
+import decomposition from "./fixtures/decomposition.json";
+import decompositionSum from "./fixtures/decomposition_sum.json";
+import explain from "./fixtures/explain.json";
+import health from "./fixtures/health.json";
+import meta from "./fixtures/meta.json";
+import overview from "./fixtures/overview.json";
+import pit from "./fixtures/pit.json";
+import quality from "./fixtures/quality.json";
+import quarantine from "./fixtures/quarantine.json";
+import simulate from "./fixtures/simulate.json";
+
+/** Recorded responses (see README.md); JSON modules are wider than the generated types. */
+export const fixtures = {
+  meta: meta as unknown as MetaSchema,
+  health: health as unknown as HealthResponse,
+  overview: overview as unknown as OverviewResponse,
+  decomposition: decomposition as unknown as DecompositionResponse,
+  decompositionSum: decompositionSum as unknown as DecompositionResponse,
+  compare: compare as unknown as CompareResponse,
+  pit: pit as unknown as PitResponse,
+  quality: quality as unknown as QualitySummary,
+  quarantine: quarantine as unknown as QuarantineResponse,
+  benchmarks: benchmarks as unknown as BenchmarksResponse,
+  simulate: simulate as unknown as WhatIfResponse,
+  explain: explain as unknown as ExplainResponse,
+};
+
+export interface Call {
+  url: URL;
+  init: RequestInit | undefined;
+}
+
+type Handler = (call: Call) => unknown;
+
+const DEFAULTS: Record<string, Handler> = {
+  "/meta/schema": () => fixtures.meta,
+  "/health": () => fixtures.health,
+  "/overview": () => fixtures.overview,
+  "/decomposition": ({ url }) =>
+    url.searchParams.get("metric_id") === fixtures.decompositionSum.metric_id
+      ? fixtures.decompositionSum
+      : fixtures.decomposition,
+  "/decomposition/compare": () => fixtures.compare,
+  "/audit/pit": () => fixtures.pit,
+  "/quality/summary": () => fixtures.quality,
+  "/quality/quarantine": () => fixtures.quarantine,
+  "/benchmarks": () => fixtures.benchmarks,
+  "/whatif/simulate": () => fixtures.simulate,
+  "/whatif/scenarios": () => ({ scenarios: [] }),
+};
+
+/** Replaces `fetch` with the recorded API; returns the calls made. */
+export function mockApi(overrides: Record<string, Handler> = {}): Call[] {
+  const calls: Call[] = [];
+  const handlers = { ...DEFAULTS, ...overrides };
+  vi.stubGlobal("fetch", async (input: string, init?: RequestInit) => {
+    const call = { url: new URL(input, "http://localhost"), init };
+    calls.push(call);
+    const route = call.url.pathname.replace("/api/v1", "");
+    const handler = route.startsWith("/lineage/explain/")
+      ? (handlers["/lineage/explain"] ?? (() => fixtures.explain))
+      : handlers[route];
+    if (!handler) return new Response("{}", { status: 404 });
+    const body = await handler(call);
+    return body instanceof Response ? body : new Response(JSON.stringify(body), { status: 200 });
+  });
+  return calls;
+}

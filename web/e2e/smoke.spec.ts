@@ -1,6 +1,98 @@
-import { expect, test } from "@playwright/test";
+import { mkdirSync } from "node:fs";
+import path from "node:path";
+import { expect, type Page, test } from "@playwright/test";
+import { expectAccessible, open, watchConsole } from "./helpers";
 
-test("shell renders", async ({ page }) => {
-  await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toContainText("KPI Tree");
-});
+/** `SCREENS=1` refreshes the screenshots of the documentation (make screens). */
+const SCREENS = process.env["SCREENS"] === "1";
+const SCREENS_DIR = path.resolve(import.meta.dirname, "../../docs/screens");
+
+interface Screen {
+  name: string;
+  url: string;
+  /** What the page is for: if this is missing, the page has failed whatever else renders. */
+  proves: (page: Page) => Promise<void>;
+  /** Brings the page into a telling state for the documentation screenshot. */
+  stage?: (page: Page) => Promise<void>;
+}
+
+const SCREEN_LIST: Screen[] = [
+  {
+    name: "1-overview",
+    url: "/",
+    proves: async (page) => {
+      await expect(page.getByRole("img", { name: /per week for both periods/ })).toBeVisible();
+    },
+  },
+  {
+    name: "2-kpi-tree",
+    url: "/tree",
+    proves: async (page) => {
+      await expect(page.getByTestId("residual")).toHaveText("Residual: 0.00 ₴");
+      await expect(page.getByTestId("kpi-tree")).toBeVisible();
+      await expect(page.locator("[data-testid^=tree-node-]").first()).toBeVisible();
+    },
+  },
+  {
+    name: "3-what-if",
+    url: "/what-if",
+    proves: async (page) => {
+      await expect(page.getByRole("heading", { name: "Forecast Fan Chart" })).toBeVisible();
+      await expect(page.getByRole("slider").first()).toBeEnabled();
+    },
+    stage: async (page) => {
+      await page.getByRole("spinbutton").nth(3).fill("18");
+      await expect(page.getByText(/Extrapolation: outside/)).toBeVisible();
+      await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+    },
+  },
+  {
+    name: "4-pit-audit",
+    url: "/pit-audit",
+    proves: async (page) => {
+      const verdict = page.getByRole("region", { name: "Verdict" });
+      await expect(verdict.getByText("SCD2 PIT (Truth)")).toBeVisible();
+      await expect(page.getByRole("img", { name: /^Versions of/ })).toBeVisible();
+    },
+  },
+  {
+    name: "5-data-quality",
+    url: "/quality",
+    proves: async (page) => {
+      await expect(page.getByText("no row was lost")).toBeVisible();
+      await expect(page.getByRole("region", { name: "Quarantined rows" })).toBeVisible();
+    },
+  },
+  {
+    name: "6-methods-lab",
+    url: "/methods",
+    proves: async (page) => {
+      await expect(page.getByText("✓ exact").first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "All experiments" })).toBeVisible();
+    },
+  },
+];
+
+for (const screen of SCREEN_LIST) {
+  test(`${screen.name} renders, is accessible and keeps the console clean`, async ({ page }) => {
+    const problems = watchConsole(page);
+    await open(page, screen.url);
+    await screen.proves(page);
+    await expectAccessible(page);
+    if (SCREENS) {
+      await screen.stage?.(page);
+      mkdirSync(SCREENS_DIR, { recursive: true });
+      // Not `fullPage`: it resizes the page while it captures, and charts are caught half-way.
+      const height = await page.evaluate(() => document.documentElement.scrollHeight);
+      await page.setViewportSize({ width: 1440, height });
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: path.join(SCREENS_DIR, `${screen.name}.png`) });
+    }
+    // The narrowest screen we promise (KB §6.5): nothing may push the page sideways.
+    await page.setViewportSize({ width: 1280, height: 800 });
+    const overflow = () =>
+      page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    await expect.poll(overflow).toBeLessThanOrEqual(0);
+    expect(problems).toEqual([]);
+  });
+}

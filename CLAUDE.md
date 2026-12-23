@@ -37,7 +37,14 @@ Local-only application, no authentication.
 - Scenario Monte Carlo seed derives from a hash of the lever values so sliders do not flicker.
 - Cap on real-data profiles: `hotel_bookings` has no capacity, no tariff versions, no ground truth; What-If and PIT pages are disabled there.
 
+## File system rule (all sessions, subagents and phases)
+- Never create, write or download files outside this repository, and never on drive `C:` (including `%TEMP%`, `AppData`, `/tmp` and a session scratchpad there).
+- Plans, notes, scratch scripts, logs, PID files, test caches and Playwright artifacts go to `.claude-tmp/` in the repo root (`plans/`, `logs/`, `scratchpad/`); it is git-ignored.
+- `make` targets set `TEMP`, `TMP`, `TMPDIR` and the uv/pnpm caches to `.claude-tmp/` themselves. For any other command, script, test or `Start-Process`, set `TEMP`, `TMP` and `TMPDIR` to `<repo_root>\.claude-tmp` first, `UV_CACHE_DIR` to `<repo_root>\.claude-tmp\uv-cache` and `npm_config_cache` to `<repo_root>\.claude-tmp\npm-cache`.
+- Set `PRE_COMMIT_HOME` to `<repo_root>\.claude-tmp\pre-commit` before `git commit`: with unstaged changes the hook otherwise writes a patch file to `C:\Users\<user>\.cache`.
+
 ## Never
+- Write outside the repository (see the file system rule).
 - Edit `web/src/api/generated/`, `data/`, `docs/KNOWLEDGE_BASE.md` (enforced by hook).
 - Interpolate request values into SQL.
 - Weaken a failing test to make it pass.

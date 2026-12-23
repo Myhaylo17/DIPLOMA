@@ -1,0 +1,177 @@
+/** What unit tests cannot see: real layout, pointer events, canvas hits and focus. */
+import { expect, test } from "@playwright/test";
+import { expectAccessible, open } from "./helpers";
+
+test("the Explain drawer works from the keyboard and gives focus back", async ({ page }) => {
+  await open(page, "/");
+  const number = page.locator("main [data-num]").first();
+  await number.focus();
+  await page.keyboard.press("Enter");
+  const drawer = page.getByRole("dialog");
+  await expect(drawer).toBeVisible();
+  await expect(drawer.getByRole("status", { name: "Loading" })).toHaveCount(0);
+  await expect(drawer.getByRole("alert")).toHaveCount(0);
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(drawer).toBeHidden();
+  await expect(number).toBeFocused();
+});
+
+test("the tree and the waterfall highlight each other", async ({ page }) => {
+  await open(page, "/tree");
+  const lit = page.locator('[data-highlight="highlighted"]');
+  const node = page.locator('[data-testid^="tree-node-"][data-testid*="."]').first();
+  await node.hover();
+  await expect(node).toHaveAttribute("data-highlight", "highlighted");
+  await expect(page.getByRole("tooltip")).toContainText("Effect on ");
+  // The branch up to the root is lit as well.
+  await expect(page.locator('[data-highlight="path"]').first()).toBeVisible();
+
+  await page.mouse.move(2, 2);
+  await expect(lit).toHaveCount(0);
+  const box = await page.getByRole("img", { name: /^Waterfall/ }).boundingBox();
+  if (!box) throw new Error("no waterfall");
+  // The second row is the first factor.
+  await page.mouse.move(box.x + box.width / 2, box.y + 64);
+  await expect(lit.first()).toBeVisible();
+});
+
+test("a lever set with the keyboard goes into the link and changes the answer", async ({
+  page,
+}) => {
+  await open(page, "/what-if");
+  await expect(page.getByText("No levers moved.")).toBeVisible();
+  const slider = page.getByRole("slider").first();
+  await slider.focus();
+  await page.keyboard.press("ArrowRight");
+  await page.keyboard.press("ArrowRight");
+  await expect(page).toHaveURL(/levers=/);
+  await expect(page.getByText("No levers moved.")).toBeHidden();
+
+  // The link alone reproduces the scenario.
+  const card = page.getByRole("region", { name: /^95% CI/ });
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  const answer = await card.innerText();
+  await open(page, page.url());
+  await expect(slider).toHaveValue("0.02");
+  expect(await card.innerText()).toBe(answer);
+
+  await page.getByRole("button", { name: "Reset to Baseline" }).click();
+  await expect(page).not.toHaveURL(/levers=/);
+});
+
+test("the save dialog is accessible and closes without saving", async ({ page }) => {
+  await open(page, "/what-if");
+  // Typed, with a minus sign on the way: the field must not swallow it.
+  const field = page.getByRole("spinbutton").first();
+  await field.selectText();
+  await page.keyboard.type("-5");
+  await expect(page.getByRole("slider").first()).toHaveValue("-0.05");
+  await page.getByRole("button", { name: "Save Scenario As..." }).click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toBeHidden();
+});
+
+test("filters survive the way to another page", async ({ page }) => {
+  await open(page, "/");
+  await page.getByRole("link", { name: /^Jump to Top Drop/ }).click();
+  await expect(page).toHaveURL(/\/tree\?.*filters=/);
+  await expect(page.getByTestId("residual")).toHaveText("Residual: 0.00 ₴");
+  await page.getByRole("link", { name: /Methods Lab/ }).click();
+  await expect(page).toHaveURL(/\/methods\?.*filters=/);
+});
+
+test("the treatment of zeros can be switched there and back, by mouse and by keyboard", async ({
+  page,
+}) => {
+  await open(page, "/tree");
+  const group = page.getByRole("radiogroup", { name: "Treatment of zero segments" });
+  const [first, second] = [group.getByRole("radio").first(), group.getByRole("radio").last()];
+  await expect(first).toBeChecked();
+  for (let round = 0; round < 3; round++) {
+    await second.click();
+    await expect(second).toBeChecked();
+    await expect(page).toHaveURL(/zero_mode=/);
+    await first.click();
+    await expect(first).toBeChecked();
+    await expect(second).not.toBeChecked();
+  }
+  // Safari does not focus a radio button on click.
+  await first.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(second).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await expect(first).toBeChecked();
+});
+
+test("the tree has a light canvas in a dark system theme, zooms and refits", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page, "/tree");
+  const canvas = page.locator(".react-flow");
+  await expect(canvas).toHaveCSS("background-color", "rgb(248, 250, 252)");
+
+  const view = page.locator(".react-flow__viewport");
+  const transform = () => view.evaluate((e) => getComputedStyle(e).transform);
+  const fitted = await transform();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect.poll(transform).not.toBe(fitted);
+  await page.getByRole("button", { name: "Fit the tree" }).click();
+  await expect.poll(transform).toBe(fitted);
+
+  // Every node is inside the canvas again after the window changes.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(async () => {
+    const outer = await canvas.boundingBox();
+    if (!outer) throw new Error("no canvas");
+    for (const node of await page.locator("[data-testid^=tree-node-]").all()) {
+      const box = await node.boundingBox();
+      if (!box) throw new Error("no node");
+      expect(box.x).toBeGreaterThanOrEqual(outer.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height);
+    }
+  }).toPass();
+});
+
+test("a drop-down opens, moves and chooses from the keyboard", async ({ page }) => {
+  await open(page, "/");
+  const metric = page.getByRole("combobox", { name: /^Metric/ });
+  await metric.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  // Radix hides the page behind an open list from screen readers and keeps the focus in the list;
+  // axe cannot see the second half, so only the list itself is checked here.
+  await expectAccessible(page, "[role=listbox]");
+  const focusInList = () =>
+    page.evaluate(() => !!document.activeElement?.closest("[role=listbox]"));
+  await page.keyboard.press("Tab");
+  expect(await focusInList()).toBe(true);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/metric_id=/);
+  await expect(metric).toBeFocused();
+  // The Quality page has two more, and no native select is left anywhere.
+  for (const path of ["/quality", "/pit-audit", "/what-if", "/tree", "/methods"]) {
+    await open(page, path);
+    // Radix keeps a hidden one for forms; it is outside the accessibility tree.
+    await expect(page.locator("select:not([aria-hidden=true])")).toHaveCount(0);
+  }
+});
+
+test("a quality rule explains itself on hover and on keyboard focus", async ({ page }) => {
+  await open(page, "/quality");
+  const rules = page.getByRole("region", { name: "Data quality rules" });
+  const [first, second] = [0, 1].map((i) => rules.getByRole("button", { name: /^R\d\d / }).nth(i));
+  if (!first || !second) throw new Error("no rules");
+  await first.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Risk");
+  await page.mouse.move(2, 2, { steps: 5 });
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await second.focus();
+  await expect(page.getByRole("tooltip")).toContainText("Action");
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+});

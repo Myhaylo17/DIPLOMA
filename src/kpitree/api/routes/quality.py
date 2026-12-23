@@ -70,12 +70,19 @@ class Sankey(BaseModel):
 
 
 class RuleOut(BaseModel):
-    """A rule of the catalog with the rows it caught in the selection."""
+    """A rule of the catalog with the rows it caught in the selection.
+
+    ``title``, ``checks``, ``risk`` and ``action`` explain the rule in plain words.
+    """
 
     code: str
     name: str
     severity: str
     description: str
+    title: str
+    checks: str
+    risk: str
+    action: str
     rows: Num
 
 
@@ -119,6 +126,7 @@ class QuarantineItem(BaseModel):
 class QuarantineResponse(BaseModel):
     """A page of the quarantine (``total`` counts rows of the filter)."""
 
+    data_version: str
     total: int
     limit: int
     offset: int
@@ -182,6 +190,10 @@ def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummary
                 name=r.name,
                 severity=r.severity,
                 description=r.description,
+                title=r.title,
+                checks=r.checks,
+                risk=r.risk,
+                action=r.action,
                 rows=keys.num(count, f"rule.{r.code}"),
             )
         )
@@ -245,6 +257,7 @@ def get_quarantine(
         ctx.con, batch_id=batch_id, rule_code=rule_code, limit=limit, offset=offset
     )
     return QuarantineResponse(
+        data_version=ctx.data_version,
         total=page.total,
         limit=page.limit,
         offset=page.offset,

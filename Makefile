@@ -1,7 +1,18 @@
-.PHONY: setup check check-fast lint typecheck imports test test-fast web-check data etl run bench experiments openapi api-types
+.PHONY: e2e screens setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
+
+# Temporary files and tool caches stay inside the repository (CLAUDE.md, file system rule).
+TMP_ROOT := $(CURDIR)/.claude-tmp
+$(shell mkdir -p "$(TMP_ROOT)")
+export TEMP := $(TMP_ROOT)
+export TMP := $(TMP_ROOT)
+export TMPDIR := $(TMP_ROOT)
+export UV_CACHE_DIR ?= $(TMP_ROOT)/uv-cache
+export PRE_COMMIT_HOME ?= $(TMP_ROOT)/pre-commit
+export pnpm_config_cache_dir ?= $(TMP_ROOT)/pnpm-cache
+export pnpm_config_state_dir ?= $(TMP_ROOT)/pnpm-state
 
 setup:
 	uv sync --all-groups
@@ -31,6 +42,14 @@ web-check:
 	  && pnpm --dir $(WEB_DIR) format:check && pnpm --dir $(WEB_DIR) test; \
 	else echo "web/ not scaffolded yet, skipping"; fi
 
+# Browser tests on all pages (axe included); running servers are reused, missing ones are started.
+e2e:
+	pnpm --dir $(WEB_DIR) test:e2e
+
+# The same, and refresh docs/screens/ from the published database.
+screens:
+	SCREENS=1 pnpm --dir $(WEB_DIR) test:e2e smoke
+
 check-fast: lint typecheck imports test-fast
 
 check: lint typecheck imports test web-check
@@ -58,14 +77,20 @@ experiments:  ## E3 (methods, synthetic scenarios), preliminary E1 and the What-
 	uv run python experiments/e1_events.py --tier $(TIER) --seed $(SEED)
 	uv run python experiments/whatif_check.py
 
-# API on :8000 (the web app joins in Phase 6).
+# API on :8000 and web on :5173 (Ctrl+C stops both).
 run:
+	$(MAKE) -j2 run-api run-web
+
+run-api:
 	uv run kpitree-api
+
+run-web:
+	pnpm --dir $(WEB_DIR) dev
 
 # Write docs/openapi.json from the application (the drift test compares against it).
 openapi:
 	uv run python -m kpitree.api.openapi
 
-# Regenerate web/src/api/generated/ from docs/openapi.json (run in Phase 6, never edit by hand).
+# Regenerate web/src/api/generated/ from docs/openapi.json (never edit by hand).
 api-types:
 	pnpm --dir $(WEB_DIR) exec openapi-typescript ../docs/openapi.json -o src/api/generated/schema.d.ts

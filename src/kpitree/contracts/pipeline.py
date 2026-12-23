@@ -36,30 +36,122 @@ class DqRule:
         name: Short machine name shown in the UI and stored in quarantine records.
         severity: ``error`` (quarantine), ``warning`` (passes with a flag) or ``alert``
             (business fact on gold, never a data error).
-        description: What the rule checks.
+        description: What the rule checks, in terms of columns.
+        title: The defect in plain words.
+        checks: What the rule looks for, for a reader who does not know the columns.
+        risk: Which indicator would be wrong, and how, without the rule.
+        action: What happens to the row.
     """
 
     code: str
     name: str
     severity: str
     description: str
+    title: str
+    checks: str
+    risk: str
+    action: str
 
+
+_QUARANTINED: Final[str] = (
+    "Quarantined: left out of every total, kept with its reason and original record."
+)
 
 DQ_RULES: Final[tuple[DqRule, ...]] = (
-    DqRule("R01", "duplicate_booking_id", "error", "booking_id seen with a lower extract_seq"),
-    DqRule("R02", "end_not_after_start", "error", "end_ts <= start_ts"),
-    DqRule("R03", "vehicle_overlap", "error", "overlaps an earlier-booked rental of the vehicle"),
-    DqRule("R04", "no_tariff_on_booking_date", "error", "no tariff version on booking_date"),
-    DqRule("R05", "invalid_currency", "error", "currency is not the single valid code"),
+    DqRule(
+        "R01",
+        "duplicate_booking_id",
+        "error",
+        "booking_id seen with a lower extract_seq",
+        "Same booking received twice",
+        "The booking number already arrived earlier in the extract.",
+        "Revenue and rented days would be counted twice.",
+        "The first copy is used. This one is quarantined with its original record.",
+    ),
+    DqRule(
+        "R02",
+        "end_not_after_start",
+        "error",
+        "end_ts <= start_ts",
+        "Return before pickup",
+        "The return time is not later than the pickup time.",
+        "Rented days would be zero or negative, which breaks Utilization and the price per day.",
+        _QUARANTINED,
+    ),
+    DqRule(
+        "R03",
+        "vehicle_overlap",
+        "error",
+        "overlaps an earlier-booked rental of the vehicle",
+        "One car rented twice at once",
+        "A completed rental overlaps another completed rental of the same car.",
+        "The same car-day would be sold twice, so Utilization could pass 100% and Revenue "
+        "would be inflated.",
+        "The rental booked later is quarantined with its original record.",
+    ),
+    DqRule(
+        "R04",
+        "no_tariff_on_booking_date",
+        "error",
+        "no tariff version on booking_date",
+        "No tariff on the booking date",
+        "No tariff version of this class and branch was valid when the car was booked.",
+        "The price effect and the PIT audit would have no true rate to compare with.",
+        _QUARANTINED,
+    ),
+    DqRule(
+        "R05",
+        "invalid_currency",
+        "error",
+        "currency is not the single valid code",
+        "Wrong currency",
+        "The amount is not in hryvnia, the only currency of the accounts.",
+        "Foreign amounts would be added to Revenue as if they were hryvnias.",
+        _QUARANTINED,
+    ),
     DqRule(
         "R06",
         "vehicle_not_in_fleet",
         "error",
         "vehicle not in the fleet at start_ts (completed: for the whole rental, in its segment)",
+        "Car not in the fleet",
+        "The car was not in the fleet at pickup, was booked in another class or branch than its "
+        "own, or left them before the return.",
+        "Rented days without available days would push Utilization up.",
+        _QUARANTINED,
     ),
-    DqRule("R07", "missing_mandatory_field", "error", "a mandatory field is null"),
-    DqRule("R08", "price_off_tariff", "warning", "price_total outside the tariff x days band"),
-    DqRule("R09", "negative_segment_margin", "alert", "segment-month profit below zero"),
+    DqRule(
+        "R07",
+        "missing_mandatory_field",
+        "error",
+        "a mandatory field is null",
+        "Required field is empty",
+        "The car, the pickup time, the return time or the price is missing.",
+        "The row could not be placed in time or valued, so Revenue and Utilization would "
+        "silently miss it.",
+        _QUARANTINED,
+    ),
+    DqRule(
+        "R08",
+        "price_off_tariff",
+        "warning",
+        "price_total outside the tariff x days band",
+        "Price far from the tariff",
+        "The booked amount is outside the band that the tariff and the allowed discount give.",
+        "Average price and the price effect may include discounts nobody approved.",
+        "Kept and flagged: a completed rental still counts in every total.",
+    ),
+    DqRule(
+        "R09",
+        "negative_segment_margin",
+        "alert",
+        "segment-month profit below zero",
+        "Segment lost money in a month",
+        "The costs of a class and branch were higher than its revenue in a month.",
+        "None for the data: a loss is a business fact. Hiding it would overstate Profit.",
+        "No row is touched. The month is only marked as an alert, counted on all data and not "
+        "per batch.",
+    ),
 )
 DQ_RULES_BY_CODE: Final[dict[str, DqRule]] = {r.code: r for r in DQ_RULES}
 

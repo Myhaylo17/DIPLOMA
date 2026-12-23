@@ -50,7 +50,44 @@ jobs:
           cache: pnpm
           cache-dependency-path: web/pnpm-lock.yaml
       - run: pnpm --dir web install --frozen-lockfile
+      - name: Generated API types match docs/openapi.json
+        run: |
+          make api-types
+          git diff --exit-code -- web/src/api/generated
       - run: pnpm --dir web typecheck
       - run: pnpm --dir web lint
       - run: pnpm --dir web format:check
       - run: pnpm --dir web test
+      - run: pnpm --dir web build
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - uses: pnpm/action-setup@v4
+        with:
+          package_json_file: web/package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: uv python install 3.12
+      - run: uv sync --all-groups --frozen
+      - run: pnpm --dir web install --frozen-lockfile
+      - run: pnpm --dir web exec playwright install --with-deps chromium
+      - name: Tier T database for the API
+        run: |
+          make data TIER=T SEED=1
+          make etl TIER=T SEED=1 STEP=month
+      - run: make e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright
+          path: .claude-tmp/playwright
+          include-hidden-files: true

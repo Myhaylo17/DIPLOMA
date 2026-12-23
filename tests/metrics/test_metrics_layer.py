@@ -99,6 +99,11 @@ def test_a_second_domain_needs_only_a_profile(tmp_path: Path) -> None:
         ),
         (lambda d: d["dimensions"]["class"].update(column="Class Id"), "invalid profile"),
         (
+            lambda d: d["dimensions"]["branch"].update(value_labels={"BR01": "A", "BR02": "A"}),
+            "invalid profile",
+        ),
+        (lambda d: d["dimensions"]["branch"].update(value_labels={"BR01": ""}), "invalid profile"),
+        (
             lambda d: d["metrics"]["revenue"].update(factors=["capacity", "utilization", "price"]),
             "telescope",
         ),

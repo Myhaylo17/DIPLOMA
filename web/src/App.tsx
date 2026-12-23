@@ -1,8 +1,18 @@
+import { QueryClientProvider } from "@tanstack/react-query";
+import { useState } from "react";
+import { createBrowserRouter, RouterProvider } from "react-router-dom";
+import { createQueryClient } from "@/api/queries";
+import { ErrorBoundary } from "@/components/ErrorBoundary";
+import { appRoutes } from "./routes";
+
 export function App() {
+  const [client] = useState(createQueryClient);
+  const [router] = useState(() => createBrowserRouter(appRoutes));
   return (
-    <main className="mx-auto max-w-3xl p-8">
-      <h1 className="text-2xl font-semibold">KPI Tree &amp; What-If Simulator</h1>
-      <p className="mt-2 text-muted-foreground">Phase 0 skeleton. Pages arrive in Phase 6.</p>
-    </main>
+    <ErrorBoundary>
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }

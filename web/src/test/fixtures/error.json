@@ -1,0 +1,6 @@
+{
+  "code": "invalid_period",
+  "message": "Give both ends of a period (from and to), or neither.",
+  "trace_id": "a26e91bc278149ed98396e3d7da53dfc",
+  "details": null
+}

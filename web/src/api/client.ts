@@ -1,0 +1,90 @@
+import type { ApiErrorBody } from "./types";
+
+const API_ROOT = "/api/v1";
+
+/** A failed request: the API's error model, or a network failure without a trace id. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly traceId: string | null;
+
+  constructor(status: number, code: string, message: string, traceId: string | null) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.code = code;
+    this.traceId = traceId;
+  }
+}
+
+type QueryValue = string | number | boolean | null | undefined;
+
+export function buildUrl(path: string, query: Record<string, QueryValue> = {}): string {
+  const params = new URLSearchParams();
+  for (const [name, value] of Object.entries(query)) {
+    if (value !== null && value !== undefined && value !== "") params.set(name, String(value));
+  }
+  const text = params.toString();
+  return `${API_ROOT}${path}${text ? `?${text}` : ""}`;
+}
+
+function isErrorBody(body: unknown): body is ApiErrorBody {
+  return (
+    typeof body === "object" &&
+    body !== null &&
+    "code" in body &&
+    "message" in body &&
+    "trace_id" in body
+  );
+}
+
+async function request<T>(url: string, init: RequestInit): Promise<T> {
+  let response: Response;
+  try {
+    response = await fetch(url, init);
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") throw error;
+    throw new ApiError(0, "network", "The API does not answer. Start it with `make run`.", null);
+  }
+  const body: unknown = await response.json().catch(() => null);
+  if (!response.ok) {
+    if (isErrorBody(body)) {
+      throw new ApiError(response.status, body.code, body.message, body.trace_id);
+    }
+    // The dev proxy answers 500 without a body when the API is down.
+    throw new ApiError(
+      response.status,
+      "bad_gateway",
+      "The API does not answer. Start it with `make run`.",
+      response.headers.get("X-Trace-Id"),
+    );
+  }
+  return body as T;
+}
+
+export function apiGet<T>(
+  path: string,
+  query?: Record<string, QueryValue>,
+  signal?: AbortSignal,
+): Promise<T> {
+  return request<T>(buildUrl(path, query), signal ? { signal } : {});
+}
+
+export function apiPost<T>(
+  path: string,
+  payload: unknown,
+  query?: Record<string, QueryValue>,
+  signal?: AbortSignal,
+): Promise<T> {
+  return request<T>(buildUrl(path, query), {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+    ...(signal ? { signal } : {}),
+  });
+}
+
+/** Path of the explanation of a number; the key contains `:`, `@` and `%`, so it is encoded. */
+export function explainPath(key: string): string {
+  return `/lineage/explain/${encodeURIComponent(key)}`;
+}
