@@ -15,7 +15,7 @@ import duckdb
 
 from kpitree.common.errors import RequestError
 from kpitree.common.sql import statement
-from kpitree.contracts.pipeline import DQ_RULES, DQ_RULES_BY_CODE, DqRule
+from kpitree.contracts.pipeline import DqRule
 from kpitree.metrics.sql import Query
 
 HEALTH_SLA: Final[float] = 0.98
@@ -73,8 +73,10 @@ def _score(rows_in: int, quarantined: int) -> float | None:
     return 1.0 - quarantined / rows_in if rows_in else None
 
 
-def quality_summary(con: duckdb.DuckDBPyConnection, batch_id: str | None) -> QualitySummary:
-    """Health Score and counts per rule.
+def quality_summary(
+    con: duckdb.DuckDBPyConnection, batch_id: str | None, rules: tuple[DqRule, ...]
+) -> QualitySummary:
+    """Health Score and counts per rule of the profile's catalog ``rules``.
 
     Raises:
         RequestError: if ``batch_id`` is not a batch.
@@ -108,7 +110,7 @@ def quality_summary(con: duckdb.DuckDBPyConnection, batch_id: str | None) -> Qua
         batch_id=batch_id,
         batches=batches,
         selected=selected,
-        rules=DQ_RULES,
+        rules=rules,
         quarantined_by_rule={str(r[0]): int(r[1]) for r in _run(con, q_quarantine)},
         warned_by_rule={str(r[0]): int(r[1]) for r in _run(con, q_warnings)},
         alert_cells=int(alerts),
@@ -157,13 +159,14 @@ def quarantine_page(
     rule_code: str | None,
     limit: int,
     offset: int,
+    rules: tuple[DqRule, ...],
 ) -> QuarantinePage:
     """Rows of the quarantine in extract order.
 
     Raises:
         RequestError: for an unknown rule, a negative offset or a limit outside 1-500.
     """
-    if rule_code is not None and DQ_RULES_BY_CODE.get(rule_code, None) is None:
+    if rule_code is not None and rule_code not in {r.code for r in rules}:
         raise RequestError("unknown rule", rule_code=rule_code)
     if not 1 <= limit <= 500 or offset < 0:
         raise RequestError("limit must be 1-500 and offset not negative")

@@ -7,6 +7,13 @@ describe("format", () => {
     expect(f.money(5492913.24, { signed: true, compact: true })).toBe("+5.49M\u00a0₴");
   });
 
+  it("shows the currency of the active profile, or none", () => {
+    f.setCurrency("€");
+    expect(f.money(1234.5)).toBe("1,234.50\u00a0€");
+    f.setCurrency("");
+    expect(f.money(1234.5)).toBe("1,234.50");
+  });
+
   it("never shows a signed zero", () => {
     expect(f.money(-6.5e-9)).toBe("0.00\u00a0₴");
     expect(f.money(6.5e-9, { signed: true })).toBe("0.00\u00a0₴");

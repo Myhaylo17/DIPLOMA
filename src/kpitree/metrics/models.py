@@ -22,6 +22,8 @@ from pydantic import (
 )
 
 from kpitree.common.errors import ConfigError, EngineError
+from kpitree.contracts.ingest import FlatIngest, flat_tables
+from kpitree.contracts.pipeline import DQ_RULES, ERROR_RULE_ORDER, DqRule
 from kpitree.engine.factors import FactorSpec, ProductSpec, Term, check_telescopes
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=63)]
@@ -41,6 +43,8 @@ class MeasureDef(_Strict):
     label: str
     unit: Literal["money", "days", "count"]
     description: str
+    #: Name of the measure in formulas; the id when a profile gives none.
+    name: str | None = None
 
 
 class TermDef(_Strict):
@@ -75,6 +79,10 @@ class Registry(_Strict):
     measures: dict[Identifier, MeasureDef]
     factors: dict[Identifier, FactorDef]
     metrics: dict[Identifier, MetricDef]
+
+    def measure_name(self, measure: str) -> str:
+        """What formulas call a measure: the profile's name for it, or its id."""
+        return self.measures[measure].name or measure
 
     @model_validator(mode="after")
     def _references(self) -> Registry:
@@ -147,6 +155,43 @@ class SumMetric(_Strict):
     """A metric that is a signed sum of product metrics (profit)."""
 
     terms: list[SumTerm]
+
+
+class Currency(_Strict):
+    """The single currency of a profile's money measures (display only, no conversion)."""
+
+    code: Annotated[str, StringConstraints(pattern=r"^[A-Z]{3}$")]
+    symbol: Annotated[str, StringConstraints(min_length=1, max_length=4, pattern=r'^[^"\\]+$')]
+
+
+class MeasureText(_Strict):
+    """A profile's own wording of a registry measure."""
+
+    label: str | None = None
+    description: str | None = None
+    name: Identifier | None = None
+
+
+class FactorText(_Strict):
+    """A profile's own wording of a registry factor (the definition itself cannot change)."""
+
+    label: str | None = None
+    symbol: str | None = None
+    description: str | None = None
+
+
+class LabelOverrides(_Strict):
+    """Wording only: what a measure or factor is called in this domain."""
+
+    measures: dict[Identifier, MeasureText] = {}
+    factors: dict[Identifier, FactorText] = {}
+
+
+class CapabilityNotes(_Strict):
+    """Why a page is not offered, shown to the user instead of the page."""
+
+    whatif: str | None = None
+    scd2_audit: str | None = None
 
 
 class Capabilities(_Strict):
@@ -278,6 +323,13 @@ class Quadrants(_Strict):
     low_low: str
 
 
+class AxisFormat(_Strict):
+    """Axis of the matrix: tick step in units of the KPI (``None``: from the data) and digits."""
+
+    step: float | None = Field(default=None, gt=0)
+    digits: int = Field(default=0, ge=0, le=4)
+
+
 class MatrixDef(_Strict):
     """Overview bubble matrix: KPI ids on the axes and for the bubble size."""
 
@@ -285,6 +337,8 @@ class MatrixDef(_Strict):
     y: Identifier
     size: Identifier
     quadrants: Quadrants
+    x_axis: AxisFormat = AxisFormat()
+    y_axis: AxisFormat = AxisFormat()
 
 
 class Overview(_Strict):
@@ -305,6 +359,10 @@ class Profile(_Strict):
     id: Identifier
     label: str
     data_label: DataLabel
+    currency: Currency
+    labels: LabelOverrides = LabelOverrides()
+    notes: CapabilityNotes = CapabilityNotes()
+    ingest: FlatIngest | None = None
     source: Source
     dimensions: dict[Identifier, Dimension]
     segment_by: list[Identifier]
@@ -338,7 +396,22 @@ class Profile(_Strict):
             self._check_whatif(self.whatif)
         if self.overview is not None:
             self._check_overview(self.overview)
+        if self.ingest is not None:
+            self._check_ingest(self.ingest)
         return self
+
+    def _check_ingest(self, ingest: FlatIngest) -> None:
+        """The profile reads exactly the tables its own pipeline writes."""
+        tables = flat_tables(ingest)
+        read = [(self.source.monthly, tables.monthly)]
+        if self.source.daily is not None:
+            read.append((self.source.daily, tables.daily))
+        for source, spec in read:
+            columns = set(spec.schema.names)
+            wanted = {source.time_column, *self.source.measures.values()}
+            wanted |= {d.column for d in self.dimensions.values()}
+            if source.table != spec.name or not wanted <= columns:
+                raise ValueError(f"ingest writes {spec.name}{sorted(columns)}, not {source.table}")
 
     def _check_overview(self, o: Overview) -> None:
         ids = [k.id for k in o.kpis]
@@ -418,12 +491,45 @@ def load_profile(path: Path) -> Profile:
         raise ConfigError("invalid profile", file=str(path), errors=exc.errors()) from exc
 
 
+def _reworded(registry: Registry, profile: Profile) -> Registry:
+    """The registry with the profile's labels on measures and factors.
+
+    Raises:
+        ConfigError: if a label names a measure or factor the registry does not have.
+    """
+    unknown = sorted(set(profile.labels.measures) - set(registry.measures)) + sorted(
+        set(profile.labels.factors) - set(registry.factors)
+    )
+    if unknown:
+        raise ConfigError("labels for unknown measures or factors", names=unknown)
+    measures = {
+        k: v.model_copy(update=profile.labels.measures[k].model_dump(exclude_none=True))
+        if k in profile.labels.measures
+        else v
+        for k, v in registry.measures.items()
+    }
+    factors = {
+        k: v.model_copy(update=profile.labels.factors[k].model_dump(exclude_none=True))
+        if k in profile.labels.factors
+        else v
+        for k, v in registry.factors.items()
+    }
+    return registry.model_copy(update={"measures": measures, "factors": factors})
+
+
 class Catalog:
-    """A profile checked against the registry, with engine specs and the SQL allow-list."""
+    """A profile checked against the registry, with engine specs and the SQL allow-list.
+
+    ``registry`` carries the profile's own wording (``labels``), so every consumer shows it.
+    """
+
+    #: Text of the profile file, when the catalog was loaded from one.
+    profile_yaml: str = ""
 
     def __init__(self, registry: Registry, profile: Profile) -> None:
-        self.registry = registry
+        self.registry = _reworded(registry, profile)
         self.profile = profile
+        registry = self.registry
         self._products: dict[str, ProductSpec] = {}
         for mid, m in profile.metrics.items():
             if mid not in registry.metrics:
@@ -463,10 +569,25 @@ class Catalog:
             raise ConfigError(exc.message, profile=self.profile.id, **exc.context) from exc
         return spec
 
+    @property
+    def dq_rules(self) -> tuple[DqRule, ...]:
+        """Data-quality rules of the profile's pipeline, in the order error rules apply."""
+        ingest = self.profile.ingest
+        return DQ_RULES if ingest is None else ingest.dq_rules
+
+    @property
+    def error_rule_order(self) -> tuple[str, ...]:
+        """Order in which the error rules claim a row."""
+        if self.profile.ingest is None:
+            return ERROR_RULE_ORDER
+        return tuple(r.code for r in self.profile.ingest.rules if r.severity == "error")
+
     @classmethod
     def load(cls, registry_path: Path, profile_path: Path) -> Catalog:
         """Load, validate and cross-check a registry and a profile."""
-        return cls(load_registry(registry_path), load_profile(profile_path))
+        catalog = cls(load_registry(registry_path), load_profile(profile_path))
+        catalog.profile_yaml = profile_path.read_text(encoding="utf-8")
+        return catalog
 
     def metric(self, metric_id: str) -> ProductMetric | SumMetric:
         """A metric of the profile.

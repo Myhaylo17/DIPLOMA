@@ -198,14 +198,16 @@ function Results({ data, batchId }: { data: QualitySummary; batchId: string | un
         />
       </Panel>
       <RulesPanel data={data} />
-      <p className="flex gap-2 rounded border border-line bg-surface px-4 py-3 text-sm">
-        <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
-        <span>
-          <Num num={data.alerts.negative_margin_cells} unit="count" label="Cells below zero" /> of{" "}
-          <Num num={data.alerts.total_cells} unit="count" label="All cells" /> segment-months are
-          below zero. {data.alerts.note}
-        </span>
-      </p>
+      {data.alerts && (
+        <p className="flex gap-2 rounded border border-line bg-surface px-4 py-3 text-sm">
+          <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+          <span>
+            <Num num={data.alerts.negative_margin_cells} unit="count" label="Cells below zero" /> of{" "}
+            <Num num={data.alerts.total_cells} unit="count" label="All cells" /> segment-months are
+            below zero. {data.alerts.note}
+          </span>
+        </p>
+      )}
       <div id="quarantine" className="scroll-mt-16">
         <QuarantineInspector rules={data.rules} batchId={batchId} />
       </div>

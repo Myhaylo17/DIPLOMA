@@ -1,4 +1,11 @@
 import "@testing-library/jest-dom/vitest";
+import { setCurrency } from "@/lib/format";
+import meta from "./fixtures/meta.json";
+
+// The shell sets the currency from the profile; unit tests of formatting run without the shell.
+beforeEach(() => {
+  setCurrency(meta.currency.symbol);
+});
 
 // jsdom has no layout: give observers and media queries that do nothing.
 class NoopObserver {

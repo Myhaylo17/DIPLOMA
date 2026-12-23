@@ -66,6 +66,7 @@ def test_a_second_domain_needs_only_a_profile(tmp_path: Path) -> None:
         "id": "hotel_like",
         "label": "Hotel Bookings (Real data)",
         "data_label": "Real data",
+        "currency": {"code": "EUR", "symbol": "€"},
         "source": {
             "monthly": {"table": "hotel_kpi_agg", "time_column": "period"},
             "measures": {"rented_days": "room_nights", "revenue": "revenue"},

@@ -30,6 +30,13 @@ class Settings(BaseSettings):
     profile: str = "car_rental"
     results_dir: Path = Path("experiments/results")
 
+    def analytic_path(self, profile_id: str) -> Path:
+        """Published database of a profile: the configured file for the default profile, and
+        ``analytic_<profile>.duckdb`` next to it for every other one."""
+        if profile_id == self.profile:
+            return self.analytic_db
+        return self.analytic_db.with_name(f"analytic_{profile_id}.duckdb")
+
     @property
     def cors_origin_list(self) -> list[str]:
         """CORS origins as a list (localhost only by design)."""

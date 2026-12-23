@@ -123,7 +123,7 @@ export function OverviewPage() {
             {data.matrix && (
               <Panel
                 title={`${metricLabel(meta, data.matrix.x_kpi)} vs ${metricLabel(meta, data.matrix.y_kpi)}`}
-                hint={`One bubble per segment; area is its share of ${metricLabel(meta, axes?.["size"] ?? data.matrix.size_kpi)}. Dashed lines are the medians of the shown segments.`}
+                hint={`One bubble per segment; area is its share of ${metricLabel(meta, axes?.size ?? data.matrix.size_kpi)}. Dashed lines are the medians of the shown segments.`}
               >
                 <MatrixChart matrix={data.matrix} />
               </Panel>

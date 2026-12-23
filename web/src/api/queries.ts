@@ -148,10 +148,10 @@ export const useQuarantineQuery = (query: QuarantineQuery) =>
     placeholderData: keepPreviousData,
   });
 
-export const useBenchmarksQuery = () =>
+export const useBenchmarksQuery = (profile: Profile) =>
   useQuery({
-    queryKey: ["benchmarks"],
-    queryFn: ({ signal }) => apiGet<BenchmarksResponse>("/benchmarks", {}, signal),
+    queryKey: ["benchmarks", profile],
+    queryFn: ({ signal }) => apiGet<BenchmarksResponse>("/benchmarks", { profile }, signal),
   });
 
 export const useExplainQuery = (key: string | null) =>

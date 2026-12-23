@@ -248,6 +248,8 @@ def build_pit(
 
 
 def _audit_id(cat: Catalog, audit_id: str | None) -> str:
+    if not cat.profile.capabilities.scd2_audit:
+        raise ApiError(422, "capability_disabled", "This profile has no SCD2 audit.")
     aid = audit_id or next(iter(cat.profile.audit), None)
     if aid is None or aid not in cat.profile.audit:
         raise ApiError(

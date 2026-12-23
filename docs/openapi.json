@@ -50,6 +50,32 @@
         "title": "AuditMeta",
         "type": "object"
       },
+      "AxisOut": {
+        "description": "Tick step (``None``: from the data) and digits of an axis of the matrix.",
+        "properties": {
+          "digits": {
+            "title": "Digits",
+            "type": "integer"
+          },
+          "step": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step"
+          }
+        },
+        "required": [
+          "step",
+          "digits"
+        ],
+        "title": "AxisOut",
+        "type": "object"
+      },
       "BatchOut": {
         "description": "Counts of one batch (or the sum over all).",
         "properties": {
@@ -119,15 +145,39 @@
             "title": "Scd2 Audit",
             "type": "boolean"
           },
+          "scd2_audit_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Scd2 Audit Note"
+          },
           "whatif": {
             "title": "Whatif",
             "type": "boolean"
+          },
+          "whatif_note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Whatif Note"
           }
         },
         "required": [
           "whatif",
           "capacity_cap",
-          "scd2_audit"
+          "scd2_audit",
+          "whatif_note",
+          "scd2_audit_note"
         ],
         "title": "CapabilitiesOut",
         "type": "object"
@@ -203,6 +253,25 @@
           "notices"
         ],
         "title": "CompareResponse",
+        "type": "object"
+      },
+      "CurrencyOut": {
+        "description": "The currency of every money number of the profile.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "symbol": {
+            "title": "Symbol",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "symbol"
+        ],
+        "title": "CurrencyOut",
         "type": "object"
       },
       "DataSpanOut": {
@@ -1162,6 +1231,35 @@
         "title": "LeverOut",
         "type": "object"
       },
+      "LineageColumnOut": {
+        "description": "A column of a table contract.",
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nullable": {
+            "title": "Nullable",
+            "type": "boolean"
+          },
+          "type": {
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "nullable",
+          "description"
+        ],
+        "title": "LineageColumnOut",
+        "type": "object"
+      },
       "LineageEdgeOut": {
         "description": "``source`` is read to build ``target``.",
         "properties": {
@@ -1191,7 +1289,7 @@
         "properties": {
           "columns": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/LineageColumnOut"
             },
             "title": "Columns",
             "type": "array"
@@ -1203,6 +1301,13 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "key": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Key",
+            "type": "array"
           },
           "label": {
             "title": "Label",
@@ -1218,7 +1323,8 @@
           "label",
           "layer",
           "description",
-          "columns"
+          "columns",
+          "key"
         ],
         "title": "LineageNodeOut",
         "type": "object"
@@ -1269,6 +1375,10 @@
             "title": "Profile",
             "type": "string"
           },
+          "profile_yaml": {
+            "title": "Profile Yaml",
+            "type": "string"
+          },
           "upstream": {
             "items": {
               "type": "string"
@@ -1284,7 +1394,8 @@
           "edges",
           "impact_of",
           "impacted",
-          "upstream"
+          "upstream",
+          "profile_yaml"
         ],
         "title": "LineageResponse",
         "type": "object"
@@ -1316,6 +1427,38 @@
           "description"
         ],
         "title": "LineageStepOut",
+        "type": "object"
+      },
+      "MatrixAxesOut": {
+        "description": "KPI ids of the Overview matrix and how its axes are drawn.",
+        "properties": {
+          "size": {
+            "title": "Size",
+            "type": "string"
+          },
+          "x": {
+            "title": "X",
+            "type": "string"
+          },
+          "x_axis": {
+            "$ref": "#/components/schemas/AxisOut"
+          },
+          "y": {
+            "title": "Y",
+            "type": "string"
+          },
+          "y_axis": {
+            "$ref": "#/components/schemas/AxisOut"
+          }
+        },
+        "required": [
+          "x",
+          "y",
+          "size",
+          "x_axis",
+          "y_axis"
+        ],
+        "title": "MatrixAxesOut",
         "type": "object"
       },
       "MatrixOut": {
@@ -1444,6 +1587,9 @@
           "capabilities": {
             "$ref": "#/components/schemas/CapabilitiesOut"
           },
+          "currency": {
+            "$ref": "#/components/schemas/CurrencyOut"
+          },
           "data_span": {
             "$ref": "#/components/schemas/DataSpanOut"
           },
@@ -1479,16 +1625,12 @@
           "matrix_axes": {
             "anyOf": [
               {
-                "additionalProperties": {
-                  "type": "string"
-                },
-                "type": "object"
+                "$ref": "#/components/schemas/MatrixAxesOut"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Matrix Axes"
+            ]
           },
           "metrics": {
             "items": {
@@ -1542,6 +1684,7 @@
         "required": [
           "profile",
           "profiles",
+          "currency",
           "data_version",
           "dimensions",
           "segment_by",
@@ -2186,7 +2329,14 @@
         "description": "Health Score, per-batch history, rules and Sankey data.",
         "properties": {
           "alerts": {
-            "$ref": "#/components/schemas/AlertsOut"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AlertsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "batch_id": {
             "anyOf": [
@@ -3756,8 +3906,28 @@
     },
     "/api/v1/benchmarks": {
       "get": {
-        "description": "Stored results of E1-E6 and the What-If check (`not_run` for those without a file).",
+        "description": "Stored results of the experiments that concern the profile (`not_run`: no file yet).",
         "operationId": "benchmarks",
+        "parameters": [
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "content": {

@@ -3,7 +3,7 @@
  * is built, never with the page.
  */
 import type { Style, Workbook } from "exceljs";
-import { byUnit, month, scientific } from "./format";
+import { byUnit, currencySymbol, month, scientific } from "./format";
 
 export type Cell = string | number | boolean | null | undefined;
 
@@ -20,8 +20,7 @@ export type CellFormat =
   | "month"
   | "number";
 
-const NUMBER_FORMAT: Record<Exclude<CellFormat, "text">, string> = {
-  money: '#,##0.00 "₴"',
+const NUMBER_FORMAT: Record<Exclude<CellFormat, "text" | "money">, string> = {
   share: "0.0%",
   days: "#,##0",
   count: "#,##0",
@@ -31,6 +30,13 @@ const NUMBER_FORMAT: Record<Exclude<CellFormat, "text">, string> = {
   month: "mmm yyyy",
   number: "#,##0.00",
 };
+
+/** Money carries the sign of the active profile's currency. */
+function numberFormat(format: Exclude<CellFormat, "text">): string {
+  if (format !== "money") return NUMBER_FORMAT[format];
+  const symbol = currencySymbol();
+  return symbol ? `#,##0.00 "${symbol}"` : "#,##0.00";
+}
 
 export interface ReportColumn {
   header: string;
@@ -155,7 +161,7 @@ export async function buildWorkbook(report: Report): Promise<Workbook> {
     report.columns.forEach(({ format }, c) => {
       const cell = row.getCell(c + 1);
       cell.value = cellValue(values[c], format);
-      if (format !== "text") cell.numFmt = NUMBER_FORMAT[format];
+      if (format !== "text") cell.numFmt = numberFormat(format);
       cell.font = { name: FONT, size: 11, color: { argb: COLOR.ink } };
       cell.alignment = {
         vertical: "top",

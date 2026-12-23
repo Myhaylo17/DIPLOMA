@@ -1,5 +1,6 @@
 import ExcelJS, { type Workbook } from "exceljs";
 import { buildWorkbook, type Report, sheetTitle } from "./excel";
+import { setCurrency } from "./format";
 
 const report: Report = {
   title: "A table",
@@ -55,6 +56,12 @@ describe("Excel report", () => {
     expect(sheet?.getCell("D7").value).toBeNull();
     // Text stays text: a leading "=" must not become a formula.
     expect(sheet?.getCell("A7").type).toBe(ExcelJS.ValueType.String);
+  });
+
+  it("gives money the currency of the active profile", async () => {
+    setCurrency("€");
+    const [sheet] = (await roundTrip(report)).worksheets;
+    expect(sheet?.getCell("C6").numFmt).toBe('#,##0.00 "€"');
   });
 
   it("makes every column wide enough for its header and its numbers", async () => {

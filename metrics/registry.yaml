@@ -28,6 +28,14 @@ measures:
     label: Fixed costs
     unit: money
     description: Depreciation and overhead per available vehicle-day (A-001).
+  bookings_count:
+    label: Bookings
+    unit: count
+    description: Bookings that were kept, counted on their first day.
+  cancelled_count:
+    label: Cancellations
+    unit: count
+    description: Cancelled bookings, counted on their first day.
 
 factors:
   capacity:

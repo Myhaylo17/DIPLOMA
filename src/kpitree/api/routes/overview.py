@@ -304,13 +304,14 @@ def explain_overview(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanat
     if parts[0] in ("kpi", "spark"):
         kpi = next(k for k in ov.kpis if k.id == parts[1])
         unit = kpi.unit
+        name = cat.registry.measure_name
         num = " ".join(
-            ("- " if split_term(t)[0] < 0 else "+ ") + f"Σ {split_term(t)[1]}"
+            ("- " if split_term(t)[0] < 0 else "+ ") + f"Σ {name(split_term(t)[1])}"
             for t in kpi.numerator
         ).lstrip("+ ")
         formula = f"{kpi.id} = {num}"
         if kpi.denominator:
-            den = " + ".join(f"Σ {split_term(t)[1]}" for t in kpi.denominator)
+            den = " + ".join(f"Σ {name(split_term(t)[1])}" for t in kpi.denominator)
             formula = f"{kpi.id} = ({num}) / ({den})"
         title = f"{kpi.label}: " + (
             "value of a day in P1" if parts[0] == "spark" else parts[2].replace("_", " ")

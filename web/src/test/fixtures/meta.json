@@ -11,6 +11,10 @@
       "data_label": "Synthetic (calibrated)"
     }
   ],
+  "currency": {
+    "code": "UAH",
+    "symbol": "₴"
+  },
   "data_version": "18f395fd68614498-dc3000",
   "dimensions": [
     {
@@ -276,7 +280,9 @@
   "capabilities": {
     "whatif": true,
     "capacity_cap": true,
-    "scd2_audit": true
+    "scd2_audit": true,
+    "whatif_note": null,
+    "scd2_audit_note": null
   },
   "whatif": {
     "levers": [
@@ -363,7 +369,15 @@
   "matrix_axes": {
     "x": "utilization",
     "y": "margin",
-    "size": "revenue"
+    "size": "revenue",
+    "x_axis": {
+      "step": 0.1,
+      "digits": 0
+    },
+    "y_axis": {
+      "step": 0.1,
+      "digits": 0
+    }
   },
   "zero_modes": [
     {

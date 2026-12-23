@@ -1,5 +1,6 @@
 /**
- * The only place that turns numbers and dates into text (money in ₴, percent, days, dates).
+ * The only place that turns numbers and dates into text (money, percent, days, dates).
+ * The currency is the active profile's; the shell sets it before anything is drawn.
  *
  * Negative numbers use the true minus sign (U+2212); signed changes carry `+` or `−` so that
  * direction never depends on colour. Dates arrive as ISO `YYYY-MM-DD` business dates and are
@@ -11,6 +12,17 @@ const LOCALE = "en-US";
 const MINUS = "−";
 const NBSP = "\u00a0";
 export const EMPTY = "—";
+
+let symbol = "";
+
+/** Sets the sign of money numbers: one profile, one currency. */
+export function setCurrency(next: string): void {
+  symbol = next;
+}
+
+export function currencySymbol(): string {
+  return symbol;
+}
 
 export type Unit = string | null | undefined;
 
@@ -65,7 +77,8 @@ export function number(value: number, style: NumberStyle = {}): string {
 export function money(value: number, style: NumberStyle = {}): string {
   const abs = Math.abs(value);
   const text = style.compact ? compactMagnitude(abs, style.digits) : plain(abs, style.digits ?? 2);
-  return `${withSign(value, text, style.signed)}${NBSP}₴`;
+  const amount = withSign(value, text, style.signed);
+  return symbol ? `${amount}${NBSP}${symbol}` : amount;
 }
 
 /** A fraction as percent: `0.146` is `14.6%`. */

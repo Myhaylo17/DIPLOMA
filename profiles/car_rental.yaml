@@ -2,6 +2,7 @@
 id: car_rental
 label: Car Rental (Full)
 data_label: Synthetic (calibrated)
+currency: {code: UAH, symbol: "₴"}
 
 source:
   monthly: {table: gold_kpi_agg, time_column: period}  # complete months only
@@ -74,6 +75,8 @@ overview:
     x: utilization
     y: margin
     size: revenue
+    x_axis: {step: 0.1}
+    y_axis: {step: 0.1}
     quadrants: {high_high: Stars, high_low: Volume Trap, low_high: Underused Potential, low_low: Laggards}
 
 # What-If (KB §4.3). Lever values are fractions (0.10 = +10 %) per value of `by`.

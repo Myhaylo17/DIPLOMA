@@ -35,6 +35,15 @@ def register(kind: str, handler: Handler) -> None:
     HANDLERS[kind] = handler
 
 
+class LineageColumnOut(BaseModel):
+    """A column of a table contract."""
+
+    name: str
+    type: str
+    nullable: bool
+    description: str
+
+
 class LineageNodeOut(BaseModel):
     """A table, the DQ gate or a metric."""
 
@@ -42,7 +51,8 @@ class LineageNodeOut(BaseModel):
     label: str
     layer: str
     description: str
-    columns: list[str]
+    columns: list[LineageColumnOut]
+    key: list[str]
 
 
 class LineageEdgeOut(BaseModel):
@@ -63,6 +73,7 @@ class LineageResponse(BaseModel):
     impact_of: str | None
     impacted: list[str]
     upstream: list[str]
+    profile_yaml: str
 
 
 @router.get("/lineage", operation_id="lineage", response_model=LineageResponse)
@@ -85,7 +96,8 @@ def get_lineage(
                 label=n.label,
                 layer=n.layer,
                 description=n.description,
-                columns=list(n.columns),
+                columns=[LineageColumnOut(**vars(c)) for c in n.columns],
+                key=list(n.key),
             )
             for n in graph.nodes
         ],
@@ -93,6 +105,7 @@ def get_lineage(
         impact_of=impact,
         impacted=[n.id for n in graph.downstream(impact)] if impact else [],
         upstream=[n.id for n in graph.upstream(impact)] if impact else [],
+        profile_yaml=ctx.catalog.profile_yaml,
     )
 
 

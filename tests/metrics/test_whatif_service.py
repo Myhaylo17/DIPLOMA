@@ -74,6 +74,7 @@ def test_revenue_only_profile_needs_no_cost_fields(tmp_path: Path) -> None:
         "id": "hotel_like",
         "label": "Hotel",
         "data_label": "Real data",
+        "currency": {"code": "EUR", "symbol": "€"},
         "source": {
             "monthly": {"table": "hotel_kpi_agg", "time_column": "period"},
             "measures": {"rented_days": "room_nights", "revenue": "revenue"},

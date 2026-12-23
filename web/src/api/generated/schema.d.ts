@@ -36,7 +36,7 @@ export interface paths {
         };
         /**
          * Get Benchmarks
-         * @description Stored results of E1-E6 and the What-If check (`not_run` for those without a file).
+         * @description Stored results of the experiments that concern the profile (`not_run`: no file yet).
          */
         get: operations["benchmarks"];
         put?: never;
@@ -310,6 +310,16 @@ export interface components {
             label: string;
         };
         /**
+         * AxisOut
+         * @description Tick step (``None``: from the data) and digits of an axis of the matrix.
+         */
+        AxisOut: {
+            /** Digits */
+            digits: number;
+            /** Step */
+            step: number | null;
+        };
+        /**
          * BatchOut
          * @description Counts of one batch (or the sum over all).
          */
@@ -339,8 +349,12 @@ export interface components {
             capacity_cap: boolean;
             /** Scd2 Audit */
             scd2_audit: boolean;
+            /** Scd2 Audit Note */
+            scd2_audit_note: string | null;
             /** Whatif */
             whatif: boolean;
+            /** Whatif Note */
+            whatif_note: string | null;
         };
         /**
          * CompareResponse
@@ -366,6 +380,16 @@ export interface components {
             notices: components["schemas"]["NoticeOut"][];
             /** Profile */
             profile: string;
+        };
+        /**
+         * CurrencyOut
+         * @description The currency of every money number of the profile.
+         */
+        CurrencyOut: {
+            /** Code */
+            code: string;
+            /** Symbol */
+            symbol: string;
         };
         /**
          * DataSpanOut
@@ -731,6 +755,20 @@ export interface components {
             step: number;
         };
         /**
+         * LineageColumnOut
+         * @description A column of a table contract.
+         */
+        LineageColumnOut: {
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Nullable */
+            nullable: boolean;
+            /** Type */
+            type: string;
+        };
+        /**
          * LineageEdgeOut
          * @description ``source`` is read to build ``target``.
          */
@@ -748,11 +786,13 @@ export interface components {
          */
         LineageNodeOut: {
             /** Columns */
-            columns: string[];
+            columns: components["schemas"]["LineageColumnOut"][];
             /** Description */
             description: string;
             /** Id */
             id: string;
+            /** Key */
+            key: string[];
             /** Label */
             label: string;
             /** Layer */
@@ -775,6 +815,8 @@ export interface components {
             nodes: components["schemas"]["LineageNodeOut"][];
             /** Profile */
             profile: string;
+            /** Profile Yaml */
+            profile_yaml: string;
             /** Upstream */
             upstream: string[];
         };
@@ -791,6 +833,20 @@ export interface components {
             label: string;
             /** Layer */
             layer: string;
+        };
+        /**
+         * MatrixAxesOut
+         * @description KPI ids of the Overview matrix and how its axes are drawn.
+         */
+        MatrixAxesOut: {
+            /** Size */
+            size: string;
+            /** X */
+            x: string;
+            x_axis: components["schemas"]["AxisOut"];
+            /** Y */
+            y: string;
+            y_axis: components["schemas"]["AxisOut"];
         };
         /**
          * MatrixOut
@@ -832,6 +888,7 @@ export interface components {
             /** Audits */
             audits: components["schemas"]["AuditMeta"][];
             capabilities: components["schemas"]["CapabilitiesOut"];
+            currency: components["schemas"]["CurrencyOut"];
             data_span: components["schemas"]["DataSpanOut"];
             /** Data Version */
             data_version: string;
@@ -843,10 +900,7 @@ export interface components {
             factors: components["schemas"]["FactorOut"][];
             /** Kpis */
             kpis: components["schemas"]["KpiMeta"][];
-            /** Matrix Axes */
-            matrix_axes: {
-                [key: string]: string;
-            } | null;
+            matrix_axes: components["schemas"]["MatrixAxesOut"] | null;
             /** Metrics */
             metrics: components["schemas"]["MetricOut"][];
             profile: components["schemas"]["ProfileRef"];
@@ -1121,7 +1175,7 @@ export interface components {
          * @description Health Score, per-batch history, rules and Sankey data.
          */
         QualitySummaryResponse: {
-            alerts: components["schemas"]["AlertsOut"];
+            alerts: components["schemas"]["AlertsOut"] | null;
             /** Batch Id */
             batch_id: string | null;
             /** Batches */
@@ -1756,7 +1810,10 @@ export interface operations {
     };
     benchmarks: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;

@@ -101,15 +101,27 @@ describe("AppShell", () => {
         { id: "takings", label: "Takings", unit: "money", kind: "product", factors: [], terms: [] },
       ],
       default_metric: "takings",
-      capabilities: { whatif: false, capacity_cap: false, scd2_audit: false },
+      currency: { code: "EUR", symbol: "€" },
+      capabilities: {
+        whatif: false,
+        capacity_cap: false,
+        scd2_audit: false,
+        whatif_note: "The shop changes its prices too rarely.",
+        scd2_audit_note: null,
+      },
     };
     mockApi({ "/meta/schema": () => other });
     renderApp("/what-if?profile=shop");
     expect(await screen.findByRole("button", { name: /^Aisle/ })).toBeInTheDocument();
     expect(screen.getAllByText("Real data").length).toBeGreaterThan(0);
+    const main = within(screen.getByRole("main"));
     expect(
-      within(screen.getByRole("main")).getByText("Not available for this profile"),
+      main.getByRole("heading", { name: "What-If Simulator is not available for Corner shop" }),
     ).toBeVisible();
+    // The reason is the profile's own, and the pages that work are offered.
+    expect(main.getByText("The shop changes its prices too rarely.")).toBeVisible();
+    expect(main.getByRole("link", { name: /^Overview/ })).toBeVisible();
+    expect(main.queryByRole("link", { name: /^SCD2 PIT Audit/ })).not.toBeInTheDocument();
     for (const d of fixtures.meta.dimensions) expect(screen.queryByText(d.label)).toBeNull();
   });
 

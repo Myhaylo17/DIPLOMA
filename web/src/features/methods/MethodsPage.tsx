@@ -99,7 +99,7 @@ function LiveComparison({ data }: { data: CompareResponse }) {
     {
       id: "spread",
       header: "Order spread",
-      title: "Largest difference between the 24 factor orders, relative to |P0| + |P1|",
+      title: `Largest difference between the ${Math.max(1, ...data.methods.map((m) => m.permutations))} factor orders, relative to |P0| + |P1|`,
       align: "right",
       sort: (m) => m.order_spread.value,
       format: "scientific",
@@ -393,7 +393,7 @@ function ExperimentCard({ experiment: e, runId }: { experiment: Experiment; runI
 export function MethodsPage() {
   const { scope, url, periods } = useApp();
   const compare = useCompareQuery(scope);
-  const benchmarks = useBenchmarksQuery();
+  const benchmarks = useBenchmarksQuery(url.profile);
   const health = useHealthQuery(url.profile);
   const runId = health.data?.data["run_id"];
   const labels = new Map((compare.data?.methods ?? []).map((m) => [m.method, m.label]));
