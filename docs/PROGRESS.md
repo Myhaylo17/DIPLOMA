@@ -1,7 +1,7 @@
 # Progress
 
 ## Linux CI fix (branch `fix/linux-ci`)
-Status: fixed (2026-12-23); waiting for the human's approval to merge.
+Status: fixed, accepted by the human (2026-12-23), merged into `main` through PR #1. CI is green in all three jobs (run 51323781092).
 
 - Symptom: the `python` job failed in every run on `main` (`f83205e`, `e23101d`, `0ada634`) on one test, `tests/generator/test_golden_and_rules.py::test_golden_content_hashes`, and only for `expected_gold`. The `web` and `e2e` jobs passed on `0ada634`.
 - Cause: `expected_gold` stored raw floats of the fluid model. Their last bits depend on the BLAS kernel of the CPU and on the math library, so the hash recorded on one Windows machine could not be met on a CI runner. Bookings, tariffs, fleet, defects and money were identical everywhere.
