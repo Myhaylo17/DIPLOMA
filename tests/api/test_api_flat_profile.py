@@ -88,7 +88,7 @@ def test_a_hotel_number_explains_itself_with_its_own_pipeline(hotel: TestClient)
 
 def test_quality_uses_the_rules_of_the_profile(hotel: TestClient) -> None:
     body = _get(hotel, "/quality/summary")
-    assert [r["code"] for r in body["rules"]] == [f"H0{i}" for i in range(1, 10)]
+    assert [r["code"] for r in body["rules"]] == [f"H{i:02d}" for i in range(1, 11)]
     assert body["alerts"] is None
     assert body["selected"]["rows_quarantined"]["value"] == 5
     assert body["health"]["meets_sla"] is False
@@ -156,3 +156,13 @@ def test_no_wording_of_the_other_domain_reaches_the_answers(hotel: TestClient, p
     text = json.dumps(body, ensure_ascii=False).lower()
     for word in ("rental", "rented", "vehicle", "fleet", "branch", "tariff", "₴", "uah"):
         assert word not in text, word
+
+
+@pytest.mark.parametrize("path", ["/overview", "/decomposition"])
+def test_the_period_length_notice_names_a_factor_of_the_profile(
+    hotel: TestClient, path: str
+) -> None:
+    # Audit M1: hotels were told about a "capacity effect", which this profile does not have.
+    (notice,) = _get(hotel, path, **MAY_JUNE)["notices"]  # type: ignore[misc]
+    assert notice["code"] == "period_length_mismatch"
+    assert "part of the Room nights effect" in notice["message"]

@@ -17,6 +17,7 @@ from _support import FLAT_CSV, FLAT_PROFILE, PROFILES, make_settings
 from kpitree.common import db
 from kpitree.common.errors import ConfigError, ContractError
 from kpitree.common.settings import Settings
+from kpitree.contracts.ingest import CancelFlag, Condition
 from kpitree.etl.flat import FlatResult, _complete_months, load_ingest, run_flat
 
 Flat = tuple[Settings, FlatResult]
@@ -155,3 +156,80 @@ def test_a_file_without_a_needed_column_is_rejected(tmp_path: Path) -> None:
 def test_only_flat_profiles_can_be_loaded(tmp_path: Path, profile: str) -> None:
     with pytest.raises(ConfigError):
         load_ingest(_settings(tmp_path), profile)
+
+
+# ---- files that look right but are not (audit H6 and H7) ----------------------------------------
+
+
+def _with_rows(tmp_path: Path, *rows: str) -> Flat:
+    """The fixture with more rows, loaded into its own database."""
+    source = tmp_path / "bookings.csv"
+    source.write_text(
+        FLAT_CSV.read_text(encoding="utf-8").rstrip("\n") + "\n" + "\n".join(rows) + "\n",
+        encoding="utf-8",
+    )
+    settings = _settings(tmp_path)
+    return settings, run_flat(FLAT_PROFILE, source, settings=settings)
+
+
+def _months(flat: Flat) -> dict[object, object]:
+    return dict(
+        _rows(flat, "SELECT period, sum(revenue) FROM gold_kpi_agg GROUP BY period ORDER BY period")
+    )
+
+
+COMPLETE = {date(2016, 5, 1): Decimal("1473.50"), date(2016, 6, 1): Decimal("1685.00")}
+
+
+@pytest.mark.parametrize("flag", ["1", " 1 ", "true", "1.0", "yes", "2"])
+def test_a_cancelled_stay_never_counts_as_sold(tmp_path: Path, flag: str) -> None:
+    flat = _with_rows(tmp_path, f"City Hotel,{flag},10,2016,May,14,0,2,2,0,0,A,500.00")
+    assert _months(flat) == COMPLETE
+    known = flag.strip() == "1"
+    rejected = _rows(flat, "SELECT rule_code, reason FROM quarantine_records WHERE extract_seq=26")
+    assert [code for code, _ in rejected] == ([] if known else ["H01"])
+    if not known:  # the reason shows what was received
+        assert f"is_canceled={flag}" in str(rejected[0][1])
+
+
+def test_a_kept_stay_is_recognised_with_spaces_around_its_flag(tmp_path: Path) -> None:
+    flat = _with_rows(tmp_path, "City Hotel, 0 ,10,2016,May,14,0,2,2,0,0,A,500.00")
+    assert _months(flat)[date(2016, 5, 1)] == Decimal("2473.50")
+
+
+@pytest.mark.parametrize("year", ["2061", "16", "1916", "2018"])
+def test_a_mistyped_year_does_not_complete_a_month(tmp_path: Path, year: str) -> None:
+    flat = _with_rows(tmp_path, f"City Hotel,0,10,{year},May,14,0,2,2,0,0,A,500.00")
+    # April and July 2016 are incomplete in the file and must stay out.
+    assert _months(flat) == COMPLETE
+    assert (flat[1].first_date, flat[1].as_of) == (date(2016, 4, 10), date(2016, 7, 10))
+    assert _rows(flat, "SELECT rule_code FROM quarantine_records WHERE extract_seq = 26") == [
+        ("H10",)
+    ]
+
+
+@pytest.mark.parametrize("day", ["2015,July,1", "2017,August,31"])
+def test_the_first_and_the_last_plausible_arrival_are_kept(tmp_path: Path, day: str) -> None:
+    flat = _with_rows(tmp_path, f"City Hotel,0,10,{day},0,2,2,0,0,A,500.00")
+    assert flat[1].rows_quarantined == 5
+
+
+@pytest.mark.parametrize(
+    "condition",
+    [
+        {"fields": ["event_date"], "op": "outside"},
+        {"fields": ["event_date"], "op": "outside", "range": ["2017-08-31", "2015-07-01"]},
+        {"fields": ["event_date"], "op": "outside", "range": ["2015-07-01"]},
+        {"fields": ["units"], "op": "outside", "range": ["2015-07-01", "2017-08-31"]},
+        {"fields": ["event_date"], "op": "lt", "value": 5},
+        {"fields": ["units"], "op": "lt", "value": 5, "range": ["2015-07-01", "2017-08-31"]},
+    ],
+)
+def test_a_date_condition_needs_a_date_and_a_range(condition: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        Condition.model_validate(condition)
+
+
+def test_a_cancel_flag_needs_two_different_values() -> None:
+    with pytest.raises(ValueError, match="both"):
+        CancelFlag.model_validate({"column": "c", "cancelled": ["1"], "kept": ["1", "0"]})

@@ -36,16 +36,19 @@ ingest:
   units: [stays_in_weekend_nights, stays_in_week_nights]
   unit_price: adr
   lead_time: lead_time
-  cancelled: {column: is_canceled, equals: "1"}
+  # Any other text is unknown and H01 rejects the row; it is never taken for "not cancelled".
+  cancelled: {column: is_canceled, cancelled: ["1"], kept: ["0"]}
   dimensions: {hotel: hotel, room_type: reserved_room_type}
   # Error rules apply in this order and quarantine a row; warnings keep it (KB §3.11).
   rules:
     - code: H01
       name: missing_required_field
       severity: error
-      when: {fields: [hotel, reserved_room_type, is_canceled, units, unit_price], op: is_null}
-      title: Required field is empty
-      checks: The hotel, the room type, the cancellation flag, the nights or the rate is missing.
+      when: {fields: [hotel, reserved_room_type, cancelled, units, unit_price], op: is_null}
+      title: Required field is empty or unreadable
+      checks: >-
+        The hotel, the room type, the nights or the rate is missing, or the cancellation flag is
+        neither 0 nor 1.
       risk: The stay could not be placed or valued, so Revenue would silently miss it.
       action: "Quarantined: left out of every total, kept with its reason and original record."
     - code: H02
@@ -115,6 +118,17 @@ ingest:
         Could be a copy, which would count the stay twice. The file has no booking number, so a
         copy cannot be told from a group booking of identical rooms.
       action: "Kept and flagged."
+    - code: H10
+      name: implausible_arrival_date
+      severity: error
+      # The data article states arrivals from 1 July 2015 to 31 August 2017 (A-049).
+      when: {fields: [event_date], op: outside, range: [2015-07-01, 2017-08-31]}
+      title: Arrival outside the period of the data
+      checks: The arrival is before 1 July 2015 or after 31 August 2017.
+      risk: >-
+        One mistyped year would stretch the period, and months the file holds only in part would
+        be shown as complete.
+      action: "Quarantined: left out of every total, kept with its reason and original record."
 
 source:
   monthly: {table: gold_kpi_agg, time_column: period}  # complete months only

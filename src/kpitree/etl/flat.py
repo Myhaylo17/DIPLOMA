@@ -157,7 +157,10 @@ def _typed(con: duckdb.DuckDBPyConnection, ingest: FlatIngest) -> None:
             price=ident(ingest.unit_price),
             cancel=ident(ingest.cancelled.column),
         ),
-        {"cancelled_value": ingest.cancelled.equals},
+        {
+            "cancelled_values": ingest.cancelled.cancelled,
+            "kept_values": ingest.cancelled.kept,
+        },
     )
 
 
@@ -167,6 +170,10 @@ def _condition(rule: FlatRule, params: dict[str, object]) -> str:
     when = rule.when
     if when.op == "is_null":
         test = " OR ".join(f"{ident(f)} IS NULL" for f in when.fields)
+    elif when.range is not None:
+        low, high = f"lo_{rule.code}", f"hi_{rule.code}"
+        params[low], params[high] = when.range
+        test = f"{ident(when.fields[0])} NOT BETWEEN ${low} AND ${high}"
     else:
         terms = " + ".join(
             ident(f) if f in DERIVED_FIELDS else f"TRY_CAST({ident(f)} AS DOUBLE)"
@@ -185,9 +192,12 @@ def _reason(rule: FlatRule, ingest: FlatIngest, params: dict[str, object]) -> st
     params[f"t_{rule.code}"] = rule.title
     if rule.when is None:
         return f"${f't_{rule.code}'}"
-    # A date that does not exist is explained by the columns it was made of.
-    arrival = [ingest.arrival.year, ingest.arrival.month, ingest.arrival.day]
-    fields = [x for f in rule.when.fields for x in (arrival if f == "event_date" else [f])]
+    # A date or a flag that could not be read is explained by the columns it was made of.
+    made_of = {
+        "event_date": [ingest.arrival.year, ingest.arrival.month, ingest.arrival.day],
+        "cancelled": [ingest.cancelled.column],
+    }
+    fields = [x for f in rule.when.fields for x in made_of.get(f, [f])]
     pieces = []
     for i, f in enumerate(fields):
         params[f"f_{rule.code}_{i}"] = f
@@ -253,7 +263,8 @@ def _complete_months(first: date, last: date) -> tuple[date, date]:
     """First day of the first complete month and the day after the last complete one.
 
     The month of the first arrival never counts: stays that began before the file are not in it,
-    so their nights of that month are missing (A-043).
+    so their nights of that month are missing (A-043). Both dates come from accepted rows, so a
+    profile needs a rule against implausible dates: one mistyped year would move the window.
     """
     start = (first.replace(day=28) + timedelta(days=4)).replace(day=1)
     month_end = calendar.monthrange(last.year, last.month)[1]

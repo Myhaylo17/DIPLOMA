@@ -10,6 +10,7 @@ Like the other contracts this module only declares types and never touches stora
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import date
 from typing import Annotated, Final, Literal
 
 import pyarrow as pa
@@ -26,8 +27,8 @@ from kpitree.contracts.schemas import DATE, MONEY, TableSpec, make_spec
 
 Column = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=63)]
 # Fields the adapter derives from the source columns; rules may test them by these names.
-DERIVED_FIELDS: Final[tuple[str, ...]] = ("event_date", "units", "unit_price")
-Operator = Literal["is_null", "lt", "le", "eq", "ge", "gt"]
+DERIVED_FIELDS: Final[tuple[str, ...]] = ("event_date", "units", "unit_price", "cancelled")
+Operator = Literal["is_null", "lt", "le", "eq", "ge", "gt", "outside"]
 SYMBOLS: Final[dict[str, str]] = {"lt": "<", "le": "<=", "eq": "=", "ge": ">=", "gt": ">"}
 
 
@@ -36,22 +37,37 @@ class _Strict(BaseModel):
 
 
 class Condition(_Strict):
-    """``is_null``: any field is empty. Otherwise the sum of the fields against ``value``."""
+    """A test on one row.
+
+    ``is_null``: any field is empty. ``outside``: ``event_date`` lies before the first or after the
+    last day of ``range``. Otherwise the sum of the fields against ``value``.
+    """
 
     fields: list[Column] = Field(min_length=1)
     op: Operator
     value: float | None = None
+    range: tuple[date, date] | None = None  # first and last day, both allowed
 
     @model_validator(mode="after")
-    def _value(self) -> Condition:
-        if (self.value is None) != (self.op == "is_null"):
-            raise ValueError("a comparison needs a value, is_null takes none")
+    def _operands(self) -> Condition:
+        if (self.range is None) == (self.op == "outside"):
+            raise ValueError("`outside` needs a range of two dates, other tests take none")
+        if (self.value is None) != (self.op in ("is_null", "outside")):
+            raise ValueError("a comparison needs a value, is_null and outside take none")
+        if self.op == "outside" and self.fields != ["event_date"]:
+            raise ValueError("`outside` tests event_date")
+        if self.value is not None and {"event_date", "cancelled"} & set(self.fields):
+            raise ValueError("event_date and cancelled are not numbers")
+        if self.range is not None and self.range[0] > self.range[1]:
+            raise ValueError("the range must start before it ends")
         return self
 
     def text(self) -> str:
         """``a + b = 0`` or ``a or b is empty``."""
         if self.op == "is_null":
             return f"{' or '.join(self.fields)} is empty"
+        if self.range is not None:
+            return f"{self.fields[0]} outside {self.range[0]}..{self.range[1]}"
         return f"{' + '.join(self.fields)} {SYMBOLS[self.op]} {self.value:g}"
 
 
@@ -103,10 +119,21 @@ class ArrivalDate(_Strict):
 
 
 class CancelFlag(_Strict):
-    """A booking is cancelled when ``column`` equals ``equals``."""
+    """Which texts of ``column`` mean cancelled and which mean kept (spaces around are ignored).
+
+    Any other text is unknown: the derived field ``cancelled`` is then empty, and a rule has to
+    reject the row. Guessing would count a cancelled booking as sold.
+    """
 
     column: Column
-    equals: str
+    cancelled: list[str] = Field(min_length=1)
+    kept: list[str] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _distinct(self) -> CancelFlag:
+        if set(self.cancelled) & set(self.kept):
+            raise ValueError("a flag value cannot mean both cancelled and kept")
+        return self
 
 
 class FlatIngest(_Strict):

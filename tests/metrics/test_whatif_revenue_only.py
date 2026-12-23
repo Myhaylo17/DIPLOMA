@@ -25,7 +25,7 @@ HEADER = (
     "stays_in_weekend_nights,stays_in_week_nights,adults,children,babies,reserved_room_type,adr"
 )
 MONTHS = [
-    (y, m) for y in (2015, 2016) for m in ("January", "February", "March", "April", "May", "June")
+    (y, m) for y in (2016, 2017) for m in ("January", "February", "March", "April", "May", "June")
 ]
 
 
@@ -41,7 +41,7 @@ def _bookings(path: Path) -> None:
                     day = 2 + n * 3
                     rows.append(f"{hotel},0,{year},{month},{day},0,2,2,0,0,{room},{price}.00,7")
     # A last arrival on the last day of June completes that month.
-    rows.append("City Hotel,0,2016,June,30,0,1,2,0,0,A,90.00,7")
+    rows.append("City Hotel,0,2017,June,30,0,1,2,0,0,A,90.00,7")
     path.write_text("\n".join([HEADER + ",lead_time", *rows]) + "\n", encoding="utf-8")
 
 

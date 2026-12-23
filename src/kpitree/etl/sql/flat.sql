@@ -27,7 +27,9 @@ SELECT extract_seq, _payload, {columns},
             AS DATE) AS event_date,
        {units} AS units,
        TRY_CAST({price} AS DECIMAL(12, 2)) AS unit_price,
-       {cancel} = $cancelled_value AS cancelled,
+       CASE WHEN list_contains($cancelled_values, trim({cancel})) THEN TRUE
+            WHEN list_contains($kept_values, trim({cancel})) THEN FALSE
+       END AS cancelled,  -- NULL: neither, for a rule to reject
        row_number() OVER (PARTITION BY _row_hash ORDER BY extract_seq) > 1 AS is_copy
 FROM src_rows;
 
