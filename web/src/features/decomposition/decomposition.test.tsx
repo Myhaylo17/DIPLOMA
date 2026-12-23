@@ -5,7 +5,7 @@ import { fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { rowsAt } from "./BreakdownTable";
 import { layoutTree, treeHeight } from "./treeLayout";
-import { isExact, residualText, waterfallBars, waterfallOption } from "./waterfall";
+import { isExact, labelGoesRight, residualText, waterfallBars, waterfallOption } from "./waterfall";
 
 const { decomposition: d, decompositionSum: sum, meta } = fixtures;
 
@@ -30,6 +30,17 @@ describe("waterfall", () => {
     expect(waterfallBars(d).some((b) => b.id === step.id)).toBe(false);
     const steps = d.steps.with(at, { ...step, value: { ...step.value, value: 10 } });
     expect(waterfallBars({ ...d, steps }).some((b) => b.id === step.id)).toBe(true);
+  });
+
+  it("moves a label that would leave the chart to the other side", () => {
+    const chart = { left: 128, width: 460 };
+    const label = "▲ +313.6K ₴";
+    const goes = (left: number, right: number, grows: boolean) =>
+      labelGoesRight(label, { left, right, grows }, chart);
+    expect(goes(200, 220, true)).toBe(true);
+    expect(goes(390, 400, true)).toBe(false);
+    expect(goes(300, 320, false)).toBe(false);
+    expect(goes(140, 160, false)).toBe(true);
   });
 
   it("states a residual that is not zero", () => {

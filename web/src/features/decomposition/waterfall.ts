@@ -108,6 +108,22 @@ function barText(bar: Bar, unit: string): string {
   return `${value > 0 ? "▲" : "▼"} ${text}`;
 }
 
+/** Upper estimate of a label's width: a clipped number is worse than a label on the other side. */
+const textWidth = (text: string) => text.length * 7.6;
+
+/** The side the bar grows to, unless the label would leave the chart there. */
+export function labelGoesRight(
+  text: string,
+  bar: { left: number; right: number; grows: boolean },
+  chart: { left: number; width: number },
+): boolean {
+  const need = textWidth(text) + GAP;
+  const fitsRight = bar.right + need <= chart.width;
+  const fitsLeft = bar.left - need >= chart.left;
+  return bar.grows ? fitsRight || !fitsLeft : !fitsLeft && fitsRight;
+}
+
+const GAP = 8;
 const ROW = 40;
 const LABEL_SPACE = 0.34;
 
@@ -147,8 +163,12 @@ export function waterfallOption(d: DecompositionResponse, { tone }: WaterfallOpt
       const fade = { blur: { style: { opacity: 0.25 } } };
       const level = bar.kind === "level";
       const [left, right] = [Math.min(x0, x1), Math.max(x0, x1)];
-      // Text sits on the side the bar grows to; a level near the right edge is labelled leftwards.
-      const rightwards = level ? x1 < api.getWidth() * (1 - LABEL_SPACE) : bar.to >= bar.from;
+      const text = barText(bar, d.unit);
+      const rightwards = labelGoesRight(
+        text,
+        { left, right, grows: bar.to >= bar.from },
+        { left: plot.x, width: api.getWidth() },
+      );
       return {
         type: "group",
         // Pointing at a row (or at its tree node) fades the others; the chart is not rebuilt.
@@ -187,10 +207,10 @@ export function waterfallOption(d: DecompositionResponse, { tone }: WaterfallOpt
             : []),
           {
             type: "text",
-            x: rightwards ? right + 8 : left - 8,
+            x: rightwards ? right + GAP : left - GAP,
             y,
             style: {
-              text: barText(bar, d.unit),
+              text,
               align: rightwards ? "left" : "right",
               verticalAlign: "middle",
               fill: color.ink,

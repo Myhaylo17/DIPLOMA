@@ -77,7 +77,9 @@ export function AppShell() {
       >
         Skip to content
       </a>
-      <Sidebar meta={meta} health={health.data} url={url} />
+      <div className="bg-nav print:hidden">
+        <Sidebar meta={meta} health={health.data} url={url} />
+      </div>
       <div className="min-w-0 flex-1">
         {metaQuery.isError ? (
           <main id="main" className="p-6">

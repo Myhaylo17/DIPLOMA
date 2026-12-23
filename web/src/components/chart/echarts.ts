@@ -61,6 +61,12 @@ export type ChartOption = echarts.ComposeOption<
   | TooltipComponentOption
 >;
 
-export type { BarSeriesOption, CustomSeriesOption, LineSeriesOption, ScatterSeriesOption };
+export type {
+  BarSeriesOption,
+  CustomSeriesOption,
+  LineSeriesOption,
+  SankeySeriesOption,
+  ScatterSeriesOption,
+};
 export type ChartInstance = echarts.ECharts;
 export { echarts };

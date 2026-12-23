@@ -1,4 +1,4 @@
-.PHONY: setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
+.PHONY: e2e screens setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -41,6 +41,14 @@ web-check:
 	  pnpm --dir $(WEB_DIR) typecheck && pnpm --dir $(WEB_DIR) lint \
 	  && pnpm --dir $(WEB_DIR) format:check && pnpm --dir $(WEB_DIR) test; \
 	else echo "web/ not scaffolded yet, skipping"; fi
+
+# Browser tests on all pages (axe included); running servers are reused, missing ones are started.
+e2e:
+	pnpm --dir $(WEB_DIR) test:e2e
+
+# The same, and refresh docs/screens/ from the published database.
+screens:
+	SCREENS=1 pnpm --dir $(WEB_DIR) test:e2e smoke
 
 check-fast: lint typecheck imports test-fast
 
