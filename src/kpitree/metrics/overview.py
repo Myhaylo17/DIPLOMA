@@ -250,7 +250,8 @@ def overview(
             cell = {k: float(v[i]) for k, v in m1.items()}
             rows.append((seg, kpi_value(mx, cell), kpi_value(my, cell), kpi_value(ms, cell) or 0.0))
         defined = [r for r in rows if r[1] is not None and r[2] is not None and r[3] > 0]
-        if defined:
+        # A single segment is its own median: every one would land in the best quadrant.
+        if len(defined) > 1:
             thresholds = (
                 median(r[1] for r in defined if r[1] is not None),
                 median(r[2] for r in defined if r[2] is not None),

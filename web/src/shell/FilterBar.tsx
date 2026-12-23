@@ -143,7 +143,12 @@ export function FilterBar({ page }: { page: PageDef }) {
   const filters = url.filters ?? {};
   const has = (kind: PageDef["filters"][number]) => page.filters.includes(kind);
   const dirty = Boolean(
-    url.metricId ?? url.filtersText ?? url.periods ?? url.auditPeriod ?? url.zeroMode,
+    url.metricId ??
+    url.filtersText ??
+    url.periods ??
+    url.auditPeriod ??
+    url.zeroMode ??
+    url.get("segment"),
   );
 
   return (
@@ -204,6 +209,7 @@ export function FilterBar({ page }: { page: PageDef }) {
               metric_id: undefined,
               filters: undefined,
               zero_mode: undefined,
+              segment: undefined,
               base_from: undefined,
               base_to: undefined,
               period_from: undefined,

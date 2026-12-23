@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { SimulateRequest, WhatIfResponse } from "@/api/types";
 import { percent, probability } from "@/lib/format";
 import { valueWithId } from "@/state/appContext";
+import openapi from "../../../../docs/openapi.json";
 import { type Call, fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { fanOption, tornadoBars } from "./charts";
@@ -203,6 +204,23 @@ describe("results", () => {
 });
 
 describe("saving a scenario", () => {
+  it("takes a name as long as the API does", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderApp(link(0.05));
+    const open = await screen.findByRole("button", { name: "Save Scenario As..." });
+    await waitFor(() => {
+      expect(open).toBeEnabled();
+    });
+    await user.click(open);
+    const limit = openapi.components.schemas.ScenarioIn.properties.name.maxLength;
+    expect(screen.getByRole("textbox", { name: "Name" })).toHaveAttribute(
+      "maxlength",
+      String(limit),
+    );
+    expect(screen.getByRole("dialog")).toHaveTextContent(`Up to ${limit} characters`);
+  });
+
   it("posts the levers under a name and explains a duplicate", async () => {
     let taken = true;
     const calls = mockApi({

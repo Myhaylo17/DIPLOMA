@@ -1,12 +1,15 @@
+import { Layers } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import type { HealthResponse, MetaSchema } from "@/api/types";
 import { Select } from "@/components/Select";
 import { cn } from "@/lib/utils";
-import type { UrlState } from "@/state/urlState";
+import { NO_SCOPE, type UrlState } from "@/state/urlState";
 import { isAvailable, PAGE_LIST, type PageDef, ZONES } from "./pages";
 
 interface SidebarProps {
   meta: MetaSchema | undefined;
+  /** Every profile there is, also when the chosen one has no data. */
+  profiles: MetaSchema["profiles"];
   health: HealthResponse | undefined;
   url: UrlState;
 }
@@ -52,8 +55,7 @@ function NavItem({ page, enabled }: { page: PageDef; enabled: boolean }) {
   );
 }
 
-export function Sidebar({ meta, health, url }: SidebarProps) {
-  const profiles = meta?.profiles ?? [];
+export function Sidebar({ meta, profiles, health, url }: SidebarProps) {
   return (
     <aside
       data-print="hide"
@@ -63,38 +65,23 @@ export function Sidebar({ meta, health, url }: SidebarProps) {
         KPI Tree <span className="block max-xl:hidden">&amp; What-If Simulator</span>
       </p>
 
-      <div className="mb-3 border-y border-nav-raised px-4 py-3 max-xl:hidden">
-        <p aria-hidden className="mb-1 text-xs text-nav-muted">
+      <div className="mb-3 border-y border-nav-raised px-4 py-3 max-xl:px-2">
+        <p aria-hidden className="mb-1 text-xs text-nav-muted max-xl:hidden">
           Profile
         </p>
         <Select
           label="Profile"
           variant="nav"
-          value={meta?.profile.id ?? ""}
+          icon={Layers}
+          value={meta?.profile.id ?? url.profile ?? ""}
           options={profiles.map((p) => ({ value: p.id, label: p.label }))}
           onChange={(profile) => {
             // Another profile has other metrics, dimensions and dates: start from its defaults.
-            url.patch({
-              profile,
-              metric_id: undefined,
-              filters: undefined,
-              levers: undefined,
-              base_from: undefined,
-              base_to: undefined,
-              period_from: undefined,
-              period_to: undefined,
-              audit_from: undefined,
-              audit_to: undefined,
-              zero_mode: undefined,
-              elasticity: undefined,
-              batch_id: undefined,
-              rule_code: undefined,
-              audit_id: undefined,
-            });
+            url.patch({ ...NO_SCOPE, profile });
           }}
         />
         {meta && (
-          <p className="mt-2 inline-block rounded-sm border border-nav-muted/50 px-1.5 py-0.5 text-xs">
+          <p className="mt-2 inline-block rounded-sm border border-nav-muted/50 px-1.5 py-0.5 text-xs max-xl:hidden">
             {meta.profile.data_label}
           </p>
         )}

@@ -65,8 +65,9 @@ export function createQueryClient(): QueryClient {
 
 type Profile = string | undefined;
 
-export const useMetaQuery = (profile: Profile) =>
+export const useMetaQuery = (profile: Profile, enabled = true) =>
   useQuery({
+    enabled,
     queryKey: ["meta", profile],
     queryFn: ({ signal }) => apiGet<MetaSchema>("/meta/schema", { profile }, signal),
     staleTime: 5 * 60_000,

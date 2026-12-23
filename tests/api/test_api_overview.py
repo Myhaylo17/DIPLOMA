@@ -73,6 +73,16 @@ def test_matrix_quadrants_split_at_the_medians(client: TestClient) -> None:
         assert p["quadrant"] == want and want in names
 
 
+def test_a_single_segment_has_no_quadrant(client: TestClient) -> None:
+    """It would be its own median, so any segment would be called the best (audit M3)."""
+    key = _get(client)["matrix"]["points"][0]["segment"]
+    m = _get(client, filters=json.dumps({k: [v] for k, v in key.items()}))["matrix"]
+    assert [p["segment"] for p in m["points"]] == [key]
+    assert m["points"][0]["x"] is not None and m["points"][0]["y"] is not None
+    assert m["points"][0]["quadrant"] is None
+    assert m["x_threshold"] is None and m["y_threshold"] is None
+
+
 def test_headline_names_the_largest_drop_and_links_to_it(client: TestClient) -> None:
     h = _get(client, metric_id="profit")["headline"]
     assert h["text"] and h["direction"] in {"up", "down", "flat"}

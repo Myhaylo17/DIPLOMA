@@ -14,6 +14,9 @@ import { useApp } from "@/state/appContext";
 import { encodeFilters, encodeLevers } from "@/state/urlState";
 import { describeLevers } from "./LeverPanel";
 
+/** `ScenarioIn.name` of the API; a test compares it with docs/openapi.json. */
+const NAME_MAX = 80;
+
 interface SaveScenarioProps {
   request: SimulateRequest;
   disabled: boolean;
@@ -79,14 +82,17 @@ export function SaveScenario({ request, disabled }: SaveScenarioProps) {
               id={id}
               value={name}
               required
-              maxLength={100}
+              maxLength={NAME_MAX}
               aria-invalid={save.isError}
-              aria-describedby={save.isError ? `${id}-error` : undefined}
+              aria-describedby={`${id}-limit${save.isError ? ` ${id}-error` : ""}`}
               onChange={(e) => {
                 setName(e.currentTarget.value);
               }}
               className="h-9 w-full rounded border border-line-strong bg-surface px-2.5 text-sm"
             />
+            <p id={`${id}-limit`} className="text-xs text-ink-muted">
+              Up to {NAME_MAX} characters.
+            </p>
             {save.isError && (
               <p id={`${id}-error`} role="alert" className="text-sm text-negative">
                 {save.error.message}

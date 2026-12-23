@@ -92,8 +92,13 @@ test("the save dialog is accessible and closes without saving", async ({ page })
 });
 
 test("filters survive the way to another page", async ({ page }) => {
-  await open(page, "/");
-  await page.getByRole("link", { name: /^Jump to Top Drop/ }).click();
+  const meta = (await (await page.request.get("/api/v1/meta/schema")).json()) as {
+    dimensions: { id: string; values: string[] }[];
+  };
+  const [dim] = meta.dimensions;
+  const filters = JSON.stringify({ [dim?.id ?? ""]: dim?.values.slice(0, 2) });
+  await open(page, `/?filters=${encodeURIComponent(filters)}`);
+  await page.getByRole("link", { name: /^KPI Tree/ }).click();
   await expect(page).toHaveURL(/\/tree\?.*filters=/);
   await expect(page.getByTestId("residual")).toHaveText("Residual: 0.00 ₴");
   await page.getByRole("link", { name: /Methods Lab/ }).click();
@@ -191,4 +196,71 @@ test("a quality rule explains itself on hover and on keyboard focus", async ({ p
   await expectAccessible(page);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("tooltip")).toHaveCount(0);
+});
+
+test("the largest drop opens in the whole tree with the effect of the headline", async ({
+  page,
+}) => {
+  await open(page, "/");
+  const summary = page.getByRole("region", { name: "Summary" });
+  const jump = summary.getByRole("link", { name: /^Jump to Top Drop/ });
+  test.skip((await jump.count()) === 0, "no segment fell in this data");
+  const effect = (await summary.getByRole("button", { name: / effect/ }).innerText()).trim();
+  await jump.click();
+  const row = page.locator("tr[aria-current=true]");
+  await expect(row).toBeInViewport();
+  // The headline shows two decimals, the table none.
+  const whole = /[\d,]+/.exec(effect)?.[0].slice(0, -1) ?? "?";
+  await expect(row).toContainText(whole);
+  await expectAccessible(page);
+});
+
+test("the nodes that Impact Mode leaves out stay readable", async ({ page }) => {
+  await open(page, "/lineage?impact=1&node=gold_kpi_agg");
+  const dimmed = page.locator('[data-testid^="lineage-node-"][data-state="dimmed"]');
+  await expect(dimmed.first()).toBeVisible();
+  // Measured here: axe gives no verdict on text above the drawing of the graph.
+  const lowest = await dimmed.evaluateAll((nodes) => {
+    const rgba = (text: string) => {
+      const [r = 0, g = 0, b = 0, alpha = 1] = (text.match(/[\d.]+/g) ?? []).map(Number);
+      return { rgb: [r, g, b], alpha };
+    };
+    const luminance = (rgb: number[]) => {
+      const [r = 0, g = 0, b = 0] = rgb.map((c) =>
+        c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4,
+      );
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const contrast = (el: Element) => {
+      let opacity = 1;
+      let behind = [255, 255, 255];
+      let found = false;
+      for (let up: Element | null = el; up; up = up.parentElement) {
+        const style = getComputedStyle(up);
+        opacity *= Number(style.opacity);
+        const { rgb, alpha } = rgba(style.backgroundColor);
+        if (!found && alpha === 1) [behind, found] = [rgb, true];
+      }
+      const ink = rgba(getComputedStyle(el).color).rgb;
+      const seen = ink.map((c, i) => c * opacity + (behind[i] ?? 0) * (1 - opacity));
+      const [dark = 0, light = 0] = [luminance(seen), luminance(behind)].sort((x, y) => x - y);
+      return (light + 0.05) / (dark + 0.05);
+    };
+    return Math.min(
+      ...nodes.flatMap((n) => [...n.querySelectorAll("span.truncate")].map(contrast)),
+    );
+  });
+  expect(lowest).toBeGreaterThanOrEqual(4.5);
+  await expectAccessible(page);
+});
+
+test("the profile can be switched on a narrow screen", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await open(page, "/");
+  await expectAccessible(page);
+  await page.getByRole("combobox", { name: /^Profile/ }).click();
+  await expect(page.getByRole("option").first()).toBeVisible();
+  await page.keyboard.press("Escape");
+  const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+  expect(wider).toBeLessThanOrEqual(0);
 });
