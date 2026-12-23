@@ -32,7 +32,13 @@ from kpitree.generator.clock import US_PER_SECOND, date_from_days
 from kpitree.generator.config import GeneratorConfig, Tier, load_config
 from kpitree.generator.costs import CostSeries
 from kpitree.generator.defects import DESCRIPTIONS, DefectState, RawBlock, inject_defects
-from kpitree.generator.fluid import Model, expected_gold_table, monthly, solve_model
+from kpitree.generator.fluid import (
+    EXPECTATION_DECIMALS,
+    Model,
+    expected_gold_table,
+    monthly,
+    solve_model,
+)
 from kpitree.generator.io import (
     GENERATOR_VERSION,
     ContentHasher,
@@ -423,8 +429,8 @@ def _ground_truth(
         "targets": {
             "bookings": cfg.target_bookings,
             "utilization": cfg.target_utilization,
-            "expected_completed": model.completed_bookings,
-            "expected_utilization": model.utilisation,
+            "expected_completed": round(model.completed_bookings, EXPECTATION_DECIMALS),
+            "expected_utilization": round(model.utilisation, EXPECTATION_DECIMALS),
         },
         "realized": stats,
         "price_overrides": override_ids,

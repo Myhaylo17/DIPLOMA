@@ -43,6 +43,10 @@ Local-only application, no authentication.
 - `make` targets set `TEMP`, `TMP`, `TMPDIR` and the uv/pnpm caches to `.claude-tmp/` themselves. For any other command, script, test or `Start-Process`, set `TEMP`, `TMP` and `TMPDIR` to `<repo_root>\.claude-tmp` first, `UV_CACHE_DIR` to `<repo_root>\.claude-tmp\uv-cache` and `npm_config_cache` to `<repo_root>\.claude-tmp\npm-cache`.
 - Set `PRE_COMMIT_HOME` to `<repo_root>\.claude-tmp\pre-commit` before `git commit`: with unstaged changes the hook otherwise writes a patch file to `C:\Users\<user>\.cache`.
 
+## GitHub and CI
+- `gh` may be used to read CI logs, check statuses and create pull requests.
+- Merge into `main` and push to `main` only after CI is green or with the human's explicit confirmation.
+
 ## Never
 - Write outside the repository (see the file system rule).
 - Edit `web/src/api/generated/`, `data/`, `docs/KNOWLEDGE_BASE.md` (enforced by hook).
