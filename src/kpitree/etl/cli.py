@@ -17,6 +17,7 @@ from kpitree.common.logging import configure_logging
 from kpitree.common.settings import Settings
 from kpitree.etl.bronze import raw_files
 from kpitree.etl.config import load_config
+from kpitree.etl.flat import result_summary, run_flat
 from kpitree.etl.io import write_json
 from kpitree.etl.paths import RunPaths, resolve_run
 from kpitree.etl.pipeline import run_etl
@@ -70,6 +71,24 @@ def run(
             )
         if verify:
             _verify(paths)
+    except KpiTreeError as exc:
+        _say(f"error: {exc}")
+        raise typer.Exit(1) from exc
+
+
+@app.command()
+def flat(
+    profile: Annotated[str, typer.Option(help="Profile with an ingest section")],
+    source: Annotated[Path, typer.Option(help="CSV file of bookings")],
+    config: Annotated[Path | None, typer.Option(help="ETL config YAML")] = None,
+) -> None:
+    """Load one flat booking file and publish the profile's database."""
+    configure_logging()
+    try:
+        started = time.perf_counter()
+        result = run_flat(profile, source, load_config(config))
+        _say(json.dumps(result_summary(result), sort_keys=True))
+        _say(f"published {result.database} in {time.perf_counter() - started:.1f}s")
     except KpiTreeError as exc:
         _say(f"error: {exc}")
         raise typer.Exit(1) from exc
