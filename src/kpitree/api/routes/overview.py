@@ -317,7 +317,9 @@ def explain_overview(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanat
             "value of a day in P1" if parts[0] == "spark" else parts[2].replace("_", " ")
         )
         if parts[0] == "kpi" and parts[2] == "change_pct":
-            unit, formula = None, "(P1 - P0) / |P0|; " + formula
+            unit, formula = "share", "(P1 - P0) / |P0|; " + formula
+        elif parts[0] == "kpi" and parts[2] == "change" and unit == "share":
+            unit = "points"
     elif parts[0] == "week":
         unit = cat.registry.metrics[metric].unit
         formula = f"Σ over the days of week {parts[1]} (7 days from the period start) of {metric}"
@@ -328,10 +330,13 @@ def explain_overview(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanat
             "high on an axis at or above the median of the segments (A-026)"
         )
         title = f"Matrix: {node}"
-        unit = None if node.endswith(("share", "x", "y")) else "money"
+        assert ov.matrix is not None
+        axes = {"x": ov.matrix.x, "y": ov.matrix.y, "size": ov.matrix.size}
+        units = {k.id: k.unit for k in ov.kpis}
+        unit = "share" if parts[-1] == "share" else units[axes[parts[-1]]]
     else:
         formula = "Change of the metric between P0 and P1 and its largest segment drop (LMDI)"
-        unit = None if node.endswith("pct") else cat.registry.metrics[metric].unit
+        unit = "share" if node.endswith("pct") else cat.registry.metrics[metric].unit
         title = f"Headline: {node}"
     dec = res.decomposition
     tables = {dec.table}

@@ -37,6 +37,11 @@ describe("format", () => {
     expect(f.changeByUnit(-0.0478, "share")).toBe("−4.8\u00a0pp");
   });
 
+  it("reads the unit of a changed share from the API as percentage points", () => {
+    expect(f.byUnit(0.0478, "points", { digits: 2 })).toBe("+4.78\u00a0pp");
+    expect(f.byUnit(-0.0478, "points")).toBe("−4.8\u00a0pp");
+  });
+
   it("shows half-open periods with the last day included", () => {
     expect(f.period("2025-12-01", "2026-01-01")).toBe("Dec 2025");
     expect(f.period("2025-12-08", "2025-12-15")).toBe("8–14 Dec 2025");

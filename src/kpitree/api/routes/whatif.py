@@ -17,6 +17,7 @@ from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num, collect_nums, decode_json, encode_json, finite
 from kpitree.api.scenarios import DuplicateScenarioError, StoredScenario
 from kpitree.api.schemas import NoticeOut, notices_out
+from kpitree.metrics.models import WhatIf
 from kpitree.metrics.sql import Query
 from kpitree.metrics.whatif import (
     OutcomeSummary,
@@ -28,13 +29,20 @@ from kpitree.metrics.whatif import (
 router = APIRouter(tags=["whatif"], responses=ERROR_RESPONSES)
 
 MAX_REQUEST_JSON = 1200  # keeps the explain key within its size limit
-WHATIF_FORMULA = (
-    "Per segment and month: demand = baseline · (1 + demand lever) · (1 + price lever)^ε, rented "
-    "days capped at max(u_cap · A, history); revenue = rented · price; costs = "
-    "(c · rented + m · revenue + o) · (1 + k) + r · A · (1 + k). 1,000 draws: ε ~ N(ε̂, Σ), "
-    "mean-one log-normal noise on the capped expectation, common random numbers; the seed is a "
-    "SHA-256 of the lever values (ADR-0016)."
-)
+
+
+def whatif_formula(w: WhatIf, *, capped: bool) -> str:
+    """The computation of ``engine.whatif`` in words; index 0 marks the baseline month."""
+    rented = "min(demand, max(u_cap, rented0 / A0) · A)" if capped else "demand"
+    return (
+        "Per segment and month: demand = rented0 · (1 + demand lever) · (1 + price lever)^ε; "
+        f"A = A0 · (1 + capacity lever); rented = {rented}; "
+        "revenue = rented · price0 · (1 + price lever); "
+        "costs = (c · rented + m · revenue + o + r · A) · (1 + cost lever). "
+        f"{w.n_draws:,} draws: ε ~ N(ε̂, Σ), mean-one log-normal noise on rented, common random "
+        "numbers; the seed is a SHA-256 of the lever values (ADR-0016)."
+    )
+
 
 # ---- models ----------------------------------------------------------------------------------
 
@@ -429,9 +437,11 @@ def explain_whatif(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanatio
     w = ctx.catalog.profile.whatif
     assert w is not None
     head = node.split(".")[0]
-    unit: str | None = "money"
-    if node.endswith((".prob",)) or head == "extrap" or head == "u_cap" or head == "elasticity":
-        unit = None
+    unit = "money"
+    if node.endswith(".prob") or head in ("extrap", "u_cap"):
+        unit = "share"
+    elif head == "elasticity":
+        unit = "elasticity"
     lever_text = json.dumps(req.levers, sort_keys=True) or "{}"
     inputs: list[tuple[str, float | str | None]] = [
         ("Levers", lever_text),
@@ -451,7 +461,7 @@ def explain_whatif(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanatio
         title=f"What-If: {node}",
         value=values[node],
         unit=unit,
-        formula=WHATIF_FORMULA,
+        formula=whatif_formula(w, capped=res.u_cap is not None),
         inputs=inputs,
         queries=queries,
         tables=tables,

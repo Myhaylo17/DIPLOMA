@@ -229,6 +229,36 @@ def test_intervals_fan_and_probability(
     assert np.sign(total_median_of_months) == np.sign(ch.median)
 
 
+@pytest.mark.parametrize("levers", [{}, {"price": {"SUV": 0.05}, "fleet": {"*": -0.1}}])
+@pytest.mark.parametrize("filters", [{}, {"class": ["SUV"]}])
+def test_the_monthly_baseline_is_the_history_whatever_the_levers(
+    gold: duckdb.DuckDBPyConnection,
+    catalog: Catalog,
+    model: FittedModel,
+    levers: dict[str, dict[str, float]],
+    filters: dict[str, list[str]],
+) -> None:
+    # Audit H2: it was the mean of the noisy draws and moved with every slider.
+    r = run(gold, catalog, model, levers=levers, filters=filters)
+    classes = filters.get("class") or [
+        str(c) for (c,) in gold.execute("SELECT DISTINCT class_id FROM gold_kpi_agg").fetchall()
+    ]
+    rows = gold.execute(
+        "SELECT period, sum(revenue)::DOUBLE, sum(profit)::DOUBLE FROM gold_kpi_agg "
+        "WHERE class_id IN (SELECT unnest($classes)) GROUP BY period ORDER BY period",
+        {"classes": classes},
+    ).fetchall()
+    # Tier T has fewer than twelve months; the months before its first one are zero.
+    known = {period: (revenue, profit) for period, revenue, profit in rows}
+    history = [known.get(m, (0.0, 0.0)) for m in r.baseline_months]
+    assert sum(1 for h in history if h[0] > 0) == min(len(rows), 12)
+    assert r.fan_profit is not None and r.profit is not None
+    for i, fan in ((0, r.fan_revenue), (1, r.fan_profit)):
+        assert [f.baseline for f in fan] == pytest.approx([h[i] for h in history], abs=0.005)
+    assert sum(f.baseline for f in r.fan_revenue) == pytest.approx(r.revenue.baseline)
+    assert sum(f.baseline for f in r.fan_profit) == pytest.approx(r.profit.baseline)
+
+
 def test_tornado_reports_revenue_and_profit(
     gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
 ) -> None:

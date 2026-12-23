@@ -103,7 +103,9 @@ export function OverviewPage() {
       query={overview}
       height={640}
       empty={(d) =>
-        d.kpis.every((k) => k.comparison === null) && (
+        // Sums over no rows are 0, not empty, so the API says it in a notice.
+        (d.notices.some((n) => n.code === "no_data") ||
+          d.kpis.every((k) => k.comparison === null)) && (
           <EmptyState title="No data in this selection">
             Choose another period or remove a filter.
           </EmptyState>

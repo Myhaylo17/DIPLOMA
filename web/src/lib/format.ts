@@ -129,13 +129,18 @@ export function multiplier(value: number): string {
   return `×${plain(value, 2)}`;
 }
 
-/** Formats by the unit names of the API: money, share, days, count, microseconds, elasticity. */
+/**
+ * Formats by the unit names of the API: money, share, points (change of a share), days, count,
+ * microseconds, elasticity.
+ */
 export function byUnit(value: number, unit: Unit, style: NumberStyle = {}): string {
   switch (unit) {
     case "money":
       return money(value, style);
     case "share":
       return percent(value, style);
+    case "points":
+      return points(value, style);
     case "days":
       return `${number(value, { digits: 0, ...style })} days`;
     case "count":

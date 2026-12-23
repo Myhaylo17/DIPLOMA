@@ -44,6 +44,21 @@ describe("Explain drawer", () => {
     expect(button).toHaveFocus();
   });
 
+  // The API used to call days money and to leave ratios without a unit (audit H1).
+  it.each([
+    [234_234, "days", "234,234 days"],
+    [0.970871, "share", "97.09%"],
+    [0.1464, "share", "14.64%"],
+    [-0.0123, "points", "−1.23 pp"],
+    [2.4e-15, null, "2.4e−15"],
+  ])("shows %d in the unit %s of the page", async (value, unit, text) => {
+    mockApi({ "/lineage/explain": () => ({ ...fixtures.explain, value, unit }) });
+    const user = userEvent.setup();
+    await user.click(open());
+    const drawer = await screen.findByRole("dialog", { name: fixtures.explain.title });
+    expect(drawer).toHaveTextContent(text);
+  });
+
   it("shows an API error inside the drawer", async () => {
     mockApi({
       "/lineage/explain": () =>

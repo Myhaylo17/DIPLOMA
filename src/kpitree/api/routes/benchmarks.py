@@ -143,7 +143,7 @@ def explain_benchmark(ctx: Ctx, params: Mapping[str, str], node: str) -> Explana
     return Explanation(
         title=f"{definition.title}: {head.label}",
         value=head.value,
-        unit=None if head.unit in ("share", "count", "microseconds", "elasticity") else head.unit,
+        unit=head.unit,
         formula=f"Value stored at `{head.path}` of experiments/results/{file.file}",
         inputs=[
             ("File", file.file),

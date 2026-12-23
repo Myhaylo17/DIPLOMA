@@ -19,16 +19,16 @@ dimensions:
   branch:
     column: branch_id
     label: Branch
-    # Display names only (A-039): the synthetic data, the URL and the API keep the stable ids.
+    # Display names only (A-039), the cities of dim_branch: links and the API keep the stable ids.
     value_labels:
       BR01: Kyiv
       BR02: Lviv
       BR03: Odesa
       BR04: Dnipro
       BR05: Kharkiv
-      BR06: Vinnytsia
-      BR07: Ivano-Frankivsk
-      BR08: Ternopil
+      BR06: Zaporizhzhia
+      BR07: Vinnytsia
+      BR08: Poltava
       BR09: Chernivtsi
 segment_by: [class, branch]
 

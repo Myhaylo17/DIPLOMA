@@ -9,6 +9,8 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.conftest import API
+from kpitree.api.routes.whatif import whatif_formula
+from kpitree.metrics.models import Catalog
 
 BODY = {"levers": {"price": {"*": 0.04}, "costs": {"*": 0.02}}, "use_elasticity": True}
 
@@ -73,6 +75,20 @@ def test_explain_whatif_numbers(client: TestClient) -> None:
         assert e["value"] == pytest.approx(num["value"]), num["explain_key"]
         assert "SHA-256" in e["formula"] and e["queries"]
         assert e["lineage"][0]["layer"] == "raw"
+
+
+def test_the_explained_formula_is_the_one_computed(client: TestClient, catalog: Catalog) -> None:
+    # Audit M7: the text said "max(u_cap * A, history)", which ignores the fleet lever.
+    w = catalog.profile.whatif
+    assert w is not None
+    out = _post(client, {"levers": {"fleet": {"*": -0.3}}})
+    key = out["revenue"]["point"]["explain_key"]
+    formula = client.get(f"{API}/lineage/explain/{key}").json()["formula"]
+    assert "min(demand, max(u_cap, rented0 / A0) · A)" in formula
+    assert "A = A0 · (1 + capacity lever)" in formula
+    assert f"{w.n_draws:,} draws" in formula
+    fewer = whatif_formula(w.model_copy(update={"n_draws": 250}), capped=False)
+    assert "250 draws" in fewer and "u_cap" not in fewer and "rented = demand" in fewer
 
 
 def test_scenarios_save_list_and_duplicate(client: TestClient) -> None:

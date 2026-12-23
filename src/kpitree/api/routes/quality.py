@@ -295,7 +295,7 @@ def explain_quality(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanati
     return Explanation(
         title=f"Data quality: {node}",
         value=values[node],
-        unit=None if is_ratio else "count",
+        unit="share" if is_ratio else "count",
         formula=formula,
         inputs=[
             ("Batch", s.batch_id or "all"),

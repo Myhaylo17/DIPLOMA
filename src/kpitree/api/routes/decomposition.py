@@ -535,6 +535,16 @@ def _unit(ctx: Ctx, metric: str) -> str:
     return ctx.catalog.registry.metrics[metric].unit
 
 
+def _node_unit(node: str, metric_unit: str) -> str | None:
+    """Unit of a number of a decomposition or a method comparison."""
+    parts = node.split(".")
+    if parts[-1] in ("rel_residual", "spread"):
+        return None  # relative to the scale of the data, read as a plain small number
+    if node == "change_pct" or parts[0] == "share" or (parts[0] == "tree" and parts[-1] == "share"):
+        return "share"
+    return metric_unit
+
+
 def _bad_node() -> ApiError:
     return ApiError(404, "unknown_node", "The key does not point to a number of this response.")
 
@@ -553,7 +563,6 @@ def explain_decomposition(ctx: Ctx, params: Mapping[str, str], node: str) -> Exp
         raise _bad_node()
     cat = ctx.catalog
     r = res.result
-    unit = _unit(ctx, metric)
     head: list[tuple[str, float | str | None]] = [
         ("Metric", cat.registry.metrics[metric].label),
         ("Base period P0", period_text(periods.base)),
@@ -572,9 +581,7 @@ def explain_decomposition(ctx: Ctx, params: Mapping[str, str], node: str) -> Exp
     return Explanation(
         title=title,
         value=value,
-        unit=None
-        if node.endswith(("share", "pct")) or ".share" in node or node.startswith("share.")
-        else unit,
+        unit=_node_unit(node, _unit(ctx, metric)),
         formula=formula,
         inputs=[*extra, *head],
         queries=[("coverage", res.queries[0]), ("segment_measures", res.queries[1])],
@@ -698,7 +705,7 @@ def explain_compare(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanati
     return Explanation(
         title=title,
         value=values[node],
-        unit=_unit(ctx, metric) if not node.endswith(("residual", "spread")) else None,
+        unit=_node_unit(node, _unit(ctx, metric)),
         formula=formula,
         inputs=[
             ("Base period P0", period_text(periods.base)),

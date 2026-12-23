@@ -3,12 +3,16 @@
 from __future__ import annotations
 
 import json
+from datetime import date, timedelta
 from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
 
 from api.conftest import API
+from kpitree.common.db import connect
+from kpitree.common.settings import Settings
+from kpitree.metrics.overview import main_cause
 
 
 def _get(client: TestClient, **params: Any) -> Any:
@@ -101,3 +105,54 @@ def test_overview_errors_and_explain(client: TestClient) -> None:
         e = client.get(f"{API}/lineage/explain/{num['explain_key']}").json()
         assert e["value"] == pytest.approx(num["value"]), num["explain_key"]
         assert e["formula"] and e["queries"]
+
+
+@pytest.mark.parametrize(
+    ("effects", "entry_exit", "want"),
+    [
+        # Audit H4: rounding noise of a factor hid a segment that left.
+        ([0.0, 2233.55, -4.5e-13], -4850.77, ("entry_exit", -4850.77)),
+        ([-10.0, -30.0, 5.0], 0.0, ("b", -30.0)),
+        ([-10.0, -30.0, 5.0], -20.0, ("b", -30.0)),
+        ([0.0, 0.0, 0.0], -9.0, ("entry_exit", -9.0)),
+    ],
+)
+def test_the_main_cause_is_the_most_negative_part(
+    effects: list[float], entry_exit: float, want: tuple[str, float]
+) -> None:
+    assert main_cause(("a", "b", "c"), effects, entry_exit) == want
+
+
+def test_the_headline_cause_is_the_largest_part_of_the_drop_day_by_day(client: TestClient) -> None:
+    span = client.get(f"{API}/meta/schema").json()["data_span"]
+    first = date.fromisoformat(span["last_month"])
+    left = 0
+    for i in range(20):
+        d0, d1, d2 = (first + timedelta(days=i + k) for k in range(3))
+        params = {"base_from": d0, "base_to": d1, "period_from": d1, "period_to": d2}
+        drop = _get(client, metric_id="profit", **params)["headline"]["top_drop"]
+        if drop is None:
+            continue
+        seg = client.get(
+            f"{API}/decomposition",
+            params={"metric_id": "profit", "zero_mode": "entry_exit"} | params,
+        ).json()
+        row = next(s for s in seg["segments"] if s["key"] == drop["segment"])
+        parts = {k: v["value"] for k, v in row["effects"].items()}
+        parts["entry_exit"] = row["entry_exit"]["value"]
+        cause = min(parts, key=lambda k: parts[k])
+        assert (drop["factor"], drop["factor_effect"]["value"]) == (cause, parts[cause]), d0
+        left += cause == "entry_exit"
+    assert left > 0  # tier T has segments without a rental on some days
+
+
+def test_branch_names_are_the_cities_of_the_database(client: TestClient, api_cfg: Settings) -> None:
+    # Audit M6: three of nine names contradicted dim_branch.
+    dims = {d["id"]: d for d in client.get(f"{API}/meta/schema").json()["dimensions"]}
+    con = connect(api_cfg.analytic_db, read_only=True, settings=api_cfg)
+    try:
+        cities = dict(con.execute("SELECT branch_id, city FROM dim_branch").fetchall())
+    finally:
+        con.close()
+    labels = dims["branch"]["value_labels"]
+    assert {b: labels[b] for b in cities} == cities

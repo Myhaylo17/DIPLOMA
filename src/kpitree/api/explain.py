@@ -23,7 +23,9 @@ class Explanation:
     Attributes:
         title: What the number is.
         value: The number (or text).
-        unit: ``money``, ``share``, ``days``, ``count`` or ``None``.
+        unit: Unit the page shows the number in: ``money``, ``share``, ``points`` (change of a
+            share), ``days``, ``count``, ``microseconds``, ``elasticity``, or ``None`` for a
+            plain number.
         formula: Definition with the symbols of the registry.
         inputs: Substituted values, ``(label, value)``.
         queries: Generated SQL, ``(name, query)``.
