@@ -1,0 +1,228 @@
+import { ChevronDown, RotateCcw } from "lucide-react";
+import { Switch } from "radix-ui";
+import { type ReactNode, useId, useState } from "react";
+import type { LeverMeta, WhatIfResponse } from "@/api/types";
+import { Badge } from "@/components/Badge";
+import { Panel } from "@/components/Panel";
+import { Button } from "@/components/ui/button";
+import { percent } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { dimensionLabel, metricLabel, useApp } from "@/state/appContext";
+import type { Levers } from "@/state/urlState";
+
+/** Key of a lever without a dimension: one value for everything. */
+export const EVERYTHING = "*";
+
+interface SliderProps {
+  name: string;
+  /** Full name for screen readers. */
+  label: string;
+  lever: LeverMeta;
+  value: number;
+  /** Range of changes the model has seen, when the value is outside it. */
+  outside: string | null;
+  onChange: (value: number) => void;
+}
+
+function Slider({ name, label, lever, value, outside, onChange }: SliderProps) {
+  const id = useId();
+  const { min, max, step } = lever;
+  const shown = Math.round(value * 1000) / 10;
+  const set = (next: number) => {
+    if (Number.isFinite(next)) onChange(Math.min(max, Math.max(min, Number(next.toFixed(4)))));
+  };
+  return (
+    <div className="py-0.5">
+      <div className="grid grid-cols-[4rem_1fr_4.75rem] items-center gap-2">
+        <span aria-hidden className={cn("truncate text-sm", value !== 0 && "font-medium")}>
+          {name}
+        </span>
+        <input
+          type="range"
+          aria-label={label}
+          aria-valuetext={percent(value, { signed: true, digits: 0 })}
+          {...(outside ? { "aria-describedby": id } : {})}
+          min={min}
+          max={max}
+          step={step}
+          value={value}
+          onChange={(e) => {
+            set(e.currentTarget.valueAsNumber);
+          }}
+          className="h-6 w-full accent-accent"
+        />
+        <span className="flex items-center gap-1">
+          <input
+            type="number"
+            aria-label={`${label}, percent`}
+            min={min * 100}
+            max={max * 100}
+            step={step * 100}
+            value={shown}
+            onChange={(e) => {
+              set(e.currentTarget.valueAsNumber / 100);
+            }}
+            className={cn(
+              "h-7 w-14 rounded border border-line-strong/60 bg-surface px-1.5 text-right text-sm",
+              value !== 0 && "border-accent font-medium",
+            )}
+          />
+          <span aria-hidden className="text-xs text-ink-muted">
+            %
+          </span>
+        </span>
+      </div>
+      {outside && (
+        <p id={id} className="pl-[4.5rem] text-xs text-warning">
+          {outside}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function LeverGroup({
+  lever,
+  defaultOpen,
+  moved,
+  children,
+}: {
+  lever: LeverMeta;
+  defaultOpen: boolean;
+  moved: number;
+  children: ReactNode;
+}) {
+  const { meta } = useApp();
+  const [open, setOpen] = useState(defaultOpen);
+  const outcomes = new Set((meta.whatif?.levers ?? []).flatMap((l) => l.affects));
+  // Worth a tag only when the lever leaves some outcome alone (KB §6.5).
+  const partial = lever.affects.length < outcomes.size;
+  return (
+    <details
+      open={open}
+      onToggle={(e) => {
+        setOpen(e.currentTarget.open);
+      }}
+      className="group border-b border-line last:border-b-0"
+    >
+      <summary className="flex list-none items-center gap-2 px-4 py-2.5 hover:bg-accent-tint/50">
+        <ChevronDown
+          aria-hidden
+          className="size-4 -rotate-90 text-ink-muted transition-transform group-open:rotate-0"
+        />
+        <span className="font-medium">{lever.label}</span>
+        {lever.by && (
+          <span className="text-xs text-ink-muted">
+            by {dimensionLabel(meta, lever.by).toLowerCase()}
+          </span>
+        )}
+        <span className="ml-auto flex gap-1.5">
+          {partial && (
+            <Badge>Affects {lever.affects.map((id) => metricLabel(meta, id)).join(", ")}</Badge>
+          )}
+          {moved > 0 && <Badge tone="accent">{moved} moved</Badge>}
+        </span>
+      </summary>
+      <div className="px-4 pb-3">{children}</div>
+    </details>
+  );
+}
+
+interface LeverPanelProps {
+  draft: Levers;
+  extrapolation: WhatIfResponse["extrapolation"];
+  useElasticity: boolean;
+  onMove: (lever: string, key: string, value: number) => void;
+  onReset: () => void;
+  onElasticity: (on: boolean) => void;
+}
+
+export function LeverPanel({
+  draft,
+  extrapolation,
+  useElasticity,
+  onMove,
+  onReset,
+  onElasticity,
+}: LeverPanelProps) {
+  const { meta, url } = useApp();
+  const levers = meta.whatif?.levers ?? [];
+  const elasticityId = useId();
+
+  const keysOf = (lever: LeverMeta): string[] => {
+    if (lever.by === null) return [EVERYTHING];
+    const all = meta.dimensions.find((d) => d.id === lever.by)?.values ?? [];
+    const kept = url.filters?.[lever.by];
+    return kept ? all.filter((v) => kept.includes(v)) : all;
+  };
+  const movedIn = (lever: LeverMeta) =>
+    Object.values(draft[lever.id] ?? {}).filter((v) => v !== 0).length;
+  const anyMoved = levers.some((l) => movedIn(l) > 0);
+
+  return (
+    <Panel
+      title="Levers"
+      hint="Change against the last 12 months. 0 % is the baseline."
+      bodyClassName="p-0"
+      actions={
+        <Button onClick={onReset} disabled={!anyMoved}>
+          <RotateCcw aria-hidden className="size-4" /> Reset to Baseline
+        </Button>
+      }
+    >
+      <div className="flex items-start gap-3 border-b border-line px-4 py-3">
+        <Switch.Root
+          id={elasticityId}
+          checked={useElasticity}
+          onCheckedChange={onElasticity}
+          className="mt-0.5 inline-flex h-5 w-9 shrink-0 items-center rounded-full border border-line-strong bg-line-strong p-0.5 data-[state=checked]:border-accent data-[state=checked]:bg-accent"
+        >
+          <Switch.Thumb className="block size-3.5 rounded-full bg-white transition-transform data-[state=checked]:translate-x-4" />
+        </Switch.Root>
+        <label htmlFor={elasticityId} className="text-sm">
+          Customers react to the rate
+          <span className="block text-xs text-ink-muted">
+            {useElasticity
+              ? "Volume follows the estimated elasticity."
+              : "Off: volume stays the same whatever the rate."}
+          </span>
+        </label>
+      </div>
+      {levers.map((lever, i) => {
+        const moved = movedIn(lever);
+        return (
+          <LeverGroup
+            key={lever.id}
+            lever={lever}
+            moved={moved}
+            defaultOpen={i === 0 || moved > 0 || lever.by === null}
+          >
+            {keysOf(lever).map((key) => {
+              const name = key === EVERYTHING ? "All" : key;
+              const risk = extrapolation.find(
+                (x) => x.lever === lever.id && x.key === key && x.extrapolation,
+              );
+              return (
+                <Slider
+                  key={key}
+                  name={name}
+                  label={`${lever.label}, ${name}`}
+                  lever={lever}
+                  value={draft[lever.id]?.[key] ?? 0}
+                  outside={
+                    risk
+                      ? `Seen in history: ${percent(risk.range_low.value, { signed: true })} to ${percent(risk.range_high.value, { signed: true })}`
+                      : null
+                  }
+                  onChange={(value) => {
+                    onMove(lever.id, key, value);
+                  }}
+                />
+              );
+            })}
+          </LeverGroup>
+        );
+      })}
+    </Panel>
+  );
+}

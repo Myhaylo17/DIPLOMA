@@ -8,7 +8,7 @@
 
 const LOCALE = "en-US";
 const MINUS = "−";
-const NARROW = " ";
+const NBSP = "\u00a0";
 export const EMPTY = "—";
 
 export type Unit = string | null | undefined;
@@ -36,7 +36,7 @@ function withSign(value: number, magnitude: string, signed: boolean | undefined)
   return signed ? `+${magnitude}` : magnitude;
 }
 
-function compactMagnitude(abs: number): string {
+function compactMagnitude(abs: number, digits: number | undefined): string {
   for (const [limit, suffix] of [
     [1e9, "B"],
     [1e6, "M"],
@@ -45,22 +45,26 @@ function compactMagnitude(abs: number): string {
     // 999,950 rounds to 1,000.0K, so the next unit starts slightly below its limit.
     if (abs >= limit * 0.99995) {
       const scaled = abs / limit;
-      return `${plain(scaled, scaled >= 100 ? 1 : 2)}${suffix}`;
+      return `${plain(scaled, digits ?? (scaled >= 100 ? 1 : 2))}${suffix}`;
     }
   }
-  return plain(abs, abs >= 100 ? 0 : 2);
+  return plain(abs, digits ?? (abs >= 100 ? 0 : 2));
 }
 
 export function number(value: number, style: NumberStyle = {}): string {
   const abs = Math.abs(value);
   const digits = style.digits ?? (Number.isInteger(value) ? 0 : 2);
-  return withSign(value, style.compact ? compactMagnitude(abs) : plain(abs, digits), style.signed);
+  return withSign(
+    value,
+    style.compact ? compactMagnitude(abs, style.digits) : plain(abs, digits),
+    style.signed,
+  );
 }
 
 export function money(value: number, style: NumberStyle = {}): string {
   const abs = Math.abs(value);
-  const text = style.compact ? compactMagnitude(abs) : plain(abs, style.digits ?? 2);
-  return `${withSign(value, text, style.signed)}${NARROW}₴`;
+  const text = style.compact ? compactMagnitude(abs, style.digits) : plain(abs, style.digits ?? 2);
+  return `${withSign(value, text, style.signed)}${NBSP}₴`;
 }
 
 /** A fraction as percent: `0.146` is `14.6%`. */
@@ -68,10 +72,18 @@ export function percent(value: number, style: NumberStyle = {}): string {
   return `${withSign(value, plain(Math.abs(value) * 100, style.digits ?? 1), style.signed)}%`;
 }
 
+/** A share of simulated outcomes: `n` draws cannot show a probability of exactly 0 or 1. */
+export function probability(value: number, draws: number): string {
+  const least = 1 / draws;
+  if (value > 1 - least / 2) return `> ${percent(1 - least)}`;
+  if (value < least / 2) return `< ${percent(least)}`;
+  return percent(value);
+}
+
 /** A difference of two fractions in percentage points. */
 export function points(value: number, style: NumberStyle = {}): string {
   const text = plain(Math.abs(value) * 100, style.digits ?? 1);
-  return `${withSign(value, text, style.signed ?? true)}${NARROW}pp`;
+  return `${withSign(value, text, style.signed ?? true)}${NBSP}pp`;
 }
 
 /**
@@ -122,6 +134,12 @@ export function changeByUnit(value: number, unit: Unit, style: NumberStyle = {})
   return unit === "share"
     ? points(value, { signed: true, ...style })
     : byUnit(value, unit, { signed: true, ...style });
+}
+
+/** An axis label: as short as the value allows (`9M`, `9.2M`), so that close ticks stay distinct. */
+export function tick(value: number, unit: Unit): string {
+  const text = byUnit(value, unit, unit === "share" ? { digits: 1 } : { compact: true, digits: 2 });
+  return text.replace(/(\.\d*?)0+(?!\d)/, "$1").replace(/\.(?!\d)/, "");
 }
 
 const MONTHS = "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec".split(" ");

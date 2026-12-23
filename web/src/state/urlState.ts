@@ -39,7 +39,7 @@ export function parseFilters(text: string | null): Filters | null {
 }
 
 /** Parses `levers`; anything malformed is dropped because the page can start from the baseline. */
-export function parseLevers(text: string | null): Levers {
+export function parseLevers(text: string | null | undefined): Levers {
   if (!text) return {};
   try {
     const data: unknown = JSON.parse(text);

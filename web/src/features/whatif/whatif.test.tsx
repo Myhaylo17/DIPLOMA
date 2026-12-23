@@ -1,0 +1,205 @@
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import type { SimulateRequest, WhatIfResponse } from "@/api/types";
+import { percent, probability } from "@/lib/format";
+import { type Call, fixtures, mockApi } from "@/test/api";
+import { renderApp } from "@/test/render";
+import { fanOption, tornadoBars } from "./charts";
+import { DEBOUNCE_MS } from "./useLeverDraft";
+
+const { simulate, meta } = fixtures;
+const [lever] = meta.whatif?.levers ?? [];
+if (!lever) throw new Error("fixture without levers");
+const key = meta.dimensions.find((d) => d.id === lever.by)?.values[0] ?? "";
+const link = (value: number) =>
+  `/what-if?levers=${encodeURIComponent(JSON.stringify({ [lever.id]: { [key]: value } }))}`;
+
+const simulations = (calls: Call[]) => calls.filter((c) => c.url.pathname.endsWith("/simulate"));
+const leversOf = (call: Call | undefined) =>
+  (JSON.parse(call?.init?.body as string) as SimulateRequest).levers;
+const slider = () => screen.findByRole("slider", { name: `${lever.label}, ${key}` });
+const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
+
+describe("levers", () => {
+  it("send one request 200 ms after the last move and keep the value in the link", async () => {
+    const calls = mockApi();
+    const { router } = renderApp("/what-if");
+    const input = await slider();
+    await waitFor(() => {
+      expect(simulations(calls)).toHaveLength(1);
+    });
+    for (const value of [0.01, 0.02, 0.03, 0.04, 0.05]) {
+      fireEvent.change(input, { target: { value: String(value) } });
+    }
+    expect(input).toHaveValue("0.05"); // the slider itself does not wait
+    await wait(DEBOUNCE_MS / 2);
+    expect(simulations(calls)).toHaveLength(1);
+    await waitFor(() => {
+      expect(simulations(calls)).toHaveLength(2);
+    });
+    await wait(DEBOUNCE_MS * 1.5);
+    expect(simulations(calls)).toHaveLength(2);
+    expect(leversOf(simulations(calls)[1])).toEqual({ [lever.id]: { [key]: 0.05 } });
+    expect(new URLSearchParams(router.state.location.search).get("levers")).toBe(
+      JSON.stringify({ [lever.id]: { [key]: 0.05 } }),
+    );
+  });
+
+  it("abort an outdated request", async () => {
+    let first = true;
+    const calls = mockApi({
+      // The baseline answers; the first moved request hangs until it is aborted.
+      "/whatif/simulate": (call) => {
+        if (Object.keys(leversOf(call) ?? {}).length === 0 || !first) return simulate;
+        first = false;
+        return new Promise((_resolve, reject) => {
+          call.init?.signal?.addEventListener("abort", () => {
+            reject(new DOMException("aborted", "AbortError"));
+          });
+        });
+      },
+    });
+    renderApp("/what-if");
+    const input = await slider();
+    fireEvent.change(input, { target: { value: "0.05" } });
+    await waitFor(() => {
+      expect(simulations(calls)).toHaveLength(2);
+    });
+    fireEvent.change(input, { target: { value: "0.1" } });
+    await waitFor(() => {
+      expect(simulations(calls)).toHaveLength(3);
+    });
+    expect(simulations(calls)[1]?.init?.signal?.aborted).toBe(true);
+    expect(simulations(calls)[2]?.init?.signal?.aborted).toBe(false);
+  });
+
+  it("start from the link and go back to the baseline", async () => {
+    const calls = mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp(link(0.07));
+    const input = await slider();
+    expect(input).toHaveValue("0.07");
+    expect(leversOf(simulations(calls)[0])).toEqual({ [lever.id]: { [key]: 0.07 } });
+    await user.click(screen.getByRole("button", { name: "Reset to Baseline" }));
+    expect(input).toHaveValue("0");
+    await waitFor(() => {
+      expect(router.state.location.search).not.toContain("levers");
+    });
+  });
+
+  it("follow the browser's back button", async () => {
+    mockApi();
+    const { router } = renderApp(link(0.07));
+    const input = await slider();
+    await act(() => router.navigate(link(0.02)));
+    expect(input).toHaveValue("0.02");
+    await act(() => router.navigate(-1));
+    expect(input).toHaveValue("0.07");
+  });
+
+  it("tag a lever that leaves an outcome alone", async () => {
+    mockApi();
+    renderApp("/what-if");
+    await slider();
+    const partial = (meta.whatif?.levers ?? []).filter((l) => l.affects.length === 1);
+    expect(screen.getAllByText(/^Affects /)).toHaveLength(partial.length);
+  });
+});
+
+describe("results", () => {
+  const risky: WhatIfResponse = { ...simulate, extrapolation_risk: true };
+
+  it("warn about extrapolation and never claim certainty", async () => {
+    mockApi({ "/whatif/simulate": () => risky });
+    renderApp(link(0.18));
+    expect(await screen.findByText(/^Extrapolation:/)).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: /^Probability / });
+    expect(within(card).queryByText("100.0%")).not.toBeInTheDocument();
+  });
+
+  it("claim nothing without levers", async () => {
+    mockApi();
+    renderApp("/what-if");
+    expect(await screen.findByText("No levers moved.")).toBeInTheDocument();
+    const card = screen.getByRole("region", { name: /^Probability / });
+    expect(within(card).getByText("—")).toBeInTheDocument();
+  });
+
+  it("show the message of a rejected request and keep the levers usable", async () => {
+    mockApi({
+      "/whatif/simulate": () =>
+        new Response(
+          JSON.stringify({ code: "invalid_request", message: "out of range", trace_id: "t1" }),
+          { status: 422 },
+        ),
+    });
+    renderApp(link(0.9));
+    expect(await screen.findByRole("alert")).toHaveTextContent("out of range");
+    expect(screen.getByRole("button", { name: "Reset to Baseline" })).toBeEnabled();
+  });
+});
+
+describe("saving a scenario", () => {
+  it("posts the levers under a name and explains a duplicate", async () => {
+    let taken = true;
+    const calls = mockApi({
+      "/whatif/scenarios": ({ init }) => {
+        if (init?.method !== "POST") return { scenarios: [] };
+        if (!taken) return {};
+        taken = false;
+        return new Response(
+          JSON.stringify({ code: "scenario_name_exists", message: "Name exists.", trace_id: "t" }),
+          { status: 409 },
+        );
+      },
+    });
+    const user = userEvent.setup();
+    renderApp(link(0.05));
+    const open = await screen.findByRole("button", { name: "Save Scenario As..." });
+    await waitFor(() => {
+      expect(open).toBeEnabled();
+    });
+    await user.click(open);
+    await user.type(screen.getByRole("textbox", { name: "Name" }), "Plan A");
+    await user.click(screen.getByRole("button", { name: "Save scenario" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Name exists.");
+    await user.click(screen.getByRole("button", { name: "Save scenario" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    const posts = calls.filter(
+      (c) => c.init?.method === "POST" && /scenarios$/.test(c.url.pathname),
+    );
+    expect(JSON.parse(posts[0]?.init?.body as string)).toMatchObject({
+      name: "Plan A",
+      levers: { [lever.id]: { [key]: 0.05 } },
+    });
+  });
+});
+
+describe("chart data", () => {
+  it("orders the tornado by its reach and drops levers without effect", () => {
+    const reach = (b: ReturnType<typeof tornadoBars>[number]) =>
+      Math.max(Math.abs(b.low.value), Math.abs(b.high.value));
+    const [profit, revenue] = [tornadoBars(simulate, "profit"), tornadoBars(simulate, "revenue")];
+    expect(profit.map(reach)).toEqual(profit.map(reach).sort((a, b) => b - a));
+    expect(revenue.length).toBeLessThan(profit.length);
+  });
+
+  it("stacks each interval from its lower edge", () => {
+    const option = fanOption(simulate, "profit", "x");
+    const series = option.series as { name: string; data: number[] }[];
+    const [low, width] = series;
+    const point = simulate.fan_profit?.[1];
+    expect((low?.data[1] ?? 0) + (width?.data[1] ?? 0)).toBeCloseTo(
+      point?.level["0.975"]?.value ?? NaN,
+      4,
+    );
+  });
+
+  it("bounds a simulated probability by the number of draws", () => {
+    expect(probability(1, 1000)).toBe("> 99.9%");
+    expect(probability(0, 1000)).toBe("< 0.1%");
+    expect(probability(0.973, 1000)).toBe(percent(0.973));
+  });
+});

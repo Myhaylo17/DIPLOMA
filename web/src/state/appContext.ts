@@ -30,3 +30,24 @@ export function metricLabel(meta: MetaSchema, id: string): string {
 export function dimensionLabel(meta: MetaSchema, id: string): string {
   return meta.dimensions.find((d) => d.id === id)?.label ?? id;
 }
+
+/**
+ * Whether a rise of a metric is good news: from the KPI list when it is there, otherwise from the
+ * sign it has in a composite metric (a subtracted term is a cost).
+ */
+export function metricDirection(meta: MetaSchema, id: string): "good-up" | "good-down" | "neutral" {
+  const kpi = meta.kpis.find((k) => k.id === id);
+  if (kpi) return kpi.higher_is_better ? "good-up" : "good-down";
+  const term = meta.metrics.flatMap((m) => m.terms).find((t) => t.metric === id);
+  if (term) return term.sign > 0 ? "good-up" : "good-down";
+  return "neutral";
+}
+
+/**
+ * A structure (mix) factor is a segment's share of a total: `x / Σ x`. Its sign depends on the
+ * segment and the base level, so it is shown without a verdict (KB §4.2).
+ */
+export function isStructureFactor(meta: MetaSchema, id: string): boolean {
+  const formula = meta.factors.find((f) => f.id === id)?.formula ?? "";
+  return /= (\w+) \/ Σ \1$/u.test(formula);
+}

@@ -1,0 +1,140 @@
+import type { ReactNode } from "react";
+import { OUTCOMES, type OutcomeId } from "@/api/contract";
+import type { Outcome, WhatIfResponse } from "@/api/types";
+import { Num } from "@/components/Num";
+import { byUnit, EMPTY, number, probability, relativeChange } from "@/lib/format";
+import { cn } from "@/lib/utils";
+import { metricDirection, metricLabel, useApp } from "@/state/appContext";
+
+/** Outcomes the profile has; one without costs has only the first. */
+export function outcomesOf(data: WhatIfResponse): { id: OutcomeId; outcome: Outcome }[] {
+  return OUTCOMES.flatMap((id) => {
+    const outcome = data[id];
+    return outcome ? [{ id, outcome }] : [];
+  });
+}
+
+export const interval = (outcome: Outcome, coverage: number) =>
+  outcome.intervals.find((i) => i.coverage === coverage);
+
+function Card({
+  title,
+  risky,
+  note,
+  children,
+}: {
+  title: string;
+  risky: boolean;
+  note: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      className="panel relative min-w-0 overflow-hidden rounded-card border border-line bg-surface p-4"
+    >
+      {risky && (
+        <span aria-hidden className="extrapolated absolute inset-x-0 top-0 h-1.5 opacity-60" />
+      )}
+      <h2 className="text-sm text-ink-muted">{title}</h2>
+      <div className="mt-1 font-display text-2xl leading-tight font-semibold">{children}</div>
+      <p className="mt-1.5 text-xs text-ink-muted">{note}</p>
+    </section>
+  );
+}
+
+const nothing = <span className="text-ink-muted">{EMPTY}</span>;
+
+interface ResultCardsProps {
+  data: WhatIfResponse;
+  selected: OutcomeId;
+  moved: boolean;
+}
+
+/** Four answers in one row: how much for each outcome, how wide, how likely. */
+export function ResultCards({ data, selected, moved }: ResultCardsProps) {
+  const { meta } = useApp();
+  const outcomes = outcomesOf(data);
+  const main = outcomes.find((o) => o.id === selected) ?? outcomes[0];
+  if (!main) return null;
+  const label = metricLabel(meta, main.id);
+  const ci = interval(main.outcome, 0.95);
+  const risky = data.extrapolation_risk;
+  const money = { compact: true } as const;
+
+  return (
+    <div
+      className={cn(
+        "grid gap-4 sm:grid-cols-2",
+        outcomes.length > 1 ? "2xl:grid-cols-4" : "2xl:grid-cols-3",
+      )}
+    >
+      {outcomes.map(({ id, outcome }) => (
+        <Card
+          key={id}
+          title={`Expected Δ ${metricLabel(meta, id)}`}
+          risky={risky}
+          note={
+            <>
+              {moved &&
+                `${relativeChange(outcome.median.value / outcome.baseline.value, outcome.baseline.value)} of a baseline of `}
+              {!moved && "Baseline: "}
+              <Num
+                num={outcome.baseline}
+                unit="money"
+                compact
+                label={`${metricLabel(meta, id)}, baseline`}
+              />
+            </>
+          }
+        >
+          {moved ? (
+            <Num
+              num={outcome.median}
+              unit="money"
+              compact
+              direction={metricDirection(meta, id)}
+              label={`Expected change of ${metricLabel(meta, id)}`}
+            />
+          ) : (
+            byUnit(0, "money", { digits: 0 })
+          )}
+        </Card>
+      ))}
+      <Card
+        title={`95% CI, Δ ${label}`}
+        risky={risky}
+        note={
+          moved
+            ? `middle 95% of ${number(data.n_draws)} simulated years`
+            : "appears once a lever moves"
+        }
+      >
+        {moved && ci ? (
+          <span className="estimate -mx-1 inline-flex flex-wrap items-baseline gap-x-2 rounded-xs px-1 text-lg">
+            <Num num={ci.low} unit="money" {...money} signed label="Lower bound" />
+            <span className="text-sm font-normal text-ink-muted">to</span>
+            <Num num={ci.high} unit="money" {...money} signed label="Upper bound" />
+          </span>
+        ) : (
+          nothing
+        )}
+      </Card>
+      <Card
+        title={`Probability ${label} > 0`}
+        risky={risky}
+        note={moved ? `chance that ${label} grows, Δ > 0` : "appears once a lever moves"}
+      >
+        {moved ? (
+          <Num
+            num={main.outcome.probability_positive}
+            text={probability(main.outcome.probability_positive.value, data.n_draws)}
+            label={`Probability that ${label} grows`}
+          />
+        ) : (
+          nothing
+        )}
+      </Card>
+    </div>
+  );
+}

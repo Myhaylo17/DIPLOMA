@@ -17,6 +17,8 @@ export interface ChartProps {
   /** Range picked with the brush, as first and last category index. */
   onBrush?: (first: number, last: number) => void;
   brushActive?: boolean;
+  /** Data index of the first series to highlight; -1 highlights nothing. */
+  highlight?: number;
 }
 
 const reducedMotion = () =>
@@ -56,6 +58,7 @@ export function Chart({
   onSelect,
   onBrush,
   brushActive = false,
+  highlight = -1,
 }: ChartProps) {
   const host = useRef<HTMLDivElement>(null);
   const chart = useRef<ChartInstance | null>(null);
@@ -120,6 +123,13 @@ export function Chart({
       brushOption: brushActive ? { brushType: "lineX", brushMode: "single" } : { brushType: false },
     });
   }, [brushActive, option]);
+
+  useEffect(() => {
+    chart.current?.dispatchAction({ type: "downplay", seriesIndex: 0 });
+    if (highlight >= 0) {
+      chart.current?.dispatchAction({ type: "highlight", seriesIndex: 0, dataIndex: highlight });
+    }
+  }, [highlight, option]);
 
   return (
     <div

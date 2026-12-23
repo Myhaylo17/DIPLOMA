@@ -22,6 +22,8 @@ import {
   type MarkAreaComponentOption,
   MarkLineComponent,
   type MarkLineComponentOption,
+  ToolboxComponent,
+  type ToolboxComponentOption,
   TooltipComponent,
   type TooltipComponentOption,
 } from "echarts/components";
@@ -39,6 +41,7 @@ echarts.use([
   LegendComponent,
   MarkAreaComponent,
   MarkLineComponent,
+  ToolboxComponent, // the brush registers itself in it, even without buttons
   TooltipComponent,
   SVGRenderer,
 ]);
@@ -54,9 +57,10 @@ export type ChartOption = echarts.ComposeOption<
   | LegendComponentOption
   | MarkAreaComponentOption
   | MarkLineComponentOption
+  | ToolboxComponentOption
   | TooltipComponentOption
 >;
 
-export type { CustomSeriesOption };
+export type { BarSeriesOption, CustomSeriesOption, LineSeriesOption, ScatterSeriesOption };
 export type ChartInstance = echarts.ECharts;
 export { echarts };

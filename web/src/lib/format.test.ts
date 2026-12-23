@@ -2,20 +2,20 @@ import * as f from "./format";
 
 describe("format", () => {
   it("formats money with a true minus and the hryvnia sign", () => {
-    expect(f.money(43177373.75)).toBe("43,177,373.75 ₴");
-    expect(f.money(-82726.04, { signed: true })).toBe("−82,726.04 ₴");
-    expect(f.money(5492913.24, { signed: true, compact: true })).toBe("+5.49M ₴");
+    expect(f.money(43177373.75)).toBe("43,177,373.75\u00a0₴");
+    expect(f.money(-82726.04, { signed: true })).toBe("−82,726.04\u00a0₴");
+    expect(f.money(5492913.24, { signed: true, compact: true })).toBe("+5.49M\u00a0₴");
   });
 
   it("never shows a signed zero", () => {
-    expect(f.money(-6.5e-9)).toBe("0.00 ₴");
-    expect(f.money(6.5e-9, { signed: true })).toBe("0.00 ₴");
+    expect(f.money(-6.5e-9)).toBe("0.00\u00a0₴");
+    expect(f.money(6.5e-9, { signed: true })).toBe("0.00\u00a0₴");
     expect(f.percent(-0.00001, { signed: true })).toBe("0.0%");
   });
 
   it("moves to the next compact unit at the rounding edge", () => {
-    expect(f.money(999_999, { compact: true })).toBe("1.00M ₴");
-    expect(f.money(999, { compact: true })).toBe("999 ₴");
+    expect(f.money(999_999, { compact: true })).toBe("1.00M\u00a0₴");
+    expect(f.money(999, { compact: true })).toBe("999\u00a0₴");
   });
 
   it("shows a ratio for a change against a tiny base and n/m for a non-positive base", () => {
@@ -26,8 +26,8 @@ describe("format", () => {
   });
 
   it("shows the change of a share in percentage points", () => {
-    expect(f.changeByUnit(0.0478, "share")).toBe("+4.8 pp");
-    expect(f.changeByUnit(-0.0478, "share")).toBe("−4.8 pp");
+    expect(f.changeByUnit(0.0478, "share")).toBe("+4.8\u00a0pp");
+    expect(f.changeByUnit(-0.0478, "share")).toBe("−4.8\u00a0pp");
   });
 
   it("shows half-open periods with the last day included", () => {
@@ -46,5 +46,19 @@ describe("format", () => {
   it("keeps small magnitudes readable", () => {
     expect(f.scientific(0)).toBe("0");
     expect(f.scientific(7.2e-19)).toBe("7.2e−19");
+  });
+});
+
+describe("axis ticks", () => {
+  it.each([
+    [9_000_000, "money", "9M\u00a0₴"],
+    [9_200_000, "money", "9.2M\u00a0₴"],
+    [-10_000_000, "money", "\u221210M\u00a0₴"],
+    [0, "money", "0\u00a0₴"],
+    [500, "money", "500\u00a0₴"],
+    [0.4, "share", "40%"],
+    [0.125, "share", "12.5%"],
+  ])("%s %s", (value, unit, text) => {
+    expect(f.tick(value, unit)).toBe(text);
   });
 });
