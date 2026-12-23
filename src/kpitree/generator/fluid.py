@@ -30,8 +30,19 @@ from kpitree.generator.config import GeneratorConfig
 from kpitree.generator.costs import CostSeries, build_costs
 from kpitree.generator.world import BP, World, build_tariffs, build_world, event_branches
 
+# Decimals kept of a stored expectation. The last bits of a float depend on the CPU (BLAS kernel,
+# SIMD) and on the math library of the operating system; storing them would give the same run
+# another content hash on another machine (ADR-0006).
+EXPECTATION_DECIMALS = 6
+
 FloatArray = NDArray[np.float64]
 IntArray = NDArray[np.int64]
+
+
+def portable(values: FloatArray) -> FloatArray:
+    """Round expectations to ``EXPECTATION_DECIMALS``, dropping machine-dependent noise."""
+    # Adding 0.0 turns -0.0 into 0.0, which has other bytes.
+    return np.asarray(np.round(values, EXPECTATION_DECIMALS) + 0.0, dtype=np.float64)
 
 
 @dataclass(frozen=True)
@@ -399,6 +410,9 @@ def expected_gold_table(model: Model) -> pa.Table:
     def flat(a: FloatArray | IntArray) -> NDArray[np.float64]:
         return np.asarray(a, dtype=np.float64)[s_idx, m_idx]
 
+    def expectation(a: FloatArray) -> pa.Array:
+        return pa.array(portable(flat(a)), type=pa.float64())
+
     first_days = np.array(
         [(w.month_label(int(m)) - w.cfg.start_date).days + w.start_day for m in range(months)],
         dtype=np.int64,
@@ -407,13 +421,13 @@ def expected_gold_table(model: Model) -> pa.Table:
         "period": date32(first_days[m_idx]),
         "class_id": pa.array([w.class_ids[int(c)] for c in w.seg_class[s_idx]]),
         "branch_id": pa.array([w.branches[int(b)].branch_id for b in w.seg_branch[s_idx]]),
-        "fleet_count": pa.array(flat(fleet), type=pa.float64()),
-        "available_days": pa.array(flat(monthly(w, model.vol.available)), type=pa.float64()),
-        "rented_days": pa.array(flat(monthly(w, model.vol.rented)), type=pa.float64()),
-        "requests": pa.array(flat(monthly(w, model.vol.requests)), type=pa.float64()),
-        "bookings_count": pa.array(flat(monthly(w, model.vol.starts)), type=pa.float64()),
-        "cancelled_count": pa.array(flat(monthly(w, cancelled)), type=pa.float64()),
-        "lost_demand": pa.array(flat(monthly(w, model.vol.lost)), type=pa.float64()),
+        "fleet_count": expectation(fleet),
+        "available_days": expectation(monthly(w, model.vol.available)),
+        "rented_days": expectation(monthly(w, model.vol.rented)),
+        "requests": expectation(monthly(w, model.vol.requests)),
+        "bookings_count": expectation(monthly(w, model.vol.starts)),
+        "cancelled_count": expectation(monthly(w, cancelled)),
+        "lost_demand": expectation(monthly(w, model.vol.lost)),
         "revenue": decimal_from_int(flat(revenue).astype(np.int64), MONEY),
         "variable_costs": decimal_from_int(flat(variable).astype(np.int64), MONEY),
         "fixed_costs": decimal_from_int(flat(fixed).astype(np.int64), MONEY),

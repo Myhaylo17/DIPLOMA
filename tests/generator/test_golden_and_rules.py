@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -12,8 +13,11 @@ import pytest
 from hypothesis import HealthCheck, given, settings
 from hypothesis import strategies as st
 
+from kpitree.common.hashing import ContentHasher
 from kpitree.contracts import schemas
 from kpitree.generator.arrow_utils import decimal_from_int, int_from_decimal
+from kpitree.generator.config import load_config
+from kpitree.generator.fluid import Model, expected_gold_table, solve_model
 from kpitree.generator.run import RunResult, generate
 from kpitree.generator.verify import verify_run
 
@@ -26,7 +30,7 @@ GOLDEN = {
     "bookings": "28774399d038606500e43f7822c0df5d437b3133d5334809d25ea81568eb6ae7",
     "bookings_clean": "abc542807eef0547fb64f33d96e6a0edba6899b068991d317dd966c436e33b62",
     "defects": "6a6ea783d86ca9c8aad4eab3e4b9f2c8642260c8ab7455d84a7284d1a4d1914e",
-    "expected_gold": "fdedc4a6360bd02e59248197662f07a9ce28b0f14c051ef2890ac5e75b4de23d",
+    "expected_gold": "17588f8ee2e166bb2dbe833a4cfb08c0367b59adc373eb2d8f370d3d3ed50c9f",
     "fleet_versions_true": "5b07d8ba8a118ec229d14a4c41c71825c60d2eb6c1ff00262740202e58cd89a5",
     "tariff_versions_true": "748a027160b2629754c02b83774d8cddfbe2ebf190efa404c5aba37f12ef63ed",
 }
@@ -72,6 +76,36 @@ def test_golden_content_hashes(run: tuple[RunResult, Path]) -> None:
     tables = {**result.manifest_raw["tables"], **result.manifest_truth["tables"]}
     got = {name: tables[name]["content_hash"] for name in GOLDEN}
     assert got == GOLDEN
+
+
+def _with_noise(model: Model, rng: np.random.Generator) -> Model:
+    """The same model on another machine: every float is off by a few units in the last place."""
+
+    def noisy(part: object) -> dict[str, np.ndarray]:
+        arrays = {k: v for k, v in vars(part).items() if isinstance(v, np.ndarray)}
+        ulps = {k: rng.integers(-8, 9, v.shape) for k, v in arrays.items()}
+        return {k: v + ulps[k] * np.spacing(v) for k, v in arrays.items()}
+
+    return replace(
+        model,
+        vol=replace(model.vol, **noisy(model.vol)),
+        cash=replace(model.cash, **noisy(model.cash)),
+    )
+
+
+def test_expected_gold_does_not_depend_on_the_last_bits_of_a_float() -> None:
+    """Another CPU or math library must not change the content hash (ADR-0006)."""
+
+    def digest(model: Model) -> str:
+        hasher = ContentHasher(schemas.EXPECTED_GOLD.schema)
+        hasher.update(expected_gold_table(model))
+        return hasher.hexdigest()
+
+    model = solve_model(load_config("T"), 1)
+    rng = np.random.default_rng(0)
+    other = _with_noise(model, rng)
+    assert not np.array_equal(other.vol.rented, model.vol.rented)
+    assert {digest(_with_noise(model, rng)) for _ in range(5)} == {digest(model)}
 
 
 def test_every_defect_row_fires_exactly_its_rule_first_and_clean_rows_fire_none(

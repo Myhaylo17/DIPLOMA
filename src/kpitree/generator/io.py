@@ -39,7 +39,7 @@ __all__ = [
     "write_single",
 ]
 
-GENERATOR_VERSION = "1.0.0"
+GENERATOR_VERSION = "1.0.1"
 
 
 class TableWriter:
