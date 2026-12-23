@@ -2,7 +2,7 @@ import { Info } from "lucide-react";
 import { useMemo } from "react";
 import { useQualityQuery } from "@/api/queries";
 import type { Num as NumValue, QualitySummary } from "@/api/types";
-import { Badge, type Tone } from "@/components/Badge";
+import { Badge } from "@/components/Badge";
 import { Chart } from "@/components/chart/Chart";
 import { type Column, DataTable } from "@/components/DataTable";
 import { Num } from "@/components/Num";
@@ -13,15 +13,8 @@ import { EMPTY, percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/state/appContext";
 import { QuarantineInspector } from "./QuarantineInspector";
+import { type Rule, RuleName, SEVERITY } from "./RuleHint";
 import { sankeyOption } from "./sankey";
-
-type Rule = QualitySummary["rules"][number];
-
-const SEVERITY: Record<string, { tone: Tone; meaning: string }> = {
-  error: { tone: "quarantine", meaning: "Row goes to quarantine" },
-  warning: { tone: "warning", meaning: "Row is kept and flagged" },
-  alert: { tone: "neutral", meaning: "Business alert, no row is touched" },
-};
 
 function Figure({
   label,
@@ -128,37 +121,27 @@ function RulesPanel({ data }: { data: QualitySummary }) {
       id: "code",
       header: "Rule",
       sort: (r) => r.code,
-      render: (r) => (
-        <span className="whitespace-nowrap">
-          <span className="font-medium">{r.code}</span>{" "}
-          <span className="font-mono text-xs">{r.name}</span>
-        </span>
-      ),
+      value: (r) => `${r.code} ${r.name}`,
+      render: (r) => <RuleName rule={r} />,
     },
     {
       id: "description",
       header: "Checks",
-      csv: (r) => r.description,
-      render: (r) => r.description,
+      value: (r) => `${r.title}. ${r.checks}`,
+      render: (r) => r.title,
     },
     {
       id: "severity",
       header: "Outcome",
       sort: (r) => r.severity,
-      render: (r) => (
-        <Badge
-          tone={SEVERITY[r.severity]?.tone ?? "neutral"}
-          {...(SEVERITY[r.severity] ? { title: SEVERITY[r.severity]?.meaning ?? "" } : {})}
-        >
-          {r.severity}
-        </Badge>
-      ),
+      render: (r) => <Badge tone={SEVERITY[r.severity] ?? "neutral"}>{r.severity}</Badge>,
     },
     {
       id: "rows",
       header: "Found",
       align: "right",
       sort: (r) => r.rows.value,
+      format: "count",
       render: (r) => <Num num={r.rows} unit="count" />,
     },
     {
@@ -190,7 +173,8 @@ function RulesPanel({ data }: { data: QualitySummary }) {
         rows={data.rules}
         rowKey={(r) => r.code}
         caption="Data quality rules"
-        csvName="dq_rules"
+        exportName="dq rules"
+        exportScope={{ facts: [["Batch", data.batch_id ?? "All batches"]] }}
       />
     </Panel>
   );

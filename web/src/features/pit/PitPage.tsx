@@ -13,7 +13,15 @@ import { EmptyState, QueryState } from "@/components/QueryState";
 import { Segmented } from "@/components/Segmented";
 import { Select } from "@/components/Select";
 import { byUnit, EMPTY, month, number, percent, period } from "@/lib/format";
-import { dimensionLabel, useApp } from "@/state/appContext";
+import type { ReportScope } from "@/shell/useReport";
+import {
+  dimensionLabel,
+  segmentLabel,
+  useApp,
+  valueId,
+  valueLabel,
+  valueWithId,
+} from "@/state/appContext";
 import { distortionOption, timelineOption, validity, versionsOf } from "./charts";
 
 /** The most rows the API returns (A-036). */
@@ -23,13 +31,27 @@ type Key = Record<string, string>;
 type Breakdown = PitResponse["by_key"][number];
 type Monthly = PitResponse["monthly"][number];
 
+const scopeOf = (data: PitResponse): ReportScope => ({
+  facts: [
+    ["Audit", data.label],
+    ["Audited period", period(data.period.start, data.period.end)],
+  ],
+});
+
 const MONTHLY: Column<Monthly>[] = [
-  { id: "month", header: "Month", sort: (r) => r.month, render: (r) => month(r.month) },
+  {
+    id: "month",
+    header: "Month",
+    sort: (r) => r.month,
+    format: "month",
+    render: (r) => month(r.month),
+  },
   {
     id: "pit",
     header: "PIT (Truth)",
     align: "right",
     sort: (r) => r.pit.value,
+    format: "money",
     render: (r) => <Num num={r.pit} unit="money" compact />,
   },
   {
@@ -37,6 +59,7 @@ const MONTHLY: Column<Monthly>[] = [
     header: "Naive",
     align: "right",
     sort: (r) => r.naive.value,
+    format: "money",
     render: (r) => <Num num={r.naive} unit="money" compact />,
   },
   {
@@ -44,6 +67,7 @@ const MONTHLY: Column<Monthly>[] = [
     header: "Distortion",
     align: "right",
     sort: (r) => r.difference.value,
+    format: "money",
     render: (r) => <Num num={r.difference} unit="money" compact direction="neutral" />,
   },
 ];
@@ -121,16 +145,24 @@ function Verdict({ data }: { data: PitResponse }) {
 }
 
 function BreakdownPanel({ data }: { data: PitResponse }) {
+  const { meta } = useApp();
   const [picked, setPicked] = useState(data.by_key[0]?.key ?? "");
   const breakdown = data.by_key.find((b) => b.key === picked) ?? data.by_key[0];
   if (!breakdown) return null;
   const columns: Column<Breakdown["rows"][number]>[] = [
-    { id: "value", header: breakdown.label, sort: (r) => r.value, render: (r) => r.value },
+    {
+      id: "value",
+      header: breakdown.label,
+      sort: (r) => valueLabel(meta, breakdown.key, r.value),
+      value: (r) => valueWithId(meta, breakdown.key, r.value),
+      render: (r) => valueLabel(meta, breakdown.key, r.value),
+    },
     {
       id: "pit",
       header: "PIT (Truth)",
       align: "right",
       sort: (r) => r.pit.value,
+      format: "money",
       render: (r) => <Num num={r.pit} unit="money" compact />,
     },
     {
@@ -138,6 +170,7 @@ function BreakdownPanel({ data }: { data: PitResponse }) {
       header: "Naive",
       align: "right",
       sort: (r) => r.naive.value,
+      format: "money",
       render: (r) => <Num num={r.naive} unit="money" compact />,
     },
     {
@@ -145,6 +178,7 @@ function BreakdownPanel({ data }: { data: PitResponse }) {
       header: "Distortion",
       align: "right",
       sort: (r) => r.difference.value,
+      format: "money",
       render: (r) => <Num num={r.difference} unit="money" compact direction="neutral" />,
     },
     {
@@ -152,6 +186,7 @@ function BreakdownPanel({ data }: { data: PitResponse }) {
       header: "Relative",
       align: "right",
       sort: (r) => r.relative?.value ?? null,
+      format: "share",
       render: (r) =>
         r.relative ? (
           <Num num={r.relative} text={percent(r.relative.value, { signed: true })} />
@@ -168,7 +203,8 @@ function BreakdownPanel({ data }: { data: PitResponse }) {
         rows={breakdown.rows}
         rowKey={(r) => r.value}
         caption={`Distortion by ${breakdown.label}`}
-        csvName="pit_breakdown"
+        exportName={`distortion by ${breakdown.label}`}
+        exportScope={scopeOf(data)}
         initialSort={{ id: "difference", desc: true }}
         maxHeight={300}
         toolbar={
@@ -209,7 +245,11 @@ function TimelinePanel({
           key={name}
           label={dimensionLabel(meta, name)}
           value={selected[name] ?? ""}
-          options={valuesOf(name).map((v) => ({ value: v, label: v }))}
+          options={valuesOf(name).map((v) => ({
+            value: v,
+            label: valueLabel(meta, name, v),
+            hint: valueId(meta, name, v),
+          }))}
           onChange={(v) => {
             onSelect({ ...selected, [name]: v });
           }}
@@ -223,7 +263,7 @@ function TimelinePanel({
           <Chart
             option={option}
             height={280}
-            label={`Versions of ${Object.values(selected).join(", ")}: ${versions
+            label={`Versions of ${segmentLabel(meta, selected)}: ${versions
               .map((v) => `${byUnit(v.rate.value, "money")} ${validity(v)}`)
               .join("; ")}`}
           />
@@ -243,21 +283,37 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
   const all = data.top_discrepancies.filter((r) => Math.abs(r.difference.value) >= 0.005);
   const needle = search.trim().toLowerCase();
   const rows = all.filter((r) =>
-    [month(r.month), r.month, ...Object.values(r.key)].join(" ").toLowerCase().includes(needle),
+    [
+      month(r.month),
+      r.month,
+      // Both the name and the id find a row.
+      ...Object.entries(r.key).map(([dim, value]) => valueWithId(meta, dim, value)),
+    ]
+      .join(" ")
+      .toLowerCase()
+      .includes(needle),
   );
   const columns: Column<PitDiscrepancy>[] = [
-    { id: "month", header: "Month", sort: (r) => r.month, render: (r) => month(r.month) },
+    {
+      id: "month",
+      header: "Month",
+      sort: (r) => r.month,
+      format: "month",
+      render: (r) => month(r.month),
+    },
     ...data.keys.map((name) => ({
       id: name,
       header: dimensionLabel(meta, name),
-      sort: (r: PitDiscrepancy) => r.key[name] ?? null,
-      render: (r: PitDiscrepancy) => r.key[name] ?? EMPTY,
+      sort: (r: PitDiscrepancy) => valueLabel(meta, name, r.key[name] ?? ""),
+      value: (r: PitDiscrepancy) => valueWithId(meta, name, r.key[name] ?? ""),
+      render: (r: PitDiscrepancy) => valueLabel(meta, name, r.key[name] ?? ""),
     })),
     {
       id: "quantity",
       header: "Days",
       align: "right",
       sort: (r) => r.quantity.value,
+      format: "days",
       render: (r) => <Num num={r.quantity} unit="count" />,
     },
     {
@@ -265,6 +321,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
       header: "PIT (Truth)",
       align: "right",
       sort: (r) => r.pit.value,
+      format: "money",
       render: (r) => <Num num={r.pit} unit="money" digits={0} />,
     },
     {
@@ -272,6 +329,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
       header: "Naive",
       align: "right",
       sort: (r) => r.naive.value,
+      format: "money",
       render: (r) => <Num num={r.naive} unit="money" digits={0} />,
     },
     {
@@ -279,6 +337,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
       header: "Distortion",
       align: "right",
       sort: (r) => r.difference.value,
+      format: "money",
       render: (r) => <Num num={r.difference} unit="money" digits={0} direction="neutral" />,
     },
     {
@@ -286,6 +345,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
       header: "Relative",
       align: "right",
       sort: (r) => r.relative?.value ?? null,
+      format: "share",
       render: (r) =>
         r.relative ? (
           <Num num={r.relative} text={percent(r.relative.value, { signed: true })} />
@@ -300,7 +360,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
         <button
           type="button"
           className="rounded-xs text-accent hover:underline"
-          aria-label={`Show versions of ${Object.values(r.key).join(", ")}`}
+          aria-label={`Show versions of ${segmentLabel(meta, r.key)}`}
           onClick={() => {
             onSelect(r.key);
           }}
@@ -315,7 +375,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
       title="Largest discrepancies"
       hint={
         data.top_discrepancies.length >= TOP
-          ? `The ${number(all.length)} largest month and key pairs. The API returns no more than ${number(TOP)}, so search and CSV cover only these rows; the totals above cover all.`
+          ? `The ${number(all.length)} largest month and key pairs. The API returns no more than ${number(TOP)}, so the search and the report cover only these rows; the totals above cover all.`
           : "Every month and key pair with a difference."
       }
     >
@@ -324,7 +384,13 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
         rows={rows}
         rowKey={(r) => `${r.month}:${Object.values(r.key).join(":")}`}
         caption="Largest discrepancies between PIT and naive valuation"
-        csvName="pit_discrepancies"
+        exportName="largest discrepancies"
+        exportScope={{
+          facts: [
+            ...(scopeOf(data).facts ?? []),
+            ...(needle ? [["Search", search.trim()] as [string, string]] : []),
+          ],
+        }}
         empty={
           <EmptyState title="Nothing found">
             {needle
@@ -377,7 +443,8 @@ function Results({ data }: { data: PitResponse }) {
             rows={data.monthly}
             rowKey={(r) => r.month}
             caption="Valuations per month"
-            csvName="pit_monthly"
+            exportName="distortion per month"
+            exportScope={scopeOf(data)}
           />
         </Panel>
         <BreakdownPanel data={data} />

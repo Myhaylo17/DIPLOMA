@@ -1,5 +1,6 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { segmentLabel } from "@/state/appContext";
 import { type Call, fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { timelineOption, versionsOf } from "./charts";
@@ -77,7 +78,7 @@ describe("PIT audit page", () => {
     const other = pit.top_discrepancies.find(
       (r) => Object.values(r.key).join() !== Object.values(first.key).join(),
     );
-    const name = Object.values(other?.key ?? {}).join(", ");
+    const name = segmentLabel(fixtures.meta, other?.key ?? {});
     const [button] = await screen.findAllByRole("button", { name: `Show versions of ${name}` });
     if (!button) throw new Error("no button");
     await user.click(button);

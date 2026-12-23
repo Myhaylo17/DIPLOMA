@@ -1,5 +1,6 @@
 import { NavLink, useLocation } from "react-router-dom";
 import type { HealthResponse, MetaSchema } from "@/api/types";
+import { Select } from "@/components/Select";
 import { cn } from "@/lib/utils";
 import type { UrlState } from "@/state/urlState";
 import { isAvailable, PAGE_LIST, type PageDef, ZONES } from "./pages";
@@ -63,17 +64,18 @@ export function Sidebar({ meta, health, url }: SidebarProps) {
       </p>
 
       <div className="mb-3 border-y border-nav-raised px-4 py-3 max-xl:hidden">
-        <label htmlFor="profile" className="mb-1 block text-xs text-nav-muted">
+        <p aria-hidden className="mb-1 text-xs text-nav-muted">
           Profile
-        </label>
-        <select
-          id="profile"
-          className="w-full rounded border border-nav-muted/50 bg-nav-raised px-2 py-1.5 text-sm text-white focus-visible:outline-nav-active"
+        </p>
+        <Select
+          label="Profile"
+          variant="nav"
           value={meta?.profile.id ?? ""}
-          onChange={(event) => {
+          options={profiles.map((p) => ({ value: p.id, label: p.label }))}
+          onChange={(profile) => {
             // Another profile has other metrics, dimensions and dates: start from its defaults.
             url.patch({
-              profile: event.target.value,
+              profile,
               metric_id: undefined,
               filters: undefined,
               levers: undefined,
@@ -90,13 +92,7 @@ export function Sidebar({ meta, health, url }: SidebarProps) {
               audit_id: undefined,
             });
           }}
-        >
-          {profiles.map((p) => (
-            <option key={p.id} value={p.id}>
-              {p.label}
-            </option>
-          ))}
-        </select>
+        />
         {meta && (
           <p className="mt-2 inline-block rounded-sm border border-nav-muted/50 px-1.5 py-0.5 text-xs">
             {meta.profile.data_label}

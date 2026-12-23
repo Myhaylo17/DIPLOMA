@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import type { DecompositionResponse } from "@/api/types";
 import { fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
+import { segmentLabel } from "@/state/appContext";
 import { rowsAt } from "./BreakdownTable";
-import { layoutTree, treeHeight } from "./treeLayout";
+import { canvasHeight, factorOf, layoutTree, pathTo, treeSize } from "./treeLayout";
 import { isExact, labelGoesRight, residualText, waterfallBars, waterfallOption } from "./waterfall";
 
 const { decomposition: d, decompositionSum: sum, meta } = fixtures;
@@ -53,16 +54,20 @@ describe("waterfall", () => {
     expect(isExact(off)).toBe(false);
   });
 
-  it("answers how much, where from and how sure in the tooltip", () => {
-    const option = waterfallOption(d, { tone: () => "neutral" });
+  it("gives the effect, its share and the largest segments by name in the tooltip", () => {
+    const option = waterfallOption(d, {
+      tone: () => "neutral",
+      segmentLabel: (key) => segmentLabel(meta, key),
+    });
     const tooltip = Array.isArray(option.tooltip) ? option.tooltip[0] : option.tooltip;
     const format = tooltip?.formatter as (p: { dataIndex: number }) => string;
     const html = format({ dataIndex: 1 });
     const step = d.steps[0];
     expect(html).toContain(step?.label);
     expect(html).toContain("Share of the change");
-    expect(html).toContain(step?.formula);
-    expect(html).toContain("residual 0.00");
+    expect(html).toContain(segmentLabel(meta, step?.top_segments[0]?.segment ?? {}));
+    // Formulas are in the drawer.
+    expect(html).not.toContain(step?.formula);
   });
 });
 
@@ -75,7 +80,25 @@ describe("tree layout", () => {
     const root = placed.find((p) => p.value.parent === null);
     expect(root?.x).toBe(0);
     expect(root?.y).toBeGreaterThan(Math.min(...leaves));
-    expect(root?.y).toBeLessThan(treeHeight(placed));
+    expect(root?.y).toBeLessThan(treeSize(placed).height);
+  });
+
+  it("lights the way from the root to every node of a factor", () => {
+    const factor = sum.tree.map(factorOf).find((f) => f !== null) ?? "";
+    const path = pathTo(sum.tree, factor);
+    const root = sum.tree.find((n) => n.parent === null);
+    expect(path.has(root?.id ?? "")).toBe(true);
+    for (const node of sum.tree.filter((n) => factorOf(n) === factor)) {
+      expect(path.has(node.id) && path.has(node.parent ?? "")).toBe(true);
+    }
+    expect(sum.tree.some((n) => factorOf(n) !== null && !path.has(n.id))).toBe(true);
+    expect(pathTo(sum.tree, null).size).toBe(0);
+  });
+
+  it("grows with the canvas and never gets lower than a readable minimum", () => {
+    const size = treeSize(layoutTree(sum.tree));
+    expect(canvasHeight(size, 2000)).toBeGreaterThan(canvasHeight(size, 500));
+    expect(canvasHeight({ width: 300, height: 80 }, 1000)).toBe(300);
   });
 });
 
@@ -135,17 +158,53 @@ describe("KPI Tree page", () => {
     expect(crumbs).toBeDefined();
   });
 
-  it("sends the zero mode of the link and of the switch", async () => {
+  it("switches the zero mode there and back, by click and by arrow key", async () => {
     const calls = mockApi();
     const user = userEvent.setup();
-    renderApp("/tree");
-    const [, other] = meta.zero_modes;
-    await user.click(await screen.findByRole("radio", { name: other?.label ?? "" }));
-    await waitFor(() => {
-      const modes = calls
-        .filter((c) => c.url.pathname.endsWith("/decomposition"))
-        .map((c) => c.url.searchParams.get("zero_mode"));
-      expect(modes).toEqual([meta.zero_modes[0]?.id, other?.id]);
+    const { router } = renderApp("/tree");
+    const [standard, other] = meta.zero_modes;
+    const option = (label = "") => screen.findByRole("radio", { name: label });
+    const search = () => new URLSearchParams(router.state.location.search).get("zero_mode");
+
+    for (let round = 0; round < 2; round++) {
+      await user.click(await option(other?.label));
+      await waitFor(async () => {
+        expect(await option(other?.label)).toBeChecked();
+      });
+      expect(search()).toBe(other?.id);
+      await user.click(await option(standard?.label));
+      await waitFor(async () => {
+        expect(await option(standard?.label)).toBeChecked();
+      });
+      // The standard mode is the absence of the parameter: the link is back to what it was.
+      expect(search()).toBeNull();
+    }
+    (await option(standard?.label)).focus();
+    await user.keyboard("{ArrowRight}");
+    await waitFor(async () => {
+      expect(await option(other?.label)).toBeChecked();
     });
+    const modes = calls
+      .filter((c) => c.url.pathname.endsWith("/decomposition"))
+      .map((c) => c.url.searchParams.get("zero_mode"));
+    // Answers are cached: going back asks for nothing new.
+    expect(modes).toEqual([standard?.id, other?.id]);
+  });
+
+  it("keeps the switch when the picked mode fails", async () => {
+    const [standard, other] = meta.zero_modes;
+    mockApi({
+      "/decomposition": ({ url }) =>
+        url.searchParams.get("zero_mode") === other?.id
+          ? new Response(JSON.stringify({ code: "x", message: "Broken mode.", trace_id: "t" }), {
+              status: 500,
+            })
+          : d,
+    });
+    const user = userEvent.setup();
+    renderApp(`/tree?zero_mode=${other?.id ?? ""}`);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: standard?.label ?? "" }));
+    expect(await screen.findByTestId("residual")).toBeInTheDocument();
   });
 });

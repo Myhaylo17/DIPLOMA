@@ -1,7 +1,7 @@
 import type { TreeValue } from "@/api/types";
 
-/** A leaf is lower than a metric node, so that a tree of a composite metric stays readable. */
-export const NODE = { width: 160, height: 74, leafHeight: 48, gapX: 27, gapY: 8 } as const;
+/** A leaf is lower than a metric node, so that the tree of a composite metric stays readable. */
+export const NODE = { width: 192, height: 88, leafHeight: 60, gapX: 64, gapY: 12 } as const;
 const PITCH = NODE.leafHeight + NODE.gapY;
 
 export interface PlacedNode {
@@ -36,12 +36,40 @@ export function layoutTree(nodes: TreeValue[]): PlacedNode[] {
   return placed;
 }
 
-/** Height of the drawing; a metric node next to a single leaf is taller than the leaf. */
-export function treeHeight(placed: PlacedNode[]): number {
-  return Math.max(placed.filter((p) => p.leaf).length * PITCH, NODE.height);
+export interface Size {
+  width: number;
+  height: number;
+}
+
+/** Size of the drawing; a metric node next to a single leaf is taller than the leaf. */
+export function treeSize(placed: PlacedNode[]): Size {
+  return {
+    width: Math.max(0, ...placed.map((p) => p.x)) + NODE.width,
+    height: Math.max(placed.filter((p) => p.leaf).length * PITCH - NODE.gapY, NODE.height),
+  };
+}
+
+const MARGIN = 24;
+
+/** Height of the canvas at which the tree fills the given width without being cut or shrunk more. */
+export function canvasHeight(tree: Size, width: number): number {
+  const scale = Math.min(1, (width - 2 * MARGIN) / tree.width);
+  return Math.round(Math.min(Math.max(tree.height * scale + 2 * MARGIN, 300), 860));
 }
 
 /** Factor id of a tree node (`<metric>.<factor>`), `null` for a metric node. */
 export function factorOf(node: TreeValue): string | null {
   return node.kind === "factor" ? (node.id.split(".").at(-1) ?? null) : null;
+}
+
+/** Ids on the way from the root to every node of the picked factor, both ends included. */
+export function pathTo(nodes: TreeValue[], factor: string | null): Set<string> {
+  const byId = new Map(nodes.map((n) => [n.id, n]));
+  const path = new Set<string>();
+  if (factor === null) return path;
+  for (const node of nodes) {
+    if (factorOf(node) !== factor) continue;
+    for (let at: TreeValue | undefined = node; at; at = byId.get(at.parent ?? "")) path.add(at.id);
+  }
+  return path;
 }

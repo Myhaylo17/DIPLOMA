@@ -4,6 +4,7 @@ import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
 import { useExplainQuery } from "@/api/queries";
 import type { ExplainResponse } from "@/api/types";
 import { Badge } from "@/components/Badge";
+import { Hint } from "@/components/Hint";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { byUnit, EMPTY, number, scientific } from "@/lib/format";
@@ -134,9 +135,11 @@ function Explanation({ data }: { data: ExplainResponse }) {
                 <ul className="mt-1 flex flex-wrap gap-1">
                   {steps.map((s) => (
                     <li key={s.id}>
-                      <Badge title={s.description} className="font-mono font-normal">
-                        {s.label}
-                      </Badge>
+                      <Hint content={s.description} info>
+                        <button type="button" className="cursor-help rounded-sm">
+                          <Badge className="font-mono font-normal">{s.label}</Badge>
+                        </button>
+                      </Hint>
                     </li>
                   ))}
                 </ul>

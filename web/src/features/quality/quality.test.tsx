@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { QualitySummary } from "@/api/types";
 import { number } from "@/lib/format";
 import { type Call, fixtures, mockApi } from "@/test/api";
-import { renderApp } from "@/test/render";
+import { choose, renderApp } from "@/test/render";
 import { PAGE_SIZE } from "./QuarantineInspector";
 import { sankeyOption } from "./sankey";
 
@@ -42,6 +42,26 @@ describe("data quality page", () => {
     expect(router.state.location.search).toContain(`rule_code=${rule?.code ?? ""}`);
   });
 
+  it.each(["hover", "keyboard focus"])("explains a rule in plain words on %s", async (way) => {
+    mockApi();
+    const user = userEvent.setup();
+    renderApp("/quality");
+    const rule = fixtures.quality.rules.find((r) => r.severity === "warning");
+    if (!rule) throw new Error("fixture without a warning rule");
+    const trigger = await screen.findByRole("button", {
+      name: new RegExp(`^${rule.code} ${rule.name}`),
+    });
+    if (way === "hover") await user.hover(trigger);
+    else
+      act(() => {
+        trigger.focus();
+      });
+    const tooltip = await screen.findByRole("tooltip");
+    for (const text of [rule.title, rule.checks, rule.risk, rule.action]) {
+      expect(tooltip).toHaveTextContent(text);
+    }
+  });
+
   it("offers inspection only for rules that quarantine", async () => {
     mockApi();
     renderApp("/quality");
@@ -65,7 +85,7 @@ describe("data quality page", () => {
       expect(last(calls)?.get("offset")).toBe(String(PAGE_SIZE));
     });
     const rule = quality.rules.find((r) => r.severity === "error");
-    await user.selectOptions(screen.getByRole("combobox", { name: /^Rule/ }), rule?.code ?? "");
+    await choose(user, "Rule", new RegExp(`^${rule?.code ?? ""}`));
     await waitFor(() => {
       expect(last(calls)?.get("rule_code")).toBe(rule?.code);
     });

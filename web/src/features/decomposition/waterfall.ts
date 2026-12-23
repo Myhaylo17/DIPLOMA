@@ -2,7 +2,7 @@ import type { DecompositionResponse, Step } from "@/api/types";
 import { axisLabel, axisLine, splitLine } from "@/components/chart/axis";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { ChartOption, CustomSeriesOption } from "@/components/chart/echarts";
-import { byUnit, percent, residual, segment, tick } from "@/lib/format";
+import { byUnit, percent, period, residual, tick } from "@/lib/format";
 import { color } from "@/theme/tokens";
 
 export interface Bar {
@@ -50,10 +50,15 @@ export const residualText = (d: DecompositionResponse) => residual(d.residual.va
 /** The decomposition is exact up to float64 error (KB §4.4, target of E3). */
 export const isExact = (d: DecompositionResponse) => Math.abs(d.relative_residual.value) <= 1e-9;
 
+/** Whether any segment is zero in one of the two periods. */
+export const hasEntryExit = (d: DecompositionResponse) =>
+  d.segments.some((s) => s.entry_exit.value !== 0);
+
 export type Tone = "positive" | "negative" | "neutral";
 
 interface WaterfallOptions {
   tone: (stepId: string, value: number) => Tone;
+  segmentLabel: (key: Record<string, string>) => string;
 }
 
 const TONE_COLOR: Record<Tone, string> = {
@@ -62,25 +67,34 @@ const TONE_COLOR: Record<Tone, string> = {
   neutral: color.lineStrong,
 };
 
-function stepTooltip(d: DecompositionResponse, step: Step): string {
+function stepTooltip(
+  d: DecompositionResponse,
+  step: Step,
+  { tone, segmentLabel }: WaterfallOptions,
+): string {
+  const verdict = tone(step.id, step.value.value);
   return tooltipHtml({
     title: step.label,
     rows: [
-      { label: "Effect", value: byUnit(step.value.value, d.unit, { signed: true }) },
+      {
+        label: "Effect",
+        value: byUnit(step.value.value, d.unit, { signed: true }),
+        tone: verdict === "neutral" ? undefined : verdict,
+      },
       {
         label: "Share of the change",
         value: step.share_of_change ? percent(step.share_of_change.value) : "n/m",
       },
-      ...step.top_segments.map((t, i) => ({
-        label: `${i === 0 ? "Top segments: " : ""}${segment(t.segment)}`,
-        value: byUnit(t.effect.value, d.unit, { signed: true, compact: true }),
-        tone: "muted" as const,
-      })),
     ],
-    source: step.formula,
-    trust: isExact(d)
-      ? `exact split, residual ${residualText(d)}`
-      : `residual ${residualText(d)} is not explained`,
+    group: {
+      title: "Largest segments",
+      rows: step.top_segments.map((t) => ({
+        label: segmentLabel(t.segment),
+        value: byUnit(t.effect.value, d.unit, { signed: true, compact: true }),
+      })),
+    },
+    // The residual of 0.00 stands above the chart; here it matters only when it is not zero.
+    warning: isExact(d) ? undefined : `${residualText(d)} of the change is not explained.`,
   });
 }
 
@@ -88,12 +102,11 @@ function levelTooltip(d: DecompositionResponse, bar: Bar): string {
   const p = bar.id === "p0" ? d.base : d.comparison;
   return tooltipHtml({
     title: `${d.metric_label} ${bar.label}`,
+    subtitle: period(p.start, p.end),
     rows: [
-      { label: "Value", value: byUnit(bar.to, d.unit) },
-      { label: "Days", value: String(p.days) },
+      { label: "Total", value: byUnit(bar.to, d.unit) },
+      { label: "Per day", value: byUnit(bar.to / p.days, d.unit) },
     ],
-    source: d.table,
-    trust: "sum of the gold table, not an estimate",
   });
 }
 
@@ -125,11 +138,13 @@ const GAP = 8;
 const ROW = 40;
 const LABEL_SPACE = 0.34;
 
-export function waterfallHeight(d: DecompositionResponse): number {
-  return waterfallBars(d).length * ROW + 40;
+/** `roomy` spreads the rows beside the taller tree of a composite metric. */
+export function waterfallHeight(d: DecompositionResponse, roomy = false): number {
+  return waterfallBars(d).length * (roomy ? 1.4 * ROW : ROW) + 40;
 }
 
-export function waterfallOption(d: DecompositionResponse, { tone }: WaterfallOptions): ChartOption {
+export function waterfallOption(d: DecompositionResponse, options: WaterfallOptions): ChartOption {
+  const { tone } = options;
   const bars = waterfallBars(d);
   const ends = bars.flatMap((b) => [b.from, b.to]);
   const [low, high] = [Math.min(...ends), Math.max(...ends)];
@@ -254,7 +269,7 @@ export function waterfallOption(d: DecompositionResponse, { tone }: WaterfallOpt
         const bar = bars[item?.dataIndex ?? -1];
         if (!bar) return "";
         const step = d.steps.find((s) => s.id === bar.id);
-        return step ? stepTooltip(d, step) : levelTooltip(d, bar);
+        return step ? stepTooltip(d, step, options) : levelTooltip(d, bar);
       },
     },
     series: [series],

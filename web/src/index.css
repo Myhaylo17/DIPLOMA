@@ -32,6 +32,8 @@
   --warning-tint: #fff3d6;
   --quarantine: #6b4596;
   --quarantine-tint: #f1eaf8;
+  --tree-canvas: #f8fafc;
+  --tree-dot: #cbd5e1;
 }
 
 @theme inline {

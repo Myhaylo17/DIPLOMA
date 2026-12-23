@@ -2,7 +2,15 @@ import type { CompareResponse, Num } from "@/api/types";
 import { axisLabel, axisLine, splitLine } from "@/components/chart/axis";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { BarSeriesOption, ChartOption } from "@/components/chart/echarts";
-import { byUnit, month, multiplier, percent, scientific, tick } from "@/lib/format";
+import {
+  byUnit,
+  month,
+  multiplier,
+  percent,
+  residual as residualText,
+  scientific,
+  tick,
+} from "@/lib/format";
 import { color } from "@/theme/tokens";
 import type { PlantedEvent } from "./payload";
 
@@ -93,18 +101,10 @@ export function precisionOption(data: CompareResponse): ChartOption {
         return tooltipHtml({
           title: m.label,
           rows: [
-            { label: "Relative residual", value: smallText(r) },
-            {
-              label: "Residual",
-              value: byUnit(Math.abs(m.residual.value), "money"),
-            },
+            { label: "Residual", value: residualText(m.residual.value, "money") },
+            { label: "Residual, relative", value: smallText(r) },
             { label: `Spread over ${m.permutations} orders`, value: smallText(s) },
           ],
-          source: m.formula,
-          trust:
-            Math.min(r, s) < FLOOR
-              ? "computed live; bars below 1e−12 are drawn at 1e−12"
-              : "computed live on the selected periods",
         });
       },
     },
@@ -188,17 +188,17 @@ export function eventsOption(
         const e = events[first?.dataIndex ?? -1];
         if (!e) return "";
         return tooltipHtml({
-          title: `${labelOf(e)}, ${month(e.base)} → ${month(e.comparison)}`,
+          title: labelOf(e),
+          subtitle: `${month(e.base)} → ${month(e.comparison)}`,
           rows: [
             { label: "Planted", value: byUnit(e.planted, "money", { signed: true }) },
             { label: "Found", value: byUnit(e.found, "money", { signed: true }) },
-            { label: "Error, share of the total change", value: percent(e.error) },
-            { label: "Error, share of the effect", value: percent(e.errorVsEffect) },
+            {
+              label: `Error (target ≤ ${percent(target, { digits: 0 })})`,
+              value: percent(e.error),
+              tone: e.withinTarget ? "positive" : "negative",
+            },
           ],
-          source: "planted: decomposition of the generator's noise-free model",
-          trust: e.withinTarget
-            ? `inside the ${percent(target, { digits: 0 })} target`
-            : `outside the ${percent(target, { digits: 0 })} target`,
         });
       },
     },

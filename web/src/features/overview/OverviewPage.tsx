@@ -6,9 +6,9 @@ import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
-import { period, relativeChange, segment } from "@/lib/format";
+import { period, relativeChange } from "@/lib/format";
 import { PAGES } from "@/shell/pages";
-import { metricDirection, metricLabel, useApp } from "@/state/appContext";
+import { metricDirection, metricLabel, segmentLabel, useApp } from "@/state/appContext";
 import { encodeFilters } from "@/state/urlState";
 import { KpiCard } from "./KpiCard";
 import { MatrixChart } from "./MatrixChart";
@@ -62,7 +62,8 @@ function Headline({ data }: { data: OverviewResponse }) {
         <p className="text-ink-muted">
           {drop ? (
             <>
-              Largest drop: <span className="font-medium text-ink">{segment(drop.segment)}</span>{" "}
+              Largest drop:{" "}
+              <span className="font-medium text-ink">{segmentLabel(meta, drop.segment)}</span>{" "}
               <Num num={drop.change} unit="money" direction={direction} label="Largest drop" />,
               mostly {drop.factor_label}{" "}
               <Num
@@ -122,7 +123,7 @@ export function OverviewPage() {
             {data.matrix && (
               <Panel
                 title={`${metricLabel(meta, data.matrix.x_kpi)} vs ${metricLabel(meta, data.matrix.y_kpi)}`}
-                hint={`One bubble per segment; area is its share of ${metricLabel(meta, axes?.["size"] ?? data.matrix.size_kpi)}. Dashed lines are the medians.`}
+                hint={`One bubble per segment; area is its share of ${metricLabel(meta, axes?.["size"] ?? data.matrix.size_kpi)}. Dashed lines are the medians of the shown segments.`}
               >
                 <MatrixChart matrix={data.matrix} />
               </Panel>

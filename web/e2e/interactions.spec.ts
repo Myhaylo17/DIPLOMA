@@ -23,7 +23,9 @@ test("the tree and the waterfall highlight each other", async ({ page }) => {
   const node = page.locator('[data-testid^="tree-node-"][data-testid*="."]').first();
   await node.hover();
   await expect(node).toHaveAttribute("data-highlight", "highlighted");
-  await expect(page.getByRole("tooltip")).toContainText("Trust");
+  await expect(page.getByRole("tooltip")).toContainText("Effect on the change");
+  // The branch up to the root is lit as well.
+  await expect(page.locator('[data-highlight="path"]').first()).toBeVisible();
 
   await page.mouse.move(2, 2);
   await expect(lit).toHaveCount(0);
@@ -79,4 +81,97 @@ test("filters survive the way to another page", async ({ page }) => {
   await expect(page.getByTestId("residual")).toHaveText("Residual: 0.00 ₴");
   await page.getByRole("link", { name: /Methods Lab/ }).click();
   await expect(page).toHaveURL(/\/methods\?.*filters=/);
+});
+
+test("the treatment of zeros can be switched there and back, by mouse and by keyboard", async ({
+  page,
+}) => {
+  await open(page, "/tree");
+  const group = page.getByRole("radiogroup", { name: "Treatment of zero segments" });
+  const [first, second] = [group.getByRole("radio").first(), group.getByRole("radio").last()];
+  await expect(first).toBeChecked();
+  for (let round = 0; round < 3; round++) {
+    await second.click();
+    await expect(second).toBeChecked();
+    await expect(page).toHaveURL(/zero_mode=/);
+    await first.click();
+    await expect(first).toBeChecked();
+    await expect(second).not.toBeChecked();
+  }
+  // Safari does not focus a radio button on click.
+  await first.focus();
+  await page.keyboard.press("ArrowRight");
+  await expect(second).toBeChecked();
+  await page.keyboard.press("ArrowLeft");
+  await expect(first).toBeChecked();
+});
+
+test("the tree has a light canvas in a dark system theme, zooms and refits", async ({ page }) => {
+  await page.emulateMedia({ colorScheme: "dark" });
+  await open(page, "/tree");
+  const canvas = page.locator(".react-flow");
+  await expect(canvas).toHaveCSS("background-color", "rgb(248, 250, 252)");
+
+  const view = page.locator(".react-flow__viewport");
+  const transform = () => view.evaluate((e) => getComputedStyle(e).transform);
+  const fitted = await transform();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await expect.poll(transform).not.toBe(fitted);
+  await page.getByRole("button", { name: "Fit the tree" }).click();
+  await expect.poll(transform).toBe(fitted);
+
+  // Every node is inside the canvas again after the window changes.
+  await page.setViewportSize({ width: 1024, height: 800 });
+  await expect(async () => {
+    const outer = await canvas.boundingBox();
+    if (!outer) throw new Error("no canvas");
+    for (const node of await page.locator("[data-testid^=tree-node-]").all()) {
+      const box = await node.boundingBox();
+      if (!box) throw new Error("no node");
+      expect(box.x).toBeGreaterThanOrEqual(outer.x);
+      expect(box.x + box.width).toBeLessThanOrEqual(outer.x + outer.width);
+      expect(box.y + box.height).toBeLessThanOrEqual(outer.y + outer.height);
+    }
+  }).toPass();
+});
+
+test("a drop-down opens, moves and chooses from the keyboard", async ({ page }) => {
+  await open(page, "/");
+  const metric = page.getByRole("combobox", { name: /^Metric/ });
+  await metric.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("listbox")).toBeVisible();
+  // Radix hides the page behind an open list from screen readers and keeps the focus in the list;
+  // axe cannot see the second half, so only the list itself is checked here.
+  await expectAccessible(page, "[role=listbox]");
+  const focusInList = () =>
+    page.evaluate(() => !!document.activeElement?.closest("[role=listbox]"));
+  await page.keyboard.press("Tab");
+  expect(await focusInList()).toBe(true);
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/metric_id=/);
+  await expect(metric).toBeFocused();
+  // The Quality page has two more, and no native select is left anywhere.
+  for (const path of ["/quality", "/pit-audit", "/what-if", "/tree", "/methods"]) {
+    await open(page, path);
+    // Radix keeps a hidden one for forms; it is outside the accessibility tree.
+    await expect(page.locator("select:not([aria-hidden=true])")).toHaveCount(0);
+  }
+});
+
+test("a quality rule explains itself on hover and on keyboard focus", async ({ page }) => {
+  await open(page, "/quality");
+  const rules = page.getByRole("region", { name: "Data quality rules" });
+  const [first, second] = [0, 1].map((i) => rules.getByRole("button", { name: /^R\d\d / }).nth(i));
+  if (!first || !second) throw new Error("no rules");
+  await first.hover();
+  await expect(page.getByRole("tooltip")).toContainText("Risk");
+  await page.mouse.move(2, 2, { steps: 5 });
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
+  await second.focus();
+  await expect(page.getByRole("tooltip")).toContainText("Action");
+  await expectAccessible(page);
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("tooltip")).toHaveCount(0);
 });

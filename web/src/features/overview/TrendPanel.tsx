@@ -12,6 +12,7 @@ import { Panel } from "@/components/Panel";
 import { EmptyState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { addDays, byUnit, changeByUnit, EMPTY, period, tick } from "@/lib/format";
+import type { CellFormat } from "@/lib/excel";
 import { useApp } from "@/state/appContext";
 import type { Periods } from "@/state/urlState";
 import { color } from "@/theme/tokens";
@@ -33,7 +34,7 @@ export function periodsOfWeeks(weeks: Week[], first: number, last: number): Peri
   };
 }
 
-function trend(data: OverviewResponse, unit: string, dataLabel: string): ChartOption {
+function trend(data: OverviewResponse, unit: string): ChartOption {
   const { weekly } = data;
   const sides = [
     { id: "base", days: "base_days", name: "P0", color: color.basePeriod, period: data.base },
@@ -93,10 +94,9 @@ function trend(data: OverviewResponse, unit: string, dataLabel: string): ChartOp
               value: p0 === null || p1 === null ? EMPTY : changeByUnit(p1 - p0, unit),
             },
           ],
-          source: "daily gold table, weeks counted from each period's first day",
-          trust: partial
-            ? `partial week: ${week.base_days} against ${week.comparison_days} days, do not compare`
-            : `full weeks; ${dataLabel}`,
+          warning: partial
+            ? `Incomplete week: ${week.base_days} vs ${week.comparison_days} days, do not compare.`
+            : undefined,
         });
       },
     },
@@ -144,22 +144,20 @@ export function TrendPanel({ data }: { data: OverviewResponse }) {
   const { meta, url } = useApp();
   const [picking, setPicking] = useState(false);
   const unit = meta.metrics.find((m) => m.id === data.metric_id)?.unit ?? "";
-  const option = useMemo(
-    () => trend(data, unit, meta.profile.data_label),
-    [data, unit, meta.profile.data_label],
-  );
+  const option = useMemo(() => trend(data, unit), [data, unit]);
   const columns: Column<Week>[] = [
     {
       id: "week",
       header: "Week",
       sort: (w) => w.index,
-      csv: (w) => w.index + 1,
+      value: (w) => w.index + 1,
+      format: "count",
       render: (w) => `Week ${w.index + 1}`,
     },
     {
       id: "days",
       header: "Days",
-      csv: (w) => `${w.base_days}/${w.comparison_days}`,
+      value: (w) => `${w.base_days} vs ${w.comparison_days}`,
       render: (w) => `${w.base_days} vs ${w.comparison_days}`,
     },
     {
@@ -167,6 +165,7 @@ export function TrendPanel({ data }: { data: OverviewResponse }) {
       header: "P0",
       align: "right",
       sort: (w) => w.base?.value ?? null,
+      format: unit as CellFormat,
       render: (w) => <Num num={w.base} unit={unit} compact />,
     },
     {
@@ -174,6 +173,7 @@ export function TrendPanel({ data }: { data: OverviewResponse }) {
       header: "P1",
       align: "right",
       sort: (w) => w.comparison?.value ?? null,
+      format: unit as CellFormat,
       render: (w) => <Num num={w.comparison} unit={unit} compact />,
     },
   ];
@@ -223,7 +223,7 @@ export function TrendPanel({ data }: { data: OverviewResponse }) {
             rows={data.weekly}
             rowKey={(w) => String(w.index)}
             caption={`${data.metric_label} per week`}
-            csvName="weekly"
+            exportName="weekly"
           />
         </>
       )}

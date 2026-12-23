@@ -6,6 +6,7 @@ import type { CompareResponse, Experiment, MethodResult } from "@/api/types";
 import { Badge } from "@/components/Badge";
 import { Chart } from "@/components/chart/Chart";
 import { type Column, DataTable } from "@/components/DataTable";
+import { Hint } from "@/components/Hint";
 import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
@@ -13,6 +14,7 @@ import { EmptyState, QueryState } from "@/components/QueryState";
 import { Select } from "@/components/Select";
 import { byUnit, month, number, percent, period, residual, timestamp } from "@/lib/format";
 import { PAGES } from "@/shell/pages";
+import type { ReportScope } from "@/shell/useReport";
 import { metricLabel, useApp } from "@/state/appContext";
 import { eventsOption, failuresOf, precisionOption, ratioText, smallText } from "./charts";
 import {
@@ -41,15 +43,23 @@ function LiveComparison({ data }: { data: CompareResponse }) {
       header: "Method",
       sort: (m) => m.label,
       render: (m) => (
-        <span title={m.formula} className="whitespace-nowrap">
-          {m.label}
-        </span>
+        <Hint info content={m.formula}>
+          <button
+            type="button"
+            className="cursor-help rounded-xs text-left whitespace-nowrap underline decoration-line-strong decoration-dotted underline-offset-4"
+          >
+            {m.label}
+          </button>
+        </Hint>
       ),
     },
     {
       id: "verdict",
       header: "Verdict",
-      csv: (m) => failuresOf(m).join(" ") || "exact",
+      value: (m) =>
+        failuresOf(m)
+          .map((f) => FAILURE[f])
+          .join(", ") || "exact",
       render: (m) => {
         const failures = failuresOf(m);
         if (failures.length === 0) return <Badge tone="positive">✓ exact</Badge>;
@@ -65,6 +75,7 @@ function LiveComparison({ data }: { data: CompareResponse }) {
       header: f.label,
       align: "right" as const,
       sort: (m: MethodResult) => m.effects[f.id]?.value ?? null,
+      format: "money" as const,
       render: (m: MethodResult) => (
         <Num num={m.effects[f.id]} unit="money" digits={0} direction="neutral" />
       ),
@@ -76,6 +87,7 @@ function LiveComparison({ data }: { data: CompareResponse }) {
             header: "Entry/Exit",
             align: "right" as const,
             sort: (m: MethodResult) => m.entry_exit.value,
+            format: "money" as const,
             render: (m: MethodResult) => (
               <Num num={m.entry_exit} unit="money" digits={0} direction="neutral" />
             ),
@@ -88,7 +100,8 @@ function LiveComparison({ data }: { data: CompareResponse }) {
       align: "right",
       title: "What the effects leave unexplained: change − sum of the effects",
       sort: (m) => Math.abs(m.residual.value),
-      csv: (m) => m.residual.value,
+      value: (m) => m.residual.value,
+      format: "money",
       render: (m) => (
         <Num num={m.residual} text={residual(m.residual.value, "money")} label="Residual" />
       ),
@@ -99,6 +112,7 @@ function LiveComparison({ data }: { data: CompareResponse }) {
       title: "Largest difference between the 24 factor orders, relative to |P0| + |P1|",
       align: "right",
       sort: (m) => m.order_spread.value,
+      format: "scientific",
       render: (m) => (
         <Num num={m.order_spread} text={smallText(m.order_spread.value)} label="Order spread" />
       ),
@@ -109,6 +123,7 @@ function LiveComparison({ data }: { data: CompareResponse }) {
       title: "Time of this call on the server",
       align: "right",
       sort: (m) => m.elapsed_us,
+      format: "microseconds",
       render: (m) => byUnit(m.elapsed_us, "microseconds", { digits: 0 }),
     },
   ];
@@ -124,12 +139,21 @@ function LiveComparison({ data }: { data: CompareResponse }) {
         rows={data.methods}
         rowKey={(m) => m.method}
         caption={`Effects on ${data.metric_label} by method`}
-        csvName="methods_comparison"
+        exportName="methods comparison"
       />
       <Notices notices={data.notices} />
     </div>
   );
 }
+
+const storedScope = (run: Run): ReportScope => ({
+  stored: true,
+  facts: [
+    ["Stored run", run.run_id ?? "random scenarios"],
+    ...(run.data_label ? [["Data", run.data_label] as [string, string]] : []),
+    ...(run.run_at ? [["Run at", timestamp(run.run_at)] as [string, string]] : []),
+  ],
+});
 
 /** Says that numbers were stored earlier and are not computed for the filters on screen. */
 function StoredRun({ run }: { run: Run }) {
@@ -162,6 +186,7 @@ function EventsPanel({ stored, run }: { stored: EventsRun; run: Run }) {
       id: "months",
       header: "Months",
       sort: (e) => e.base,
+      value: (e) => `${month(e.base)} → ${month(e.comparison)}`,
       render: (e) => `${month(e.base)} → ${month(e.comparison)}`,
     },
     {
@@ -169,6 +194,7 @@ function EventsPanel({ stored, run }: { stored: EventsRun; run: Run }) {
       header: "Planted",
       align: "right",
       sort: (e) => e.planted,
+      format: "money",
       render: (e) => byUnit(e.planted, "money", { digits: 0, signed: true }),
     },
     {
@@ -176,6 +202,7 @@ function EventsPanel({ stored, run }: { stored: EventsRun; run: Run }) {
       header: "Found",
       align: "right",
       sort: (e) => e.found,
+      format: "money",
       render: (e) => byUnit(e.found, "money", { digits: 0, signed: true }),
     },
     {
@@ -184,6 +211,7 @@ function EventsPanel({ stored, run }: { stored: EventsRun; run: Run }) {
       title: "The metric of E1: |found − planted| as a share of the change of the metric",
       align: "right",
       sort: (e) => e.error,
+      format: "share",
       render: (e) => {
         const num = headline(run, `events[${events.indexOf(e)}].error`);
         return num ? <Num num={num} text={percent(e.error)} /> : percent(e.error);
@@ -194,12 +222,13 @@ function EventsPanel({ stored, run }: { stored: EventsRun; run: Run }) {
       header: "Error / effect",
       align: "right",
       sort: (e) => e.errorVsEffect,
+      format: "share",
       render: (e) => percent(e.errorVsEffect),
     },
     {
       id: "target",
       header: `Target ≤ ${percent(target, { digits: 0 })}`,
-      csv: (e) => e.withinTarget,
+      value: (e) => (e.withinTarget ? "met" : "not met"),
       render: (e) =>
         e.withinTarget ? (
           <Badge tone="positive">✓ met</Badge>
@@ -225,7 +254,8 @@ function EventsPanel({ stored, run }: { stored: EventsRun; run: Run }) {
           rows={events}
           rowKey={(e) => e.event}
           caption="Planted events against found effects"
-          csvName="e1_events"
+          exportName="e1 planted vs found"
+          exportScope={storedScope(run)}
         />
       </div>
     </Panel>
@@ -250,6 +280,7 @@ function ScenariosPanel({
       title: `Share of scenarios with a relative residual within ${smallText(stored.tolerance)}`,
       align: "right",
       sort: (m) => m.exactShare,
+      format: "share",
       render: (m) => percent(m.exactShare, { digits: 2 }),
     },
     {
@@ -258,6 +289,7 @@ function ScenariosPanel({
       title: "Relative to |P0| + |P1|",
       align: "right",
       sort: (m) => m.maxResidual,
+      format: "scientific",
       render: (m) => {
         const num = headline(run, `methods.${m.method}.relative_residual.max`);
         const text = ratioText(m.maxResidual);
@@ -269,6 +301,7 @@ function ScenariosPanel({
       header: "Largest order spread",
       align: "right",
       sort: (m) => m.maxSpread,
+      format: "scientific",
       render: (m) => ratioText(m.maxSpread),
     },
     {
@@ -276,6 +309,7 @@ function ScenariosPanel({
       header: "Median time",
       align: "right",
       sort: (m) => m.medianUs,
+      format: "microseconds",
       render: (m) => {
         const num = headline(run, `methods.${m.method}.microseconds_per_call.median`);
         const text = byUnit(m.medianUs, "microseconds");
@@ -295,7 +329,8 @@ function ScenariosPanel({
           rows={stored.methods}
           rowKey={(m) => m.method}
           caption="Methods on random scenarios"
-          csvName="e3_methods"
+          exportName="e3 random scenarios"
+          exportScope={storedScope(run)}
         />
       </div>
     </Panel>

@@ -1,5 +1,6 @@
 import { ChevronRight } from "lucide-react";
 import { useState } from "react";
+import type { ReportScope } from "@/shell/useReport";
 import { type Column, DataTable } from "./DataTable";
 
 interface ChartTableProps<T> {
@@ -7,7 +8,8 @@ interface ChartTableProps<T> {
   rows: T[];
   rowKey: (row: T) => string;
   caption: string;
-  csvName: string;
+  exportName: string;
+  exportScope?: ReportScope;
 }
 
 /**

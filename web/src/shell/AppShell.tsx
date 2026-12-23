@@ -1,3 +1,4 @@
+import { Tooltip } from "radix-ui";
 import { useMemo } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import { useHealthQuery, useMetaQuery } from "@/api/queries";
@@ -9,7 +10,7 @@ import { date } from "@/lib/format";
 import { AppContext, type AppContextValue } from "@/state/appContext";
 import { defaultPeriods, useUrlState } from "@/state/urlState";
 import { FilterBar } from "./FilterBar";
-import { isAvailable, PAGE_LIST, PAGES, type PageDef } from "./pages";
+import { isAvailable, pageAt, type PageDef } from "./pages";
 import { Sidebar } from "./Sidebar";
 
 function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string, string> }) {
@@ -36,9 +37,7 @@ function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string
 
 export function AppShell() {
   const url = useUrlState();
-  // The router also matches a trailing slash.
-  const pathname = useLocation().pathname.replace(/(?<=.)\/+$/u, "");
-  const page = PAGE_LIST.find((p) => p.path === pathname) ?? PAGES.overview;
+  const page = pageAt(useLocation().pathname);
   const metaQuery = useMetaQuery(url.profile);
   const health = useHealthQuery(url.profile);
   const meta = metaQuery.data;
@@ -94,25 +93,27 @@ export function AppShell() {
           </main>
         ) : (
           <AppContext value={app}>
-            <ExplainProvider>
-              <FilterBar page={page} />
-              <main id="main" className="mx-auto max-w-[1680px] px-6 py-5">
-                <PageHeader page={page} evidence={evidence} />
-                <ErrorBoundary resetKey={pathname}>
-                  {isAvailable(page, meta) ? (
-                    <Outlet />
-                  ) : (
-                    <EmptyState title="Not available for this profile">
-                      This profile has no data for this page. Pick another profile to use it.
-                    </EmptyState>
-                  )}
-                </ErrorBoundary>
-                <footer className="mt-6 flex items-center gap-2 text-xs text-ink-muted">
-                  <Badge>{app.meta.profile.data_label}</Badge>
-                  Click a number to see its formula, SQL and lineage.
-                </footer>
-              </main>
-            </ExplainProvider>
+            <Tooltip.Provider delayDuration={150}>
+              <ExplainProvider>
+                <FilterBar page={page} />
+                <main id="main" className="mx-auto max-w-[1680px] px-6 py-5">
+                  <PageHeader page={page} evidence={evidence} />
+                  <ErrorBoundary resetKey={page.path}>
+                    {isAvailable(page, meta) ? (
+                      <Outlet />
+                    ) : (
+                      <EmptyState title="Not available for this profile">
+                        This profile has no data for this page. Pick another profile to use it.
+                      </EmptyState>
+                    )}
+                  </ErrorBoundary>
+                  <footer className="mt-6 flex items-center gap-2 text-xs text-ink-muted">
+                    <Badge>{app.meta.profile.data_label}</Badge>
+                    Click a number to see its formula, SQL and lineage.
+                  </footer>
+                </main>
+              </ExplainProvider>
+            </Tooltip.Provider>
           </AppContext>
         )}
       </div>

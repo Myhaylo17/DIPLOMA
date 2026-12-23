@@ -40,23 +40,21 @@ export function QuarantineInspector({ rules, batchId }: QuarantineInspectorProps
     ...(rule ? { rule_code: rule } : {}),
   });
 
+  const titleOf = (code: string) => rules.find((r) => r.code === code)?.title ?? code;
+
   // Counts and ids of single records are facts of the row, not metrics: they have no explain key.
   const columns: Column<QuarantineItem>[] = [
     {
       id: "rule",
       header: "Rule",
-      csv: (r) => `${r.rule_code} ${r.rule_name}`,
-      render: (r) => (
-        <Badge tone="quarantine" title={r.rule_name}>
-          {r.rule_code}
-        </Badge>
-      ),
+      value: (r) => `${r.rule_code} ${r.rule_name}`,
+      render: (r) => <Badge tone="quarantine">{r.rule_code}</Badge>,
     },
-    { id: "reason", header: "Reason", csv: (r) => r.reason, render: (r) => r.reason },
+    { id: "reason", header: "Reason", value: (r) => r.reason, render: (r) => r.reason },
     {
       id: "source",
       header: "Record",
-      csv: (r) => `${r.source_table} ${r.booking_id}`,
+      value: (r) => `${r.source_table} ${r.booking_id}`,
       render: (r) => (
         <span className="font-mono text-xs whitespace-nowrap">
           {r.source_table} {r.booking_id}
@@ -66,7 +64,7 @@ export function QuarantineInspector({ rules, batchId }: QuarantineInspectorProps
     {
       id: "raw",
       header: "Raw record",
-      csv: (r) => JSON.stringify(r.raw_payload),
+      value: (r) => JSON.stringify(r.raw_payload),
       render: (r) => (
         <button
           type="button"
@@ -95,7 +93,7 @@ export function QuarantineInspector({ rules, batchId }: QuarantineInspectorProps
             { value: ALL, label: "All rules" },
             ...rules
               .filter((r) => r.severity === "error")
-              .map((r) => ({ value: r.code, label: `${r.code} ${r.name}` })),
+              .map((r) => ({ value: r.code, label: `${r.code} ${r.title}` })),
           ]}
           onChange={(code) => {
             url.patch({ rule_code: code });
@@ -127,7 +125,17 @@ export function QuarantineInspector({ rules, batchId }: QuarantineInspectorProps
                 rows={d.items}
                 rowKey={keyOf}
                 caption="Quarantined rows"
-                csvName="quarantine_page"
+                exportName="quarantined rows"
+                exportScope={{
+                  facts: [
+                    ["Batch", batchId ?? "All batches"],
+                    ["Rule", rule || "All rules"],
+                    [
+                      "Rows",
+                      `${number(d.offset + 1)}–${number(d.offset + d.items.length)} of ${number(d.total)}`,
+                    ],
+                  ],
+                }}
                 toolbar={
                   <nav aria-label="Pages of the quarantine" className="flex items-center gap-2">
                     <Button
@@ -154,7 +162,7 @@ export function QuarantineInspector({ rules, batchId }: QuarantineInspectorProps
                     >
                       <ChevronRight aria-hidden className="size-4" />
                     </Button>
-                    <span className="text-xs text-ink-muted">CSV exports this page</span>
+                    <span className="text-xs text-ink-muted">The report covers this page</span>
                   </nav>
                 }
               />
@@ -164,7 +172,7 @@ export function QuarantineInspector({ rules, batchId }: QuarantineInspectorProps
                     {selected.source_table} {selected.booking_id}
                   </h3>
                   <p className="mt-0.5 text-xs text-ink-muted">
-                    {selected.rule_code} {selected.rule_name}: {selected.reason}. Batch{" "}
+                    {selected.rule_code} {titleOf(selected.rule_code)}: {selected.reason}. Batch{" "}
                     {selected.batch_id}, detected {timestamp(selected.detected_at)}.
                   </p>
                   <pre

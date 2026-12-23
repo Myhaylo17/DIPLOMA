@@ -242,7 +242,9 @@ describe("chart data", () => {
   it("orders the tornado by its reach and drops levers without effect", () => {
     const reach = (b: ReturnType<typeof tornadoBars>[number]) =>
       Math.max(Math.abs(b.low.value), Math.abs(b.high.value));
-    const [profit, revenue] = [tornadoBars(simulate, "profit"), tornadoBars(simulate, "revenue")];
+    const label = (_lever: string, key: string) => key;
+    const profit = tornadoBars(simulate, "profit", label);
+    const revenue = tornadoBars(simulate, "revenue", label);
     expect(profit.map(reach)).toEqual(profit.map(reach).sort((a, b) => b - a));
     expect(revenue.length).toBeLessThan(profit.length);
   });

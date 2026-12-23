@@ -5,14 +5,15 @@ import { Chart } from "@/components/chart/Chart";
 import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
-import { EmptyState, QueryState } from "@/components/QueryState";
+import { EmptyState, ErrorState, QueryState } from "@/components/QueryState";
 import { Segmented } from "@/components/Segmented";
 import { byUnit, period } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { isStructureFactor, metricDirection, useApp } from "@/state/appContext";
+import { isStructureFactor, metricDirection, segmentLabel, useApp } from "@/state/appContext";
 import { BreakdownTable } from "./BreakdownTable";
 import { KpiTree } from "./KpiTree";
 import {
+  hasEntryExit,
   isExact,
   residualText,
   type Tone,
@@ -20,6 +21,10 @@ import {
   waterfallHeight,
   waterfallOption,
 } from "./waterfall";
+
+/** A metric made of other metrics: its tree has three levels. */
+const isComposite = (d: DecompositionResponse) =>
+  d.tree.some((n) => n.kind === "metric" && n.parent !== null);
 
 /** `P0 + effects = P1` as the closing line of a ledger, with the residual under a double rule. */
 function BalanceLine({ data }: { data: DecompositionResponse }) {
@@ -75,7 +80,9 @@ function BalanceLine({ data }: { data: DecompositionResponse }) {
 
 export function DecompositionPage() {
   const { meta, scope, url } = useApp();
-  const zeroMode = url.zeroMode ?? meta.zero_modes[0]?.id;
+  const standard = meta.zero_modes[0]?.id;
+  const zeroMode = url.zeroMode ?? standard;
+  const mode = meta.zero_modes.find((m) => m.id === zeroMode);
   const query = useDecompositionQuery({
     ...scope,
     ...(zeroMode ? { zero_mode: zeroMode as NonNullable<DecompositionQuery["zero_mode"]> } : {}),
@@ -86,18 +93,43 @@ export function DecompositionPage() {
   }, []);
 
   const data = query.data;
-  const option = useMemo(() => {
-    if (!data) return null;
-    const direction = metricDirection(meta, data.metric_id);
-    const tone = (id: string, value: number): Tone => {
+  const tone = useCallback(
+    (id: string, value: number): Tone => {
+      const direction = metricDirection(meta, data?.metric_id ?? "");
       // A float error of a hryvnia's fraction is neither good nor bad.
       const nothing = Math.abs(value) < 0.005;
       if (nothing || direction === "neutral" || isStructureFactor(meta, id)) return "neutral";
       return value > 0 === (direction === "good-up") ? "positive" : "negative";
-    };
-    return waterfallOption(data, { tone });
-  }, [data, meta]);
+    },
+    [meta, data?.metric_id],
+  );
+  const option = useMemo(
+    () =>
+      data ? waterfallOption(data, { tone, segmentLabel: (key) => segmentLabel(meta, key) }) : null,
+    [data, meta, tone],
+  );
 
+  const zeroSwitch = zeroMode && (
+    <Segmented
+      label="Treatment of zero segments"
+      value={zeroMode}
+      options={meta.zero_modes.map((m) => ({ value: m.id, label: m.label }))}
+      onChange={(id) => {
+        // The standard mode needs no parameter, so the link is back to what it was.
+        url.patch({ zero_mode: id === standard ? undefined : id });
+      }}
+    />
+  );
+
+  if (query.isError) {
+    // The switch stays: a mode that fails must not be a dead end.
+    return (
+      <div className="space-y-4">
+        {zeroSwitch}
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      </div>
+    );
+  }
   return (
     <QueryState
       query={query}
@@ -113,33 +145,30 @@ export function DecompositionPage() {
       {(d) => (
         <div className="space-y-5">
           <BalanceLine data={d} />
-          <div className="grid gap-4 xl:grid-cols-2">
+          <div
+            className={cn(
+              "grid gap-4",
+              // A tree of three levels needs more room than a tree of two.
+              isComposite(d) ? "min-[1400px]:grid-cols-[3fr_2fr]" : "xl:grid-cols-2",
+            )}
+          >
             <Panel
               title="KPI tree"
-              hint="What each node added to the change. Point at a factor to find it in the waterfall."
+              hint="What each node added to the change; a thicker line carries more of it. Point at a factor to find it in the waterfall."
+              className="flex flex-col"
+              bodyClassName="flex flex-1 flex-col p-0"
             >
-              <KpiTree data={d} highlighted={highlighted} onHover={highlight} />
+              <KpiTree tone={tone} data={d} highlighted={highlighted} onHover={highlight} />
             </Panel>
             <Panel
               title="LMDI waterfall"
               hint="From P0 to P1 through every factor. The axis does not start at zero."
-              actions={
-                zeroMode && (
-                  <Segmented
-                    label="Treatment of zero segments"
-                    value={zeroMode}
-                    options={meta.zero_modes.map((m) => ({ value: m.id, label: m.label }))}
-                    onChange={(id) => {
-                      url.patch({ zero_mode: id });
-                    }}
-                  />
-                )
-              }
+              actions={zeroSwitch}
             >
               {option && (
                 <Chart
                   option={option}
-                  height={waterfallHeight(d)}
+                  height={waterfallHeight(d, isComposite(d))}
                   highlight={waterfallBars(d).findIndex((b) => b.id === highlighted)}
                   label={`Waterfall of ${d.metric_label} from ${byUnit(d.base_value.value, d.unit)} to ${byUnit(d.comparison_value.value, d.unit)}`}
                   onHover={(event) => {
@@ -148,6 +177,14 @@ export function DecompositionPage() {
                     highlight(step?.id ?? null);
                   }}
                 />
+              )}
+              {mode && (
+                <p className="mt-2 text-xs text-ink-muted" data-testid="zero-mode-note">
+                  <span className="font-medium text-ink">{mode.label}:</span> {mode.description}
+                  {!hasEntryExit(d) &&
+                    d.zero_mode === standard &&
+                    " There is none here, so both options give the same bars."}
+                </p>
               )}
               <p className="mt-2 text-xs text-ink-muted">
                 Grey bars are structure (mix) effects. Their sign depends on the segment and the
@@ -160,7 +197,11 @@ export function DecompositionPage() {
             hint="Every column adds up to the level above. Open a value to see what is inside."
           >
             {/* Another filter has other segments: a path into the old ones would end nowhere. */}
-            <BreakdownTable key={`${d.metric_id}:${url.filtersText ?? ""}`} data={d} />
+            <BreakdownTable
+              key={`${d.metric_id}:${url.filtersText ?? ""}`}
+              data={d}
+              zeroModeLabel={mode?.label}
+            />
           </Panel>
           <Notices notices={d.notices} />
         </div>

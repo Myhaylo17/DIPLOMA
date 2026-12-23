@@ -2,8 +2,15 @@ import type { DecompositionResponse, Matrix, MatrixPoint, SegmentRow } from "@/a
 import { Badge } from "@/components/Badge";
 import { type Column, DataTable } from "@/components/DataTable";
 import { Num } from "@/components/Num";
-import { EMPTY } from "@/lib/format";
-import { dimensionLabel, metricDirection, metricLabel, useApp } from "@/state/appContext";
+import type { CellFormat } from "@/lib/excel";
+import {
+  dimensionLabel,
+  metricDirection,
+  metricLabel,
+  useApp,
+  valueLabel,
+  valueWithId,
+} from "@/state/appContext";
 
 interface Row {
   key: Record<string, string>;
@@ -27,14 +34,16 @@ export function SegmentTable({
     change: s,
     point: points.get(idOf(s.key)),
   }));
+  const amount = decomposition.unit as CellFormat;
   const unit = (id: string) => meta.kpis.find((k) => k.id === id)?.unit;
 
   const columns: Column<Row>[] = [
     ...meta.segment_by.map((dim) => ({
       id: dim,
       header: dimensionLabel(meta, dim),
-      render: (r: Row) => r.key[dim] ?? EMPTY,
-      sort: (r: Row) => r.key[dim] ?? null,
+      render: (r: Row) => valueLabel(meta, dim, r.key[dim] ?? ""),
+      sort: (r: Row) => valueLabel(meta, dim, r.key[dim] ?? ""),
+      value: (r: Row) => valueWithId(meta, dim, r.key[dim] ?? ""),
     })),
     {
       id: "p0",
@@ -42,6 +51,7 @@ export function SegmentTable({
       align: "right",
       render: (r) => <Num num={r.change.base} unit={decomposition.unit} digits={0} />,
       sort: (r) => r.change.base.value,
+      format: amount,
     },
     {
       id: "p1",
@@ -49,6 +59,7 @@ export function SegmentTable({
       align: "right",
       render: (r) => <Num num={r.change.comparison} unit={decomposition.unit} digits={0} />,
       sort: (r) => r.change.comparison.value,
+      format: amount,
     },
     {
       id: "change",
@@ -63,6 +74,7 @@ export function SegmentTable({
         />
       ),
       sort: (r) => r.change.change.value,
+      format: amount,
     },
     ...(matrix
       ? (
@@ -82,6 +94,7 @@ export function SegmentTable({
             />
           ),
           sort: (r: Row) => r.point?.[axis]?.value ?? null,
+          format: (unit(kpi) ?? "number") as CellFormat,
         }))
       : []),
     ...(matrix
@@ -89,7 +102,7 @@ export function SegmentTable({
           {
             id: "quadrant",
             header: "Quadrant",
-            render: (r: Row) => (r.point?.quadrant ? <Badge>{r.point.quadrant}</Badge> : EMPTY),
+            render: (r: Row) => (r.point?.quadrant ? <Badge>{r.point.quadrant}</Badge> : null),
             sort: (r: Row) => r.point?.quadrant ?? null,
           },
         ]
@@ -102,7 +115,7 @@ export function SegmentTable({
       rows={rows}
       rowKey={(r) => idOf(r.key)}
       caption={`Segments: ${decomposition.metric_label}`}
-      csvName="segments"
+      exportName="segments"
       initialSort={{ id: "change", desc: false }}
     />
   );

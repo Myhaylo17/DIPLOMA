@@ -1,7 +1,9 @@
-import { ArrowDown, ArrowUp, Download } from "lucide-react";
+import { ArrowDown, ArrowUp, FileSpreadsheet } from "lucide-react";
 import { type KeyboardEvent, type ReactNode, useMemo, useRef, useState } from "react";
-import { type CsvCell, downloadCsv, toCsv } from "@/lib/csv";
+import { type Cell as ExportCell, type CellFormat, downloadReport } from "@/lib/excel";
 import { cn } from "@/lib/utils";
+import { type ReportScope, useReport } from "@/shell/useReport";
+import { Hint } from "./Hint";
 import { Button } from "./ui/button";
 
 export interface Column<T> {
@@ -12,8 +14,10 @@ export interface Column<T> {
   render: (row: T) => ReactNode;
   /** Makes the column sortable. */
   sort?: (row: T) => number | string | null;
-  /** Raw value for the CSV export; the sort value is used when it is absent. */
-  csv?: (row: T) => CsvCell;
+  /** Raw value for the Excel report; the sort value is used when it is absent. */
+  value?: (row: T) => ExportCell;
+  /** Number format in the Excel report. */
+  format?: CellFormat;
 }
 
 interface DataTableProps<T> {
@@ -22,7 +26,10 @@ interface DataTableProps<T> {
   rowKey: (row: T) => string;
   /** Read by screen readers and used when the table is empty. */
   caption: string;
-  csvName?: string;
+  /** Offers the table as an Excel report; the name becomes part of the file name. */
+  exportName?: string;
+  /** What the report says about the origin of its numbers besides the filters of the page. */
+  exportScope?: ReportScope;
   initialSort?: { id: string; desc: boolean };
   maxHeight?: number;
   toolbar?: ReactNode;
@@ -36,8 +43,35 @@ function compare(a: number | string | null, b: number | string | null): number {
   return String(a).localeCompare(String(b));
 }
 
+/** The text of a header; its explanation opens on hover and on focus. */
+function HeaderText<T>({
+  column: c,
+  icon,
+  onSort,
+}: {
+  column: Column<T>;
+  icon: ReactNode;
+  onSort: () => void;
+}) {
+  if (!c.sort) return c.header;
+  const button = (
+    <button
+      type="button"
+      className={cn(
+        "inline-flex items-center gap-1 rounded-xs hover:text-ink",
+        c.title && "underline decoration-line-strong decoration-dotted underline-offset-4",
+      )}
+      onClick={onSort}
+    >
+      {c.header}
+      {icon}
+    </button>
+  );
+  return c.title ? <Hint content={c.title}>{button}</Hint> : button;
+}
+
 /**
- * Sortable table with CSV export. The body is one tab stop: arrow keys move between the
+ * Sortable table with an Excel report. The body is one tab stop: arrow keys move between the
  * explainable numbers, so a long table does not trap keyboard users.
  */
 export function DataTable<T>({
@@ -45,7 +79,8 @@ export function DataTable<T>({
   rows,
   rowKey,
   caption,
-  csvName,
+  exportName,
+  exportScope,
   initialSort,
   maxHeight = 420,
   toolbar,
@@ -53,6 +88,8 @@ export function DataTable<T>({
   empty,
 }: DataTableProps<T>) {
   const [sort, setSort] = useState(initialSort);
+  const report = useReport();
+  const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
   const body = useRef<HTMLTableSectionElement>(null);
 
   const sorted = useMemo(() => {
@@ -65,15 +102,20 @@ export function DataTable<T>({
     });
   }, [rows, columns, sort]);
 
-  const exportCsv = () => {
-    const used = columns.filter((c) => c.csv ?? c.sort);
-    const lines = sorted.map((row) => used.map((c) => (c.csv ?? c.sort)?.(row)));
-    downloadCsv(
-      `${csvName ?? "table"}.csv`,
-      toCsv(
-        used.map((c) => c.header),
-        lines,
-      ),
+  const exportExcel = () => {
+    const used = columns.filter((c) => c.value ?? c.sort);
+    setExporting("busy");
+    downloadReport({
+      ...report(caption, exportName ?? "table", exportScope),
+      columns: used.map((c) => ({ header: c.header, format: c.format ?? "text" })),
+      rows: sorted.map((row) => used.map((c) => (c.value ?? c.sort)?.(row))),
+    }).then(
+      () => {
+        setExporting("idle");
+      },
+      () => {
+        setExporting("failed");
+      },
     );
   };
 
@@ -111,13 +153,19 @@ export function DataTable<T>({
 
   return (
     <div className="space-y-3">
-      {(toolbar ?? csvName) && (
+      {(toolbar ?? exportName) && (
         <div className="flex flex-wrap items-center justify-between gap-2" data-print="hide">
           <div className="flex flex-wrap items-center gap-2">{toolbar}</div>
-          {csvName && (
-            <Button onClick={exportCsv} disabled={rows.length === 0}>
-              <Download aria-hidden className="size-4" /> Export CSV
-            </Button>
+          {exportName && (
+            <div className="flex items-center gap-2">
+              <span role="status" className="text-xs text-negative">
+                {exporting === "failed" && "The report could not be built. Try again."}
+              </span>
+              <Button onClick={exportExcel} disabled={rows.length === 0 || exporting === "busy"}>
+                <FileSpreadsheet aria-hidden className="size-4" />
+                {exporting === "busy" ? "Exporting…" : "Export Excel"}
+              </Button>
+            </div>
           )}
         </div>
       )}
@@ -140,27 +188,19 @@ export function DataTable<T>({
                   <th
                     key={c.id}
                     scope="col"
-                    title={c.title}
                     aria-sort={active ? (sort.desc ? "descending" : "ascending") : undefined}
                     className={cn(
                       "sticky top-0 z-10 border-b border-line bg-sunken px-3 py-2 text-xs font-semibold whitespace-nowrap text-ink-muted",
                       c.align === "right" ? "text-right" : "text-left",
                     )}
                   >
-                    {c.sort ? (
-                      <button
-                        type="button"
-                        className="inline-flex items-center gap-1 rounded-xs hover:text-ink"
-                        onClick={() => {
-                          setSort({ id: c.id, desc: active ? !sort.desc : c.align === "right" });
-                        }}
-                      >
-                        {c.header}
-                        <Icon aria-hidden className={cn("size-3", !active && "opacity-0")} />
-                      </button>
-                    ) : (
-                      c.header
-                    )}
+                    <HeaderText
+                      column={c}
+                      icon={<Icon aria-hidden className={cn("size-3", !active && "opacity-0")} />}
+                      onSort={() => {
+                        setSort({ id: c.id, desc: active ? !sort.desc : c.align === "right" });
+                      }}
+                    />
                   </th>
                 );
               })}

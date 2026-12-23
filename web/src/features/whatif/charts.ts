@@ -12,8 +12,6 @@ const at = (point: FanPoint, q: string) => point.level[q]?.value ?? 0;
 const item = (num: Num | undefined) =>
   num ? { value: num.value, explainKey: num.explain_key } : { value: null };
 
-export const TRUST_NOTE = "conditional on the model and its data, not a guarantee";
-
 export function fanOption(
   data: WhatIfResponse,
   outcome: OutcomeId,
@@ -104,7 +102,8 @@ export function fanOption(
         const p = points[first?.dataIndex ?? -1];
         if (!p) return "";
         return tooltipHtml({
-          title: `${label}, ${month(p.month)}`,
+          title: month(p.month),
+          subtitle: label,
           rows: [
             { label: "Median", value: money(at(p, "0.5")) },
             { label: "50% interval", value: `${money(at(p, "0.25"))} to ${money(at(p, "0.75"))}` },
@@ -123,8 +122,6 @@ export function fanOption(
                 ]
               : []),
           ],
-          source: `${data.n_draws} Monte Carlo draws on the same month a year earlier`,
-          trust: TRUST_NOTE,
         });
       },
     },
@@ -145,7 +142,11 @@ export interface TornadoBar {
 }
 
 /** Levers of one outcome, the strongest first; levers without any effect on it are left out. */
-export function tornadoBars(data: WhatIfResponse, outcome: OutcomeId): TornadoBar[] {
+export function tornadoBars(
+  data: WhatIfResponse,
+  outcome: OutcomeId,
+  keyLabel: (lever: string, key: string) => string,
+): TornadoBar[] {
   const [lowField, highField] = TORNADO_FIELDS[outcome];
   const reach = (b: TornadoBar) => Math.max(Math.abs(b.low.value), Math.abs(b.high.value));
   return data.tornado
@@ -155,7 +156,10 @@ export function tornadoBars(data: WhatIfResponse, outcome: OutcomeId): TornadoBa
       return [
         {
           row,
-          name: row.key === "*" ? row.lever_label : `${row.lever_label} · ${row.key}`,
+          name:
+            row.key === "*"
+              ? row.lever_label
+              : `${row.lever_label} · ${keyLabel(row.lever, row.key)}`,
           low,
           high,
         },
@@ -231,12 +235,10 @@ export function tornadoOption(
         return tooltipHtml({
           title: b.name,
           rows: [
-            { label: `Lever ${names.low}`, value: signed(b.low.value) },
-            { label: `Lever ${names.high}`, value: signed(b.high.value) },
+            { label: `Δ ${label} at ${names.low}`, value: signed(b.low.value) },
+            { label: `Δ ${label} at ${names.high}`, value: signed(b.high.value) },
             { label: "Rank by effect", value: `${at + 1} of ${total}` },
           ],
-          source: `Δ ${label} when only this lever moves from the baseline`,
-          trust: "point estimate without an interval; compare the order, not the exact amounts",
         });
       },
     },

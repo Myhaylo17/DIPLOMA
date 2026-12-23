@@ -13,7 +13,7 @@ const SRC = path.resolve(import.meta.dirname, "..");
 /** Field names of the API contract (not of the domain) that code must spell as strings. */
 const CONTRACT_FILE = "api/contract.ts";
 
-const { meta, overview } = fixtures;
+const { meta, overview, quality } = fixtures;
 const labels = new Set([
   ...meta.dimensions.map((d) => d.label),
   ...meta.metrics.map((m) => m.label),
@@ -21,6 +21,10 @@ const labels = new Set([
   ...meta.kpis.map((k) => k.label),
   ...(meta.whatif?.levers ?? []).map((l) => l.label),
   ...meta.audits.map((a) => a.label),
+  // Display names of values: a city in React code is as much of a leak as its id.
+  ...meta.dimensions.flatMap((d) => Object.values(d.value_labels)),
+  // The plain-language texts of the rules come from the API as well.
+  ...quality.rules.flatMap((r) => [r.name, r.title, r.checks, r.risk, r.action]),
   ...(overview.matrix?.points ?? []).flatMap((p) => (p.quadrant ? [p.quadrant] : [])),
 ]);
 const exact = new Set([

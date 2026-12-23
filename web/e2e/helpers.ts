@@ -24,8 +24,9 @@ export async function open(page: Page, url: string): Promise<void> {
  * WCAG 2.1 A and AA on our own components. Only the inside of third-party drawings is left out:
  * the ECharts SVG (its wrapper with the text alternative is checked) and React Flow's edge layer.
  */
-export async function expectAccessible(page: Page): Promise<void> {
+export async function expectAccessible(page: Page, within = "body"): Promise<void> {
   const { violations } = await new AxeBuilder({ page })
+    .include(within)
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .exclude("[data-chart] svg")
     .exclude(".react-flow__edges")

@@ -46,21 +46,19 @@ export function distortionOption(data: PitResponse): ChartOption {
         return tooltipHtml({
           title: month(r.month),
           rows: [
-            { label: "SCD2 PIT (Truth)", value: byUnit(r.pit.value, "money") },
-            { label: "Naive", value: byUnit(r.naive.value, "money") },
             {
               label: "Distortion",
               value: byUnit(r.difference.value, "money", { signed: true }),
             },
             {
-              label: "Relative",
+              label: "Relative to PIT",
               value: r.pit.value
                 ? percent(r.difference.value / r.pit.value, { signed: true })
                 : "n/m",
             },
+            { label: "PIT (Truth)", value: byUnit(r.pit.value, "money") },
+            { label: "Naive", value: byUnit(r.naive.value, "money") },
           ],
-          source: "the same records valued twice: by the version of that day and by today's one",
-          trust: "both sums are exact; only the choice of version differs",
         });
       },
     },
@@ -186,17 +184,14 @@ export function timelineOption(versions: PitVersion[], period: PitResponse["peri
         const gap = current ? current.rate.value / v.rate.value - 1 : 0;
         return tooltipHtml({
           title: `Version ${v.version}${v.is_current ? " (current)" : ""}`,
+          subtitle: validity(v),
           rows: [
-            { label: "valid_from → valid_to", value: validity(v) },
             { label: "Rate", value: byUnit(v.rate.value, "money") },
-            { label: "Records in the period", value: byUnit(v.bookings.value, "count") },
-            {
-              label: "Naive uses",
-              value: v.is_current ? "the same rate" : `${percent(gap, { signed: true })} of it`,
-            },
+            ...(v.is_current
+              ? []
+              : [{ label: "Today's rate differs by", value: percent(gap, { signed: true }) }]),
+            { label: "Bookings in the period", value: byUnit(v.bookings.value, "count") },
           ],
-          source: "SCD2 dimension, one row per version",
-          trust: "exact: the version valid on the booking date",
         });
       },
     },

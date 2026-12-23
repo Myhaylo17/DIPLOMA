@@ -62,6 +62,7 @@ export function sankeyOption(data: QualitySummary): ChartOption {
         const rule = data.rules.find((r) => r.code === link.rule_code);
         return tooltipHtml({
           title: `${labelOf(link.source)} → ${labelOf(link.target)}`,
+          subtitle: rule?.title,
           rows: [
             { label: "Rows", value: byUnit(link.rows.value, "count") },
             {
@@ -71,8 +72,6 @@ export function sankeyOption(data: QualitySummary): ChartOption {
                 : EMPTY,
             },
           ],
-          source: rule ? `${rule.code}: ${rule.description}` : "row counts of the load",
-          trust: "exact count, every incoming row takes one path",
         });
       },
     },

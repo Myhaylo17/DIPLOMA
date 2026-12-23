@@ -5,6 +5,7 @@
  * direction never depends on colour. Dates arrive as ISO `YYYY-MM-DD` business dates and are
  * formatted without a time-zone conversion.
  */
+import { BUSINESS_TZ } from "@/api/contract";
 
 const LOCALE = "en-US";
 const MINUS = "−";
@@ -180,12 +181,12 @@ export function addMonths(iso: string, months: number): string {
   return new Date(Date.UTC(p.y, p.m - 1 + months, 1)).toISOString().slice(0, 10);
 }
 
-/** A half-open period `[start, end)` shown with its last day included (A-027). */
 /** A residual keeps its sign, except for a float error that rounds to nothing. */
 export function residual(value: number, unit: Unit): string {
   return Math.abs(value) < 0.005 ? byUnit(0, unit) : byUnit(value, unit, { signed: true });
 }
 
+/** A half-open period `[start, end)` shown with its last day included (A-027). */
 export function period(start: string, end: string): string {
   const a = parts(start);
   const b = parts(addDays(end, -1));
@@ -197,28 +198,24 @@ export function period(start: string, end: string): string {
   return a.d === b.d ? tail : `${a.d}–${tail}`;
 }
 
+const ZONE_NAME = BUSINESS_TZ.split("/").at(-1) ?? "";
 const TIMESTAMP = new Intl.DateTimeFormat("en-GB", {
   day: "numeric",
   month: "short",
   year: "numeric",
   hour: "2-digit",
   minute: "2-digit",
-  timeZone: "Europe/Kyiv",
+  timeZone: BUSINESS_TZ,
 });
 
 /** A UTC timestamp shown in the business time zone. */
 export function timestamp(iso: string): string {
   const t = new Date(iso);
-  return Number.isNaN(t.getTime()) ? iso : `${TIMESTAMP.format(t)} Kyiv`;
+  return Number.isNaN(t.getTime()) ? iso : `${TIMESTAMP.format(t)} ${ZONE_NAME}`;
 }
 
 /** Non-colour cue of direction. */
 export function arrow(value: number): "▲" | "▼" | "•" {
   if (value > 0) return "▲";
   return value < 0 ? "▼" : "•";
-}
-
-/** The values of a segment key in one string: `A · B`. */
-export function segment(key: Record<string, string>): string {
-  return Object.values(key).join(" · ");
 }

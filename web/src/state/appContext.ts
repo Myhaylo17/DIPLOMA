@@ -32,6 +32,32 @@ export function dimensionLabel(meta: MetaSchema, id: string): string {
 }
 
 /**
+ * How a value of a dimension is shown: its display name, or the value itself when the profile gives
+ * none. The only place that decides it; links and requests always carry the value.
+ */
+export function valueLabel(meta: MetaSchema, dimension: string, value: string): string {
+  return meta.dimensions.find((d) => d.id === dimension)?.value_labels[value] ?? value;
+}
+
+/** The id behind a display name, when there is one to show. */
+export function valueId(meta: MetaSchema, dimension: string, value: string): string | undefined {
+  return valueLabel(meta, dimension, value) === value ? undefined : value;
+}
+
+/** `Name (id)` for reports that leave the application and may be matched with the data. */
+export function valueWithId(meta: MetaSchema, dimension: string, value: string): string {
+  const id = valueId(meta, dimension, value);
+  return id === undefined ? value : `${valueLabel(meta, dimension, value)} (${id})`;
+}
+
+/** The values of a segment key in one string: `A · B`. */
+export function segmentLabel(meta: MetaSchema, key: Record<string, string>): string {
+  return Object.entries(key)
+    .map(([dimension, value]) => valueLabel(meta, dimension, value))
+    .join(" · ");
+}
+
+/**
  * Whether a rise of a metric is good news: from the KPI list when it is there, otherwise from the
  * sign it has in a composite metric (a subtracted term is a cost).
  */

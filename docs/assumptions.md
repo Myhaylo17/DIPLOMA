@@ -272,3 +272,21 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Date: 2026-12-23
 - Human decision (2026-12-23, Phase 6 plan): floor and label requested by the human.
 - Status: closed
+
+## A-039: display names of branches
+- Decision: the profile gives every branch id a Ukrainian city as its display name (`dimensions.branch.value_labels`: BR01 Kyiv, BR02 Lviv, BR03 Odesa, BR04 Dnipro, BR05 Kharkiv, BR06 Vinnytsia, BR07 Ivano-Frankivsk, BR08 Ternopil, BR09 Chernivtsi). Screens show the name; pickers and Excel reports show the name and the id. The database, the API parameters, the links and the `explain_key`s keep the ids, so the hash of the demo data does not change. Raw records and quarantine reasons keep ids as well: they show what was received.
+- Reason: requested by the human. The mapping is illustrative; the generator does not model these cities, so no conclusion about a real city follows from the numbers.
+- Date: 2026-12-23
+- Status: closed
+
+## A-040: density of tooltips
+- Decision: a tooltip has a heading and two to five aligned figures. Formulas, SQL and lineage are only in the Explain drawer. A line about trust appears only when something is wrong (a residual that is not zero). This departs from KB §6.2, which asks every tooltip to say how much, where from and how far to trust.
+- Reason: requested by the human after using the application: the three-part tooltips hid the chart. What was cut is still one click away (Explain) or stands on the page itself (residual, stated intervals, the note about the model).
+- Date: 2026-12-23
+- Status: closed
+
+## A-041: Excel instead of CSV, and the label of the probability card
+- Decision: tables are exported as a formatted `.xlsx` (`Export Excel`) instead of `Export CSV` of KB §6.6, and the What-If card is called `Probability Δ {label} > 0` instead of `Probability {label} > 0`.
+- Reason: requested by the human. The probability is about the change against the baseline, not about the level.
+- Date: 2026-12-23
+- Status: closed

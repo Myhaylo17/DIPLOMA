@@ -5,10 +5,9 @@ import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { ChartOption, LineSeriesOption } from "@/components/chart/echarts";
 import { Num } from "@/components/Num";
 import { byUnit, changeByUnit, date, EMPTY, relativeChange } from "@/lib/format";
-import { useApp } from "@/state/appContext";
 import { color } from "@/theme/tokens";
 
-function sparkline(kpi: Kpi, dataLabel: string): ChartOption {
+function sparkline(kpi: Kpi): ChartOption {
   const points = kpi.sparkline;
   const last = points.findLastIndex((p) => p.value !== null);
   const line: LineSeriesOption = {
@@ -35,18 +34,21 @@ function sparkline(kpi: Kpi, dataLabel: string): ChartOption {
         const i = item?.dataIndex ?? 0;
         const value = points[i]?.value?.value ?? null;
         const before = points[i - 1]?.value?.value ?? null;
+        const step = value === null || before === null ? null : value - before;
         return tooltipHtml({
           title: date(points[i]?.date ?? ""),
           rows: [
             { label: kpi.label, value: value === null ? EMPTY : byUnit(value, kpi.unit) },
             {
-              label: "Against the day before",
-              value:
-                value === null || before === null ? EMPTY : changeByUnit(value - before, kpi.unit),
+              label: "vs the day before",
+              value: step === null ? EMPTY : changeByUnit(step, kpi.unit),
+              tone: step
+                ? step > 0 === kpi.higher_is_better
+                  ? "positive"
+                  : "negative"
+                : undefined,
             },
           ],
-          source: "daily gold table, selected segments",
-          trust: `${dataLabel}; one day is noisy, compare weeks`,
         });
       },
     },
@@ -55,11 +57,7 @@ function sparkline(kpi: Kpi, dataLabel: string): ChartOption {
 }
 
 export function KpiCard({ kpi }: { kpi: Kpi }) {
-  const { meta } = useApp();
-  const option = useMemo(
-    () => sparkline(kpi, meta.profile.data_label),
-    [kpi, meta.profile.data_label],
-  );
+  const option = useMemo(() => sparkline(kpi), [kpi]);
   const direction = kpi.higher_is_better ? "good-up" : "good-down";
   return (
     <article className="panel min-w-0 rounded-card border border-line bg-surface p-4">

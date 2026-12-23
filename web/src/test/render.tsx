@@ -1,5 +1,6 @@
 import { QueryClientProvider } from "@tanstack/react-query";
-import { render } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
+import type { UserEvent } from "@testing-library/user-event";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { createQueryClient } from "@/api/queries";
 import { appRoutes } from "@/routes";
@@ -13,4 +14,10 @@ export function renderApp(url = "/") {
     </QueryClientProvider>,
   );
   return { ...view, router };
+}
+
+/** Picks an option of one of our drop-downs, found by the start of its name. */
+export async function choose(user: UserEvent, label: string, option: string | RegExp) {
+  await user.click(await screen.findByRole("combobox", { name: new RegExp(`^${label}`) }));
+  await user.click(await screen.findByRole("option", { name: option }));
 }

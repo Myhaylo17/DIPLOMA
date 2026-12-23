@@ -5,8 +5,15 @@ import { type Column, DataTable } from "@/components/DataTable";
 import { Num } from "@/components/Num";
 import { Segmented } from "@/components/Segmented";
 import { Button } from "@/components/ui/button";
-import { EMPTY } from "@/lib/format";
-import { dimensionLabel, isStructureFactor, metricDirection, useApp } from "@/state/appContext";
+import type { CellFormat } from "@/lib/excel";
+import {
+  dimensionLabel,
+  isStructureFactor,
+  metricDirection,
+  useApp,
+  valueLabel,
+  valueWithId,
+} from "@/state/appContext";
 import { encodeFilters } from "@/state/urlState";
 
 type Row = Pick<SegmentRow, "key" | "base" | "comparison" | "change" | "effects" | "entry_exit">;
@@ -30,7 +37,13 @@ export function rowsAt(data: DecompositionResponse, next: string, path: Path): R
  * Contributions along the dimensions of the profile (`segment_by`), as many levels as it has. Every
  * row comes from the same decomposition, so the effects of a level add up to the level above.
  */
-export function BreakdownTable({ data }: { data: DecompositionResponse }) {
+export function BreakdownTable({
+  data,
+  zeroModeLabel,
+}: {
+  data: DecompositionResponse;
+  zeroModeLabel: string | undefined;
+}) {
   const { meta, url } = useApp();
   const [root, setRoot] = useState(meta.segment_by[0] ?? "");
   const [path, setPath] = useState<Path>([]);
@@ -40,14 +53,17 @@ export function BreakdownTable({ data }: { data: DecompositionResponse }) {
   const rows = rowsAt(data, root, path);
   const top = metricDirection(meta, data.metric_id);
 
+  const format = data.unit as CellFormat;
   const shown = path.length === 0 ? [root] : order;
   const columns: Column<Row>[] = [
     ...shown.map((dim) => ({
       id: dim,
       header: dimensionLabel(meta, dim),
-      sort: (r: Row) => r.key[dim] ?? null,
+      sort: (r: Row) => valueLabel(meta, dim, r.key[dim] ?? ""),
+      value: (r: Row) => valueWithId(meta, dim, r.key[dim] ?? ""),
       render: (r: Row) => {
-        const text = r.key[dim] ?? EMPTY;
+        const value = r.key[dim] ?? "";
+        const text = valueLabel(meta, dim, value);
         // The next dimension of the path is the one to drill into.
         if (dim !== next) return text;
         return (
@@ -55,7 +71,7 @@ export function BreakdownTable({ data }: { data: DecompositionResponse }) {
             type="button"
             className="inline-flex items-center gap-1 rounded-xs font-medium text-accent hover:underline"
             onClick={() => {
-              setPath([...path, [dim, text]]);
+              setPath([...path, [dim, value]]);
             }}
           >
             {text}
@@ -69,6 +85,7 @@ export function BreakdownTable({ data }: { data: DecompositionResponse }) {
       header: "Change",
       align: "right",
       sort: (r) => r.change.value,
+      format,
       render: (r) => <Num num={r.change} unit={data.unit} digits={0} direction={top} />,
     },
     ...data.steps
@@ -81,6 +98,7 @@ export function BreakdownTable({ data }: { data: DecompositionResponse }) {
           title: step.formula,
           align: "right" as const,
           sort: (r: Row) => pick(r)?.value ?? null,
+          format,
           render: (r: Row) => (
             <Num
               num={pick(r)}
@@ -95,7 +113,10 @@ export function BreakdownTable({ data }: { data: DecompositionResponse }) {
 
   const crumbs = [
     { label: `All: ${dimensionLabel(meta, root)}`, path: [] as Path },
-    ...path.map(([, value], i) => ({ label: value, path: path.slice(0, i + 1) })),
+    ...path.map(([dim, value], i) => ({
+      label: valueLabel(meta, dim, value),
+      path: path.slice(0, i + 1),
+    })),
   ];
 
   return (
@@ -105,7 +126,20 @@ export function BreakdownTable({ data }: { data: DecompositionResponse }) {
       rows={rows}
       rowKey={(r) => JSON.stringify(r.key)}
       caption={`Effects on ${data.metric_label} by segment`}
-      csvName="decomposition"
+      exportName="contributions"
+      exportScope={{
+        facts: [
+          ...(path.length > 0
+            ? [
+                [
+                  "Drill-down",
+                  path.map(([dim, value]) => valueWithId(meta, dim, value)).join(" › "),
+                ] as [string, string],
+              ]
+            : []),
+          ...(zeroModeLabel ? [["Zero segments", zeroModeLabel] as [string, string]] : []),
+        ],
+      }}
       initialSort={{ id: "change", desc: false }}
       toolbar={
         <>

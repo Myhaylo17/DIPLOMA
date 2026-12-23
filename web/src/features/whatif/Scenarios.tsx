@@ -7,10 +7,10 @@ import { Badge } from "@/components/Badge";
 import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
-import { percent, timestamp } from "@/lib/format";
+import { timestamp } from "@/lib/format";
 import { useApp } from "@/state/appContext";
-import { encodeFilters, encodeLevers, type Levers } from "@/state/urlState";
-import { EVERYTHING } from "./LeverPanel";
+import { encodeFilters, encodeLevers } from "@/state/urlState";
+import { describeLevers } from "./LeverPanel";
 
 interface SaveScenarioProps {
   request: SimulateRequest;
@@ -107,23 +107,9 @@ export function SaveScenario({ request, disabled }: SaveScenarioProps) {
   );
 }
 
-function describe(levers: Levers, labelOf: (id: string) => string): string {
-  const parts = Object.entries(levers).flatMap(([lever, values]) =>
-    Object.entries(values).map(([key, v]) =>
-      [
-        labelOf(lever),
-        ...(key === EVERYTHING ? [] : [key]),
-        percent(v, { signed: true, digits: 0 }),
-      ].join(" "),
-    ),
-  );
-  return parts.length > 0 ? parts.join(", ") : "Baseline";
-}
-
 export function SavedScenarios() {
   const { meta, url } = useApp();
   const query = useScenariosQuery(url.profile);
-  const labelOf = (id: string) => meta.whatif?.levers.find((l) => l.id === id)?.label ?? id;
   const open = (s: Scenario) => {
     url.patch({
       levers: encodeLevers(s.levers),
@@ -150,15 +136,10 @@ export function SavedScenarios() {
               <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
                 <div className="min-w-0 flex-1">
                   <p className="font-medium">
-                    {s.name}{" "}
-                    {s.stale && (
-                      <Badge tone="warning" title="The data were refreshed after it was saved">
-                        Saved on older data
-                      </Badge>
-                    )}
+                    {s.name} {s.stale && <Badge tone="warning">Saved on older data</Badge>}
                   </p>
                   <p className="text-xs text-ink-muted">
-                    {describe(s.levers, labelOf)} · {timestamp(s.created_at)}
+                    {describeLevers(meta, s.levers)} · {timestamp(s.created_at)}
                   </p>
                 </div>
                 <Button

@@ -2,14 +2,14 @@ import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MetaSchema } from "@/api/types";
 import { fixtures, mockApi } from "@/test/api";
-import { renderApp } from "@/test/render";
+import { choose, renderApp } from "@/test/render";
 
 describe("AppShell", () => {
   it("shows the profile, its data label and the health badge from the API", async () => {
     mockApi();
     renderApp();
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: "Profile" })).toHaveDisplayValue(
+      expect(screen.getByRole("combobox", { name: /^Profile/ })).toHaveTextContent(
         fixtures.meta.profile.label,
       );
     });
@@ -35,11 +35,41 @@ describe("AppShell", () => {
     );
     await user.keyboard("{Escape}");
 
-    await user.selectOptions(screen.getByRole("combobox", { name: "Metric" }), "profit");
+    await choose(user, "Metric", fixtures.meta.metrics.find((m) => m.id === "profit")?.label ?? "");
     expect(router.state.location.search).toContain("metric_id=profit");
 
     await user.click(screen.getByRole("button", { name: "Reset Filters" }));
     expect(router.state.location.search).toBe("");
+  });
+
+  it("shows the display names of values and keeps the ids in the link", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp();
+    const named = fixtures.meta.dimensions.find((d) => Object.keys(d.value_labels).length > 0);
+    const [id = "", name = ""] = Object.entries(named?.value_labels ?? {})[1] ?? [];
+    await user.click(
+      await screen.findByRole("button", { name: new RegExp(`^${named?.label ?? ""}`) }),
+    );
+    await user.click(screen.getByRole("checkbox", { name: new RegExp(`^${name}`) }));
+    const filters = new URLSearchParams(router.state.location.search).get("filters");
+    expect(filters).toBe(JSON.stringify({ [named?.id ?? ""]: [id] }));
+    await user.keyboard("{Escape}");
+    expect(
+      screen.getByRole("button", { name: `${named?.label ?? ""} ${name}` }),
+    ).toBeInTheDocument();
+  });
+
+  it("moves through a drop-down with the keyboard", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp();
+    (await screen.findByRole("combobox", { name: /^Metric/ })).focus();
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("listbox")).toBeInTheDocument();
+    await user.keyboard("{End}{Enter}");
+    const last = fixtures.meta.metrics.at(-1)?.id ?? "";
+    expect(router.state.location.search).toContain(`metric_id=${last}`);
   });
 
   it("knows a page by its address with a trailing slash", async () => {
@@ -66,7 +96,7 @@ describe("AppShell", () => {
       ...fixtures.meta,
       profile: { id: "shop", label: "Corner shop", data_label: "Real data" },
       profiles: [{ id: "shop", label: "Corner shop", data_label: "Real data" }],
-      dimensions: [{ id: "aisle", label: "Aisle", values: ["Bread", "Milk"] }],
+      dimensions: [{ id: "aisle", label: "Aisle", values: ["Bread", "Milk"], value_labels: {} }],
       metrics: [
         { id: "takings", label: "Takings", unit: "money", kind: "product", factors: [], terms: [] },
       ],

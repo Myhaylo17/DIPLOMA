@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import { Popover as Radix } from "radix-ui";
 import type { ReactNode } from "react";
-import { cn } from "@/lib/utils";
+import { controlTrigger } from "./control";
 
 interface FilterPopoverProps {
   label: string;
@@ -26,14 +26,8 @@ export function FilterPopover({
       {...(open === undefined ? {} : { open })}
       {...(onOpenChange ? { onOpenChange } : {})}
     >
-      <Radix.Trigger
-        className={cn(
-          "inline-flex h-8 items-center gap-2 rounded border bg-surface px-2.5 text-sm hover:bg-accent-tint",
-          active ? "border-accent" : "border-line-strong/60",
-        )}
-      >
-        <span className="text-ink-muted">{label}</span>
-        <span className="font-medium">{value}</span>
+      <Radix.Trigger className={controlTrigger(active ?? false)}>
+        <span className="text-ink-muted">{label}</span> <span className="font-medium">{value}</span>
         <ChevronDown aria-hidden className="size-3.5 text-ink-muted" />
       </Radix.Trigger>
       <Radix.Portal>
@@ -41,7 +35,7 @@ export function FilterPopover({
           align="start"
           sideOffset={6}
           aria-label={label}
-          className="z-40 max-h-[70vh] overflow-y-auto rounded border border-line bg-surface p-3 shadow-lg outline-none"
+          className="z-40 max-h-[70vh] overflow-y-auto rounded-md border border-line bg-surface p-3 shadow-lg outline-none"
         >
           {children}
         </Radix.Content>

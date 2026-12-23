@@ -35,7 +35,6 @@ export function Num({ num, unit, text, direction, className, label, ...style }: 
     <button
       type="button"
       data-num
-      title="Explain this number"
       aria-label={`${label ? `${label}: ` : ""}${shown}. Explain this number`}
       onClick={(event) => {
         event.stopPropagation();

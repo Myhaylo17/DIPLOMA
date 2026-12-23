@@ -20,3 +20,6 @@ export const TORNADO_FIELDS = {
   revenue: ["revenue_low", "revenue_high"],
   profit: ["profit_low", "profit_high"],
 } as const satisfies Record<OutcomeId, readonly [keyof TornadoRow, keyof TornadoRow]>;
+
+/** Zone of all business dates and day boundaries (the API description, ADR on time). */
+export const BUSINESS_TZ = "Europe/Kyiv";

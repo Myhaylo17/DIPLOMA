@@ -19,6 +19,8 @@ export const color = {
   warningTint: "#fff3d6",
   quarantine: "#6b4596",
   quarantineTint: "#f1eaf8",
+  treeCanvas: "#f8fafc",
+  treeDot: "#cbd5e1",
 } as const;
 
 export const font = {

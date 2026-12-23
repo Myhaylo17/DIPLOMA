@@ -1,17 +1,38 @@
 import { ChevronDown, RotateCcw } from "lucide-react";
 import { Switch } from "radix-ui";
 import { type ReactNode, useId, useState } from "react";
-import type { LeverMeta, WhatIfResponse } from "@/api/types";
+import type { LeverMeta, MetaSchema, WhatIfResponse } from "@/api/types";
 import { Badge } from "@/components/Badge";
 import { Panel } from "@/components/Panel";
 import { Button } from "@/components/ui/button";
 import { percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { dimensionLabel, metricLabel, useApp } from "@/state/appContext";
+import { dimensionLabel, metricLabel, useApp, valueLabel } from "@/state/appContext";
 import type { Levers } from "@/state/urlState";
 
 /** Key of a lever without a dimension: one value for everything. */
 export const EVERYTHING = "*";
+
+/** How the key of a lever is shown: the name of the value in the dimension the lever works on. */
+export function keyLabel(meta: MetaSchema, leverId: string, key: string): string {
+  if (key === EVERYTHING) return "All";
+  const by = meta.whatif?.levers.find((l) => l.id === leverId)?.by;
+  return by ? valueLabel(meta, by, key) : key;
+}
+
+/** The moved levers in one line, such as `Fleet Size Δ Lviv +10%`. */
+export function describeLevers(meta: MetaSchema, levers: Levers): string {
+  const parts = Object.entries(levers).flatMap(([lever, values]) =>
+    Object.entries(values).map(([key, v]) =>
+      [
+        meta.whatif?.levers.find((l) => l.id === lever)?.label ?? lever,
+        ...(key === EVERYTHING ? [] : [keyLabel(meta, lever, key)]),
+        percent(v, { signed: true, digits: 0 }),
+      ].join(" "),
+    ),
+  );
+  return parts.length > 0 ? parts.join(", ") : "Baseline";
+}
 
 interface SliderProps {
   name: string;
@@ -35,7 +56,7 @@ function Slider({ name, label, lever, value, note, onChange }: SliderProps) {
   };
   return (
     <div className="py-0.5">
-      <div className="grid grid-cols-[4rem_1fr_4.75rem] items-center gap-2">
+      <div className="grid grid-cols-[6.75rem_1fr_4.75rem] items-center gap-2">
         <span aria-hidden className={cn("truncate text-sm", value !== 0 && "font-medium")}>
           {name}
         </span>
@@ -79,7 +100,7 @@ function Slider({ name, label, lever, value, note, onChange }: SliderProps) {
         </span>
       </div>
       {note && (
-        <p id={id} className="pl-[4.5rem] text-xs text-warning">
+        <p id={id} className="pl-[7.25rem] text-xs text-warning">
           {note}
         </p>
       )}
@@ -209,7 +230,7 @@ export function LeverPanel({
             defaultOpen={i === 0 || moved > 0 || lever.by === null}
           >
             {keysOf(lever).map((key) => {
-              const name = key === EVERYTHING ? "All" : key;
+              const name = keyLabel(meta, lever.id, key);
               const risk = extrapolation.find(
                 (x) => x.lever === lever.id && x.key === key && x.extrapolation,
               );

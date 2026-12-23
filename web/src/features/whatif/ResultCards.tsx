@@ -121,9 +121,11 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
         )}
       </Card>
       <Card
-        title={`Probability ${label} > 0`}
+        title={`Probability Δ ${label} > 0`}
         risky={risky}
-        note={moved ? `chance that ${label} grows, Δ > 0` : "appears once a lever moves"}
+        note={
+          moved ? `share of simulated years in which ${label} grows` : "appears once a lever moves"
+        }
       >
         {moved ? (
           <Num

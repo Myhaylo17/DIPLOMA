@@ -1,4 +1,5 @@
 import { QueryClientProvider } from "@tanstack/react-query";
+import { Tooltip } from "radix-ui";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { createQueryClient } from "@/api/queries";
@@ -11,9 +12,11 @@ const KEY = "decomp:f=a@X,Y+b@Z%2B1:m=x:n=step.0";
 function open() {
   render(
     <QueryClientProvider client={createQueryClient()}>
-      <ExplainProvider>
-        <Num num={{ value: 1532998.39, explain_key: KEY }} unit="money" label="Effect" />
-      </ExplainProvider>
+      <Tooltip.Provider>
+        <ExplainProvider>
+          <Num num={{ value: 1532998.39, explain_key: KEY }} unit="money" label="Effect" />
+        </ExplainProvider>
+      </Tooltip.Provider>
     </QueryClientProvider>,
   );
   return screen.getByRole("button", { name: /^Effect: 1,532,998.39/ });

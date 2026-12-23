@@ -4,8 +4,8 @@ import { axisLabel, axisLine, axisName, splitLine } from "@/components/chart/axi
 import { Chart } from "@/components/chart/Chart";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { ChartOption, ScatterSeriesOption } from "@/components/chart/echarts";
-import { byUnit, EMPTY, percent, segment } from "@/lib/format";
-import { metricLabel, useApp } from "@/state/appContext";
+import { byUnit, EMPTY, percent } from "@/lib/format";
+import { metricLabel, segmentLabel, useApp } from "@/state/appContext";
 import { color } from "@/theme/tokens";
 
 interface Corner {
@@ -38,7 +38,7 @@ export function MatrixChart({ matrix }: { matrix: Matrix }) {
   const { meta } = useApp();
   const option = useMemo<ChartOption>(() => {
     const unit = (id: string) => meta.kpis.find((k) => k.id === id)?.unit;
-    const [xUnit, yUnit, sizeUnit] = [matrix.x_kpi, matrix.y_kpi, matrix.size_kpi].map(unit);
+    const [xUnit, yUnit] = [matrix.x_kpi, matrix.y_kpi].map(unit);
     const [xLabel = "", yLabel = "", sizeLabel = ""] = [
       matrix.x_kpi,
       matrix.y_kpi,
@@ -66,7 +66,8 @@ export function MatrixChart({ matrix }: { matrix: Matrix }) {
 
     const tooltip = (p: MatrixPoint) =>
       tooltipHtml({
-        title: segment(p.segment),
+        title: segmentLabel(meta, p.segment),
+        subtitle: p.quadrant ?? undefined,
         rows: [
           { label: xLabel, value: p.x ? byUnit(p.x.value, xUnit) : EMPTY },
           {
@@ -74,12 +75,8 @@ export function MatrixChart({ matrix }: { matrix: Matrix }) {
             value: p.y ? byUnit(p.y.value, yUnit) : EMPTY,
             tone: p.y && p.y.value < 0 ? "negative" : undefined,
           },
-          { label: sizeLabel, value: byUnit(p.size.value, sizeUnit) },
           { label: `Share of ${sizeLabel}`, value: percent(p.size_share.value) },
-          { label: "Quadrant", value: p.quadrant ?? EMPTY },
         ],
-        source: "gold table, comparison period P1",
-        trust: "quadrants split at the medians of the shown segments, so they are relative",
       });
 
     const bubbles: ScatterSeriesOption = {

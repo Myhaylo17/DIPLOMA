@@ -78,6 +78,12 @@ export const PAGES = {
 
 export const PAGE_LIST: PageDef[] = Object.values(PAGES);
 
+/** The page of a path; the router also matches a trailing slash. */
+export function pageAt(pathname: string): PageDef {
+  const path = pathname.replace(/(?<=.)\/+$/u, "");
+  return PAGE_LIST.find((p) => p.path === path) ?? PAGES.overview;
+}
+
 export const ZONES = [
   { id: "business", label: "Business" },
   { id: "audit", label: "Audit & Lab" },

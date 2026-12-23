@@ -4,11 +4,12 @@ import { Link, useLocation } from "react-router-dom";
 import { useQualityQuery } from "@/api/queries";
 import type { MetaSchema } from "@/api/types";
 import { FilterPopover } from "@/components/Popover";
+import { Select } from "@/components/Select";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/QueryState";
 import { percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
-import { useApp } from "@/state/appContext";
+import { useApp, valueId, valueLabel } from "@/state/appContext";
 import { encodeFilters, type Filters } from "@/state/urlState";
 import { PAGES, type PageDef } from "./pages";
 import { AuditPeriodPicker } from "./AuditPeriodPicker";
@@ -23,12 +24,13 @@ function DimensionFilter({
   filters: Filters;
   onChange: (filters: Filters) => void;
 }) {
+  const { meta } = useApp();
   const selected = filters[dimension.id] ?? [];
   const summary =
     selected.length === 0
       ? "All"
       : selected.length <= 2
-        ? selected.join(", ")
+        ? selected.map((v) => valueLabel(meta, dimension.id, v)).join(", ")
         : `${selected.length} of ${dimension.values.length}`;
   const set = (values: string[]) => {
     onChange({ ...filters, [dimension.id]: values });
@@ -52,7 +54,10 @@ function DimensionFilter({
                 );
               }}
             />
-            {value}
+            {valueLabel(meta, dimension.id, value)}
+            <span className="ml-auto pl-4 text-xs text-ink-muted">
+              {valueId(meta, dimension.id, value)}
+            </span>
           </label>
         ))}
         <Button
@@ -169,22 +174,14 @@ export function FilterBar({ page }: { page: PageDef }) {
         />
       )}
       {has("metric") && (
-        <label className="inline-flex h-8 items-center gap-2 rounded border border-line-strong/60 bg-surface pl-2.5 text-sm">
-          <span className="text-ink-muted">Metric</span>
-          <select
-            className="h-full rounded bg-surface pr-1 font-medium"
-            value={metricId}
-            onChange={(event) => {
-              url.patch({ metric_id: event.target.value });
-            }}
-          >
-            {meta.metrics.map((m) => (
-              <option key={m.id} value={m.id}>
-                {m.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Select
+          label="Metric"
+          value={metricId}
+          options={meta.metrics.map((m) => ({ value: m.id, label: m.label }))}
+          onChange={(id) => {
+            url.patch({ metric_id: id });
+          }}
+        />
       )}
       {has("dimensions") &&
         meta.dimensions.map((d) => (
