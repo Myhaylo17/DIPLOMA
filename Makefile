@@ -10,6 +10,7 @@ export TEMP := $(TMP_ROOT)
 export TMP := $(TMP_ROOT)
 export TMPDIR := $(TMP_ROOT)
 export UV_CACHE_DIR ?= $(TMP_ROOT)/uv-cache
+export PRE_COMMIT_HOME ?= $(TMP_ROOT)/pre-commit
 export pnpm_config_cache_dir ?= $(TMP_ROOT)/pnpm-cache
 export pnpm_config_state_dir ?= $(TMP_ROOT)/pnpm-state
 
