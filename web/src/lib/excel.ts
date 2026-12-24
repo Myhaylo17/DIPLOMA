@@ -255,9 +255,17 @@ function writeSheet(book: Workbook, report: Sheet, name: string): void {
   }
 }
 
-/** One workbook of several sheets, each with a legal name that no other sheet has. */
-export async function buildWorkbookOf(title: string, sheets: Sheet[]): Promise<Workbook> {
+/**
+ * One workbook of several sheets, each with a legal name that no other sheet has. `check` may throw
+ * once the library is loaded, before anything is written.
+ */
+export async function buildWorkbookOf(
+  title: string,
+  sheets: Sheet[],
+  check?: () => void,
+): Promise<Workbook> {
   const { default: ExcelJS } = await import("exceljs");
+  check?.();
   const book = new ExcelJS.Workbook();
   book.creator = "KPI Tree & What-If Simulator";
   book.title = title;
@@ -295,6 +303,7 @@ export async function downloadSheets(
   title: string,
   sheets: Sheet[],
   fileName: string,
+  check?: () => void,
 ): Promise<void> {
-  await download(await buildWorkbookOf(title, sheets), fileName);
+  await download(await buildWorkbookOf(title, sheets, check), fileName);
 }

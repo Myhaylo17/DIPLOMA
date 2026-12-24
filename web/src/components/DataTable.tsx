@@ -32,8 +32,10 @@ interface DataTableProps<T> {
   /** What the report says about the origin of its numbers besides the filters of the page. */
   exportScope?: ReportScope;
   initialSort?: { id: string; desc: boolean };
-  /** The row a link points at: marked and scrolled into view when the table appears. */
+  /** The row that the page speaks about. */
   isMarked?: (row: T) => boolean;
+  /** Scrolls the marked row into view when the table appears: for a row a link points at. */
+  revealMarked?: boolean;
   maxHeight?: number;
   toolbar?: ReactNode;
   footer?: ReactNode;
@@ -86,6 +88,7 @@ export function DataTable<T>({
   exportScope,
   initialSort,
   isMarked,
+  revealMarked = false,
   maxHeight = 420,
   toolbar,
   footer,
@@ -97,8 +100,9 @@ export function DataTable<T>({
   const [exporting, setExporting] = useState<"idle" | "busy" | "failed">("idle");
   const body = useRef<HTMLTableSectionElement>(null);
   useEffect(() => {
+    if (!revealMarked) return;
     body.current?.querySelector("tr[aria-current]")?.scrollIntoView({ block: "center" });
-  }, []);
+  }, [revealMarked]);
 
   const sorted = useMemo(() => {
     const key = columns.find((c) => c.id === sort?.id)?.sort;

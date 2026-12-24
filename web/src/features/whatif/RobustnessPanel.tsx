@@ -264,6 +264,8 @@ export function RobustnessPanel({
   return (
     <div
       id={ROBUSTNESS_ID}
+      role="group"
+      aria-label="Break-even of each rate change"
       tabIndex={-1}
       className="scroll-mt-24 rounded-card outline-offset-2 focus:outline-2 focus:outline-accent"
     >

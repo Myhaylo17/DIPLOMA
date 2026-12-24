@@ -3,7 +3,7 @@ import { axisLabel, axisLine, splitLine } from "@/components/chart/axis";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { BarSeriesOption, ChartOption, ScatterSeriesOption } from "@/components/chart/echarts";
 import type { SelectOption } from "@/components/Select";
-import type { Tone } from "@/features/decomposition/waterfall";
+import { TONE_COLOR, type Tone } from "@/components/chart/waterfall";
 import { byUnit, date, EMPTY, month, timestamp, tick } from "@/lib/format";
 import { color } from "@/theme/tokens";
 
@@ -61,12 +61,6 @@ export function toneOf(direction: Direction, value: number): Tone {
   return value > 0 === (direction === "good-up") ? "positive" : "negative";
 }
 
-export const TONE_COLOR: Record<Tone, string> = {
-  positive: color.positive,
-  negative: color.negative,
-  neutral: color.lineStrong,
-};
-
 /** Net change per shared month; a diamond marks each revised month, also one that nets to 0. */
 export function monthsOption(
   data: ReleaseDiffResponse,
@@ -79,6 +73,8 @@ export function monthsOption(
     type: "bar",
     name: "Net change",
     barMaxWidth: 36,
+    // The legend: a bar is good or bad, so its key has neither colour.
+    itemStyle: { color: color.lineStrong },
     cursor: "pointer",
     data: rows.map((m) => ({
       value: m.change.value,

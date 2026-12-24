@@ -5,6 +5,7 @@ import type { Cell, CellFormat, Formatted, Sheet } from "@/lib/excel";
 import { changeByUnit, period, relativeChange, timestamp } from "@/lib/format";
 import { driverRows } from "@/features/decomposition/DriversPanel";
 import { describeLevers } from "@/features/whatif/LeverPanel";
+import { UNMEASURED_COVERAGE, unmeasuredStatement } from "@/features/whatif/unmeasured";
 import { spreadOf } from "@/features/scenarios/compare";
 import { dimensionLabel, metricLabel, segmentLabel, valueWithId } from "@/state/appContext";
 import type { Filters } from "@/state/urlState";
@@ -63,14 +64,25 @@ export function headlineSentence({ overview, decomposition }: Answers): string {
   return `${overview.metric_label} ${VERB[headline.direction]} ${size}${share} ${when}.`;
 }
 
-function scenarioNotices(figured: Scenario[]): string[] {
+/** As on the cards: none for a share, a ratio for a tiny base, `n/m` for a base of 0 or below. */
+function relativeCell(kpi: Answers["overview"]["kpis"][number]): Cell {
+  if (kpi.unit === "share" || !kpi.change_pct) return null;
+  const { value } = kpi.change_pct;
+  const text = relativeChange(value, kpi.base?.value ?? null);
+  return text.endsWith("%") ? value : text;
+}
+
+function scenarioNotices(meta: MetaSchema, figured: Scenario[]): string[] {
   return figured.flatMap((s) => [
-    ...(s.use_elasticity
+    ...(s.use_elasticity || s.result?.notices.some((n) => n.code === "elasticity_off")
       ? []
       : [
           `Elasticity is off in "${s.name}": customers are assumed not to react to a price change.`,
         ]),
     ...(s.result?.notices ?? []).map((n: Notice) => `${s.name}: ${n.message}`),
+    ...[s.result && unmeasuredStatement(meta, s.result, s.levers)].flatMap((text) =>
+      text ? [`${s.name}: ${text} ${UNMEASURED_COVERAGE}`] : [],
+    ),
   ]);
 }
 
@@ -140,7 +152,7 @@ export function buildSheets(input: ReportInput): Sheet[] {
           cell(k.base, format),
           cell(k.comparison, format),
           cell(k.change, format),
-          k.change_pct?.value,
+          relativeCell(k),
         ];
       }),
     },
@@ -156,7 +168,7 @@ export function buildSheets(input: ReportInput): Sheet[] {
       ...new Set([
         ...overview.notices.map((n) => n.message),
         ...decomposition.notices.map((n) => n.message),
-        ...scenarioNotices(withFigures?.current ?? []),
+        ...scenarioNotices(meta, withFigures?.current ?? []),
       ]),
     ];
     const rows: Cell[][] = [

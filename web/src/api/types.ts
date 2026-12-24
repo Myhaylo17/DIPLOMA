@@ -42,7 +42,6 @@ export type PitComponent = S["PitComponent"];
 export type PitMove = S["PitMove"];
 export type Materiality = S["MaterialityOut"];
 export type MaterialityCounts = S["MaterialityCounts"];
-export type Unmeasured = S["UnmeasuredOut"];
 export type Release = S["ReleaseOut"];
 export type ReleaseDiff = S["ReleaseDiffOut"];
 export type ReleaseDiffResponse = S["ReleaseDiffResponse"];

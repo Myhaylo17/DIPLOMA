@@ -59,42 +59,53 @@ function Card({
   );
 }
 
-/** Above the cards: which part of the price effect the data cannot vouch for. */
+/**
+ * Above the cards: which part of the price effect the data cannot vouch for. The live region is
+ * always there, so that a screen reader announces the text when it appears.
+ */
 function UnmeasuredBanner({
   id,
   statement,
   data,
 }: {
   id: string;
-  statement: string;
+  statement: string | null;
   data: Simulation;
 }) {
   return (
-    <section
+    <div
       id={id}
       role="status"
-      className="rounded-card border border-warning/40 bg-warning-tint px-4 py-3"
+      aria-label="Unmeasured reactions"
+      className={
+        statement ? "rounded-card border border-warning/40 bg-warning-tint px-4 py-3" : "sr-only"
+      }
     >
-      <p className="flex items-start gap-2 text-sm text-warning">
-        <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
-        <span>
-          <span className="font-medium">{statement}</span> {UNMEASURED_COVERAGE}{" "}
-          {robustnessRows(data).length > 0 && (
-            <a
-              href={`#${ROBUSTNESS_ID}`}
-              className="font-medium underline underline-offset-2"
-              onClick={(event) => {
-                event.preventDefault();
-                focusRobustness();
-              }}
-            >
-              See the break-even below
-            </a>
-          )}
-          {robustnessRows(data).length > 0 && "."}
-        </span>
-      </p>
-    </section>
+      {statement && (
+        <p className="flex items-start gap-2 text-sm text-warning">
+          <TriangleAlert aria-hidden className="mt-0.5 size-4 shrink-0" />
+          <span>
+            <span className="font-medium">{statement}</span> {UNMEASURED_COVERAGE}
+            {robustnessRows(data).length > 0 && (
+              <>
+                {" "}
+                <a
+                  href={`#${ROBUSTNESS_ID}`}
+                  className="font-medium underline underline-offset-2"
+                  onClick={(event) => {
+                    event.preventDefault();
+                    focusRobustness();
+                  }}
+                >
+                  See the break-even below
+                </a>
+                .
+              </>
+            )}
+          </span>
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -117,12 +128,12 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
   const ci = interval(main.outcome, 0.95);
   const risky = data.extrapolation_risk;
   const money = { compact: true } as const;
-  const statement = unmeasuredStatement(meta, data);
+  const statement = unmeasuredStatement(meta, data, data.request.levers ?? {});
   const flag = statement ? bannerId : undefined;
 
   return (
     <>
-      {statement && <UnmeasuredBanner id={bannerId} statement={statement} data={data} />}
+      <UnmeasuredBanner id={bannerId} statement={statement} data={data} />
       <div
         className={cn(
           "grid gap-4 sm:grid-cols-2",

@@ -152,6 +152,7 @@ export function BreakdownTable({
       }}
       initialSort={{ id: "change", desc: false }}
       isMarked={(r) => target !== undefined && isSame(r.key, target.key)}
+      revealMarked
       toolbar={
         <>
           {meta.segment_by.length > 1 && (

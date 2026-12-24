@@ -4,9 +4,10 @@ import { useId, useRef, useState } from "react";
 import type { DecompositionQuery } from "@/api/types";
 import { Button } from "@/components/ui/button";
 import { downloadSheets } from "@/lib/excel";
+import { currencySymbol } from "@/lib/format";
 import { useReport } from "@/shell/useReport";
 import { useApp } from "@/state/appContext";
-import { checkVersions, fetchAnswers } from "./answers";
+import { checkVersions, fetchAnswers, ReportError } from "./answers";
 import { buildSheets } from "./sheets";
 
 const TITLE = "Executive Report";
@@ -30,6 +31,12 @@ export function ExecutiveReportButton() {
     if (running.current) return;
     running.current = true;
     setState({ status: "busy" });
+    // Money is written with the sign of the profile on screen, which may change while this waits.
+    const currency = currencySymbol();
+    const sameCurrency = () => {
+      if (currencySymbol() === currency) return;
+      throw new ReportError("The profile changed while the report was being built. Try again.");
+    };
     try {
       const zeroMode = url.zeroMode as DecompositionQuery["zero_mode"];
       const answers = await fetchAnswers(
@@ -43,6 +50,7 @@ export function ExecutiveReportButton() {
         fresh,
       );
       const version = checkVersions(answers);
+      sameCurrency();
       const sheets = buildSheets({
         meta,
         answers,
@@ -50,7 +58,7 @@ export function ExecutiveReportButton() {
         filters: url.filters,
         exportedAt: new Date(),
       });
-      await downloadSheets(TITLE, sheets, report(TITLE, TITLE).fileName);
+      await downloadSheets(TITLE, sheets, report(TITLE, TITLE).fileName, sameCurrency);
       setState({ status: "idle" });
     } catch (error) {
       setState({

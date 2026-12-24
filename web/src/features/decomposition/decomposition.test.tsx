@@ -6,7 +6,8 @@ import { renderApp } from "@/test/render";
 import { segmentLabel } from "@/state/appContext";
 import { rowsAt } from "./BreakdownTable";
 import { canvasHeight, factorOf, layoutTree, pathTo, treeSize } from "./treeLayout";
-import { isExact, labelGoesRight, residualText, waterfallBars, waterfallOption } from "./waterfall";
+import { labelGoesRight } from "@/components/chart/waterfall";
+import { isExact, residualText, waterfallBars, waterfallOption } from "./waterfall";
 
 const { decomposition: d, decompositionSum: sum, meta } = fixtures;
 

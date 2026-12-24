@@ -71,7 +71,7 @@ test("a number of the verdict explains itself and gives focus back", async ({ pa
   const verdict = page.getByRole("region", { name: "Verdict" });
   const number = verdict.locator("[data-num]").first();
   if ((await number.count()) === 0) {
-    await expect(verdict).toContainText("No closed month changed.");
+    await expect(verdict).toContainText("did not change in the");
     return;
   }
   await number.focus();
@@ -162,7 +162,7 @@ test("nothing revised, and a month that nets to zero, both read correctly", asyn
   });
   await open(page, "/releases");
   await expect(page.getByRole("region", { name: "Verdict" })).toContainText(
-    "No closed month changed.",
+    "did not change in the",
   );
   await expect(page.getByRole("heading", { name: "Which factor moved" })).toHaveCount(0);
   await expectAccessible(page);
@@ -210,7 +210,9 @@ test("the What-If cards say what rests on a reaction the data do not show", asyn
   await open(page, `/what-if?levers=${levers}`);
   const banner = page.getByRole("status").filter({ hasText: "the price effect rests on" });
   await expect(banner).toContainText("At least half of the price effect rests on");
-  await expect(banner).toContainText("The interval does not cover this.");
+  await expect(banner).toContainText(
+    "the interval covers chance in the data, not a systematic error",
+  );
   await expect(banner).not.toContainText(/most|forecast/i);
   const marks = page.getByRole("note").filter({ hasText: "Reaction not measured" });
   expect(await marks.count()).toBeGreaterThanOrEqual(3);

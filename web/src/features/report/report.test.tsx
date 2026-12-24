@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import ExcelJS from "exceljs";
 import type { MetaSchema, Scenario } from "@/api/types";
 import { buildWorkbookOf, downloadSheets, type Sheet } from "@/lib/excel";
+import { setCurrency } from "@/lib/format";
 import { fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { checkVersions } from "./answers";
@@ -130,7 +131,14 @@ describe("executive report", () => {
       expect(row?.getCell(4).value).toBe(k.comparison?.value);
       expect(row?.getCell(5).value).toBe(k.change?.value);
       expect(row?.getCell(3).numFmt).toBe(k.unit === "share" ? "0.0%" : '#,##0.00 "₴"');
+      // A-037: no percentage of a share, none against a base of 0 or below.
+      const base = k.base?.value ?? 0;
+      const pct = k.change_pct?.value ?? null;
+      const shown = k.unit === "share" ? null : base <= 0 ? "n/m" : pct;
+      expect(row?.getCell(6).value).toBe(shown);
     });
+    expect(overview.kpis.some((k) => k.unit === "share")).toBe(true);
+    expect(overview.kpis.some((k) => k.unit !== "share" && (k.base?.value ?? 0) < 0)).toBe(true);
 
     const steps = book.getWorksheet(SHEET.decomposition);
     const start = (steps?.views[0] as { ySplit: number }).ySplit;
@@ -321,6 +329,44 @@ describe("scenarios in the report", () => {
       true,
     );
     expect(caveats.some((c) => c.startsWith("Plan now: "))).toBe(true);
+  });
+
+  it("carries the warning about unmeasured reactions, and one about elasticity", async () => {
+    const [row] = simulate.elasticity;
+    const result = { ...simulate, unmeasured: { groups: [row?.group ?? ""], leading: true } };
+    const off = { code: "elasticity_off", message: "Elasticity is off here.", context: {} };
+    withScenarios([
+      saved("now", { result }),
+      saved("flat", { use_elasticity: false, result: { ...simulate, notices: [off] } }),
+    ]);
+    const user = userEvent.setup();
+    renderApp("/");
+    await user.click(await button());
+    await waitFor(() => {
+      expect(download).toHaveBeenCalled();
+    });
+    const caveats = sheet(SHEET.summary)
+      .rows.filter((r) => r[0] === "Caveat")
+      .map((r) => (typeof r[1] === "string" ? r[1] : ""));
+    expect(
+      caveats.filter((c) => /^Plan now: At least half of the price effect/.test(c)),
+    ).toHaveLength(1);
+    expect(caveats.filter((c) => c.includes("Elasticity is off"))).toEqual([
+      "Plan flat: Elasticity is off here.",
+    ]);
+  });
+
+  it("builds nothing when the currency on screen changed on the way", async () => {
+    withScenarios([]);
+    download.mockImplementation((_title, _sheets, _name, check) => {
+      setCurrency("€");
+      check?.();
+      return Promise.resolve();
+    });
+    const user = userEvent.setup();
+    renderApp("/");
+    await user.click(await button());
+    expect(await screen.findByRole("alert")).toHaveTextContent("The profile changed");
   });
 
   it("says that nothing is saved", async () => {

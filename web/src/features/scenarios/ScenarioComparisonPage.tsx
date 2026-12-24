@@ -1,5 +1,5 @@
 import { ArrowRight, TriangleAlert } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { OUTCOMES, type OutcomeId } from "@/api/contract";
 import { useScenariosQuery } from "@/api/queries";
@@ -19,6 +19,7 @@ import { filterText, type ReportScope } from "@/shell/useReport";
 import { metricDirection, metricLabel, useApp } from "@/state/appContext";
 import { ExecutiveReportButton } from "@/features/report/ExecutiveReportButton";
 import { describeLevers, keyLabel } from "@/features/whatif/LeverPanel";
+import { unmeasuredStatement } from "@/features/whatif/unmeasured";
 import {
   byAge,
   filtersDiffer,
@@ -219,6 +220,9 @@ function Card({
         <Badge>{meta.profile.data_label}</Badge>
         {s.stale && <Badge tone="warning">Saved on older data</Badge>}
         {!s.use_elasticity && <Badge>Elasticity off</Badge>}
+        {!s.stale && s.result && unmeasuredStatement(meta, s.result, s.levers) && (
+          <Badge tone="warning">Reaction not measured</Badge>
+        )}
         <span>Saved {timestamp(s.created_at)}</span>
       </p>
       <p className="mt-1 font-mono text-xs break-all text-ink-muted">data {s.data_version}</p>
@@ -429,11 +433,21 @@ function Comparison({ all }: { all: Scenario[] }) {
   const [rerun, setRerun] = useState<string | null>(null);
   // The new run stands where the old one was; the old one stays in the list above, unticked.
   const replace = (old: Scenario, saved: Scenario) => {
-    url.patch({
-      compare: picked.map((p) => (p.scenario.id === old.id ? saved.id : p.scenario.id)).join(","),
-    });
+    // The link comes first: it may name a run that the list has not loaded yet.
+    const linked = fromLink?.split(",") ?? [];
+    const ids = linked.includes(old.id) ? linked : picked.map((p) => p.scenario.id);
+    url.patch({ compare: ids.map((id) => (id === old.id ? saved.id : id)).join(",") });
     setRerun(`${old.name} was run again on current data and saved as ${saved.name}.`);
   };
+  // A run ends seconds after its click: it must change the link of that moment, not the one it
+  // started from, and no link at all once the page is left.
+  const latest = useRef<typeof replace | null>(null);
+  useEffect(() => {
+    latest.current = replace;
+    return () => {
+      latest.current = null;
+    };
+  });
 
   return (
     <div className="space-y-4">
@@ -483,7 +497,7 @@ function Comparison({ all }: { all: Scenario[] }) {
             picked={p}
             outcome={outcome}
             onRerun={(saved) => {
-              replace(p.scenario, saved);
+              latest.current?.(p.scenario, saved);
             }}
           />
         ))}

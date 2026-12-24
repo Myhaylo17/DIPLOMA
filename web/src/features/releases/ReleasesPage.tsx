@@ -12,7 +12,7 @@ import { EmptyState, ErrorState, QueryState } from "@/components/QueryState";
 import { Select } from "@/components/Select";
 import { Button } from "@/components/ui/button";
 import type { Formatted } from "@/lib/excel";
-import { date, EMPTY, month, residual, timestamp } from "@/lib/format";
+import { date, EMPTY, month, percent, residual, timestamp } from "@/lib/format";
 import type { ReportScope } from "@/shell/useReport";
 import {
   dimensionLabel,
@@ -77,22 +77,30 @@ function Picker({ data }: { data: ReleaseDiffResponse }) {
   );
 }
 
+const list = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
+
+/** Speaks of the chosen metric and filters only, and names the other metrics that were revised. */
 function Verdict({ data, diff }: { data: ReleaseDiffResponse; diff: ReleaseDiff }) {
-  const { meta } = useApp();
+  const { meta, scope } = useApp();
   const entry = diff.metrics.find((m) => m.id === data.metric_id);
   const revised = entry?.revised_months ?? diff.revised_months;
   const change = entry?.change ?? diff.change;
   const shared = diff.months.length;
   const quiet = revised.value === 0;
+  const months = shared === 1 ? "month" : "months";
+  const filtered = scope.filters ? " for the chosen filters" : "";
+  const others = diff.metrics.filter((m) => m.id !== data.metric_id && m.revised_months.value > 0);
   return (
     <section aria-label="Verdict" className="border-l-4 border-accent pl-4">
       <h2 className="font-display text-lg font-semibold">
-        {quiet ? (
-          "No closed month changed."
+        {shared === 0 ? (
+          "The two releases have no month in common."
+        ) : quiet ? (
+          `${data.metric_label} did not change in the ${shared} shared ${months}${filtered}.`
         ) : (
           <>
-            <Num num={revised} unit="count" label="Revised months" /> of {shared} shared{" "}
-            {shared === 1 ? "month" : "months"} changed: net{" "}
+            <Num num={revised} unit="count" label="Revised months" /> of {shared} shared {months}{" "}
+            changed{filtered}: net{" "}
             <Num
               num={change}
               unit={data.unit}
@@ -103,14 +111,20 @@ function Verdict({ data, diff }: { data: ReleaseDiffResponse; diff: ReleaseDiff 
           </>
         )}
       </h2>
-      {quiet ? (
-        <p className="mt-1 max-w-prose text-ink-muted">
-          {data.metric_label} is the same in every one of the {shared} months that both releases
-          contain.
+      {quiet && others.length > 0 && (
+        <p className="mt-1 max-w-prose font-medium">
+          Other metrics were revised: {list.format(others.map((m) => m.label))}. The table below
+          says in how many months.
         </p>
-      ) : (
+      )}
+      {quiet && others.length === 0 && shared > 0 && (
         <p className="mt-1 max-w-prose text-ink-muted">
-          A revised month can still show a net change of 0: its segments offset each other, and the
+          Neither did any other metric of this profile{filtered}.
+        </p>
+      )}
+      {!quiet && (
+        <p className="mt-1 max-w-prose text-ink-muted">
+          A revised month can still show a net change of 0 when its changes offset each other. The
           table below says which months were revised.
         </p>
       )}
@@ -134,12 +148,13 @@ function Verdict({ data, diff }: { data: ReleaseDiffResponse; diff: ReleaseDiff 
   );
 }
 
-function scopeOf(data: ReleaseDiffResponse): ReportScope {
+/** `everyMonth`: the table covers all shared months, whatever month is picked. */
+function scopeOf(data: ReleaseDiffResponse, everyMonth = false): ReportScope {
   return {
     facts: [
       [OLDER, describeRelease(olderOf(data))],
       [LIVE, describeRelease(liveOf(data))],
-      ["Months", data.month ? month(data.month) : "All shared months"],
+      ["Months", data.month && !everyMonth ? month(data.month) : "All shared months"],
     ],
   };
 }
@@ -185,7 +200,7 @@ function MetricsPanel({ data, diff }: { data: ReleaseDiffResponse; diff: Release
         rowKey={(m) => m.id}
         caption="Revised months and net change of every metric"
         exportName="revisions by metric"
-        exportScope={scopeOf(data)}
+        exportScope={scopeOf(data, true)}
         isMarked={(m) => m.id === data.metric_id}
       />
     </Panel>
@@ -258,13 +273,13 @@ function MonthsPanel({ data, diff }: { data: ReleaseDiffResponse; diff: ReleaseD
       render: (m) => <Num num={m.change} unit={data.unit} direction={direction} />,
     },
   ];
-  const revised = diff.months.some((m) => m.revised);
+  const choosable = picked !== undefined || diff.months.some((m) => m.revised);
   return (
     <Panel
       title="Change per month"
       hint={`${data.metric_label}: live value minus older value in each month both releases contain. A diamond marks a revised month; click one to look at it alone.`}
       actions={
-        revised && (
+        choosable && (
           <Select
             label="Month"
             value={picked ?? ALL_MONTHS}
@@ -291,7 +306,7 @@ function MonthsPanel({ data, diff }: { data: ReleaseDiffResponse; diff: ReleaseD
         rowKey={(m) => m.month}
         caption={`${data.metric_label} per month in both releases`}
         exportName={`months ${data.metric_label}`}
-        exportScope={scopeOf(data)}
+        exportScope={scopeOf(data, true)}
       />
     </Panel>
   );
@@ -334,7 +349,7 @@ function WaterfallPanel({ data, diff }: { data: ReleaseDiffResponse; diff: Relea
       format: "share",
       render: (s) => {
         const share = s.kind === "step" ? shareOf(diff, s.num.value) : undefined;
-        return share === undefined ? EMPTY : `${(share * 100).toFixed(1)}%`;
+        return share === undefined ? EMPTY : percent(share);
       },
     },
   ];
@@ -495,8 +510,12 @@ function Compared({ data, diff }: { data: ReleaseDiffResponse; diff: ReleaseDiff
   return (
     <div className="space-y-5">
       <Verdict data={data} diff={diff} />
-      <MetricsPanel data={data} diff={diff} />
-      <MonthsPanel data={data} diff={diff} />
+      {diff.months.length > 0 && (
+        <>
+          <MetricsPanel data={data} diff={diff} />
+          <MonthsPanel data={data} diff={diff} />
+        </>
+      )}
       {diff.revised_months.value > 0 && (
         <>
           <WaterfallPanel data={data} diff={diff} />

@@ -162,7 +162,7 @@ const scenarioScope = (meta: MetaSchema, data: Simulation): ReportScope => {
     ["Levers", describeLevers(meta, data.request.levers ?? {}, valueWithId)],
     reaction(data),
   ];
-  const unmeasured = unmeasuredStatement(meta, data);
+  const unmeasured = unmeasuredStatement(meta, data, data.request.levers ?? {});
   if (unmeasured) facts.push(["Not measured", `${unmeasured} ${UNMEASURED_COVERAGE}`]);
   return { filters: data.request.filters ?? {}, facts };
 };

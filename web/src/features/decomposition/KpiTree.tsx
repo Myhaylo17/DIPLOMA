@@ -22,7 +22,7 @@ import { cn } from "@/lib/utils";
 import { isStructureFactor, metricDirection, useApp } from "@/state/appContext";
 import { color } from "@/theme/tokens";
 import { canvasHeight, factorOf, layoutTree, NODE, pathTo, treeSize } from "./treeLayout";
-import type { Tone } from "./waterfall";
+import type { Tone } from "@/components/chart/waterfall";
 
 type State = "idle" | "highlighted" | "path" | "dimmed";
 

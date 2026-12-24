@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Scenario, ScenarioIn } from "@/api/types";
 import openapi from "../../../../docs/openapi.json";
@@ -251,6 +251,69 @@ describe("running a scenario again", () => {
     expect(await within(region).findByRole("alert")).toHaveTextContent("Lever gone is not known.");
     expect(posts).toHaveLength(1);
     expect(screen.queryByText(/was run again/)).toBeNull();
+  });
+
+  it("keeps both new runs when two are started together", async () => {
+    const user = userEvent.setup();
+    const list = [stale("one", 1), stale("two", 2)];
+    const waiting: (() => void)[] = [];
+    mockApi({
+      "/whatif/scenarios": ({ init }) => {
+        if (init?.method !== "POST") return { scenarios: list };
+        const { name } = JSON.parse(init.body as string) as ScenarioIn;
+        const made = saved(name.includes("one") ? "one2" : "two2", 9, { name });
+        return new Promise((resolve) => {
+          waiting.push(() => {
+            list.push(made);
+            resolve(made);
+          });
+        });
+      },
+    });
+    const { router } = renderApp("/scenarios?compare=one,two");
+    for (const name of ["Scenario A: Plan one", "Scenario B: Plan two"]) {
+      await user.click(within(await card(name)).getByRole("button", { name: RERUN }));
+    }
+    await waitFor(() => {
+      expect(waiting).toHaveLength(2);
+    });
+    const compared = () => new URLSearchParams(router.state.location.search).get("compare");
+    waiting[0]?.();
+    await waitFor(() => {
+      expect(compared()).toBe("one2,two");
+    });
+    await card("Scenario A: Plan one (run 2)");
+    waiting[1]?.();
+    await waitFor(() => {
+      expect(compared()).toBe("one2,two2");
+    });
+  });
+
+  it("does not lead back to the page when a run ends after it was left", async () => {
+    const user = userEvent.setup();
+    let finish: () => void = () => undefined;
+    const old = stale("old", 1);
+    mockApi({
+      "/whatif/scenarios": ({ init }) =>
+        init?.method === "POST"
+          ? new Promise((resolve) => {
+              finish = () => {
+                resolve(saved("run", 9));
+              };
+            })
+          : { scenarios: [old] },
+    });
+    const { router } = renderApp("/scenarios");
+    await user.click(
+      within(await card("Scenario A: Plan old")).getByRole("button", { name: RERUN }),
+    );
+    await act(() => router.navigate("/quality"));
+    await act(async () => {
+      finish();
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(router.state.location.pathname).toBe("/quality");
+    expect(router.state.location.search).not.toContain("compare");
   });
 
   it("saves one run for a double click", async () => {

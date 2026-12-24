@@ -46,7 +46,8 @@ test("the panel shows what the rejected rows carry, and says so when there are n
     await expect(table.getByRole("columnheader", { name: /Share of the value/ })).toBeVisible();
     await expect(table.getByRole("button", { name: /^Inspect / }).first()).toBeVisible();
   }
-  await expect(panel).not.toContainText(/\b(lost|loss|missed)\b/i);
+  // The note itself says "It is not lost revenue"; any other claim of a loss is wrong.
+  await expect(panel).not.toContainText(/(?<!not )\b(lost|loss|missed)\b/i);
   expect(problems).toEqual([]);
 });
 

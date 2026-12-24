@@ -323,7 +323,7 @@ describe("price reactions the data do not show", () => {
   const cards = outcomesOf(simulate).length + 2;
   const answer = (unmeasured: WhatIfResponse["unmeasured"]) => () => ({ ...simulate, unmeasured });
   const banner = async () =>
-    (await screen.findByText(/rests on/)).closest<HTMLElement>("section[role=status]");
+    (await screen.findByText(/rests on/)).closest<HTMLElement>("[role=status]");
   const named: MetaSchema = {
     ...meta,
     dimensions: meta.dimensions.map((d) =>
@@ -339,6 +339,13 @@ describe("price reactions the data do not show", () => {
       `At least half of the price effect rests on ${group}: the data do not show how their demand reacts to the rate.`,
     );
     expect(note).toHaveTextContent(UNMEASURED_COVERAGE);
+  });
+
+  it("says what the interval does cover", () => {
+    // The API draws the elasticity of these groups too, from its estimate and standard error.
+    expect(UNMEASURED_COVERAGE).toBe(
+      "The figures use an uncertain estimate: the interval covers chance in the data, not a systematic error.",
+    );
   });
 
   it("says only part of the price effect when they are not leading", async () => {
@@ -393,6 +400,7 @@ describe("price reactions the data do not show", () => {
     mockApi({ "/whatif/simulate": answer(null) });
     renderApp(link(0.05));
     await screen.findByRole("region", { name: /^Probability / });
+    expect(screen.getByRole("status", { name: "Unmeasured reactions" })).toBeEmptyDOMElement();
     expect(screen.queryByRole("note")).not.toBeInTheDocument();
     expect(screen.queryByText(/rests on/)).not.toBeInTheDocument();
     expect(screen.queryByText(/measured/i, { selector: "main p, main span" })).toBeNull();

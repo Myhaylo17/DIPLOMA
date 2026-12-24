@@ -4,10 +4,13 @@ import type { ReleaseDiff, ReleaseDiffResponse } from "@/api/types";
 import { byUnit, date, month, residual } from "@/lib/format";
 import { type Call, fixtures, mockApi } from "@/test/api";
 import { choose, renderApp } from "@/test/render";
+import { downloadReport, type Report } from "@/lib/excel";
 import { LIVE, monthsOption, OLDER, olderOf, stagesOf } from "./releases";
 import { releaseWaterfallOption } from "./waterfall";
 
-const response = fixtures.releaseDiff;
+vi.mock("@/lib/excel", { spy: true });
+
+const { meta, releaseDiff: response } = fixtures;
 const { diff } = response;
 if (!diff) throw new Error("fixture without a comparison");
 const revisedMonth = diff.months.find((m) => m.revised);
@@ -281,9 +284,98 @@ describe("states", () => {
     });
     renderApp("/releases");
     const view = await verdict();
-    expect(view.getByRole("heading")).toHaveTextContent("No closed month changed.");
+    expect(view.getByRole("heading")).toHaveTextContent(
+      `${response.metric_label} did not change in the ${diff.months.length} shared months.`,
+    );
+    expect(view.getByText("Neither did any other metric of this profile.")).toBeVisible();
     expect(screen.queryByText("Which factor moved")).not.toBeInTheDocument();
     expect(screen.queryByText("Largest revised segments")).not.toBeInTheDocument();
+  });
+
+  it("names the other metrics that were revised when the chosen one was not", async () => {
+    const [changed] = diff.metrics.filter((m) => m.id !== response.metric_id);
+    if (!changed) throw new Error("fixture with one metric");
+    const count = (value: number) => ({ ...diff.revised_months, value });
+    mockApi({
+      "/audit/release-diff": diffWith({
+        revised_months: count(0),
+        metrics: diff.metrics.map((m) => ({
+          ...m,
+          revised_months: count(m.id === changed.id ? 1 : 0),
+        })),
+        months: diff.months.map((m) => ({ ...m, revised: false })),
+      }),
+    });
+    renderApp("/releases");
+    const view = await verdict();
+    expect(view.getByRole("heading")).toHaveTextContent(`${response.metric_label} did not change`);
+    expect(view.getByText(/^Other metrics were revised:/)).toHaveTextContent(changed.label);
+    expect(view.queryByText(/^Neither did/)).not.toBeInTheDocument();
+  });
+
+  it("limits the verdict to the filters of the link", async () => {
+    mockApi();
+    const [dimension] = meta.dimensions;
+    const filters = JSON.stringify({ [dimension?.id ?? ""]: [dimension?.values[0]] });
+    renderApp(`/releases?filters=${encodeURIComponent(filters)}`);
+    expect((await verdict()).getByRole("heading")).toHaveTextContent("for the chosen filters");
+  });
+
+  it("says that nothing can be compared without a shared month", async () => {
+    mockApi({
+      "/audit/release-diff": diffWith({
+        revised_months: zero(diff.revised_months),
+        metrics: diff.metrics.map((m) => ({ ...m, revised_months: zero(m.revised_months) })),
+        months: [],
+        segments: [],
+        by_dimension: [],
+      }),
+    });
+    renderApp("/releases");
+    const view = await verdict();
+    expect(view.getByRole("heading")).toHaveTextContent(
+      "The two releases have no month in common.",
+    );
+    expect(screen.queryByText(/did not change|Neither did/)).not.toBeInTheDocument();
+    expect(screen.queryByText("Revisions by metric")).not.toBeInTheDocument();
+  });
+
+  it("keeps the month picker for a metric without revisions", async () => {
+    mockApi({
+      "/audit/release-diff": answer({
+        month: revisedMonth.month,
+        diff: { ...diff, months: diff.months.map((m) => ({ ...m, revised: false })) },
+      }),
+    });
+    renderApp(`/releases?release_month=${revisedMonth.month}`);
+    await verdict();
+    expect(screen.getByRole("combobox", { name: /^Month/ })).toBeVisible();
+  });
+
+  it("exports the months a table covers, not the picked one", async () => {
+    const download = vi.mocked(downloadReport).mockResolvedValue();
+    mockApi({ "/audit/release-diff": answer({ month: revisedMonth.month }) });
+    const user = userEvent.setup();
+    renderApp(`/releases?release_month=${revisedMonth.month}`);
+    const months = async (region: string | RegExp) => {
+      const table = await screen.findByRole("region", { name: region });
+      await user.click(
+        within(table.parentElement as HTMLElement).getByRole("button", { name: "Export Excel" }),
+      );
+      const report = download.mock.lastCall?.[0] as Report;
+      return report.facts.find(([name]) => name === "Months")?.[1];
+    };
+    expect(await months("Revised months and net change of every metric")).toBe("All shared months");
+    expect(await months(/^Largest revised segments/)).toBe(month(revisedMonth.month));
+  });
+
+  it("does not scroll past the releases when it opens", async () => {
+    const scroll = vi.spyOn(Element.prototype, "scrollIntoView");
+    mockApi();
+    renderApp("/releases");
+    await screen.findByRole("region", { name: "Revised months and net change of every metric" });
+    expect(scroll).not.toHaveBeenCalled();
+    scroll.mockRestore();
   });
 
   it("keeps a revised month whose segments offset each other", async () => {
