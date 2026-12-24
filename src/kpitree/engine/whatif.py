@@ -362,3 +362,121 @@ def point_delta(
     revenue, profit, _ = _evaluate(base, levers, eps, None, model.u_cap is not None, u_cap)
     d_profit = None if profit is None else float(profit.delta.sum())
     return float(revenue.delta.sum()), d_profit
+
+
+@dataclass(frozen=True)
+class BreakEven:
+    """Elasticities at which a price change stops or starts paying off.
+
+    Attributes:
+        crossings: Every elasticity where the effect changes its sign, ascending.
+        gains_below: Whether the price change gains below the first crossing (everywhere, if
+            there is none); the sign alternates from there. ``None`` if it never has an effect.
+    """
+
+    crossings: tuple[float, ...]
+    gains_below: bool | None
+
+
+def _group_price(base: Baseline, levers: Levers, group: int) -> float:
+    prices = np.unique(levers.price[base.group == group])
+    if prices.size != 1 or prices[0] == 0:
+        raise EngineError("a break-even needs one non-zero price change per group", group=group)
+    return float(prices[0])
+
+
+def _price_cells(
+    base: Baseline, levers: Levers, model: Model, group: int
+) -> tuple[Array, Array, Array, float]:
+    """``(d, cap, m1, f0)`` of a group's cells, so that the effect of its price change is
+
+        f(x) = sum(min(d * x, cap) * m1) - f0,    x = (1 + p)^eps
+
+    ``d`` is the demand at the old price and ``cap`` the most days that can be rented (both in
+    days), ``m1`` the margin of a rented day at the new price (UAH/day; the price itself without
+    costs) and ``f0`` the margin at the old price (UAH). Fixed and other costs do not depend on
+    the price and cancel.
+    """
+    s = base.group == group
+    p = _group_price(base, levers, group)
+    demand = (base.rented[s] * (1 + levers.demand[s])[:, None]).ravel()
+    if model.u_cap is None:
+        cap = np.full_like(demand, np.inf)
+    else:
+        limit = np.maximum(model.u_cap, base.cap_utilization[s])
+        cap = (limit * base.available[s] * (1 + levers.capacity[s])[:, None]).ravel()
+    price0 = base.price[s]
+
+    def margin(price: Array) -> Array:
+        if base.unit_cost is None or base.revenue_share is None:
+            return price.ravel()
+        k = (1 + levers.cost[s])[:, None]
+        cost = (base.unit_cost[s] + base.revenue_share[s] * price) * k
+        out: Array = (price - cost).ravel()
+        return out
+
+    used = demand > 0
+    demand, cap = demand[used], cap[used]
+    m0, m1 = margin(price0)[used], margin(price0 * (1 + p))[used]
+    return demand, cap, m1, float((np.minimum(demand, cap) * m0).sum())
+
+
+def price_effect(
+    base: Baseline, levers: Levers, model: Model, group: int, elasticity: float
+) -> float:
+    """What the price change of one group adds over the horizon at a given elasticity (UAH).
+
+    The difference between the scenario and the same scenario without this price change, in
+    profit (in revenue without costs), at the expected demand. Segments do not influence each
+    other, so the effects of all groups add up to the effect of all price levers.
+
+    Raises:
+        EngineError: if the group has no price change or several different ones.
+    """
+    _check(base, levers, model)
+    demand, cap, m1, f0 = _price_cells(base, levers, model, group)
+    x = (1 + _group_price(base, levers, group)) ** elasticity
+    return float((np.minimum(demand * x, cap) * m1).sum()) - f0
+
+
+def price_break_even(base: Baseline, levers: Levers, model: Model, group: int) -> BreakEven:
+    """Every elasticity at which the price change of a group neither gains nor loses.
+
+    With ``x = (1 + p)^eps`` the effect ``f(x)`` (see :func:`price_effect`) is linear between the
+    points where a cell reaches its cap, ``x_i = cap_i / d_i``. The zeros are therefore solved
+    exactly on each piece; nothing is assumed about the shape of ``f``, which can turn when some
+    cells lose money on every rented day. ``eps = ln x / ln(1 + p)``. The estimate of the model
+    is not used.
+
+    Raises:
+        EngineError: if the group has no price change or several different ones.
+    """
+    _check(base, levers, model)
+    demand, cap, m1, f0 = _price_cells(base, levers, model, group)
+    if demand.size == 0:
+        return BreakEven((), None)
+    bends = np.unique(cap[np.isfinite(cap)] / demand[np.isfinite(cap)])
+    nodes = np.concatenate([[0.0], bends])
+    values = (np.minimum(demand * nodes[:, None], cap) * m1).sum(axis=1) - f0
+    free = ~np.isfinite(cap)
+    slope = float((demand[free] * m1[free]).sum())
+    if slope != 0:  # without a cap the last piece has no end: add a point beyond its zero
+        far = nodes[-1] + 2 * abs(float(values[-1]) / slope) + 1
+        nodes = np.append(nodes, far)
+        values = np.append(values, values[-1] + slope * (far - nodes[-2]))
+    roots: list[float] = []
+    signs: list[bool] = []
+    for i, v in enumerate(values):
+        if v == 0:
+            continue
+        gains = bool(v > 0)
+        if signs and signs[-1] != gains:
+            x0, v0 = nodes[i - 1], values[i - 1]
+            roots.append(float(x0 - v0 * (nodes[i] - x0) / (v - v0)))
+        if not signs or signs[-1] != gains:
+            signs.append(gains)
+    if not signs:
+        return BreakEven((), None)
+    log_p = float(np.log1p(_group_price(base, levers, group)))
+    crossings = sorted(float(np.log(x)) / log_p for x in roots)
+    return BreakEven(tuple(crossings), signs[0] if log_p > 0 else signs[-1])

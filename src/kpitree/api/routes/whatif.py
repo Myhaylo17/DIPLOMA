@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 from collections.abc import Mapping
 from datetime import datetime
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 from fastapi import APIRouter
@@ -20,7 +20,9 @@ from kpitree.api.schemas import NoticeOut, notices_out
 from kpitree.metrics.models import WhatIf
 from kpitree.metrics.sql import Query
 from kpitree.metrics.whatif import (
+    Z95,
     OutcomeSummary,
+    Verdict,
     WhatIfRequest,
     WhatIfResult,
     simulate_scenario,
@@ -42,6 +44,21 @@ def whatif_formula(w: WhatIf, *, capped: bool) -> str:
         f"{w.n_draws:,} draws: ε ~ N(ε̂, Σ), mean-one log-normal noise on rented, common random "
         "numbers; the seed is a SHA-256 of the lever values (ADR-0016)."
     )
+
+
+ROBUSTNESS_FORMULA = (
+    "Effect of the price change p of one group, the other levers in force: "
+    "f(x) = Σ min(d · x, cap) · m1 - Σ min(d, cap) · m0 with x = (1 + p)^ε; d = rented0 · "
+    "(1 + demand lever), cap = max(u_cap, rented0 / A0) · A, m0 and m1 = margin of a rented day at "
+    "the old and the new price. f is linear between the points where a cell reaches its cap, so "
+    "every break-even f(x) = 0 is solved exactly: ε = ln x / ln(1 + p)."
+)
+ROBUSTNESS_NOTES = (
+    "The break-even does not use the estimated elasticity: it follows from prices, costs and "
+    "the capacity cap.",
+    "The 95 % interval covers sampling error, not bias. If prices were raised when demand was "
+    "strong, the estimate is pulled towards 0 and the interval does not show it.",
+)
 
 
 # ---- models ----------------------------------------------------------------------------------
@@ -124,6 +141,28 @@ class ElasticityOut(BaseModel):
     ci95_high: Num
 
 
+class RobustnessOut(BaseModel):
+    """How wrong the elasticity of one group may be before its price change stops paying off.
+
+    ``break_even`` lists every elasticity where the effect changes its sign, ascending;
+    ``gains_below`` tells the sign below the first one, and it alternates from there. ``verdict``
+    compares them with the 95 % interval: ``holds`` or ``fails`` on the whole interval,
+    ``undecided`` with a break-even inside it, ``unmeasured`` when the interval contains 0. An
+    unmeasured group has no ``effect`` and no ``margin_se``: both would rest on a reaction the
+    data do not show. ``margin_se`` is the distance from the estimate to the nearest break-even
+    in standard errors.
+    """
+
+    group: str
+    output: Literal["profit", "revenue"]
+    price_change: Num
+    verdict: Verdict
+    effect: Num | None
+    break_even: list[Num]
+    gains_below: bool
+    margin_se: Num | None
+
+
 class ModelInfo(BaseModel):
     """Size of the elasticity fit (counts, not indicators)."""
 
@@ -154,6 +193,7 @@ class WhatIfResponse(BaseModel):
     extrapolation_risk: bool
     extrapolation: list[ExtrapolationOut]
     elasticity: list[ElasticityOut]
+    robustness: list[RobustnessOut]
     model: ModelInfo
     notices: list[NoticeOut]
 
@@ -292,8 +332,8 @@ def build_whatif(ctx: Ctx, res: WhatIfResult, keys: KeyMaker) -> WhatIfResponse:
                 group=group,
                 estimate=keys.num(est, f"elasticity.{j}.estimate"),
                 std_error=keys.num(err, f"elasticity.{j}.se"),
-                ci95_low=keys.num(est - 1.96 * err, f"elasticity.{j}.ci_low"),
-                ci95_high=keys.num(est + 1.96 * err, f"elasticity.{j}.ci_high"),
+                ci95_low=keys.num(est - Z95 * err, f"elasticity.{j}.ci_low"),
+                ci95_high=keys.num(est + Z95 * err, f"elasticity.{j}.ci_high"),
             )
         )
     return WhatIfResponse(
@@ -335,6 +375,24 @@ def build_whatif(ctx: Ctx, res: WhatIfResult, keys: KeyMaker) -> WhatIfResponse:
             for i, c in enumerate(res.extrapolation)
         ],
         elasticity=elasticity,
+        robustness=[
+            RobustnessOut(
+                group=r.group,
+                output="revenue" if res.profit is None else "profit",
+                price_change=keys.num(r.price_change, f"robust.{i}.price"),
+                verdict=r.verdict,
+                effect=None
+                if r.verdict == "unmeasured"
+                else keys.num(r.effect, f"robust.{i}.effect"),
+                break_even=[
+                    keys.num(c, f"robust.{i}.break_even.{k}")
+                    for k, c in enumerate(r.break_even.crossings)
+                ],
+                gains_below=bool(r.break_even.gains_below),
+                margin_se=keys.opt(r.margin_se, f"robust.{i}.margin_se"),
+            )
+            for i, r in enumerate(res.robustness)
+        ],
         model=ModelInfo(
             window_start=res.model_window.start.isoformat(),
             window_end=res.model_window.end.isoformat(),
@@ -363,7 +421,9 @@ def simulate(ctx: CtxDep, body: SimulateRequest) -> WhatIfResponse:
 
 def _scenario_out(ctx: Ctx, s: StoredScenario) -> ScenarioOut:
     try:
-        result: WhatIfResponse | None = WhatIfResponse.model_validate_json(s.results_json)
+        # Results saved before robustness existed stay readable; nothing is computed for them.
+        stored = {"robustness": [], **json.loads(s.results_json)}
+        result: WhatIfResponse | None = WhatIfResponse.model_validate(stored)
     except ValidationError:
         result = None  # written by an older version of the API
     return ScenarioOut(
@@ -437,11 +497,15 @@ def explain_whatif(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanatio
     w = ctx.catalog.profile.whatif
     assert w is not None
     head = node.split(".")[0]
-    unit = "money"
+    unit: str | None = "money"
     if node.endswith(".prob") or head in ("extrap", "u_cap"):
         unit = "share"
     elif head == "elasticity":
         unit = "elasticity"
+    elif head == "robust":
+        unit = {"price": "share", "break_even": "elasticity", "margin_se": None}.get(
+            node.split(".")[2], "money"
+        )
     lever_text = json.dumps(req.levers, sort_keys=True) or "{}"
     inputs: list[tuple[str, float | str | None]] = [
         ("Levers", lever_text),
@@ -452,6 +516,15 @@ def explain_whatif(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanatio
         ("Seed", str(res.seed)),
         ("u_cap", finite(res.u_cap)),
     ]
+    if head == "robust":
+        r = res.robustness[int(node.split(".")[1])]
+        j = res.elasticity.groups.index(r.group)
+        inputs += [
+            ("Group", r.group),
+            ("Price change p", r.price_change),
+            ("Estimated elasticity", float(res.elasticity.estimate[j])),
+            ("Standard error", float(res.elasticity.se[j])),
+        ]
     tables = [ctx.catalog.profile.source.monthly.table]
     if w.costs.revenue_share is not None:
         tables.append(w.costs.revenue_share.table)
@@ -461,10 +534,13 @@ def explain_whatif(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanatio
         title=f"What-If: {node}",
         value=values[node],
         unit=unit,
-        formula=whatif_formula(w, capped=res.u_cap is not None),
+        formula=ROBUSTNESS_FORMULA
+        if head == "robust"
+        else whatif_formula(w, capped=res.u_cap is not None),
         inputs=inputs,
         queries=queries,
         tables=tables,
-        notes=[n.message for n in res.notices]
+        notes=[*(ROBUSTNESS_NOTES if head == "robust" else ())]
+        + [n.message for n in res.notices]
         + ["Elasticities are estimated once per data version (KB §4.3, ADR-0016)."],
     )

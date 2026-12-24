@@ -2816,6 +2816,79 @@
         "title": "QueryOut",
         "type": "object"
       },
+      "RobustnessOut": {
+        "description": "How wrong the elasticity of one group may be before its price change stops paying off.\n\n``break_even`` lists every elasticity where the effect changes its sign, ascending;\n``gains_below`` tells the sign below the first one, and it alternates from there. ``verdict``\ncompares them with the 95 % interval: ``holds`` or ``fails`` on the whole interval,\n``undecided`` with a break-even inside it, ``unmeasured`` when the interval contains 0. An\nunmeasured group has no ``effect`` and no ``margin_se``: both would rest on a reaction the\ndata do not show. ``margin_se`` is the distance from the estimate to the nearest break-even\nin standard errors.",
+        "properties": {
+          "break_even": {
+            "items": {
+              "$ref": "#/components/schemas/Num"
+            },
+            "title": "Break Even",
+            "type": "array"
+          },
+          "effect": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gains_below": {
+            "title": "Gains Below",
+            "type": "boolean"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "margin_se": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "output": {
+            "enum": [
+              "profit",
+              "revenue"
+            ],
+            "title": "Output",
+            "type": "string"
+          },
+          "price_change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "verdict": {
+            "enum": [
+              "holds",
+              "fails",
+              "undecided",
+              "unmeasured"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "output",
+          "price_change",
+          "verdict",
+          "effect",
+          "break_even",
+          "gains_below",
+          "margin_se"
+        ],
+        "title": "RobustnessOut",
+        "type": "object"
+      },
       "RuleOut": {
         "description": "A rule of the catalog with the rows it caught in the selection.\n\n``title``, ``checks``, ``risk`` and ``action`` explain the rule in plain words.",
         "properties": {
@@ -3887,6 +3960,13 @@
           "revenue": {
             "$ref": "#/components/schemas/OutcomeOut"
           },
+          "robustness": {
+            "items": {
+              "$ref": "#/components/schemas/RobustnessOut"
+            },
+            "title": "Robustness",
+            "type": "array"
+          },
           "seed": {
             "title": "Seed",
             "type": "string"
@@ -3930,6 +4010,7 @@
           "extrapolation_risk",
           "extrapolation",
           "elasticity",
+          "robustness",
           "model",
           "notices"
         ],

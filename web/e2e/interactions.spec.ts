@@ -77,6 +77,21 @@ test("a lever set with the keyboard goes into the link and changes the answer", 
   await expect(page).not.toHaveURL(/levers=/);
 });
 
+test("a break-even explains itself and does not rest on the estimate", async ({ page }) => {
+  await open(
+    page,
+    `/what-if?levers=${encodeURIComponent('{"price":{"COMP":0.1,"ECON":0.1,"PREM":0.1,"SUV":0.1,"VAN":0.1}}')}`,
+  );
+  await page
+    .getByRole("button", { name: /Break-even elasticity/ })
+    .first()
+    .click();
+  const drawer = page.getByTestId("explain-drawer");
+  await expect(drawer.getByText(/does not use the estimated elasticity/)).toBeVisible();
+  await expect(drawer.getByText(/sampling error, not bias/)).toBeVisible();
+  await expectAccessible(page);
+});
+
 test("the save dialog is accessible and closes without saving", async ({ page }) => {
   await open(page, "/what-if");
   // Typed, with a minus sign on the way: the field must not swallow it.

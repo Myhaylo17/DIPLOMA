@@ -107,11 +107,17 @@ def test_overview_units(client: TestClient) -> None:
 
 
 def test_whatif_units(client: TestClient) -> None:
-    r = client.post(f"{API}/whatif/simulate", json={"levers": {"price": {"SUV": 0.18}}})
+    r = client.post(
+        f"{API}/whatif/simulate", json={"levers": {"price": {"SUV": 0.18, "ECON": 0.05}}}
+    )
     body = r.json()
     assert body["extrapolation"] and body["elasticity"]
 
+    assert body["robustness"]
+
     def unit(p: Path) -> Unit:
+        if p[0] == "robustness" and p[-1] != "effect":
+            return {"price_change": "share", "break_even": "elasticity"}.get(p[-1])
         if p[0] in ("elasticity",):
             return "elasticity"
         if p[0] in ("extrapolation", "u_cap") or p[-1] == "probability_positive":

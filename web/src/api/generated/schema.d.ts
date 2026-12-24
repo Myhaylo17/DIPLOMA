@@ -1375,6 +1375,39 @@ export interface components {
             sql: string;
         };
         /**
+         * RobustnessOut
+         * @description How wrong the elasticity of one group may be before its price change stops paying off.
+         *
+         *     ``break_even`` lists every elasticity where the effect changes its sign, ascending;
+         *     ``gains_below`` tells the sign below the first one, and it alternates from there. ``verdict``
+         *     compares them with the 95 % interval: ``holds`` or ``fails`` on the whole interval,
+         *     ``undecided`` with a break-even inside it, ``unmeasured`` when the interval contains 0. An
+         *     unmeasured group has no ``effect`` and no ``margin_se``: both would rest on a reaction the
+         *     data do not show. ``margin_se`` is the distance from the estimate to the nearest break-even
+         *     in standard errors.
+         */
+        RobustnessOut: {
+            /** Break Even */
+            break_even: components["schemas"]["Num"][];
+            effect: components["schemas"]["Num"] | null;
+            /** Gains Below */
+            gains_below: boolean;
+            /** Group */
+            group: string;
+            margin_se: components["schemas"]["Num"] | null;
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "profit" | "revenue";
+            price_change: components["schemas"]["Num"];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "holds" | "fails" | "undecided" | "unmeasured";
+        };
+        /**
          * RuleOut
          * @description A rule of the catalog with the rows it caught in the selection.
          *
@@ -1815,6 +1848,8 @@ export interface components {
             profile: string;
             profit: components["schemas"]["OutcomeOut"] | null;
             revenue: components["schemas"]["OutcomeOut"];
+            /** Robustness */
+            robustness: components["schemas"]["RobustnessOut"][];
             /** Seed */
             seed: string;
             /** Tornado */

@@ -52,6 +52,18 @@ const SCREEN_LIST: Screen[] = [
     },
   },
   {
+    name: "3b-decision-robustness",
+    url: `/what-if?levers=${encodeURIComponent('{"price":{"COMP":0.1,"ECON":0.1,"PREM":0.1,"SUV":0.1,"VAN":0.1}}')}`,
+    proves: async (page) => {
+      const panel = page.locator(".panel", {
+        has: page.getByRole("heading", { name: "Does the rate change hold up?" }),
+      });
+      await expect(panel.getByText("Reaction not measured")).toBeVisible();
+      await expect(panel.getByText("Does not pay off")).toBeVisible();
+      await expect(panel.getByText("Undecided").first()).toBeVisible();
+    },
+  },
+  {
     name: "4-pit-audit",
     url: "/pit-audit",
     proves: async (page) => {
