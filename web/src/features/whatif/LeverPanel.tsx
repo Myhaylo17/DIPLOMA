@@ -128,6 +128,12 @@ function LeverGroup({
 }) {
   const { meta } = useApp();
   const [open, setOpen] = useState(defaultOpen);
+  // A lever moved from outside (a cell of the map) must not stay behind a closed group.
+  const [seen, setSeen] = useState(moved);
+  if (moved !== seen) {
+    setSeen(moved);
+    if (moved > 0) setOpen(true);
+  }
   const outcomes = new Set((meta.whatif?.levers ?? []).flatMap((l) => l.affects));
   // Worth a tag only when the lever leaves some outcome alone (KB §6.5).
   const partial = lever.affects.length < outcomes.size;
