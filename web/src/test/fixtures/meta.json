@@ -9,6 +9,11 @@
       "id": "car_rental",
       "label": "Car Rental (Full)",
       "data_label": "Synthetic (calibrated)"
+    },
+    {
+      "id": "hotel_bookings",
+      "label": "Hotel Bookings",
+      "data_label": "Real data"
     }
   ],
   "currency": {

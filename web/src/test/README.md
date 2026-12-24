@@ -4,8 +4,15 @@
 `fixtures/health.json`), recorded with a dimension filter to keep them small:
 
 ```
-make run
+mkdir -p .claude-tmp/fixtures/gold
+cp data/gold/analytic.duckdb .claude-tmp/fixtures/gold/
+uv run python tests/make_release_pair.py .claude-tmp/fixtures/gold/analytic.duckdb
+KPITREE_ANALYTIC_DB=.claude-tmp/fixtures/gold/analytic.duckdb \
+  KPITREE_APP_STATE_DB=.claude-tmp/fixtures/app_state.sqlite uv run kpitree-api
 node web/scripts/record-fixtures.mjs
 ```
+
+The older release of `release_diff.json` is invented by `tests/make_release_pair.py`; the live side
+is the demo run.
 
 Do not edit them by hand. Record them again when `docs/openapi.json` changes.

@@ -271,7 +271,8 @@ export interface paths {
         /**
          * Get Summary
          * @description Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),
-         *     rule counts and the R09 alert count for one batch or all batches.
+         *     rule counts, the R09 alert count and the value carried by rejected rows for one batch or
+         *     all batches.
          */
         get: operations["quality_summary"];
         put?: never;

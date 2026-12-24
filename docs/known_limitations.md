@@ -60,5 +60,11 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 - The published demo was built as one batch, while `make etl TIER=S` makes 13: the KPI tables are the same, the content hash, the seed of What-If and the list of batches are not.
 - About 550 MB of local leftovers lie in `data/tmp/whatif` and `.claude-tmp`. The databases in `data/tmp/whatif` are the inputs of the stored What-If results.
 
+## Behaviours to know (fourth sprint)
+
+**`make data` ignores `KPITREE_DATA_DIR`.** The generator is a separate command (`kpitree-gen generate`). Its `--out` option, the data root, defaults to the relative path `data`, and `make data` does not pass it. So the run always goes to `data/raw/<run_id>` and `data/ground_truth/<run_id>` under the directory where `make` runs, which is the repository. `KPITREE_DATA_DIR` is read only by the ETL and the API (`Settings.data_dir`). If it points elsewhere, `make etl` looks for the raw data there and does not find the run that `make data` wrote. With `--force`, as `make data` uses it, an existing run with the same id is deleted and written again. What to do: leave `KPITREE_DATA_DIR` unset, or call the generator yourself with the same root, for example `uv run kpitree-gen generate --tier S --seed 42 --out <root> --force --verify`.
+
+**A scenario saved before 2026-12-24 is current only while its exact file is live.** Such a scenario (the demo's `test`) carries the version of the file (time and size), not of its content (ADR-0017, amendment). It is current while that very file is live. The next publication makes it "older", even when the data are equal, because its content hash was never stored and the API cannot prove that the data are the same. This happens once, and the scenario stays "older" from then on. Nothing is migrated. "Run again on current data" on Scenario Comparison saves a fresh copy under a new name (the old name plus ` (run N)`) with the content version. The old scenario stays, because scenarios cannot be deleted (A-030). Scenarios saved after 2026-12-24 keep their status through a publication of the same data.
+
 ## Found while fixing
 - The KPI tree fades the nodes outside the highlighted branch while the pointer rests on a factor (45 % opacity). This is the effect of M16, but it lasts only as long as the pointer stays.

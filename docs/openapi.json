@@ -6401,7 +6401,7 @@
     },
     "/api/v1/quality/summary": {
       "get": {
-        "description": "Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),\nrule counts and the R09 alert count for one batch or all batches.",
+        "description": "Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),\nrule counts, the R09 alert count and the value carried by rejected rows for one batch or\nall batches.",
         "operationId": "quality_summary",
         "parameters": [
           {
