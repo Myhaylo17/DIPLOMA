@@ -11,6 +11,7 @@ import { period, relativeChange } from "@/lib/format";
 import { PAGES } from "@/shell/pages";
 import { metricDirection, metricLabel, segmentLabel, useApp } from "@/state/appContext";
 import { encodeSegment } from "@/state/urlState";
+import { ExecutiveReportButton } from "@/features/report/ExecutiveReportButton";
 import { KpiCard } from "./KpiCard";
 import { MatrixChart } from "./MatrixChart";
 import { SegmentTable } from "./SegmentTable";
@@ -117,6 +118,9 @@ export function OverviewPage() {
     >
       {(data) => (
         <div className="space-y-5">
+          <div className="flex justify-end">
+            <ExecutiveReportButton />
+          </div>
           <Headline data={data} />
           <Panel
             title="What changed"

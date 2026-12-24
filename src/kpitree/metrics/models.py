@@ -26,6 +26,7 @@ from pydantic import (
 from kpitree.common.errors import ConfigError, EngineError
 from kpitree.contracts.ingest import FlatIngest, flat_tables
 from kpitree.contracts.pipeline import DQ_RULES, ERROR_RULE_ORDER, DqRule
+from kpitree.contracts.schemas import BOOKINGS
 from kpitree.engine.factors import FactorSpec, ProductSpec, Term, check_telescopes
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=63)]
@@ -503,6 +504,34 @@ def split_term(term: str) -> tuple[int, str]:
     return (-1, term[1:]) if term.startswith("-") else (1, term)
 
 
+class QualityDef(_Strict):
+    """Which payload fields carry the value of a rejected row (ADR-0021).
+
+    Value of a row = ``amount_field`` x the sum of ``quantity_fields`` (1 when none). The fields
+    are keys of the raw payload, not SQL identifiers. A ``currency_field`` marks rows in another
+    currency than the profile's, which are counted but never summed.
+    """
+
+    amount_field: Identifier
+    currency_field: Identifier | None = None
+    quantity_fields: list[Identifier] = []
+
+    @property
+    def fields(self) -> list[str]:
+        """Every payload field the block reads."""
+        return [
+            self.amount_field,
+            *([self.currency_field] if self.currency_field else []),
+            *self.quantity_fields,
+        ]
+
+    @model_validator(mode="after")
+    def _distinct(self) -> QualityDef:
+        if len(set(self.fields)) != len(self.fields):
+            raise ValueError(f"quality fields must be distinct: {self.fields}")
+        return self
+
+
 class Profile(_Strict):
     """``profiles/<id>.yaml``."""
 
@@ -522,6 +551,7 @@ class Profile(_Strict):
     audit: dict[Identifier, AuditDef] = {}
     whatif: WhatIf | None = None
     overview: Overview | None = None
+    quality: QualityDef | None = None
 
     @model_validator(mode="after")
     def _internal(self) -> Profile:
@@ -548,7 +578,20 @@ class Profile(_Strict):
             self._check_overview(self.overview)
         if self.ingest is not None:
             self._check_ingest(self.ingest)
+        if self.quality is not None:
+            self._check_quality(self.quality)
         return self
+
+    def _check_quality(self, quality: QualityDef) -> None:
+        """The payload of a rejected row has the columns the profile's pipeline reads."""
+        payload = (
+            set(self.ingest.source_columns)
+            if self.ingest is not None
+            else set(BOOKINGS.schema.names)
+        )
+        unknown = [f for f in quality.fields if f not in payload]
+        if unknown:
+            raise ValueError(f"quality: fields {unknown} are not in the payload of a rejected row")
 
     def _check_ingest(self, ingest: FlatIngest) -> None:
         """The profile reads exactly the tables its own pipeline writes."""

@@ -60,11 +60,17 @@ def test_pit_days_are_not_money(client: TestClient) -> None:
     _check(client, _get(client, "/audit/pit"), lambda p: units.get(p[-1], "money"))
 
 
-def test_quality_scores_are_shares(client: TestClient) -> None:
+def test_quality_units(client: TestClient) -> None:
     shares = {"health_score", "score", "sla", "share_of_batch"}
-    _check(
-        client, _get(client, "/quality/summary"), lambda p: "share" if p[-1] in shares else "count"
-    )
+
+    def unit(p: Path) -> Unit:
+        if p[0] == "materiality" and p[-1] == "value":
+            return "money"
+        return "share" if p[-1] in shares else "count"
+
+    body = _get(client, "/quality/summary")
+    assert body["materiality"]["total"]["value"]
+    _check(client, body, unit)
 
 
 @pytest.mark.parametrize("metric", ["revenue", "profit"])

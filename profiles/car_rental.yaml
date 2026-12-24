@@ -108,6 +108,9 @@ audit:
     version_column: version
     keys: [class, branch]
 
+# Rejected rows are valued from the raw payload (ADR-0021): the booked amount, in its own currency.
+quality: {amount_field: price_total, currency_field: currency}
+
 # Overview page (KB §6.4). A KPI is a signed sum of measures, or a ratio of two sums.
 overview:
   kpis:

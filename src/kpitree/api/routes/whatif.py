@@ -163,6 +163,17 @@ class RobustnessOut(BaseModel):
     margin_se: Num | None
 
 
+class UnmeasuredOut(BaseModel):
+    """Groups with a changed price whose reaction to price the data do not show (ADR-0021).
+
+    ``leading`` is true when they carry at least half of the sum of absolute price effects. It
+    covers only the price part of a scenario, not demand, capacity or cost levers.
+    """
+
+    groups: list[str]
+    leading: bool
+
+
 class ModelInfo(BaseModel):
     """Size of the elasticity fit (counts, not indicators)."""
 
@@ -194,6 +205,7 @@ class WhatIfResponse(BaseModel):
     extrapolation: list[ExtrapolationOut]
     elasticity: list[ElasticityOut]
     robustness: list[RobustnessOut]
+    unmeasured: UnmeasuredOut | None = None
     model: ModelInfo
     notices: list[NoticeOut]
 
@@ -393,6 +405,9 @@ def build_whatif(ctx: Ctx, res: WhatIfResult, keys: KeyMaker) -> WhatIfResponse:
             )
             for i, r in enumerate(res.robustness)
         ],
+        unmeasured=None
+        if res.unmeasured is None
+        else UnmeasuredOut(groups=list(res.unmeasured.groups), leading=res.unmeasured.leading),
         model=ModelInfo(
             window_start=res.model_window.start.isoformat(),
             window_end=res.model_window.end.isoformat(),
@@ -455,6 +470,15 @@ def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
     name = body.name.strip()
     if not name:
         raise ApiError(422, "invalid_request", "A scenario needs a name.")
+    taken = ApiError(
+        409,
+        "scenario_name_exists",
+        "A scenario with this name already exists.",
+        details={"name": name},
+    )
+    # Asked before the simulation, which is slow; the unique key decides between two at once.
+    if ctx.state.scenarios.exists(ctx.catalog.profile.id, name):
+        raise taken
     req = SimulateRequest(
         levers=body.levers, use_elasticity=body.use_elasticity, filters=body.filters
     )
@@ -471,12 +495,7 @@ def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
             results_json=out.model_dump_json(),
         )
     except DuplicateScenarioError as exc:
-        raise ApiError(
-            409,
-            "scenario_name_exists",
-            "A scenario with this name already exists.",
-            details={"name": name},
-        ) from exc
+        raise taken from exc
     return _scenario_out(ctx, stored)
 
 

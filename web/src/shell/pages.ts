@@ -1,4 +1,5 @@
 import {
+  FileDiff,
   FlaskConical,
   GitCompareArrows,
   GitFork,
@@ -68,6 +69,15 @@ export const PAGES = {
     icon: History,
     filters: ["auditPeriod", "dimensions"],
     capability: "scd2_audit",
+  },
+  releases: {
+    path: "/releases",
+    label: "Release Diff",
+    shows:
+      "Whether months that were already closed changed when the data were loaded again, and which factor moved.",
+    zone: "audit",
+    icon: FileDiff,
+    filters: ["metric", "dimensions"],
   },
   quality: {
     path: "/quality",

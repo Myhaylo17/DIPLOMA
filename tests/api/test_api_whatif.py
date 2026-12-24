@@ -10,6 +10,7 @@ from fastapi.testclient import TestClient
 
 from api.conftest import API
 from kpitree.api.routes.whatif import whatif_formula
+from kpitree.api.scenarios import ScenarioStore
 from kpitree.metrics.models import Catalog
 
 BODY = {"levers": {"price": {"*": 0.04}, "costs": {"*": 0.02}}, "use_elasticity": True}
@@ -91,7 +92,9 @@ def test_the_explained_formula_is_the_one_computed(client: TestClient, catalog: 
     assert "250 draws" in fewer and "u_cap" not in fewer and "rented = demand" in fewer
 
 
-def test_scenarios_save_list_and_duplicate(client: TestClient) -> None:
+def test_scenarios_save_list_and_duplicate(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
     assert client.get(f"{API}/whatif/scenarios").json() == {"scenarios": []}
     r = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "  Price +4 %  "})
     assert r.status_code == 201, r.text
@@ -102,6 +105,14 @@ def test_scenarios_save_list_and_duplicate(client: TestClient) -> None:
     )
     dup = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
     assert dup.status_code == 409 and dup.json()["code"] == "scenario_name_exists"
+    with monkeypatch.context() as patch:  # a taken name costs no simulation
+        patch.setattr("kpitree.api.routes.whatif.run_whatif", None)
+        again = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
+        assert again.status_code == 409
+    with monkeypatch.context() as patch:  # two at once: the unique key decides
+        patch.setattr(ScenarioStore, "exists", lambda *_: False)
+        race = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
+        assert race.status_code == 409 and race.json()["code"] == "scenario_name_exists"
     client.post(f"{API}/whatif/scenarios", json={"levers": {}, "name": "Baseline"})
     names = [s["name"] for s in client.get(f"{API}/whatif/scenarios").json()["scenarios"]]
     assert names == ["Price +4 %", "Baseline"]
@@ -160,3 +171,38 @@ def test_a_result_saved_before_robustness_is_still_readable(api_cfg: Any, tmp_pa
             con.execute("UPDATE scenarios SET results_json = ?", (json.dumps(old),))
         saved = c.get(f"{API}/whatif/scenarios").json()["scenarios"][0]
         assert saved["result"] is not None and saved["result"]["robustness"] == []
+
+
+def test_unmeasured_names_the_groups_without_a_measured_reaction(client: TestClient) -> None:
+    body = _post(client, {"levers": {"price": {"*": 0.1}}})
+    silent = [r["group"] for r in body["robustness"] if r["verdict"] == "unmeasured"]
+    assert silent and body["unmeasured"]["groups"] == silent
+    assert isinstance(body["unmeasured"]["leading"], bool)
+    for body in (
+        _post(client, {"levers": {"price": {"*": 0.1}}, "use_elasticity": False}),
+        _post(client, {"levers": {"fleet": {"*": 0.1}}}),
+        _post(client, {"levers": {}}),
+    ):
+        assert body["unmeasured"] is None
+
+
+def test_a_result_saved_before_unmeasured_is_still_readable_and_listed(
+    api_cfg: Any, tmp_path: Any
+) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    from kpitree.api.app import create_app
+
+    cfg = api_cfg.model_copy(update={"app_state_db": tmp_path / "s.sqlite"})
+    with TestClient(create_app(cfg)) as c:
+        c.post(f"{API}/whatif/scenarios", json={**BODY, "name": "A"})
+        with closing(sqlite3.connect(cfg.app_state_db)) as con, con:
+            old = json.loads(con.execute("SELECT results_json FROM scenarios").fetchone()[0])
+            assert old["unmeasured"] is not None
+            del old["unmeasured"]
+            con.execute("UPDATE scenarios SET results_json = ?", (json.dumps(old),))
+        listed = c.get(f"{API}/whatif/scenarios").json()["scenarios"]
+        assert [s["name"] for s in listed] == ["A"]
+        assert listed[0]["result"] is not None and listed[0]["result"]["unmeasured"] is None
+        assert listed[0]["result"]["robustness"] != []

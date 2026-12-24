@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 from dataclasses import dataclass
 from datetime import datetime
+from decimal import Decimal
 from typing import Any, Final
 
 import duckdb
@@ -16,6 +17,7 @@ import duckdb
 from kpitree.common.errors import RequestError
 from kpitree.common.sql import statement
 from kpitree.contracts.pipeline import DqRule
+from kpitree.metrics.models import QualityDef
 from kpitree.metrics.sql import Query
 
 HEALTH_SLA: Final[float] = 0.98
@@ -199,3 +201,79 @@ def quarantine_page(
             )
         )
     return QuarantinePage(total, limit, offset, tuple(rows), query)
+
+
+@dataclass(frozen=True)
+class RejectedValue:
+    """Rejected rows by whether they can be valued.
+
+    Attributes:
+        value: Sum of amount x quantity over the valued rows; ``None`` when there are none.
+        rows_valued: Rows with a usable amount in the profile's currency.
+        rows_other_currency: Rows in another currency, or without one.
+        rows_no_amount: Rows whose amount or quantity is missing, unreadable or negative.
+    """
+
+    value: Decimal | None
+    rows_valued: int
+    rows_other_currency: int
+    rows_no_amount: int
+
+
+@dataclass(frozen=True)
+class QuarantineValue:
+    """Value carried by the rejected rows, in total and per rule (ADR-0021).
+
+    Attributes:
+        total: All rejected rows of the selection.
+        rules: ``(rule_code, counts)`` in the order of ``rules``; only rules with rejected rows.
+        query: The executed query.
+    """
+
+    total: RejectedValue
+    rules: tuple[tuple[str, RejectedValue], ...]
+    query: Query
+
+
+def _quantity_term(index: int) -> str:
+    return (
+        "CAST(TRY_CAST(json_extract_string(payload, "
+        f"CAST($quantity_path_{index} AS VARCHAR)) AS INTEGER) AS BIGINT)"
+    )
+
+
+def quarantine_value(
+    con: duckdb.DuckDBPyConnection,
+    batch_id: str | None,
+    quality: QualityDef,
+    currency: str,
+    rules: tuple[DqRule, ...],
+) -> QuarantineValue:
+    """Value of the rejected rows of ``batch_id`` (all batches when ``None``).
+
+    The fields are JSON keys of the raw payload, bound as ``$.<field>`` paths; the text of the
+    query depends only on how many quantity fields there are.
+    """
+    terms = [_quantity_term(i) for i in range(len(quality.quantity_fields))]
+    text = statement("kpitree.metrics", _FILE, "quarantine_value", folder="queries")
+    params: dict[str, object] = {
+        "batch_id": batch_id,
+        "amount_path": f"$.{quality.amount_field}",
+        "currency_path": f"$.{quality.currency_field}" if quality.currency_field else None,
+        "currency": currency,
+        **{f"quantity_path_{i}": f"$.{f}" for i, f in enumerate(quality.quantity_fields)},
+    }
+    query = Query(text.replace("{quantity}", " + ".join(terms) or "1"), params)
+    order = {r.code: i for i, r in enumerate(rules)}
+    rows = sorted(_run(con, query), key=lambda r: (order.get(str(r[0]), len(order)), str(r[0])))
+    per_rule = tuple(
+        (str(r[0]), RejectedValue(r[1], int(r[2]), int(r[3]), int(r[4]))) for r in rows
+    )
+    valued = sum(c.rows_valued for _, c in per_rule)
+    total = RejectedValue(
+        sum((c.value for _, c in per_rule if c.value is not None), Decimal(0)) if valued else None,
+        valued,
+        sum(c.rows_other_currency for _, c in per_rule),
+        sum(c.rows_no_amount for _, c in per_rule),
+    )
+    return QuarantineValue(total, per_rule, query)

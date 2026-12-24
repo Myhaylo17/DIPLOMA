@@ -1,20 +1,42 @@
 # Progress
 
-## Post-Phase 7 features before Phase 8 (ADR-0020)
-Status: F1 stage 1 is merged into `main` (PR #3, merge commit `ab1a9dd`, 2026-12-23 22:48 UTC; CI on `main` green, run 51456834593). F2 is merged with the human's "ok" (PR #4, merge commit `4f29518`, 2026-12-24; CI green, run 51556005025). The third sprint (M11, decision robustness, F3) is on branch `feat/decision-robustness-bridge`; not merged, it waits for the human's "ok".
+## Fourth sprint (branch `feat/senior-expansion`, ADR-0021)
+Status: done on the branch, not merged; it waits for the human's "ok". Four directions, approved by the human on 2026-12-24 before Phase 8; they build on the third sprint.
 
-Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is approved; F4 is split: decision robustness now, the solver after E4 (ADR-0020, amendment); F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
+Done:
+- **A, data trust in money.** `GET /quality/summary` gets a `materiality` block: the value carried by rejected rows, split by rule into rows that can be valued, rows in another currency and rows without a usable amount. It is a weight, not lost revenue. The profile names the amount fields in a `quality` block.
+- **B, executive report and re-run (frontend).** The report is built from answers of one data version only and lists scenarios saved on older data by name. "Run again on current data" on Scenario Comparison saves the stored levers as a new scenario `<name> (run N)`; the old one stays (A-030).
+- **C, release archive and release diff.** The ETL keeps up to 12 earlier versions of the monthly table next to the live file. `GET /audit/release-diff` compares the live release with an older one: revised months, the change by factor and by dimension, the largest segments. History starts with the first publication after this change, so the demo shows one release until then.
+- **D, unmeasured price reactions.** `/whatif/simulate` and stored scenarios get `unmeasured`: the groups with a changed rate whose reaction the data do not show, and `leading`, true when they carry at least half of the sum of absolute price effects. It covers the price part only. Backend written (`metrics/whatif.py`, `api/routes/whatif.py`) with unit tests built from hand-made entries, a revenue-only case and an API case for a result stored without the field. Checked read-only on `S-42-92bad0d5` (Synthetic, calibrated): price +10 % on every class gives groups `["SUV"]` and `leading` true.
+
+Evidence (2026-12-24, local, Windows):
+- `make check`: pytest 742 passed, Vitest 406 passed (24 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe, no violation: copy of `S-42` 108 passed and 8 skipped with `--repeat-each=2` (4 tests need a second release), tier T after a monthly replay 57 passed and 1 skipped, copy of `S-42` with an invented older release 58 passed.
+- `S-42` built again from raw in a scratch directory: `content_hash` `cc6e01ce63bbe38a…`, equal to the published one. SHA-256 of `analytic.duckdb`, `analytic_M.duckdb`, `app_state.sqlite` and the five files in `data/tmp/whatif` unchanged.
+- Rejected rows of `S-42` (Synthetic, calibrated): 43,383,014.29 UAH in 6,275 rows; 728 rows in another currency and 275 without a usable amount are counted only. An independent sum over the payloads gives the same figures per rule.
+- Release Diff with 12 archives on tier S: median 285.1 ms, p95 295.3 ms, target 500 ms (`experiments/results/api_latency_S-42-92bad0d5_releases12.md`).
+- Independent review: no critical finding, 3 high ones, all fixed: a verdict that spoke for all metrics, a percentage of a share in the report, a wrong sentence about the interval.
+
+Open:
+- The demo shows one release until different data are published; `tests/make_release_pair.py` makes an invented pair on a copy.
+- One of 22 runs of a reviewer's scratch script (archive 12 times, compare) ended with a native crash without a trace; it was not reproduced. The archive is written before the live file is replaced, so such a crash would stop a publication and leave the live data as they were.
+- `_align`, `_fetch` and two other private helpers are imported across modules.
+
+## Post-Phase 7 features before Phase 8 (ADR-0020)
+Status: F1 stage 1 is merged into `main` (PR #3, merge commit `ab1a9dd`, 2026-12-23 22:48 UTC; CI on `main` green, run 51456834593). F2 is merged with the human's "ok" (PR #4, merge commit `4f29518`, 2026-12-24; CI green, run 51556005025). The third sprint (M11, decision robustness, F3) is merged into `main` (PR #5, merge commit `8a51511`).
+
+Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is approved; F4 is split: decision robustness now, the solver after E4 (ADR-0020, amendment); F5 and F6 after Phase 8 (changed by ADR-0021: built in the fourth sprint). Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
 
 Third sprint, done:
-- **M11 and false "stale".** `data_version` names the content (start of `content_hash`), so publishing the same data again keeps scenarios current (ADR-0017, amendment). An open tab moves to one version, says so, and the Explain drawer says when it explains newer data. No migration of `app_state.sqlite`: a scenario saved earlier stays current while its exact file is live and is shown as older after any later publication, even of the same data.
+- **M11 and false "stale".** `data_version` names the content (start of `content_hash`), so publishing the same data again keeps scenarios current (ADR-0017, amendment). An open tab moves to one version, says so, and the Explain drawer says when it explains newer data. No migration of `app_state.sqlite`: a scenario saved earlier stays current while its exact file is live and is shown as older after any later publication, even of the same data (`docs/known_limitations.md`, "Behaviours to know").
 - **Decision robustness.** `/whatif/simulate` has a `robustness` block and What-If a panel "Does the rate change hold up?": every break-even elasticity of a rate change, solved exactly (no grid), against the 95 % interval. No solver, no ground truth. Where the interval contains 0 the page gives the break-even and no amount.
 - On `S-42-92bad0d5` (Synthetic, calibrated), price +10 % per class: ECON does not pay off (break-even -1.05, estimate -1.51, -2.96M UAH); COMP and VAN are undecided; PREM pays off with the break-even at the edge of its interval (-1.01); SUV is not measured (interval -0.40 to 0.28, break-even -1.02).
 - **F3, factor bridge.** `GET /decomposition/bridge` and "Over time" on KPI Tree: up to 36 months against the month before (with chained sums) or the same month last year (no sum). Every step has the values and the explain keys of `/decomposition` of the same pair (tested on both profiles). Median 126.7 ms, p95 130.8 ms for 35 steps of profit on tier S (`experiments/results/api_latency_S-42-92bad0d5.md`).
 - Evidence: `make check` with pytest 626 passed, Vitest 304 passed (22 files); `pnpm build` succeeded (main bundle 595 kB gzipped); Playwright with axe 36 tests, 108 of 108 with `--repeat-each=3` on a copy of `S-42`, 36 of 36 on tier T. SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged; `content_hash` `cc6e01ce63bbe38a…`.
 - The first CI run (51562824319) failed on two new browser tests that assumed tier S data; tier T has six months and no measured elasticity. The tests no longer depend on the tier.
-- `make data` ignores `KPITREE_DATA_DIR`: it wrote `T-1-c60531c1` again into `data/raw` and `data/ground_truth` (raw rows compared with an older copy: equal).
+- `make data` ignores `KPITREE_DATA_DIR`: it wrote `T-1-c60531c1` again into `data/raw` and `data/ground_truth` (raw rows compared with an older copy: equal). Written up in `docs/known_limitations.md`: the generator takes `--out`, `make data` does not pass it.
 - Open: one of the `make screens` runs failed on one test right after a source edit; its output was not kept, so the cause is unknown. Nine repeats and the 108 tests above passed.
-- Open: the total of a scenario still includes classes whose reaction is not measured; the panel says so, the cards above do not.
+- Closed for the cards in the fourth sprint (ADR-0021, decision D): the total of a scenario includes classes whose reaction is not measured; the panel said so, the cards above did not. The API now names these classes in `unmeasured`.
 - Open: a link with the lever key `"*"` moves the numbers but leaves the sliders of the single classes at 0 (older behaviour; the page never writes such a link).
 
 F1 stage 1, done:

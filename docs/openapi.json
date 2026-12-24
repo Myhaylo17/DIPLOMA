@@ -1723,6 +1723,101 @@
         "title": "LineageStepOut",
         "type": "object"
       },
+      "MaterialityCounts": {
+        "description": "Rejected rows by whether they can be valued; the three counts add up to the rejected rows.\n\n``value`` is ``None`` when no row could be valued.",
+        "properties": {
+          "rows_no_amount": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rows_other_currency": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rows_valued": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "rows_valued",
+          "rows_other_currency",
+          "rows_no_amount"
+        ],
+        "title": "MaterialityCounts",
+        "type": "object"
+      },
+      "MaterialityOut": {
+        "description": "Value carried by rejected rows; not lost revenue (ADR-0021).",
+        "properties": {
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/MaterialityRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/MaterialityCounts"
+          }
+        },
+        "required": [
+          "note",
+          "total",
+          "rules"
+        ],
+        "title": "MaterialityOut",
+        "type": "object"
+      },
+      "MaterialityRuleOut": {
+        "description": "One error rule with rejected rows.",
+        "properties": {
+          "rows_no_amount": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rows_other_currency": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rows_valued": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rule_code": {
+            "title": "Rule Code",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "value",
+          "rows_valued",
+          "rows_other_currency",
+          "rows_no_amount",
+          "rule_code"
+        ],
+        "title": "MaterialityRuleOut",
+        "type": "object"
+      },
       "MatrixAxesOut": {
         "description": "KPI ids of the Overview matrix and how its axes are drawn.",
         "properties": {
@@ -2839,6 +2934,16 @@
           "health": {
             "$ref": "#/components/schemas/HealthOut"
           },
+          "materiality": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MaterialityOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "rules": {
             "items": {
               "$ref": "#/components/schemas/RuleOut"
@@ -2861,7 +2966,8 @@
           "health",
           "sankey",
           "rules",
-          "alerts"
+          "alerts",
+          "materiality"
         ],
         "title": "QualitySummaryResponse",
         "type": "object"
@@ -2992,6 +3098,446 @@
           "parameters"
         ],
         "title": "QueryOut",
+        "type": "object"
+      },
+      "ReleaseBreakdownOut": {
+        "description": "The revision by one dimension.",
+        "properties": {
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseValueOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dimension",
+          "label",
+          "rows"
+        ],
+        "title": "ReleaseBreakdownOut",
+        "type": "object"
+      },
+      "ReleaseDiffOut": {
+        "description": "``months`` and ``metrics`` cover every shared month; the rest covers ``month``, or all\nshared months when it is null. ``segments`` holds the ten largest changes.",
+        "properties": {
+          "base_value": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "by_dimension": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseBreakdownOut"
+            },
+            "title": "By Dimension",
+            "type": "array"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison_value": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "dropped_months": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "Dropped Months",
+            "type": "array"
+          },
+          "effects": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseEffectOut"
+            },
+            "title": "Effects",
+            "type": "array"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseMetricOut"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseMonthOut"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "new_months": {
+            "items": {
+              "format": "date",
+              "type": "string"
+            },
+            "title": "New Months",
+            "type": "array"
+          },
+          "residual": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "revised_months": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "segments": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseSegmentOut"
+            },
+            "title": "Segments",
+            "type": "array"
+          },
+          "shared_months": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "shared_months",
+          "revised_months",
+          "new_months",
+          "dropped_months",
+          "metrics",
+          "months",
+          "base_value",
+          "comparison_value",
+          "change",
+          "residual",
+          "effects",
+          "by_dimension",
+          "segments"
+        ],
+        "title": "ReleaseDiffOut",
+        "type": "object"
+      },
+      "ReleaseDiffResponse": {
+        "description": "The live release against an older one; ``diff`` is set only when ``status`` is\n``compared``, ``message`` only when it is not.",
+        "properties": {
+          "base_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Base Version"
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "diff": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReleaseDiffOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "metric_label": {
+            "title": "Metric Label",
+            "type": "string"
+          },
+          "month": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Month"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseOut"
+            },
+            "title": "Releases",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "single_release",
+              "incompatible",
+              "compared"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "data_version",
+          "status",
+          "message",
+          "releases",
+          "base_version",
+          "metric_id",
+          "metric_label",
+          "unit",
+          "month",
+          "diff",
+          "notices"
+        ],
+        "title": "ReleaseDiffResponse",
+        "type": "object"
+      },
+      "ReleaseEffectOut": {
+        "description": "Effect of a factor (or entry/exit) on the revision.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "factor",
+              "entry_exit"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "value"
+        ],
+        "title": "ReleaseEffectOut",
+        "type": "object"
+      },
+      "ReleaseMetricOut": {
+        "description": "One metric over all shared months (independent of ``month``).",
+        "properties": {
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "revised_months": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "revised_months",
+          "change"
+        ],
+        "title": "ReleaseMetricOut",
+        "type": "object"
+      },
+      "ReleaseMonthOut": {
+        "description": "One shared month of the requested metric.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "revised": {
+            "title": "Revised",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "month",
+          "base",
+          "comparison",
+          "change",
+          "revised"
+        ],
+        "title": "ReleaseMonthOut",
+        "type": "object"
+      },
+      "ReleaseOut": {
+        "description": "A published version of the data.",
+        "properties": {
+          "as_of": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As Of"
+          },
+          "live": {
+            "title": "Live",
+            "type": "boolean"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "run_id",
+          "as_of",
+          "published_at",
+          "live"
+        ],
+        "title": "ReleaseOut",
+        "type": "object"
+      },
+      "ReleaseSegmentOut": {
+        "description": "A revised (month, segment) cell.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "key": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Key",
+            "type": "object"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          }
+        },
+        "required": [
+          "month",
+          "key",
+          "base",
+          "comparison",
+          "change"
+        ],
+        "title": "ReleaseSegmentOut",
+        "type": "object"
+      },
+      "ReleaseValueOut": {
+        "description": "One value of a dimension.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "base",
+          "comparison",
+          "change"
+        ],
+        "title": "ReleaseValueOut",
         "type": "object"
       },
       "RobustnessOut": {
@@ -3885,6 +4431,28 @@
         "title": "TreeValueOut",
         "type": "object"
       },
+      "UnmeasuredOut": {
+        "description": "Groups with a changed price whose reaction to price the data do not show (ADR-0021).\n\n``leading`` is true when they carry at least half of the sum of absolute price effects. It\ncovers only the price part of a scenario, not demand, capacity or cost levers.",
+        "properties": {
+          "groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "leading": {
+            "title": "Leading",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "groups",
+          "leading"
+        ],
+        "title": "UnmeasuredOut",
+        "type": "object"
+      },
       "VersionOut": {
         "description": "A version of the audited table (``valid_to`` is ``null`` while the version is open).",
         "properties": {
@@ -4160,6 +4728,16 @@
             "anyOf": [
               {
                 "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unmeasured": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/UnmeasuredOut"
               },
               {
                 "type": "null"
@@ -4460,6 +5038,151 @@
           }
         },
         "summary": "Get Pit",
+        "tags": [
+          "audit"
+        ]
+      }
+    },
+    "/api/v1/audit/release-diff": {
+      "get": {
+        "description": "What the last publications changed in months that both releases hold, split into factors\nand segments by the same LMDI decomposition as between two periods.",
+        "operationId": "release_diff",
+        "parameters": [
+          {
+            "description": "Metric id; the profile default when omitted.",
+            "in": "query",
+            "name": "metric_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Metric id; the profile default when omitted.",
+              "title": "Metric Id"
+            }
+          },
+          {
+            "description": "Version of an older release; the newest archived one when omitted.",
+            "in": "query",
+            "name": "base_version",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Version of an older release; the newest archived one when omitted.",
+              "title": "Base Version"
+            }
+          },
+          {
+            "description": "Explain one month (its first day); all when omitted.",
+            "in": "query",
+            "name": "month",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Explain one month (its first day); all when omitted.",
+              "title": "Month"
+            }
+          },
+          {
+            "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+            "in": "query",
+            "name": "filters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+              "title": "Filters"
+            }
+          },
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseDiffResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Get Release Diff",
         "tags": [
           "audit"
         ]
@@ -5678,7 +6401,7 @@
     },
     "/api/v1/quality/summary": {
       "get": {
-        "description": "Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),\nrule counts and the R09 alert count for one batch or all batches.",
+        "description": "Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),\nrule counts, the R09 alert count and the value carried by rejected rows for one batch or\nall batches.",
         "operationId": "quality_summary",
         "parameters": [
           {

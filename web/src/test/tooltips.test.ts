@@ -12,13 +12,26 @@ import { matrixOption } from "@/features/overview/MatrixChart";
 import { trend } from "@/features/overview/TrendPanel";
 import { distortionOption, shiftOption, timelineOption, versionsOf } from "@/features/pit/charts";
 import { sankeyOption } from "@/features/quality/sankey";
+import { monthsOption, olderOf, stagesOf } from "@/features/releases/releases";
+import { releaseWaterfallOption } from "@/features/releases/waterfall";
 import { spreadOf } from "@/features/scenarios/compare";
 import { dumbbellOption } from "@/features/scenarios/dumbbell";
 import { fanOption, tornadoBars, tornadoOption } from "@/features/whatif/charts";
 import { fixtures } from "./api";
 
-const { decomposition, compare, benchmarks, pit, pitFleet, quality, simulate, meta, overview } =
-  fixtures;
+const {
+  decomposition,
+  compare,
+  benchmarks,
+  pit,
+  pitFleet,
+  quality,
+  simulate,
+  meta,
+  overview,
+  releaseDiff,
+} = fixtures;
+const release = releaseDiff.diff;
 const shifts = (pitFleet.by_key[0]?.rows ?? []).map((r) => ({ ...r, label: r.value }));
 const key = (values: Record<string, string>) => Object.values(values).join(" · ");
 const events = benchmarks.experiments
@@ -81,6 +94,26 @@ const CHARTS: [string, string[]][] = [
   ["tornado", tooltips(tornadoOption(bars, 0.1, "x", bars.length), bars.length)],
   // The first mark is the baseline itself: it has nothing to say.
   ["dumbbell", tooltips(dumbbell, 2)],
+  [
+    "release months",
+    release
+      ? tooltips(monthsOption(releaseDiff, release, "good-up", undefined), release.months.length)
+      : [],
+  ],
+  [
+    "release waterfall",
+    release
+      ? tooltips(
+          releaseWaterfallOption(release, {
+            unit: releaseDiff.unit,
+            older: olderOf(releaseDiff),
+            live: releaseDiff.releases.find((r) => r.live),
+            tone: () => "neutral",
+          }),
+          stagesOf(release).length,
+        )
+      : [],
+  ],
 ];
 
 describe("chart tooltips", () => {

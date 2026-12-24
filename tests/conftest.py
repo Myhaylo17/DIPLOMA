@@ -5,12 +5,15 @@ from __future__ import annotations
 
 import shutil
 from collections.abc import Iterator
+from pathlib import Path
 
 import duckdb
 import pytest
 
+from _releases import World, query
 from _support import FLAT_CSV, FLAT_PROFILE, PROFILES, REGISTRY, make_settings
 from kpitree.common import db
+from kpitree.common.releases import version_of
 from kpitree.common.settings import Settings
 from kpitree.etl.config import EtlConfig
 from kpitree.etl.flat import FlatResult, run_flat
@@ -74,3 +77,30 @@ def gold(gold_t: tuple[RunPaths, Settings]) -> Iterator[duckdb.DuckDBPyConnectio
         yield con
     finally:
         con.close()
+
+
+@pytest.fixture
+def world(gold_t: tuple[RunPaths, Settings], tmp_path: Path) -> World:
+    settings = make_settings(tmp_path)
+    settings.analytic_db.parent.mkdir(parents=True)
+    pristine = tmp_path / "pristine.duckdb"
+    shutil.copyfile(gold_t[1].analytic_db, pristine)
+    shutil.copyfile(pristine, settings.analytic_db)
+    months = [
+        r[0]
+        for r in query(pristine, settings, "SELECT DISTINCT period FROM gold_kpi_agg ORDER BY 1")
+    ]
+    segments = [
+        (r[0], r[1])
+        for r in query(
+            pristine,
+            settings,
+            f"SELECT class_id, branch_id FROM gold_kpi_agg WHERE period = DATE '{months[1]}' "
+            "AND revenue > 0 ORDER BY 1, 2",
+        )
+    ]
+    assert len(months) >= 6 and len(segments) >= 5
+    digest = query(pristine, settings, "SELECT value FROM etl_meta WHERE key = 'content_hash'")[0][
+        0
+    ]
+    return World(settings, pristine, version_of(digest) or "", months, segments)

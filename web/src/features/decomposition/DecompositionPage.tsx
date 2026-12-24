@@ -6,6 +6,7 @@ import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
 import { EmptyState, ErrorState, QueryState } from "@/components/QueryState";
+import type { Tone } from "@/components/chart/waterfall";
 import { Segmented } from "@/components/Segmented";
 import { byUnit, period } from "@/lib/format";
 import { cn } from "@/lib/utils";
@@ -19,7 +20,6 @@ import {
   hasEntryExit,
   isExact,
   residualText,
-  type Tone,
   waterfallBars,
   waterfallHeight,
   waterfallOption,

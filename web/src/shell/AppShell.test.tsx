@@ -122,6 +122,9 @@ describe("AppShell", () => {
     expect(main.getByText("The shop changes its prices too rarely.")).toBeVisible();
     expect(main.getByRole("link", { name: /^Overview/ })).toBeVisible();
     expect(main.queryByRole("link", { name: /^SCD2 PIT Audit/ })).not.toBeInTheDocument();
+    // The page of releases needs no capability: it stays open on every profile.
+    const pages = within(screen.getByRole("navigation", { name: "Pages" }));
+    expect(pages.getByRole("link", { name: /^Release Diff/ })).toBeVisible();
     for (const d of fixtures.meta.dimensions) expect(screen.queryByText(d.label)).toBeNull();
   });
 

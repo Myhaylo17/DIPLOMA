@@ -12,7 +12,9 @@ import { Select } from "@/components/Select";
 import { EMPTY, percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useApp } from "@/state/appContext";
+import { InspectRuleButton } from "./InspectRuleButton";
 import { QuarantineInspector } from "./QuarantineInspector";
+import { RejectedValuePanel } from "./RejectedValuePanel";
 import { type Rule, RuleName, SEVERITY } from "./RuleHint";
 import { sankeyOption } from "./sankey";
 
@@ -115,7 +117,6 @@ function HealthLine({ data }: { data: QualitySummary }) {
 }
 
 function RulesPanel({ data }: { data: QualitySummary }) {
-  const { url } = useApp();
   const columns: Column<Rule>[] = [
     {
       id: "code",
@@ -148,19 +149,7 @@ function RulesPanel({ data }: { data: QualitySummary }) {
       id: "inspect",
       header: "Rows",
       render: (r) =>
-        r.severity === "error" && r.rows.value > 0 ? (
-          <button
-            type="button"
-            aria-label={`Inspect ${r.code}`}
-            className="rounded-xs text-accent hover:underline"
-            onClick={() => {
-              url.patch({ rule_code: r.code });
-              document.getElementById("quarantine")?.scrollIntoView({ block: "start" });
-            }}
-          >
-            Inspect
-          </button>
-        ) : null,
+        r.severity === "error" && r.rows.value > 0 ? <InspectRuleButton code={r.code} /> : null,
     },
   ];
   return (
@@ -198,6 +187,7 @@ function Results({ data, batchId }: { data: QualitySummary; batchId: string | un
         />
       </Panel>
       <RulesPanel data={data} />
+      <RejectedValuePanel data={data} />
       {data.alerts && (
         <p className="flex gap-2 rounded border border-line bg-surface px-4 py-3 text-sm">
           <Info aria-hidden className="mt-0.5 size-4 shrink-0 text-ink-muted" />

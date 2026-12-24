@@ -84,6 +84,14 @@ class ScenarioStore:
             ).fetchall()
         return [_row(r) for r in rows]
 
+    def exists(self, profile: str, name: str) -> bool:
+        """Whether the profile has a scenario with this name."""
+        with closing(self._connect()) as con:
+            row = con.execute(
+                "SELECT 1 FROM scenarios WHERE profile = ? AND name = ?", (profile, name)
+            ).fetchone()
+        return row is not None
+
     def add(
         self,
         *,

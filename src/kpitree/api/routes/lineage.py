@@ -12,7 +12,15 @@ from kpitree.api.context import AppState, Ctx, CtxDep, get_state, open_ctx
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import ExplainResponse, Explanation, to_response
 from kpitree.api.keys import parse_key
-from kpitree.api.routes import audit, benchmarks, decomposition, overview, quality, whatif
+from kpitree.api.routes import (
+    audit,
+    benchmarks,
+    decomposition,
+    overview,
+    quality,
+    releases,
+    whatif,
+)
 from kpitree.metrics.lineage import LAYER_ORDER, build_graph
 
 router = APIRouter(tags=["lineage"], responses=ERROR_RESPONSES)
@@ -28,6 +36,7 @@ HANDLERS: dict[str, Handler] = {
     "dq": quality.explain_quality,
     "bench": benchmarks.explain_benchmark,
     "overview": overview.explain_overview,
+    "release": releases.explain_release,
 }
 
 

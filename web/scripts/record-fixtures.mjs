@@ -1,7 +1,8 @@
 /**
  * Records real API responses as test fixtures (src/test/fixtures/*.json).
  *
- * Usage: start the API on the demo run, then `node scripts/record-fixtures.mjs`.
+ * Usage: start the API on a copy of the demo run that has an older release (see
+ * src/test/README.md), then `node scripts/record-fixtures.mjs`.
  * A filter keeps the files small; nothing in them is written by hand.
  */
 import { writeFileSync } from "node:fs";
@@ -45,6 +46,7 @@ const history = `period_from=${first_month}&period_to=${months_end}`;
 for (const id of meta.audits.slice(1).map((a) => a.id)) {
   save(`pit_${id}`, (await call(`/audit/pit?audit_id=${id}&${q}&${history}&top=100`)).body);
 }
+save("release_diff", (await call(`/audit/release-diff?${q}`)).body);
 save("quality", (await call("/quality/summary")).body);
 save("quarantine", (await call("/quality/quarantine?limit=5")).body);
 save("benchmarks", (await call("/benchmarks")).body);

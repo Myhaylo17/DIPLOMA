@@ -29,6 +29,7 @@ import { describeLevers, EVERYTHING, keyLabel, LeverPanel } from "./LeverPanel";
 import { outcomesOf, ResultCards } from "./ResultCards";
 import { elasticityDimension, RobustnessPanel } from "./RobustnessPanel";
 import { SavedScenarios, SaveScenario } from "./Scenarios";
+import { UNMEASURED_COVERAGE, unmeasuredStatement } from "./unmeasured";
 import { useLeverDraft } from "./useLeverDraft";
 
 const TOP = 10;
@@ -156,10 +157,15 @@ const reaction = (data: Simulation): [string, string] => [
 ];
 
 /** The scenario behind the numbers: it belongs to the answer, not to sliders still in motion. */
-const scenarioScope = (meta: MetaSchema, data: Simulation): ReportScope => ({
-  filters: data.request.filters ?? {},
-  facts: [["Levers", describeLevers(meta, data.request.levers ?? {}, valueWithId)], reaction(data)],
-});
+const scenarioScope = (meta: MetaSchema, data: Simulation): ReportScope => {
+  const facts: NonNullable<ReportScope["facts"]> = [
+    ["Levers", describeLevers(meta, data.request.levers ?? {}, valueWithId)],
+    reaction(data),
+  ];
+  const unmeasured = unmeasuredStatement(meta, data, data.request.levers ?? {});
+  if (unmeasured) facts.push(["Not measured", `${unmeasured} ${UNMEASURED_COVERAGE}`]);
+  return { filters: data.request.filters ?? {}, facts };
+};
 
 function FanPanel({ data, selected, label, moved }: OutcomePanelProps & { moved: boolean }) {
   const { meta } = useApp();

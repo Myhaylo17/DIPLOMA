@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { SimulateRequest, WhatIfResponse } from "@/api/types";
+import type { MetaSchema, SimulateRequest, WhatIfResponse } from "@/api/types";
+import { downloadReport, type Report } from "@/lib/excel";
 import { percent, probability } from "@/lib/format";
 import { valueWithId } from "@/state/appContext";
 import openapi from "../../../../docs/openapi.json";
@@ -8,7 +9,12 @@ import { type Call, fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { fanOption, tornadoBars } from "./charts";
 import { describeLevers } from "./LeverPanel";
+import { robustnessRows } from "./RobustnessPanel";
+import { outcomesOf } from "./ResultCards";
+import { UNMEASURED_COVERAGE } from "./unmeasured";
 import { DEBOUNCE_MS } from "./useLeverDraft";
+
+vi.mock("@/lib/excel", { spy: true });
 
 const { simulate, meta } = fixtures;
 const [lever] = meta.whatif?.levers ?? [];
@@ -309,5 +315,138 @@ describe("chart data", () => {
     expect(probability(1, 1000)).toBe("> 99.9%");
     expect(probability(0, 1000)).toBe("< 0.1%");
     expect(probability(0.973, 1000)).toBe(percent(0.973));
+  });
+});
+
+describe("price reactions the data do not show", () => {
+  const [group = "", other = ""] = robustnessRows(simulate).map((r) => r.group);
+  const cards = outcomesOf(simulate).length + 2;
+  const answer = (unmeasured: WhatIfResponse["unmeasured"]) => () => ({ ...simulate, unmeasured });
+  const banner = async () =>
+    (await screen.findByText(/rests on/)).closest<HTMLElement>("[role=status]");
+  const named: MetaSchema = {
+    ...meta,
+    dimensions: meta.dimensions.map((d) =>
+      d.id === lever.by ? { ...d, value_labels: { [group]: "Alpha", [other]: "Beta" } } : d,
+    ),
+  };
+
+  it("says that at least half of the price effect rests on them when it does", async () => {
+    mockApi({ "/whatif/simulate": answer({ groups: [group], leading: true }) });
+    renderApp(link(0.05));
+    const note = await banner();
+    expect(note).toHaveTextContent(
+      `At least half of the price effect rests on ${group}: the data do not show how their demand reacts to the rate.`,
+    );
+    expect(note).toHaveTextContent(UNMEASURED_COVERAGE);
+  });
+
+  it("says what the interval does cover", () => {
+    // The API draws the elasticity of these groups too, from its estimate and standard error.
+    expect(UNMEASURED_COVERAGE).toBe(
+      "The figures use an uncertain estimate: the interval covers chance in the data, not a systematic error.",
+    );
+  });
+
+  it("says only part of the price effect when they are not leading", async () => {
+    mockApi({ "/whatif/simulate": answer({ groups: [group], leading: false }) });
+    renderApp(link(0.05));
+    const note = await banner();
+    expect(note).toHaveTextContent(`Part of the price effect rests on ${group}:`);
+    expect(note).not.toHaveTextContent("At least half");
+  });
+
+  it("claims neither a share of the forecast nor an amount", async () => {
+    mockApi({ "/whatif/simulate": answer({ groups: [group], leading: true }) });
+    renderApp(link(0.05));
+    const note = await banner();
+    expect(note?.textContent).not.toMatch(/most|forecast|\d/i);
+  });
+
+  it("marks every card that rests on it and ties each mark to the banner", async () => {
+    mockApi({ "/whatif/simulate": answer({ groups: [group], leading: true }) });
+    renderApp(link(0.05));
+    const note = await banner();
+    const marks = screen.getAllByRole("note");
+    expect(marks).toHaveLength(cards);
+    for (const mark of marks) {
+      expect(mark).toHaveAttribute("aria-describedby", note?.id);
+      expect(mark).toHaveTextContent("Reaction not measured");
+    }
+  });
+
+  it("names two groups in the words of the profile", async () => {
+    mockApi({
+      "/meta/schema": () => named,
+      "/whatif/simulate": answer({ groups: [group, other], leading: false }),
+    });
+    renderApp(link(0.05));
+    expect(await banner()).toHaveTextContent("rests on Alpha and Beta:");
+  });
+
+  it("moves focus to the break-even panel", async () => {
+    mockApi({ "/whatif/simulate": answer({ groups: [group], leading: true }) });
+    const user = userEvent.setup();
+    renderApp(link(0.05));
+    await banner();
+    await user.click(screen.getByRole("link", { name: "See the break-even below" }));
+    expect(document.activeElement?.id).toBe("robustness");
+    expect(document.activeElement).toContainElement(
+      screen.getByRole("heading", { name: "Does the rate change hold up?" }),
+    );
+  });
+
+  it("is silent when the answer has no field, whatever the fixture says", async () => {
+    mockApi({ "/whatif/simulate": answer(null) });
+    renderApp(link(0.05));
+    await screen.findByRole("region", { name: /^Probability / });
+    expect(screen.getByRole("status", { name: "Unmeasured reactions" })).toBeEmptyDOMElement();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+    expect(screen.queryByText(/rests on/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/measured/i, { selector: "main p, main span" })).toBeNull();
+  });
+
+  it("is silent when the field is absent", async () => {
+    const without: WhatIfResponse = { ...simulate };
+    delete without.unmeasured;
+    mockApi({ "/whatif/simulate": () => without });
+    renderApp(link(0.05));
+    await screen.findByRole("region", { name: /^Probability / });
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("does not appear without moved levers", async () => {
+    mockApi({ "/whatif/simulate": answer({ groups: [group], leading: true }) });
+    renderApp("/what-if");
+    await screen.findByText("No levers moved.");
+    expect(screen.queryByText(/rests on/)).not.toBeInTheDocument();
+    expect(screen.queryByRole("note")).not.toBeInTheDocument();
+  });
+
+  it("writes the same fact into the Excel report of the scenario", async () => {
+    const download = vi.mocked(downloadReport).mockResolvedValue();
+    mockApi({ "/whatif/simulate": answer({ groups: [group], leading: false }) });
+    const user = userEvent.setup();
+    renderApp(link(0.05));
+    await user.click(await screen.findByRole("button", { name: /^Show as table.*per month$/ }));
+    const table = screen.getByRole("region", { name: /per month$/ });
+    const root = table.parentElement as HTMLElement;
+    await user.click(within(root).getByRole("button", { name: "Export Excel" }));
+    const report = download.mock.lastCall?.[0] as Report;
+    const fact = report.facts.find(([name]) => name === "Not measured");
+    expect(fact?.[1]).toContain(`Part of the price effect rests on ${group}:`);
+    expect(fact?.[1]).toContain(UNMEASURED_COVERAGE);
+  });
+
+  it("leaves the Excel report alone when nothing is unmeasured", async () => {
+    const download = vi.mocked(downloadReport).mockResolvedValue();
+    mockApi({ "/whatif/simulate": answer(null) });
+    const user = userEvent.setup();
+    renderApp(link(0.05));
+    await user.click(await screen.findByRole("button", { name: /^Show as table.*per month$/ }));
+    const root = screen.getByRole("region", { name: /per month$/ }).parentElement as HTMLElement;
+    await user.click(within(root).getByRole("button", { name: "Export Excel" }));
+    const report = download.mock.lastCall?.[0] as Report;
+    expect(report.facts.map(([name]) => name)).not.toContain("Not measured");
   });
 });
