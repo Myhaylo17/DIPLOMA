@@ -14,7 +14,10 @@ from kpitree.api.context import AppState, load_catalogs
 from kpitree.api.errors import install_error_handlers
 from kpitree.api.routes import (
     audit,
+    backtest,
     benchmarks,
+    blast,
+    concentration,
     decomposition,
     health,
     lineage,
@@ -22,6 +25,7 @@ from kpitree.api.routes import (
     overview,
     quality,
     releases,
+    surface,
     whatif,
 )
 from kpitree.api.scenarios import ScenarioStore
@@ -80,11 +84,15 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health.router, prefix=API_PREFIX)
     app.include_router(meta.router, prefix=API_PREFIX)
     app.include_router(decomposition.router, prefix=API_PREFIX)
+    app.include_router(concentration.router, prefix=API_PREFIX)
     app.include_router(whatif.router, prefix=API_PREFIX)
+    app.include_router(surface.router, prefix=API_PREFIX)
+    app.include_router(backtest.router, prefix=API_PREFIX)
     app.include_router(overview.router, prefix=API_PREFIX)
     app.include_router(audit.router, prefix=API_PREFIX)
     app.include_router(releases.router, prefix=API_PREFIX)
     app.include_router(benchmarks.router, prefix=API_PREFIX)
     app.include_router(quality.router, prefix=API_PREFIX)
+    app.include_router(blast.router, prefix=API_PREFIX)
     app.include_router(lineage.router, prefix=API_PREFIX)
     return app

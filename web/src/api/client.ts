@@ -17,12 +17,14 @@ export class ApiError extends Error {
   }
 }
 
-type QueryValue = string | number | boolean | null | undefined;
+type QueryValue = string | number | boolean | readonly string[] | null | undefined;
 
 export function buildUrl(path: string, query: Record<string, QueryValue> = {}): string {
   const params = new URLSearchParams();
   for (const [name, value] of Object.entries(query)) {
-    if (value !== null && value !== undefined && value !== "") params.set(name, String(value));
+    // A list repeats the parameter, as the API reads it; an empty one is left out.
+    if (Array.isArray(value)) for (const item of value) params.append(name, String(item));
+    else if (value !== null && value !== undefined && value !== "") params.set(name, String(value));
   }
   const text = params.toString();
   return `${API_ROOT}${path}${text ? `?${text}` : ""}`;

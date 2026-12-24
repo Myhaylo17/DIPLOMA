@@ -10,6 +10,7 @@ from typing import Any
 
 import duckdb
 import pytest
+import yaml
 from fastapi.testclient import TestClient
 
 from api.conftest import API
@@ -292,11 +293,9 @@ def test_a_profile_without_the_block_has_no_materiality(api_cfg: Settings, tmp_p
     profiles = tmp_path / "profiles"
     profiles.mkdir()
     for source in api_cfg.profiles_dir.glob("*.yaml"):
-        text = source.read_text(encoding="utf-8")
-        (profiles / source.name).write_text(
-            "".join(ln for ln in text.splitlines(keepends=True) if not ln.startswith("quality:")),
-            encoding="utf-8",
-        )
+        profile = yaml.safe_load(source.read_text(encoding="utf-8"))
+        del profile["quality"]
+        (profiles / source.name).write_text(yaml.safe_dump(profile), encoding="utf-8")
     cfg = api_cfg.model_copy(
         update={"profiles_dir": profiles, "app_state_db": tmp_path / "s.sqlite"}
     )

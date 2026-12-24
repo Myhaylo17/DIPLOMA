@@ -137,6 +137,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/decomposition/concentration": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Concentration
+         * @description Total → factor → dimensions of a decomposition, and whether the change is localized in a few
+         *     segments or systemic (Herfindahl index and share of the top fifth against their size).
+         */
+        get: operations["decomposition_concentration"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/health": {
         parameters: {
             query?: never;
@@ -169,6 +190,29 @@ export interface paths {
          * @description Graph Raw → Bronze → DQ Gate → Silver → Gold → Metrics from the contracts and the profile.
          */
         get: operations["lineage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/lineage/blast-radius": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Blast Radius
+         * @description Rows and value that the selected error rules hold back, along the lineage graph.
+         *
+         *     The amount is a phantom value that would enter the KPI, not lost revenue. Without `rules` only
+         *     the catalogue of the rules is returned.
+         */
+        get: operations["lineage_blast_radius"];
         put?: never;
         post?: never;
         delete?: never;
@@ -283,6 +327,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatif/backtest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Backtest
+         * @description A past period predicted from what was known before it, against what happened, and the error
+         *     split into volume, price and cost rates (LMDI, zero residual).
+         */
+        get: operations["whatif_backtest"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/whatif/scenarios": {
         parameters: {
             query?: never;
@@ -330,6 +395,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatif/surface": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Surface
+         * @description Change of revenue and profit over a grid of two levers, with the break-even line and how far
+         *     each cell can be relied on.
+         *
+         *     Every cell is the point estimate of `/whatif/simulate` for the same levers, without noise.
+         */
+        post: operations["whatif_surface"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -367,6 +455,156 @@ export interface components {
             step: number | null;
         };
         /**
+         * BacktestElasticityOut
+         * @description Elasticity known before the horizon, and in hindsight, with 95 % intervals.
+         */
+        BacktestElasticityOut: {
+            ci95_high: components["schemas"]["Num"];
+            ci95_low: components["schemas"]["Num"];
+            estimate: components["schemas"]["Num"];
+            /** Group */
+            group: string;
+            hindsight: components["schemas"]["Num"];
+            hindsight_high: components["schemas"]["Num"];
+            hindsight_low: components["schemas"]["Num"];
+            /** Unmeasured */
+            unmeasured: boolean;
+        };
+        /**
+         * BacktestGroupOut
+         * @description Revenue of one elasticity group over the horizon.
+         */
+        BacktestGroupOut: {
+            actual: components["schemas"]["Num"];
+            /** Group */
+            group: string;
+            predicted: components["schemas"]["Num"];
+            wape: components["schemas"]["Num"] | null;
+        };
+        /**
+         * BacktestLeverOut
+         * @description A realised change replayed as a lever.
+         */
+        BacktestLeverOut: {
+            /** Extrapolated */
+            extrapolated: boolean | null;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "capacity";
+            /** Lever */
+            lever: string;
+            /** Lever Label */
+            lever_label: string;
+            /** Outside Slider */
+            outside_slider: boolean;
+            value: components["schemas"]["Num"] | null;
+        };
+        /**
+         * BacktestMonthOut
+         * @description One month of the horizon.
+         */
+        BacktestMonthOut: {
+            actual: components["schemas"]["Num"];
+            /**
+             * Base Month
+             * Format: date
+             */
+            base_month: string;
+            high: components["schemas"]["Num"];
+            /** Inside */
+            inside: boolean;
+            low: components["schemas"]["Num"];
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            predicted: components["schemas"]["Num"];
+        };
+        /**
+         * BacktestOut
+         * @description The replay.
+         */
+        BacktestOut: {
+            base: components["schemas"]["PeriodOut"];
+            /** Elasticity */
+            elasticity: components["schemas"]["BacktestElasticityOut"][];
+            /** Groups */
+            groups: components["schemas"]["BacktestGroupOut"][];
+            /** Levers */
+            levers: components["schemas"]["BacktestLeverOut"][];
+            profit: components["schemas"]["BacktestOutcomeOut"] | null;
+            revenue: components["schemas"]["BacktestOutcomeOut"];
+            /** Season Matched */
+            season_matched: boolean;
+            training: components["schemas"]["PeriodOut"];
+            /** Unmeasured */
+            unmeasured: string[];
+        };
+        /**
+         * BacktestOutcomeOut
+         * @description Forecast against actual for one output; predicted + terms = actual.
+         */
+        BacktestOutcomeOut: {
+            actual: components["schemas"]["Num"];
+            base: components["schemas"]["Num"];
+            bias: components["schemas"]["Num"] | null;
+            error: components["schemas"]["Num"];
+            /** Months */
+            months: components["schemas"]["BacktestMonthOut"][];
+            months_inside: components["schemas"]["Num"];
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "revenue" | "profit";
+            predicted: components["schemas"]["Num"];
+            residual: components["schemas"]["Num"];
+            /** Terms */
+            terms: components["schemas"]["BacktestTermOut"][];
+            wape: components["schemas"]["Num"] | null;
+            wape_cells: components["schemas"]["Num"] | null;
+        };
+        /**
+         * BacktestResponse
+         * @description Would the model have predicted a period we already know?
+         */
+        BacktestResponse: {
+            /** Data Version */
+            data_version: string;
+            horizon: components["schemas"]["PeriodOut"] | null;
+            /** Message */
+            message: string | null;
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            /** Profile */
+            profile: string;
+            result: components["schemas"]["BacktestOut"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "ok" | "insufficient_history";
+        };
+        /**
+         * BacktestTermOut
+         * @description A component of actual minus forecast.
+         */
+        BacktestTermOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "volume" | "price" | "cost_drift" | "entry_exit";
+            /** Label */
+            label: string;
+            value: components["schemas"]["Num"];
+        };
+        /**
          * BatchOut
          * @description Counts of one batch (or the sum over all).
          */
@@ -386,6 +624,138 @@ export interface components {
         BenchmarksResponse: {
             /** Experiments */
             experiments: components["schemas"]["ExperimentOut"][];
+        };
+        /**
+         * BlastEdgeOut
+         * @description A lineage edge, in the order of `GET /lineage`.
+         */
+        BlastEdgeOut: {
+            /** Affected */
+            affected: boolean;
+            rows: components["schemas"]["Num"] | null;
+            /** Source */
+            source: string;
+            /** Target */
+            target: string;
+            value: components["schemas"]["Num"] | null;
+        };
+        /**
+         * BlastHealthOut
+         * @description Health Score now and with the selected rules off; the second one looks better.
+         */
+        BlastHealthOut: {
+            change: components["schemas"]["Num"] | null;
+            now: components["schemas"]["Num"] | null;
+            open: components["schemas"]["Num"] | null;
+            sla: components["schemas"]["Num"];
+        };
+        /**
+         * BlastMetricOut
+         * @description A metric of the profile over all complete months.
+         */
+        BlastMetricOut: {
+            base: components["schemas"]["Num"];
+            /**
+             * Effect
+             * @enum {string}
+             */
+            effect: "direct" | "partial" | "reached" | "unaffected";
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Reason */
+            reason: string;
+            share: components["schemas"]["Num"] | null;
+            /** Unit */
+            unit: string;
+            value: components["schemas"]["Num"] | null;
+        };
+        /**
+         * BlastNodeOut
+         * @description A lineage node; `id` is that of `GET /lineage`.
+         */
+        BlastNodeOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Layer */
+            layer: string;
+            /** Partial */
+            partial: boolean;
+            /** Reason */
+            reason: string;
+            rows: components["schemas"]["Num"] | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "origin" | "quantified" | "reached" | "unaffected";
+            value: components["schemas"]["Num"] | null;
+        };
+        /**
+         * BlastOut
+         * @description Impact of the selected rules.
+         */
+        BlastOut: {
+            /** Edges */
+            edges: components["schemas"]["BlastEdgeOut"][];
+            health: components["schemas"]["BlastHealthOut"];
+            /** Metrics */
+            metrics: components["schemas"]["BlastMetricOut"][];
+            /** Nodes */
+            nodes: components["schemas"]["BlastNodeOut"][];
+            totals: components["schemas"]["BlastTotalsOut"];
+        };
+        /**
+         * BlastResponse
+         * @description Catalogue of the error rules and, with a selection, what they hold back.
+         */
+        BlastResponse: {
+            blast: components["schemas"]["BlastOut"] | null;
+            /** Data Version */
+            data_version: string;
+            /** Measure */
+            measure: string | null;
+            /** Measure Label */
+            measure_label: string | null;
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            /** Profile */
+            profile: string;
+            /** Rules */
+            rules: components["schemas"]["BlastRuleOut"][];
+            /** Selected */
+            selected: string[];
+        };
+        /**
+         * BlastRuleOut
+         * @description An error rule with the rows it holds back.
+         */
+        BlastRuleOut: {
+            carried: components["schemas"]["Num"] | null;
+            /** Code */
+            code: string;
+            phantom: components["schemas"]["Num"] | null;
+            rows: components["schemas"]["Num"];
+            rows_counted: components["schemas"]["Num"] | null;
+            rows_unvalued: components["schemas"]["Num"] | null;
+            rows_valued: components["schemas"]["Num"] | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * BlastTotalsOut
+         * @description The selected rules together.
+         */
+        BlastTotalsOut: {
+            carried: components["schemas"]["Num"] | null;
+            phantom: components["schemas"]["Num"] | null;
+            rows: components["schemas"]["Num"];
+            rows_counted: components["schemas"]["Num"] | null;
+            rows_unvalued: components["schemas"]["Num"] | null;
+            rows_valued: components["schemas"]["Num"] | null;
         };
         /**
          * BridgeResponse
@@ -494,6 +864,110 @@ export interface components {
             notices: components["schemas"]["NoticeOut"][];
             /** Profile */
             profile: string;
+        };
+        /**
+         * ConcentratedSegmentOut
+         * @description One of the K segments with the largest absolute effect.
+         */
+        ConcentratedSegmentOut: {
+            effect: components["schemas"]["Num"];
+            /** Key */
+            key: {
+                [key: string]: string;
+            };
+            share: components["schemas"]["Num"];
+            size_share: components["schemas"]["Num"];
+        };
+        /**
+         * ConcentrationNodeOut
+         * @description A node of the hierarchy. `base` and `comparison` are those of the segments under it, so
+         *     every factor repeats the totals; `effect` and `share` add up to the parent's.
+         */
+        ConcentrationNodeOut: {
+            base: components["schemas"]["Num"];
+            comparison: components["schemas"]["Num"];
+            /** Dimension */
+            dimension: string | null;
+            effect: components["schemas"]["Num"];
+            /** Factor */
+            factor: string | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /**
+             * Level
+             * @enum {string}
+             */
+            level: "total" | "factor" | "entry_exit" | "dimension";
+            /** Parent */
+            parent: string | null;
+            /** Path */
+            path: {
+                [key: string]: string;
+            };
+            share: components["schemas"]["Num"] | null;
+            size: components["schemas"]["Num"];
+        };
+        /**
+         * ConcentrationResponse
+         * @description Where the change of a metric sits.
+         */
+        ConcentrationResponse: {
+            base: components["schemas"]["PeriodOut"];
+            change: components["schemas"]["Num"];
+            comparison: components["schemas"]["PeriodOut"];
+            /** Data Version */
+            data_version: string;
+            /** Dims */
+            dims: string[];
+            /** Metric Id */
+            metric_id: string;
+            /** Metric Label */
+            metric_label: string;
+            /** Nodes */
+            nodes: components["schemas"]["ConcentrationNodeOut"][];
+            not_drawn: components["schemas"]["Num"];
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            /** Profile */
+            profile: string;
+            residual: components["schemas"]["Num"];
+            /** Scopes */
+            scopes: components["schemas"]["ConcentrationScopeOut"][];
+            segments: components["schemas"]["Num"];
+            /** Table */
+            table: string;
+            /** Unit */
+            unit: string;
+            /** Zero Mode */
+            zero_mode: string;
+        };
+        /**
+         * ConcentrationScopeOut
+         * @description Concentration of the total change or of one factor over the segments.
+         */
+        ConcentrationScopeOut: {
+            effect: components["schemas"]["Num"];
+            effective: components["schemas"]["Num"] | null;
+            excess: components["schemas"]["Num"] | null;
+            gross: components["schemas"]["Num"];
+            hhi: components["schemas"]["Num"] | null;
+            hhi_floor: components["schemas"]["Num"] | null;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** Top */
+            top: components["schemas"]["ConcentratedSegmentOut"][];
+            top_count: components["schemas"]["Num"];
+            top_share: components["schemas"]["Num"] | null;
+            top_size_share: components["schemas"]["Num"] | null;
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "localized" | "systemic" | "no_change" | "too_few_segments";
         };
         /**
          * CurrencyOut
@@ -1953,6 +2427,140 @@ export interface components {
             value: components["schemas"]["Num"];
         };
         /**
+         * SurfaceAxisIn
+         * @description The lever value that an axis varies; `key` is a dimension value or "*".
+         */
+        SurfaceAxisIn: {
+            /** Key */
+            key: string;
+            /** Lever */
+            lever: string;
+        };
+        /**
+         * SurfaceAxisOut
+         * @description Values of one axis, ascending, 0 included.
+         */
+        SurfaceAxisOut: {
+            /** Dimension */
+            dimension: string | null;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "capacity" | "demand" | "cost";
+            /** Lever */
+            lever: string;
+            /** Lever Label */
+            lever_label: string;
+            /** Values */
+            values: components["schemas"]["Num"][];
+        };
+        /**
+         * SurfaceCellOut
+         * @description Change against the baseline at `(x.values[ix], y.values[iy])`, point estimate.
+         */
+        SurfaceCellOut: {
+            /** Borders */
+            borders: boolean;
+            /** Ix */
+            ix: number;
+            /** Iy */
+            iy: number;
+            profit: components["schemas"]["Num"] | null;
+            /**
+             * Reliability
+             * @enum {string}
+             */
+            reliability: "unidentified_elasticity" | "extrapolated" | "reaction_ignored" | "in_observed_range";
+            revenue: components["schemas"]["Num"];
+            /** Safe */
+            safe: boolean;
+        };
+        /**
+         * SurfaceContourOut
+         * @description Break-even line of one output; empty when the sign does not change on the grid.
+         */
+        SurfaceContourOut: {
+            /** Lines */
+            lines: components["schemas"]["SurfaceLineOut"][];
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "revenue" | "profit";
+        };
+        /**
+         * SurfaceLineOut
+         * @description A piece of the break-even line in lever units.
+         */
+        SurfaceLineOut: {
+            x0: components["schemas"]["Num"];
+            x1: components["schemas"]["Num"];
+            y0: components["schemas"]["Num"];
+            y1: components["schemas"]["Num"];
+        };
+        /**
+         * SurfaceRequest
+         * @description A scenario and two axes. An axis overrides the same (lever, key) in `levers`.
+         */
+        SurfaceRequest: {
+            /** Filters */
+            filters?: {
+                [key: string]: string[];
+            };
+            /** Levers */
+            levers?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * Size
+             * @default 15
+             */
+            size: number;
+            /**
+             * Use Elasticity
+             * @default true
+             */
+            use_elasticity: boolean;
+            x: components["schemas"]["SurfaceAxisIn"];
+            y: components["schemas"]["SurfaceAxisIn"];
+        };
+        /**
+         * SurfaceResponse
+         * @description Grid of point estimates over two levers; the cells go by rows of ``y``, then ``x``.
+         *
+         *     ``output`` is profit when the profile has costs; ``safe`` and ``borders`` refer to it.
+         */
+        SurfaceResponse: {
+            /** Baseline Months */
+            baseline_months: string[];
+            /** Cells */
+            cells: components["schemas"]["SurfaceCellOut"][];
+            /** Contours */
+            contours: components["schemas"]["SurfaceContourOut"][];
+            /** Data Version */
+            data_version: string;
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "revenue" | "profit";
+            /** Profile */
+            profile: string;
+            /** Unidentified Groups */
+            unidentified_groups: string[];
+            /** Use Elasticity */
+            use_elasticity: boolean;
+            x: components["schemas"]["SurfaceAxisOut"];
+            y: components["schemas"]["SurfaceAxisOut"];
+        };
+        /**
          * TermOut
          * @description A signed term of an additive metric.
          */
@@ -2576,6 +3184,67 @@ export interface operations {
             };
         };
     };
+    decomposition_concentration: {
+        parameters: {
+            query?: {
+                metric_id?: string | null;
+                base_from?: string | null;
+                base_to?: string | null;
+                period_from?: string | null;
+                period_to?: string | null;
+                /** @description Filters as JSON, e.g. {"class": ["SUV"], "branch": ["BR01"]}. */
+                filters?: string | null;
+                /** @description LMDI zero handling: `entry_exit` (default) or `delta` (1e-10). */
+                zero_mode?: "entry_exit" | "delta";
+                /** @description Order of the segment dimensions in the hierarchy; repeat per level. */
+                dims?: string[] | null;
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConcentrationResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     health: {
         parameters: {
             query?: {
@@ -2647,6 +3316,58 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LineageResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    lineage_blast_radius: {
+        parameters: {
+            query?: {
+                /** @description Codes of error rules to switch off; repeat the parameter for several. */
+                rules?: string[] | null;
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BlastResponse"];
                 };
             };
             /** @description Unknown profile, scenario or explain key */
@@ -2942,6 +3663,62 @@ export interface operations {
             };
         };
     };
+    whatif_backtest: {
+        parameters: {
+            query?: {
+                /** @description First month of the horizon; the default when omitted. */
+                horizon_from?: string | null;
+                /** @description First day after the horizon. */
+                horizon_to?: string | null;
+                /** @description Filters as JSON, e.g. {"class": ["SUV"], "branch": ["BR01"]}. */
+                filters?: string | null;
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BacktestResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     scenarios_list: {
         parameters: {
             query?: {
@@ -3069,6 +3846,60 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WhatIfResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    whatif_surface: {
+        parameters: {
+            query?: {
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SurfaceRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SurfaceResponse"];
                 };
             };
             /** @description Unknown profile, scenario or explain key */

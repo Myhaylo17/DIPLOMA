@@ -16,7 +16,7 @@ import { Button } from "@/components/ui/button";
 import { month, number, percent, period } from "@/lib/format";
 import type { ReportScope } from "@/shell/useReport";
 import { dimensionLabel, metricLabel, useApp, valueLabel, valueWithId } from "@/state/appContext";
-import { encodeLevers, parseLevers } from "@/state/urlState";
+import { encodeLevers, type Levers, parseLevers } from "@/state/urlState";
 import {
   fanOption,
   TORNADO_ROW,
@@ -29,6 +29,7 @@ import { describeLevers, EVERYTHING, keyLabel, LeverPanel } from "./LeverPanel";
 import { outcomesOf, ResultCards } from "./ResultCards";
 import { elasticityDimension, RobustnessPanel } from "./RobustnessPanel";
 import { SavedScenarios, SaveScenario } from "./Scenarios";
+import { SurfacePanel } from "./SurfacePanel";
 import { UNMEASURED_COVERAGE, unmeasuredStatement } from "./unmeasured";
 import { useLeverDraft } from "./useLeverDraft";
 
@@ -294,7 +295,14 @@ function TornadoPanel({ data, selected, label, step }: OutcomePanelProps & { ste
   );
 }
 
-function Results({ data, moved }: { data: Simulation; moved: boolean }) {
+interface ResultsProps {
+  data: Simulation;
+  moved: boolean;
+  draft: Levers;
+  onMove: (lever: string, key: string, value: number) => void;
+}
+
+function Results({ data, moved, draft, onMove }: ResultsProps) {
   const { meta } = useApp();
   const outcomes = outcomesOf(data);
   const [picked, setPicked] = useState<OutcomeId | null>(null);
@@ -333,6 +341,7 @@ function Results({ data, moved }: { data: Simulation; moved: boolean }) {
         label={label}
         step={meta.whatif?.tornado_step ?? 0}
       />
+      <SurfacePanel data={data} outcome={selected} draft={draft} onMove={onMove} />
       {data.use_elasticity && <ElasticityPanel data={data} />}
       <section className="rounded-card border border-line bg-surface px-4 py-3 text-sm">
         <h2 className="font-medium">How to read the intervals</h2>
@@ -386,7 +395,14 @@ export function WhatIfPage() {
           />
         ) : (
           <QueryState query={query} height={640}>
-            {(d) => <Results data={d} moved={encodeLevers(d.request.levers ?? {}) !== undefined} />}
+            {(d) => (
+              <Results
+                data={d}
+                moved={encodeLevers(d.request.levers ?? {}) !== undefined}
+                draft={draft}
+                onMove={move}
+              />
+            )}
           </QueryState>
         )}
         <SavedScenarios />

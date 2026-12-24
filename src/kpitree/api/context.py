@@ -230,7 +230,7 @@ def parse_filters(text: str | None) -> dict[str, list[str]]:
     )
     try:
         data: Any = json.loads(text)
-    except ValueError as exc:
+    except (ValueError, RecursionError) as exc:  # RecursionError: nested too deeply
         raise bad from exc
     if not isinstance(data, dict):
         raise bad

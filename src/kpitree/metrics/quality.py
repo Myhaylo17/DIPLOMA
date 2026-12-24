@@ -235,7 +235,7 @@ class QuarantineValue:
     query: Query
 
 
-def _quantity_term(index: int) -> str:
+def quantity_term(index: int) -> str:
     return (
         "CAST(TRY_CAST(json_extract_string(payload, "
         f"CAST($quantity_path_{index} AS VARCHAR)) AS INTEGER) AS BIGINT)"
@@ -254,7 +254,7 @@ def quarantine_value(
     The fields are JSON keys of the raw payload, bound as ``$.<field>`` paths; the text of the
     query depends only on how many quantity fields there are.
     """
-    terms = [_quantity_term(i) for i in range(len(quality.quantity_fields))]
+    terms = [quantity_term(i) for i in range(len(quality.quantity_fields))]
     text = statement("kpitree.metrics", _FILE, "quarantine_value", folder="queries")
     params: dict[str, object] = {
         "batch_id": batch_id,

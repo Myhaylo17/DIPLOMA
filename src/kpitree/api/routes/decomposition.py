@@ -801,7 +801,7 @@ def _bad_node() -> ApiError:
 def explain_decomposition(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/decomposition`` by recomputing it."""
     metric, periods, filters, zero_mode = parse_params(params)
-    check_metric(ctx.catalog, metric)
+    metric = check_metric(ctx.catalog, metric)
     res = run_decomposition(ctx, metric, periods, filters, zero_mode)
     keys = decomposition_maker(
         "decomp", ctx.catalog.profile.id, metric, periods, filters, zero_mode
@@ -988,7 +988,7 @@ def _seg_text(cat: Catalog, key: Mapping[str, str]) -> str:
 def explain_compare(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/decomposition/compare`` by recomputing it."""
     metric, periods, filters, _ = parse_params(params)
-    check_metric(ctx.catalog, metric)
+    metric = check_metric(ctx.catalog, metric)
     res = run_compare(ctx, metric, periods, filters)
     keys = decomposition_maker("compare", ctx.catalog.profile.id, metric, periods, filters, None)
     body = build_compare(ctx, res, keys)

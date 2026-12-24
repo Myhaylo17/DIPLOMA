@@ -50,6 +50,23 @@ export type QuarantineResponse = S["QuarantineResponse"];
 export type QuarantineItem = S["QuarantineItem"];
 export type BenchmarksResponse = S["BenchmarksResponse"];
 export type Experiment = S["ExperimentOut"];
+export type BlastResponse = S["BlastResponse"];
+export type BlastResult = S["BlastOut"];
+export type BlastRule = S["BlastRuleOut"];
+export type BlastNode = S["BlastNodeOut"];
+export type BlastEdge = S["BlastEdgeOut"];
+export type BlastMetric = S["BlastMetricOut"];
+export type SurfaceRequest = S["SurfaceRequest"];
+export type SurfaceResponse = S["SurfaceResponse"];
+export type SurfaceAxis = S["SurfaceAxisOut"];
+export type SurfaceCell = S["SurfaceCellOut"];
+export type ConcentrationResponse = S["ConcentrationResponse"];
+export type ConcentrationNode = S["ConcentrationNodeOut"];
+export type ConcentrationScope = S["ConcentrationScopeOut"];
+export type BacktestResponse = S["BacktestResponse"];
+export type Backtest = S["BacktestOut"];
+export type BacktestOutcome = S["BacktestOutcomeOut"];
+export type BacktestMonth = S["BacktestMonthOut"];
 export type ExplainResponse = S["ExplainResponse"];
 export type LineageResponse = S["LineageResponse"];
 
@@ -57,6 +74,11 @@ export type DecompositionQuery = NonNullable<operations["decomposition"]["parame
 export type OverviewQuery = NonNullable<operations["overview"]["parameters"]["query"]>;
 export type BridgeQuery = NonNullable<operations["decomposition_bridge"]["parameters"]["query"]>;
 export type CompareQuery = NonNullable<operations["decomposition_compare"]["parameters"]["query"]>;
+export type BlastQuery = NonNullable<operations["lineage_blast_radius"]["parameters"]["query"]>;
+export type ConcentrationQuery = NonNullable<
+  operations["decomposition_concentration"]["parameters"]["query"]
+>;
+export type BacktestQuery = NonNullable<operations["whatif_backtest"]["parameters"]["query"]>;
 export type PitQuery = NonNullable<operations["audit_pit"]["parameters"]["query"]>;
 export type ReleaseDiffQuery = NonNullable<operations["release_diff"]["parameters"]["query"]>;
 export type QuarantineQuery = NonNullable<operations["quality_quarantine"]["parameters"]["query"]>;

@@ -36,6 +36,11 @@ def _all_endpoints(c: TestClient) -> None:
     assert c.get(f"{API}/quality/quarantine").status_code == 200
     assert c.get(f"{API}/lineage").status_code == 200
     assert c.get(f"{API}/benchmarks").status_code == 200
+    assert c.get(f"{API}/lineage/blast-radius", params={"rules": ["R03"]}).status_code == 200
+    assert c.get(f"{API}/decomposition/concentration").status_code == 200
+    assert c.get(f"{API}/whatif/backtest").status_code == 200
+    axes = {"x": {"lever": "price", "key": "ECON"}, "y": {"lever": "demand", "key": "ECON"}}
+    assert c.post(f"{API}/whatif/surface", json=axes).status_code == 200
     sim = c.post(f"{API}/whatif/simulate", json={"levers": {"price": {"*": 0.05}}})
     assert sim.status_code == 200
     assert c.post(f"{API}/whatif/scenarios", json={"name": "x", "levers": {}}).status_code == 201

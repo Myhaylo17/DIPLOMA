@@ -14,11 +14,15 @@ from kpitree.api.explain import ExplainResponse, Explanation, to_response
 from kpitree.api.keys import parse_key
 from kpitree.api.routes import (
     audit,
+    backtest,
     benchmarks,
+    blast,
+    concentration,
     decomposition,
     overview,
     quality,
     releases,
+    surface,
     whatif,
 )
 from kpitree.metrics.lineage import LAYER_ORDER, build_graph
@@ -31,9 +35,13 @@ HANDLERS: dict[str, Handler] = {
     "decomp": decomposition.explain_decomposition,
     "compare": decomposition.explain_compare,
     "bridge": decomposition.explain_bridge,
+    "conc": concentration.explain_concentration,
     "whatif": whatif.explain_whatif,
+    "surface": surface.explain_surface,
+    "backtest": backtest.explain_backtest,
     "pit": audit.explain_pit,
     "dq": quality.explain_quality,
+    "blast": blast.explain_blast,
     "bench": benchmarks.explain_benchmark,
     "overview": overview.explain_overview,
     "release": releases.explain_release,

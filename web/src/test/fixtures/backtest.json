@@ -1,0 +1,1073 @@
+{
+  "profile": "car_rental",
+  "data_version": "cc6e01ce63bbe38a",
+  "status": "ok",
+  "message": null,
+  "horizon": {
+    "start": "2025-01-01",
+    "end": "2026-01-01",
+    "days": 365
+  },
+  "result": {
+    "base": {
+      "start": "2024-01-01",
+      "end": "2025-01-01",
+      "days": 366
+    },
+    "training": {
+      "start": "2023-01-01",
+      "end": "2025-01-01",
+      "days": 731
+    },
+    "season_matched": true,
+    "revenue": {
+      "output": "revenue",
+      "base": {
+        "value": 466747836.65000004,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.base"
+      },
+      "predicted": {
+        "value": 469556016.1866726,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.predicted"
+      },
+      "actual": {
+        "value": 492841962.5,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.actual"
+      },
+      "error": {
+        "value": 23285946.313327372,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.error"
+      },
+      "terms": [
+        {
+          "id": "volume",
+          "label": "Volume and capacity",
+          "value": {
+            "value": 26329542.633159567,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.fx.volume"
+          }
+        },
+        {
+          "id": "price",
+          "label": "Price and reaction to price",
+          "value": {
+            "value": -3043596.319832186,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.fx.price"
+          }
+        }
+      ],
+      "residual": {
+        "value": -7.450580596923828e-9,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.residual"
+      },
+      "wape": {
+        "value": 0.0486104501112294,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.wape"
+      },
+      "wape_cells": {
+        "value": 0.12907550536460857,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.wape_cells"
+      },
+      "bias": {
+        "value": -0.04724830287422498,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.bias"
+      },
+      "months_inside": {
+        "value": 3,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.months_inside"
+      },
+      "months": [
+        {
+          "month": "2025-01-01",
+          "base_month": "2024-01-01",
+          "predicted": {
+            "value": 36026177.38041192,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-01.predicted"
+          },
+          "actual": {
+            "value": 38670150.769999996,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-01.actual"
+          },
+          "low": {
+            "value": 34911623.78492603,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-01.low"
+          },
+          "high": {
+            "value": 37152613.673350856,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-01.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-02-01",
+          "base_month": "2024-02-01",
+          "predicted": {
+            "value": 30291143.291318137,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-02.predicted"
+          },
+          "actual": {
+            "value": 32591086.610000007,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-02.actual"
+          },
+          "low": {
+            "value": 29342864.090439066,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-02.low"
+          },
+          "high": {
+            "value": 31334868.333195016,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-02.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-03-01",
+          "base_month": "2024-03-01",
+          "predicted": {
+            "value": 35622182.71667863,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-03.predicted"
+          },
+          "actual": {
+            "value": 37973594.70999999,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-03.actual"
+          },
+          "low": {
+            "value": 34399315.263064824,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-03.low"
+          },
+          "high": {
+            "value": 36877832.50516197,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-03.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-04-01",
+          "base_month": "2024-04-01",
+          "predicted": {
+            "value": 36569633.0647476,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-04.predicted"
+          },
+          "actual": {
+            "value": 39317021.5,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-04.actual"
+          },
+          "low": {
+            "value": 35317380.92893628,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-04.low"
+          },
+          "high": {
+            "value": 37840668.03448901,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-04.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-05-01",
+          "base_month": "2024-05-01",
+          "predicted": {
+            "value": 41111281.92445427,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-05.predicted"
+          },
+          "actual": {
+            "value": 43698928.480000004,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-05.actual"
+          },
+          "low": {
+            "value": 39770505.670088954,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-05.low"
+          },
+          "high": {
+            "value": 42517054.93502986,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-05.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-06-01",
+          "base_month": "2024-06-01",
+          "predicted": {
+            "value": 41561926.67042723,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-06.predicted"
+          },
+          "actual": {
+            "value": 43134022.460000016,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-06.actual"
+          },
+          "low": {
+            "value": 40143358.39359444,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-06.low"
+          },
+          "high": {
+            "value": 43013456.60713015,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-06.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-07-01",
+          "base_month": "2024-07-01",
+          "predicted": {
+            "value": 44761439.30308563,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-07.predicted"
+          },
+          "actual": {
+            "value": 47048562.68,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-07.actual"
+          },
+          "low": {
+            "value": 43253124.55583282,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-07.low"
+          },
+          "high": {
+            "value": 46172870.96609758,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-07.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-08-01",
+          "base_month": "2024-08-01",
+          "predicted": {
+            "value": 44942559.18125919,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-08.predicted"
+          },
+          "actual": {
+            "value": 48014605.89,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-08.actual"
+          },
+          "low": {
+            "value": 43336397.01847012,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-08.low"
+          },
+          "high": {
+            "value": 46441879.72627924,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-08.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-09-01",
+          "base_month": "2024-09-01",
+          "predicted": {
+            "value": 41389865.86162012,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-09.predicted"
+          },
+          "actual": {
+            "value": 41454589.480000004,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-09.actual"
+          },
+          "low": {
+            "value": 40036192.51788733,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-09.low"
+          },
+          "high": {
+            "value": 42961010.4523743,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-09.high"
+          },
+          "inside": true
+        },
+        {
+          "month": "2025-10-01",
+          "base_month": "2024-10-01",
+          "predicted": {
+            "value": 40413227.31874959,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-10.predicted"
+          },
+          "actual": {
+            "value": 40077565.66,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-10.actual"
+          },
+          "low": {
+            "value": 39048738.34148046,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-10.low"
+          },
+          "high": {
+            "value": 41853352.59413521,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-10.high"
+          },
+          "inside": true
+        },
+        {
+          "month": "2025-11-01",
+          "base_month": "2024-11-01",
+          "predicted": {
+            "value": 36993826.42799521,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-11.predicted"
+          },
+          "actual": {
+            "value": 37684460.51,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-11.actual"
+          },
+          "low": {
+            "value": 35741951.76719977,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-11.low"
+          },
+          "high": {
+            "value": 38247510.8290216,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-11.high"
+          },
+          "inside": true
+        },
+        {
+          "month": "2025-12-01",
+          "base_month": "2024-12-01",
+          "predicted": {
+            "value": 39872753.045925036,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-12.predicted"
+          },
+          "actual": {
+            "value": 43177373.750000015,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-12.actual"
+          },
+          "low": {
+            "value": 38511149.59874696,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-12.low"
+          },
+          "high": {
+            "value": 41210505.97137097,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.month.2025-12.high"
+          },
+          "inside": false
+        }
+      ]
+    },
+    "profit": {
+      "output": "profit",
+      "base": {
+        "value": 67831598.1,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.base"
+      },
+      "predicted": {
+        "value": 46034594.224347666,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.predicted"
+      },
+      "actual": {
+        "value": 32250626.809999995,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.actual"
+      },
+      "error": {
+        "value": -13783967.414347671,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.error"
+      },
+      "terms": [
+        {
+          "id": "volume",
+          "label": "Volume and capacity",
+          "value": {
+            "value": 21689469.69155266,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.fx.volume"
+          }
+        },
+        {
+          "id": "price",
+          "label": "Price and reaction to price",
+          "value": {
+            "value": -2668821.766704799,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.fx.price"
+          }
+        },
+        {
+          "id": "cost_drift",
+          "label": "Cost rates",
+          "value": {
+            "value": -32804615.339195523,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.fx.cost_drift"
+          }
+        }
+      ],
+      "residual": {
+        "value": -9.313225746154785e-9,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.residual"
+      },
+      "wape": {
+        "value": 0.7193905769602574,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.wape"
+      },
+      "wape_cells": {
+        "value": 0.72587450726899,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.wape_cells"
+      },
+      "bias": {
+        "value": 0.4274015353423659,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.bias"
+      },
+      "months_inside": {
+        "value": 4,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.months_inside"
+      },
+      "months": [
+        {
+          "month": "2025-01-01",
+          "base_month": "2024-01-01",
+          "predicted": {
+            "value": 2839030.855900222,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-01.predicted"
+          },
+          "actual": {
+            "value": 1075570.2599999995,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-01.actual"
+          },
+          "low": {
+            "value": 1826468.6745759735,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-01.low"
+          },
+          "high": {
+            "value": 3867406.8587106583,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-01.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-02-01",
+          "base_month": "2024-02-01",
+          "predicted": {
+            "value": -289267.3809867202,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-02.predicted"
+          },
+          "actual": {
+            "value": -988115.4700000014,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-02.actual"
+          },
+          "low": {
+            "value": -1154986.9260043935,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-02.low"
+          },
+          "high": {
+            "value": 675202.1985037687,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-02.high"
+          },
+          "inside": true
+        },
+        {
+          "month": "2025-03-01",
+          "base_month": "2024-03-01",
+          "predicted": {
+            "value": 2593817.3758630166,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-03.predicted"
+          },
+          "actual": {
+            "value": 697037.1599999999,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-03.actual"
+          },
+          "low": {
+            "value": 1474662.0357550976,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-03.low"
+          },
+          "high": {
+            "value": 3734349.9388749776,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-03.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-04-01",
+          "base_month": "2024-04-01",
+          "predicted": {
+            "value": 4231808.584408202,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-04.predicted"
+          },
+          "actual": {
+            "value": 1169620.36,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-04.actual"
+          },
+          "low": {
+            "value": 3089422.2154102605,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-04.low"
+          },
+          "high": {
+            "value": 5384737.150850103,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-04.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-05-01",
+          "base_month": "2024-05-01",
+          "predicted": {
+            "value": 7177668.740594167,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-05.predicted"
+          },
+          "actual": {
+            "value": 3960933.83,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-05.actual"
+          },
+          "low": {
+            "value": 5955273.9795884965,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-05.low"
+          },
+          "high": {
+            "value": 8456123.392694565,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-05.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-06-01",
+          "base_month": "2024-06-01",
+          "predicted": {
+            "value": 8600341.48047176,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-06.predicted"
+          },
+          "actual": {
+            "value": 4555484.129999999,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-06.actual"
+          },
+          "low": {
+            "value": 7298980.321065606,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-06.low"
+          },
+          "high": {
+            "value": 9925888.250299372,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-06.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-07-01",
+          "base_month": "2024-07-01",
+          "predicted": {
+            "value": 10391614.156876843,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-07.predicted"
+          },
+          "actual": {
+            "value": 6647608.760000002,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-07.actual"
+          },
+          "low": {
+            "value": 9021148.20849415,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-07.low"
+          },
+          "high": {
+            "value": 11676798.595818428,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-07.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-08-01",
+          "base_month": "2024-08-01",
+          "predicted": {
+            "value": 5334803.159244403,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-08.predicted"
+          },
+          "actual": {
+            "value": 7518796.639999999,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-08.actual"
+          },
+          "low": {
+            "value": 3865276.3967601047,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-08.low"
+          },
+          "high": {
+            "value": 6704873.310613482,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-08.high"
+          },
+          "inside": false
+        },
+        {
+          "month": "2025-09-01",
+          "base_month": "2024-09-01",
+          "predicted": {
+            "value": 3455983.2501931726,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-09.predicted"
+          },
+          "actual": {
+            "value": 3070677.98,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-09.actual"
+          },
+          "low": {
+            "value": 2215516.502425742,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-09.low"
+          },
+          "high": {
+            "value": 4884702.881176643,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-09.high"
+          },
+          "inside": true
+        },
+        {
+          "month": "2025-10-01",
+          "base_month": "2024-10-01",
+          "predicted": {
+            "value": 1379690.7660077536,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-10.predicted"
+          },
+          "actual": {
+            "value": 988647.6399999992,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-10.actual"
+          },
+          "low": {
+            "value": 131181.68853192084,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-10.low"
+          },
+          "high": {
+            "value": 2695122.0088618617,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-10.high"
+          },
+          "inside": true
+        },
+        {
+          "month": "2025-11-01",
+          "base_month": "2024-11-01",
+          "predicted": {
+            "value": -524512.3460153954,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-11.predicted"
+          },
+          "actual": {
+            "value": 9835.000000000058,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-11.actual"
+          },
+          "low": {
+            "value": -1667298.4293356712,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-11.low"
+          },
+          "high": {
+            "value": 628923.7745074807,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-11.high"
+          },
+          "inside": true
+        },
+        {
+          "month": "2025-12-01",
+          "base_month": "2024-12-01",
+          "predicted": {
+            "value": 843615.5817902457,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-12.predicted"
+          },
+          "actual": {
+            "value": 3544530.5200000005,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-12.actual"
+          },
+          "low": {
+            "value": -410707.4333166117,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-12.low"
+          },
+          "high": {
+            "value": 2074118.1183982207,
+            "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-12.high"
+          },
+          "inside": false
+        }
+      ]
+    },
+    "levers": [
+      {
+        "lever": "price",
+        "lever_label": "Price Δ",
+        "kind": "price",
+        "key": "COMP",
+        "value": {
+          "value": 0.055082105732320086,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.0.value"
+        },
+        "outside_slider": false,
+        "extrapolated": false
+      },
+      {
+        "lever": "price",
+        "lever_label": "Price Δ",
+        "kind": "price",
+        "key": "ECON",
+        "value": {
+          "value": 0.059273811788958186,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.1.value"
+        },
+        "outside_slider": false,
+        "extrapolated": false
+      },
+      {
+        "lever": "price",
+        "lever_label": "Price Δ",
+        "kind": "price",
+        "key": "PREM",
+        "value": {
+          "value": 0.05549208904605529,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.2.value"
+        },
+        "outside_slider": false,
+        "extrapolated": false
+      },
+      {
+        "lever": "price",
+        "lever_label": "Price Δ",
+        "kind": "price",
+        "key": "SUV",
+        "value": {
+          "value": 0.01370696921384873,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.3.value"
+        },
+        "outside_slider": false,
+        "extrapolated": false
+      },
+      {
+        "lever": "price",
+        "lever_label": "Price Δ",
+        "kind": "price",
+        "key": "VAN",
+        "value": {
+          "value": 0.03867803813374282,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.4.value"
+        },
+        "outside_slider": false,
+        "extrapolated": false
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR01",
+        "value": {
+          "value": 0.3232402541186974,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.5.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR02",
+        "value": {
+          "value": 0.005715846764872801,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.6.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR03",
+        "value": {
+          "value": -0.027128516658390556,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.7.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR04",
+        "value": {
+          "value": 0.003155601132914132,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.8.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR05",
+        "value": {
+          "value": -0.0006333137603771188,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.9.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR06",
+        "value": {
+          "value": 0.013758398499811086,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.10.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR07",
+        "value": {
+          "value": 0.003283740034126126,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.11.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR08",
+        "value": {
+          "value": 0.013435555118601838,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.12.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      },
+      {
+        "lever": "fleet",
+        "lever_label": "Fleet Size Δ",
+        "kind": "capacity",
+        "key": "BR09",
+        "value": {
+          "value": -0.015671813682899716,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=lever.13.value"
+        },
+        "outside_slider": false,
+        "extrapolated": null
+      }
+    ],
+    "elasticity": [
+      {
+        "group": "COMP",
+        "estimate": {
+          "value": -0.9309974720394656,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.0.estimate"
+        },
+        "ci95_low": {
+          "value": -1.251465577210235,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.0.ci95_low"
+        },
+        "ci95_high": {
+          "value": -0.6105293668686962,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.0.ci95_high"
+        },
+        "hindsight": {
+          "value": -1.2921241084985706,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.0.hindsight"
+        },
+        "hindsight_low": {
+          "value": -1.5514910532837247,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.0.hindsight_low"
+        },
+        "hindsight_high": {
+          "value": -1.0327571637134165,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.0.hindsight_high"
+        },
+        "unmeasured": false
+      },
+      {
+        "group": "ECON",
+        "estimate": {
+          "value": -1.019178725947444,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.1.estimate"
+        },
+        "ci95_low": {
+          "value": -1.575725132595028,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.1.ci95_low"
+        },
+        "ci95_high": {
+          "value": -0.46263231929986015,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.1.ci95_high"
+        },
+        "hindsight": {
+          "value": -1.5083005083002343,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.1.hindsight"
+        },
+        "hindsight_low": {
+          "value": -1.8461290510426287,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.1.hindsight_low"
+        },
+        "hindsight_high": {
+          "value": -1.17047196555784,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.1.hindsight_high"
+        },
+        "unmeasured": false
+      },
+      {
+        "group": "PREM",
+        "estimate": {
+          "value": -0.8095842988951203,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.2.estimate"
+        },
+        "ci95_low": {
+          "value": -1.200985744975212,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.2.ci95_low"
+        },
+        "ci95_high": {
+          "value": -0.4181828528150286,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.2.ci95_high"
+        },
+        "hindsight": {
+          "value": -0.6445819429254686,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.2.hindsight"
+        },
+        "hindsight_low": {
+          "value": -1.0108220846711347,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.2.hindsight_low"
+        },
+        "hindsight_high": {
+          "value": -0.27834180117980234,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.2.hindsight_high"
+        },
+        "unmeasured": false
+      },
+      {
+        "group": "SUV",
+        "estimate": {
+          "value": -0.06739060470581659,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.3.estimate"
+        },
+        "ci95_low": {
+          "value": -0.4476087192076901,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.3.ci95_low"
+        },
+        "ci95_high": {
+          "value": 0.3128275097960569,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.3.ci95_high"
+        },
+        "hindsight": {
+          "value": -0.060948449547682415,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.3.hindsight"
+        },
+        "hindsight_low": {
+          "value": -0.4009079680037633,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.3.hindsight_low"
+        },
+        "hindsight_high": {
+          "value": 0.2790110689083985,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.3.hindsight_high"
+        },
+        "unmeasured": true
+      },
+      {
+        "group": "VAN",
+        "estimate": {
+          "value": -0.9968090814011754,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.4.estimate"
+        },
+        "ci95_low": {
+          "value": -1.3467577746108699,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.4.ci95_low"
+        },
+        "ci95_high": {
+          "value": -0.646860388191481,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.4.ci95_high"
+        },
+        "hindsight": {
+          "value": -0.7905594017680289,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.4.hindsight"
+        },
+        "hindsight_low": {
+          "value": -1.147060900859771,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.4.hindsight_low"
+        },
+        "hindsight_high": {
+          "value": -0.43405790267628663,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=elasticity.4.hindsight_high"
+        },
+        "unmeasured": false
+      }
+    ],
+    "unmeasured": ["SUV"],
+    "groups": [
+      {
+        "group": "COMP",
+        "predicted": {
+          "value": 98610429.44139872,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.0.predicted"
+        },
+        "actual": {
+          "value": 98696741.48000002,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.0.actual"
+        },
+        "wape": {
+          "value": 0.031845660803895476,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.0.wape"
+        }
+      },
+      {
+        "group": "ECON",
+        "predicted": {
+          "value": 80490912.4709599,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.1.predicted"
+        },
+        "actual": {
+          "value": 80454599.16,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.1.actual"
+        },
+        "wape": {
+          "value": 0.02603820787037175,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.1.wape"
+        }
+      },
+      {
+        "group": "PREM",
+        "predicted": {
+          "value": 71982118.93451558,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.2.predicted"
+        },
+        "actual": {
+          "value": 78407829.17,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.2.actual"
+        },
+        "wape": {
+          "value": 0.09900112268930258,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.2.wape"
+        }
+      },
+      {
+        "group": "SUV",
+        "predicted": {
+          "value": 141659253.72567254,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.3.predicted"
+        },
+        "actual": {
+          "value": 152542083.22,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.3.actual"
+        },
+        "wape": {
+          "value": 0.07395254706478362,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.3.wape"
+        }
+      },
+      {
+        "group": "VAN",
+        "predicted": {
+          "value": 76813301.61412589,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.4.predicted"
+        },
+        "actual": {
+          "value": 82740709.46999998,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.4.actual"
+        },
+        "wape": {
+          "value": 0.07443353177394166,
+          "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=group.4.wape"
+        }
+      }
+    ]
+  },
+  "notices": [
+    {
+      "code": "known_decisions",
+      "message": "Prices and capacity of the horizon are taken as known. The average price also reflects discounts and mix, not only decisions.",
+      "context": {}
+    },
+    {
+      "code": "no_trend",
+      "message": "The model has no trend: growth, inflation and events shared by all segments appear as volume.",
+      "context": {}
+    },
+    {
+      "code": "hindsight_estimate",
+      "message": "The split between volume and price uses an elasticity estimated with the horizon included. It is an estimate too.",
+      "context": {}
+    },
+    {
+      "code": "interval_scope",
+      "message": "The 90 % interval covers the elasticity and monthly noise, not a change of the market.",
+      "context": {}
+    },
+    {
+      "code": "unmeasured_groups",
+      "message": "For these groups an interval contains 0, so their split between volume and price is not reliable.",
+      "context": {
+        "groups": ["SUV"]
+      }
+    }
+  ]
+}

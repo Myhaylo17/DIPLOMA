@@ -46,6 +46,13 @@ export const NO_SCOPE = {
   audit_id: undefined,
   base_version: undefined,
   release_month: undefined,
+  rules: undefined,
+  map_x: undefined,
+  map_y: undefined,
+  conc_dims: undefined,
+  conc_scope: undefined,
+  backtest_from: undefined,
+  backtest_to: undefined,
 } as const;
 
 /** Parses `filters`; `null` when the text is not a map of non-empty string lists. */

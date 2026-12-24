@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Navigate, type RouteObject } from "react-router-dom";
+import { BacktestPage } from "@/features/backtest/BacktestPage";
 import { DecompositionPage } from "@/features/decomposition/DecompositionPage";
 import { LineagePage } from "@/features/lineage/LineagePage";
 import { MethodsPage } from "@/features/methods/MethodsPage";
@@ -18,6 +19,7 @@ const ELEMENTS: Record<keyof typeof PAGES, ReactNode> = {
   whatif: <WhatIfPage />,
   compare: <ScenarioComparisonPage />,
   pit: <PitPage />,
+  backtest: <BacktestPage />,
   releases: <ReleasesPage />,
   quality: <QualityPage />,
   lineage: <LineagePage />,

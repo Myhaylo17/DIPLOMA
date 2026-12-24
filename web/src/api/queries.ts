@@ -10,11 +10,17 @@ import {
 } from "@tanstack/react-query";
 import { ApiError, apiGet, apiPost, explainPath } from "./client";
 import type {
+  BacktestQuery,
+  BacktestResponse,
   BenchmarksResponse,
+  BlastQuery,
+  BlastResponse,
   BridgeQuery,
   BridgeResponse,
   CompareQuery,
   CompareResponse,
+  ConcentrationQuery,
+  ConcentrationResponse,
   DecompositionQuery,
   DecompositionResponse,
   ExplainResponse,
@@ -34,6 +40,8 @@ import type {
   ScenarioIn,
   ScenarioList,
   SimulateRequest,
+  SurfaceRequest,
+  SurfaceResponse,
   WhatIfResponse,
 } from "./types";
 
@@ -222,6 +230,41 @@ export const useLineageQuery = (profile: Profile, impact?: string) =>
   useQuery({
     queryKey: ["lineage", profile, impact],
     queryFn: ({ signal }) => apiGet<LineageResponse>("/lineage", { profile, impact }, signal),
+    placeholderData: keepPreviousData,
+  });
+
+/** Catalogue of the error rules and, with `rules`, what would pass if they were off (ADR-0022). */
+export const useBlastQuery = (query: BlastQuery, enabled = true) =>
+  useQuery({
+    enabled,
+    queryKey: ["blast", query],
+    queryFn: ({ signal }) => apiGet<BlastResponse>("/lineage/blast-radius", query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+/** Point estimates over two levers; `null` while the page has no pair of axes. */
+export const useSurfaceQuery = (profile: Profile, request: SurfaceRequest | null) =>
+  useQuery({
+    enabled: request !== null,
+    queryKey: ["surface", profile, request],
+    queryFn: ({ signal }) =>
+      apiPost<SurfaceResponse>("/whatif/surface", request, { profile }, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useConcentrationQuery = (query: ConcentrationQuery) =>
+  useQuery({
+    queryKey: ["concentration", query],
+    queryFn: ({ signal }) =>
+      apiGet<ConcentrationResponse>("/decomposition/concentration", query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useBacktestQuery = (query: BacktestQuery, enabled = true) =>
+  useQuery({
+    queryKey: ["backtest", query],
+    enabled,
+    queryFn: ({ signal }) => apiGet<BacktestResponse>("/whatif/backtest", query, signal),
     placeholderData: keepPreviousData,
   });
 

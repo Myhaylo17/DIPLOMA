@@ -154,6 +154,33 @@ class Levers:
 
 
 @dataclass(frozen=True)
+class LeverGrid:
+    """Lever values of many scenarios ("cells") at once: arrays of shape (cells, segments).
+
+    The values are fractions as in :class:`Levers`, with the same checks.
+    """
+
+    price: Array
+    capacity: Array
+    demand: Array
+    cost: Array
+
+    def __post_init__(self) -> None:
+        arrays = (self.price, self.capacity, self.demand, self.cost)
+        if any(a.ndim != 2 or a.shape != self.price.shape for a in arrays):
+            raise EngineError("grid arrays must be two-dimensional (cells, segments), one shape")
+        if any(not np.all(np.isfinite(a)) or np.any(a <= -1) for a in arrays):
+            raise EngineError("lever values must be finite and greater than -1 (-100 %)")
+
+    @classmethod
+    def of(cls, levers: Levers) -> LeverGrid:
+        """The grid of one cell."""
+        return cls(
+            levers.price[None], levers.capacity[None], levers.demand[None], levers.cost[None]
+        )
+
+
+@dataclass(frozen=True)
 class Model:
     """Demand response and uncertainty.
 
@@ -270,44 +297,65 @@ def scenario_seed(levers: Levers, *, n_draws: int, use_elasticity: bool, salt: s
     return int.from_bytes(h.digest()[:8], "little") >> 1
 
 
-def _check(base: Baseline, levers: Levers, model: Model) -> None:
-    if levers.price.shape[0] != base.available.shape[0]:
+def _check(base: Baseline, levers: Levers | LeverGrid, model: Model) -> None:
+    if levers.price.shape[-1] != base.available.shape[0]:
         raise EngineError("levers must have one value per baseline segment")
     if base.group.size and (base.group.min() < 0 or base.group.max() >= model.elasticity.size):
         raise EngineError("segment group outside the model's groups")
 
 
-def _evaluate(
-    base: Baseline, levers: Levers, eps: Array, noise: Array | None, cap_on: bool, u_cap: float
-) -> tuple[Outcome, Outcome | None, Array]:
-    """Baseline and scenario totals for draws of elasticity ``eps`` (draws x segments).
+def scenario_volume(
+    base: Baseline, levers: LeverGrid, eps: Array, u_cap: float | None
+) -> tuple[Array, Array]:
+    """``(A1, R1)``: available and rented days of the scenario, without noise.
 
-    ``noise`` has shape (draws, segments, months) or is ``None`` (point estimate, n = 1).
+    ``R1 = min(R0 (1 + p)^eps (1 + d), max(u_cap, R0 / A0) A1)``, ``A1 = A0 (1 + f)``, both of
+    shape (n, segments, months); ``eps`` is the elasticity per segment, ``u_cap=None`` no cap.
     """
-    a0, r0 = base.available[None], base.rented[None]
-    mult = ((1 + levers.price)[None, :] ** eps * (1 + levers.demand)[None, :])[:, :, None]
-    demand = r0 * mult
-    a1 = a0 * (1 + levers.capacity)[None, :, None]
-    if cap_on:
-        cap = np.maximum(u_cap, base.cap_utilization)[None]
-        expected = np.minimum(demand, cap * a1)
-    else:
-        expected = demand
+    mult = ((1 + levers.price) ** eps * (1 + levers.demand))[:, :, None]
+    demand: Array = base.rented[None] * mult
+    a1: Array = base.available[None] * (1 + levers.capacity)[:, :, None]
+    if u_cap is None:
+        return a1, demand
+    cap = np.maximum(u_cap, base.cap_utilization)[None]
+    return a1, np.minimum(demand, cap * a1)
+
+
+def scenario_profit(
+    base: Baseline, rented: Array, revenue: Array, available: Array, k: Array | float = 1.0
+) -> Array:
+    """``Rev - (c R + m Rev + o) k - r A k``: money after costs at the base rates times ``k``."""
+    assert base.unit_cost is not None and base.revenue_share is not None
+    assert base.fixed_rate is not None and base.other_cost is not None
+    c, m, o, r = base.unit_cost, base.revenue_share, base.other_cost, base.fixed_rate
+    out: Array = revenue - (c * rented + m * revenue + o) * k - r * available * k
+    return out
+
+
+def _evaluate(
+    base: Baseline,
+    levers: LeverGrid,
+    eps: Array,
+    noise: Array | None,
+    u_cap: float | None,
+) -> tuple[Outcome, Outcome | None, Array]:
+    """Baseline and scenario totals, shape (n, months) with ``n = max(cells, draws)``.
+
+    ``levers`` has ``cells`` rows and ``eps`` (elasticity per segment) ``draws`` rows; one of the
+    two is 1 (draws of one scenario, or cells at the point estimate). ``noise`` has shape
+    (draws, segments, months) or is ``None`` (point estimate, n = 1).
+    """
+    a1, expected = scenario_volume(base, levers, eps, u_cap)
     n = np.ones_like(expected) if noise is None else noise
-    r_b, r_s = r0 * n, expected * n
+    r_b, r_s = base.rented[None] * n, expected * n
     price0 = base.price[None]
     rev_b = r_b * price0
-    rev_s = r_s * price0 * (1 + levers.price)[None, :, None]
+    rev_s = r_s * price0 * (1 + levers.price)[:, :, None]
     revenue = Outcome(rev_b.sum(axis=1), rev_s.sum(axis=1), (rev_s - rev_b).sum(axis=1))
     profit = None
     if base.has_costs:
-        assert base.unit_cost is not None and base.revenue_share is not None
-        assert base.fixed_rate is not None and base.other_cost is not None
-        k = (1 + levers.cost)[None, :, None]
-        c, m = base.unit_cost[None], base.revenue_share[None]
-        o, r = base.other_cost[None], base.fixed_rate[None]
-        pr_b = rev_b - (c * r_b + m * rev_b + o) - r * a0
-        pr_s = rev_s - (c * r_s + m * rev_s + o) * k - r * a1 * k
+        pr_b = scenario_profit(base, r_b, rev_b, base.available[None])
+        pr_s = scenario_profit(base, r_s, rev_s, a1, (1 + levers.cost)[:, :, None])
         profit = Outcome(pr_b.sum(axis=1), pr_s.sum(axis=1), (pr_s - pr_b).sum(axis=1))
     return revenue, profit, r_s.sum(axis=1)
 
@@ -342,8 +390,7 @@ def simulate(
     eps = eps_g[:, base.group]
     z = np.random.Generator(np.random.PCG64(s_noise)).standard_normal((n_draws, n_seg, n_month))
     noise = np.exp(model.sigma * z - model.sigma**2 / 2)
-    u_cap = model.u_cap if model.u_cap is not None else 1.0
-    revenue, profit, rented = _evaluate(base, levers, eps, noise, model.u_cap is not None, u_cap)
+    revenue, profit, rented = _evaluate(base, LeverGrid.of(levers), eps, noise, model.u_cap)
     return Simulation(seed, n_draws, revenue, profit, rented, eps_g)
 
 
@@ -358,10 +405,98 @@ def point_delta(
     _check(base, levers, model)
     eps_g = model.elasticity if use_elasticity else np.zeros_like(model.elasticity)
     eps = eps_g[base.group][None, :]
-    u_cap = model.u_cap if model.u_cap is not None else 1.0
-    revenue, profit, _ = _evaluate(base, levers, eps, None, model.u_cap is not None, u_cap)
+    revenue, profit, _ = _evaluate(base, LeverGrid.of(levers), eps, None, model.u_cap)
     d_profit = None if profit is None else float(profit.delta.sum())
     return float(revenue.delta.sum()), d_profit
+
+
+def surface_deltas(
+    base: Baseline, grid: LeverGrid, model: Model, *, use_elasticity: bool = True
+) -> tuple[Array, Array | None]:
+    """Change in revenue and profit over the horizon per cell of a grid (money, shape (cells,)).
+
+    Each cell is the point estimate of :func:`point_delta` for its levers (same formulas, same
+    code, no noise); ``None`` for profit without costs.
+
+    Raises:
+        EngineError: on mismatched shapes or invalid values.
+    """
+    _check(base, grid, model)
+    eps_g = model.elasticity if use_elasticity else np.zeros_like(model.elasticity)
+    eps = eps_g[base.group][None, :]
+    revenue, profit, _ = _evaluate(base, grid, eps, None, model.u_cap)
+    return revenue.delta.sum(axis=1), None if profit is None else profit.delta.sum(axis=1)
+
+
+def sign_tolerance(base: Baseline) -> float:
+    """Size below which a change counts as 0 when only its sign matters (money).
+
+    ``1e-12 x (revenue + costs of the baseline)``: in a month above the utilisation cap the
+    scenario equals the baseline up to a rounding error of either sign.
+    """
+    scale = float(base.revenue.sum())
+    if base.has_costs:
+        assert base.unit_cost is not None and base.revenue_share is not None
+        assert base.fixed_rate is not None and base.other_cost is not None
+        scale += float(
+            (
+                base.unit_cost * base.rented
+                + base.revenue_share * base.revenue
+                + base.other_cost
+                + base.fixed_rate * base.available
+            ).sum()
+        )
+    return 1e-12 * scale
+
+
+def _crossing(
+    px: tuple[float, ...], py: tuple[float, ...], val: tuple[float, ...], edge: int
+) -> tuple[float, float]:
+    """Where ``z = 0`` crosses edge ``edge`` of a square (corners in turn from the lower left)."""
+    a, b = edge, (edge + 1) % 4
+    k, o = (a, b) if val[a] >= 0 else (b, a)  # k is the in point
+    t = val[k] / (val[k] - val[o])
+    return float(px[k] + t * (px[o] - px[k])), float(py[k] + t * (py[o] - py[k]))
+
+
+def zero_contour(x: Array, y: Array, z: Array) -> tuple[tuple[float, float, float, float], ...]:
+    """Line ``z = 0`` over a grid, as pieces ``(x0, y0, x1, y1)`` in the units of ``x`` and ``y``.
+
+    ``z`` has shape ``(len(y), len(x))``; ``x`` and ``y`` are ascending. A grid point is *in*
+    when ``z >= 0``. On a square, an edge between an in point ``a >= 0`` and an out point
+    ``b < 0`` is crossed at ``t = a / (a - b)`` of its length, counted from the in point, and the
+    crossings of a square are joined. When the in points of a square are on a diagonal, the line
+    cuts off the two out corners if the mean of the four values is ``>= 0`` and the two in corners
+    otherwise. Pieces of zero length are dropped. The line is exact for a plane and an
+    interpolation otherwise.
+
+    Raises:
+        EngineError: if the shapes do not match or an axis has fewer than two points.
+    """
+    if x.ndim != 1 or y.ndim != 1 or x.size < 2 or y.size < 2 or z.shape != (y.size, x.size):
+        raise EngineError("z must have shape (len(y), len(x)) with at least two points per axis")
+    inside = z >= 0
+    lines: list[tuple[float, float, float, float]] = []
+    for i in range(y.size - 1):
+        for j in range(x.size - 1):
+            corners = (inside[i, j], inside[i, j + 1], inside[i + 1, j + 1], inside[i + 1, j])
+            if all(corners) or not any(corners):
+                continue
+            px = (x[j], x[j + 1], x[j + 1], x[j])
+            py = (y[i], y[i], y[i + 1], y[i + 1])
+            val = (z[i, j], z[i, j + 1], z[i + 1, j + 1], z[i + 1, j])
+
+            edges = [e for e in range(4) if corners[e] != corners[(e + 1) % 4]]
+            if len(edges) == 2:
+                pairs = [(edges[0], edges[1])]
+            else:  # saddle: the edges before and after a corner are joined, per cut-off corner
+                connected = sum(val) / 4 >= 0
+                pairs = [((k - 1) % 4, k) for k in range(4) if corners[k] != connected]
+            for e0, e1 in pairs:
+                (x0, y0), (x1, y1) = (_crossing(px, py, val, e) for e in (e0, e1))
+                if (x0, y0) != (x1, y1):
+                    lines.append((x0, y0, x1, y1))
+    return tuple(lines)
 
 
 @dataclass(frozen=True)

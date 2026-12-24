@@ -33,14 +33,21 @@ router = APIRouter(tags=["whatif"], responses=ERROR_RESPONSES)
 MAX_REQUEST_JSON = 1200  # keeps the explain key within its size limit
 
 
-def whatif_formula(w: WhatIf, *, capped: bool) -> str:
-    """The computation of ``engine.whatif`` in words; index 0 marks the baseline month."""
+def point_formula(*, capped: bool) -> str:
+    """The point estimate of ``engine.whatif`` in words; index 0 marks the baseline month."""
     rented = "min(demand, max(u_cap, rented0 / A0) · A)" if capped else "demand"
     return (
         "Per segment and month: demand = rented0 · (1 + demand lever) · (1 + price lever)^ε; "
         f"A = A0 · (1 + capacity lever); rented = {rented}; "
         "revenue = rented · price0 · (1 + price lever); "
-        "costs = (c · rented + m · revenue + o + r · A) · (1 + cost lever). "
+        "costs = (c · rented + m · revenue + o + r · A) · (1 + cost lever)."
+    )
+
+
+def whatif_formula(w: WhatIf, *, capped: bool) -> str:
+    """The Monte Carlo of ``engine.whatif`` in words."""
+    return (
+        f"{point_formula(capped=capped)} "
         f"{w.n_draws:,} draws: ε ~ N(ε̂, Σ), mean-one log-normal noise on rented, common random "
         "numbers; the seed is a SHA-256 of the lever values (ADR-0016)."
     )

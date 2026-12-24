@@ -48,6 +48,14 @@ const SCREEN_LIST: Screen[] = [
     },
   },
   {
+    name: "2c-concentration",
+    url: "/tree?view=concentration",
+    proves: async (page) => {
+      await expect(page.locator("[data-chart]").first()).toBeVisible();
+      await expect(page.getByText(/^(Localized|Systemic)$/).first()).toBeVisible();
+    },
+  },
+  {
     name: "3-what-if",
     url: "/what-if",
     proves: async (page) => {
@@ -147,6 +155,22 @@ const SCREEN_LIST: Screen[] = [
         "impacted",
       );
       await expect(page.getByRole("table", { name: "Columns of silver_bookings" })).toBeVisible();
+    },
+  },
+  {
+    name: "8b-blast-radius",
+    url: "/lineage?rules=R01,R03",
+    proves: async (page) => {
+      await expect(page.getByTestId("lineage-node-dq_gate")).toContainText("2 rules off");
+      await expect(page.getByTestId("blast-summary")).toContainText("Phantom amount on");
+    },
+  },
+  {
+    name: "9-scenario-backtest",
+    url: "/backtest",
+    proves: async (page) => {
+      await expect(page.getByRole("heading", { name: "Predicted vs Actual" })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Error Attribution" })).toBeVisible();
     },
   },
 ];

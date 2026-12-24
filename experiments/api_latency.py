@@ -5,7 +5,8 @@ published analytic database, calls each endpoint once cold (the first call after
 file, fits the elasticity model, warms caches) and then N times warm, and reports the median,
 95th percentile and maximum in milliseconds. Requests are sequential, on one keep-alive
 connection, so the numbers are service time, not throughput. KB §5 targets: decomposition on
-tier S < 500 ms, What-If simulation < 300 ms; ADR-0021: release diff < 500 ms (the targets are compared with the measurement and
+tier S < 500 ms, What-If simulation < 300 ms; ADR-0021: release diff < 500 ms; ADR-0022: surface
+< 300 ms, backtest, concentration and blast radius < 500 ms (the targets are compared with the measurement and
 never quoted as a result).
 
 Run: ``uv run python experiments/api_latency.py [--db data/gold/analytic.duckdb] [--n 30]``.
@@ -44,6 +45,10 @@ TARGETS_MS = {
     "decomposition_bridge": 500.0,
     "release_diff": 500.0,
     "whatif_simulate": 300.0,
+    "whatif_surface": 300.0,
+    "whatif_backtest": 500.0,
+    "decomposition_concentration": 500.0,
+    "lineage_blast_radius": 500.0,
 }
 SCENARIOS: list[dict[str, Any]] = [
     {"levers": {}},
@@ -52,6 +57,16 @@ SCENARIOS: list[dict[str, Any]] = [
     {"levers": {"demand": {"*": 0.2}}},
     {"levers": {"costs": {"*": 0.05}, "price": {"PREM": 0.1}}},
     {"levers": {"fleet": {"*": -0.1}, "demand": {"SUV": 0.15}}},
+]
+
+SURFACES: list[dict[str, Any]] = [
+    {"x": {"lever": "price", "key": "ECON"}, "y": {"lever": "fleet", "key": "BR01"}},
+    {
+        "levers": {"costs": {"*": 0.05}},
+        "x": {"lever": "price", "key": "*"},
+        "y": {"lever": "demand", "key": "*"},
+        "size": 21,
+    },
 ]
 
 
@@ -163,12 +178,23 @@ def _calls(client: httpx.Client) -> list[Call]:
             {"period_from": span["first_month"], "period_to": end, "metric_id": "profit"},
         ),
         Call("whatif_simulate", "POST", "/api/v1/whatif/simulate", None, SCENARIOS),
+        Call(
+            "decomposition_concentration",
+            "GET",
+            "/api/v1/decomposition/concentration",
+            {**months, "metric_id": "profit"},
+        ),
+        Call("whatif_surface", "POST", "/api/v1/whatif/surface", None, SURFACES),
+        Call("whatif_backtest", "GET", "/api/v1/whatif/backtest"),
         Call("scenarios_list", "GET", "/api/v1/whatif/scenarios"),
         Call("audit_pit", "GET", "/api/v1/audit/pit"),
         Call("release_diff", "GET", "/api/v1/audit/release-diff", {"metric_id": "profit"}),
         Call("quality_summary", "GET", "/api/v1/quality/summary"),
         Call("quality_quarantine", "GET", "/api/v1/quality/quarantine", {"limit": 50}),
         Call("lineage", "GET", "/api/v1/lineage"),
+        Call(
+            "lineage_blast_radius", "GET", "/api/v1/lineage/blast-radius", {"rules": ["R01", "R03"]}
+        ),
         Call("lineage_explain", "GET", f"/api/v1/lineage/explain/{key}"),
         Call("benchmarks", "GET", "/api/v1/benchmarks"),
     ]

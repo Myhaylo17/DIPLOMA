@@ -504,6 +504,33 @@ def split_term(term: str) -> tuple[int, str]:
     return (-1, term[1:]) if term.startswith("-") else (1, term)
 
 
+class CountedDef(_Strict):
+    """Payload values that make a record count in the KPI (a cancelled one earns nothing)."""
+
+    field: Identifier
+    values: list[Annotated[str, StringConstraints(min_length=1)]] = Field(min_length=1)
+
+
+class ImpactDef(_Strict):
+    """What a leaked row would change: `measure` by its amount, `moves` by an unknown size."""
+
+    measure: Identifier
+    moves: list[Identifier] = []
+    #: Without it every row counts.
+    counted: CountedDef | None = None
+
+    @property
+    def measures(self) -> list[str]:
+        """Every measure a leaked row would change."""
+        return [self.measure, *self.moves]
+
+    @model_validator(mode="after")
+    def _distinct_measures(self) -> ImpactDef:
+        if len(set(self.measures)) != len(self.measures):
+            raise ValueError(f"impact measures must be distinct: {self.measures}")
+        return self
+
+
 class QualityDef(_Strict):
     """Which payload fields carry the value of a rejected row (ADR-0021).
 
@@ -515,6 +542,8 @@ class QualityDef(_Strict):
     amount_field: Identifier
     currency_field: Identifier | None = None
     quantity_fields: list[Identifier] = []
+    #: What a rejected row would change in the KPIs if its rule were off (ADR-0022).
+    impact: ImpactDef | None = None
 
     @property
     def fields(self) -> list[str]:
@@ -589,9 +618,17 @@ class Profile(_Strict):
             if self.ingest is not None
             else set(BOOKINGS.schema.names)
         )
-        unknown = [f for f in quality.fields if f not in payload]
+        impact = quality.impact
+        read = [*quality.fields]
+        if impact is not None and impact.counted is not None:
+            read.append(impact.counted.field)
+        unknown = [f for f in read if f not in payload]
         if unknown:
             raise ValueError(f"quality: fields {unknown} are not in the payload of a rejected row")
+        if impact is not None:
+            missing = [m for m in impact.measures if m not in self.source.measures]
+            if missing:
+                raise ValueError(f"quality impact: measures without a column: {missing}")
 
     def _check_ingest(self, ingest: FlatIngest) -> None:
         """The profile reads exactly the tables its own pipeline writes."""
@@ -740,6 +777,11 @@ class Catalog:
         missing = sorted(used - set(profile.source.measures))
         if missing:
             raise ConfigError("measures without a column", profile=profile.id, measures=missing)
+        impact = profile.quality.impact if profile.quality is not None else None
+        if impact is not None and registry.measures[impact.measure].unit != "money":
+            raise ConfigError(
+                "quality impact needs a money measure", profile=profile.id, measure=impact.measure
+            )
 
     def _product(self, mid: str, measure: str, m: ProductMetric) -> ProductSpec:
         specs = []

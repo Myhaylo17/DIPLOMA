@@ -72,5 +72,15 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 
 **The value of rejected rows is not lost revenue.** It is what the source wrote on them. Rows in another currency and rows without a usable amount are counted, not summed.
 
+## Behaviours to know (visual analytics suite, ADR-0022)
+
+**The blast amount is phantom, and an upper bound for the rows it values.** A quarantined row is stored under the first rule it failed; later rules are not run again. On the synthetic data the planted rows of R02 and R04 to R07 are cancelled bookings, so those rules show rows and a phantom amount of 0.
+
+**"Safe" in the operating zone covers price changes only.** Capacity, demand and cost levers have no observed range, so no cell is ever marked as outside the data because of them. The page says so next to the count. A lever that changes the price of a group with an unmeasured reaction (SUV on `S-42`) leaves no safe cell.
+
+**Localized and systemic are conventions (A-050).** The limits were not derived from the data. The rounding tolerance was measured on tiers S and T only.
+
+**The scenario backtest tests the method.** The data are synthetic, the model has no trend and holds the cost rates of the base period. On `S-42` the profit forecast for 2025 is far too high for that reason; nothing was tuned.
+
 ## Found while fixing
 - The KPI tree fades the nodes outside the highlighted branch while the pointer rests on a factor (45 % opacity). This is the effect of M16, but it lasts only as long as the pointer stays.

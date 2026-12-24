@@ -76,6 +76,444 @@
         "title": "AxisOut",
         "type": "object"
       },
+      "BacktestElasticityOut": {
+        "description": "Elasticity known before the horizon, and in hindsight, with 95 % intervals.",
+        "properties": {
+          "ci95_high": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "ci95_low": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "estimate": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "hindsight": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "hindsight_high": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "hindsight_low": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "unmeasured": {
+            "title": "Unmeasured",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "group",
+          "estimate",
+          "ci95_low",
+          "ci95_high",
+          "hindsight",
+          "hindsight_low",
+          "hindsight_high",
+          "unmeasured"
+        ],
+        "title": "BacktestElasticityOut",
+        "type": "object"
+      },
+      "BacktestGroupOut": {
+        "description": "Revenue of one elasticity group over the horizon.",
+        "properties": {
+          "actual": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "predicted": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "wape": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "group",
+          "predicted",
+          "actual",
+          "wape"
+        ],
+        "title": "BacktestGroupOut",
+        "type": "object"
+      },
+      "BacktestLeverOut": {
+        "description": "A realised change replayed as a lever.",
+        "properties": {
+          "extrapolated": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Extrapolated"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "price",
+              "capacity"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lever": {
+            "title": "Lever",
+            "type": "string"
+          },
+          "lever_label": {
+            "title": "Lever Label",
+            "type": "string"
+          },
+          "outside_slider": {
+            "title": "Outside Slider",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "lever",
+          "lever_label",
+          "kind",
+          "key",
+          "value",
+          "outside_slider",
+          "extrapolated"
+        ],
+        "title": "BacktestLeverOut",
+        "type": "object"
+      },
+      "BacktestMonthOut": {
+        "description": "One month of the horizon.",
+        "properties": {
+          "actual": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "base_month": {
+            "format": "date",
+            "title": "Base Month",
+            "type": "string"
+          },
+          "high": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "inside": {
+            "title": "Inside",
+            "type": "boolean"
+          },
+          "low": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "predicted": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "month",
+          "base_month",
+          "predicted",
+          "actual",
+          "low",
+          "high",
+          "inside"
+        ],
+        "title": "BacktestMonthOut",
+        "type": "object"
+      },
+      "BacktestOut": {
+        "description": "The replay.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "elasticity": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestElasticityOut"
+            },
+            "title": "Elasticity",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "levers": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestLeverOut"
+            },
+            "title": "Levers",
+            "type": "array"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BacktestOutcomeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/BacktestOutcomeOut"
+          },
+          "season_matched": {
+            "title": "Season Matched",
+            "type": "boolean"
+          },
+          "training": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "unmeasured": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unmeasured",
+            "type": "array"
+          }
+        },
+        "required": [
+          "base",
+          "training",
+          "season_matched",
+          "revenue",
+          "profit",
+          "levers",
+          "elasticity",
+          "unmeasured",
+          "groups"
+        ],
+        "title": "BacktestOut",
+        "type": "object"
+      },
+      "BacktestOutcomeOut": {
+        "description": "Forecast against actual for one output; predicted + terms = actual.",
+        "properties": {
+          "actual": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "base": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "bias": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestMonthOut"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "months_inside": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "output": {
+            "enum": [
+              "revenue",
+              "profit"
+            ],
+            "title": "Output",
+            "type": "string"
+          },
+          "predicted": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "residual": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/BacktestTermOut"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "wape": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "wape_cells": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "output",
+          "base",
+          "predicted",
+          "actual",
+          "error",
+          "terms",
+          "residual",
+          "wape",
+          "wape_cells",
+          "bias",
+          "months_inside",
+          "months"
+        ],
+        "title": "BacktestOutcomeOut",
+        "type": "object"
+      },
+      "BacktestResponse": {
+        "description": "Would the model have predicted a period we already know?",
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "horizon": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PeriodOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Message"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BacktestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "ok",
+              "insufficient_history"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "data_version",
+          "status",
+          "message",
+          "horizon",
+          "result",
+          "notices"
+        ],
+        "title": "BacktestResponse",
+        "type": "object"
+      },
+      "BacktestTermOut": {
+        "description": "A component of actual minus forecast.",
+        "properties": {
+          "id": {
+            "enum": [
+              "volume",
+              "price",
+              "cost_drift",
+              "entry_exit"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "value": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "value"
+        ],
+        "title": "BacktestTermOut",
+        "type": "object"
+      },
       "BatchOut": {
         "description": "Counts of one batch (or the sum over all).",
         "properties": {
@@ -132,6 +570,496 @@
           "experiments"
         ],
         "title": "BenchmarksResponse",
+        "type": "object"
+      },
+      "BlastEdgeOut": {
+        "description": "A lineage edge, in the order of `GET /lineage`.",
+        "properties": {
+          "affected": {
+            "title": "Affected",
+            "type": "boolean"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "target": {
+            "title": "Target",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "source",
+          "target",
+          "affected",
+          "rows",
+          "value"
+        ],
+        "title": "BlastEdgeOut",
+        "type": "object"
+      },
+      "BlastHealthOut": {
+        "description": "Health Score now and with the selected rules off; the second one looks better.",
+        "properties": {
+          "change": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "open": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "sla": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "now",
+          "open",
+          "change",
+          "sla"
+        ],
+        "title": "BlastHealthOut",
+        "type": "object"
+      },
+      "BlastMetricOut": {
+        "description": "A metric of the profile over all complete months.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "effect": {
+            "enum": [
+              "direct",
+              "partial",
+              "reached",
+              "unaffected"
+            ],
+            "title": "Effect",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "unit",
+          "effect",
+          "base",
+          "value",
+          "share",
+          "reason"
+        ],
+        "title": "BlastMetricOut",
+        "type": "object"
+      },
+      "BlastNodeOut": {
+        "description": "A lineage node; `id` is that of `GET /lineage`.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "layer": {
+            "title": "Layer",
+            "type": "string"
+          },
+          "partial": {
+            "title": "Partial",
+            "type": "boolean"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "rows": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "enum": [
+              "origin",
+              "quantified",
+              "reached",
+              "unaffected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "layer",
+          "status",
+          "rows",
+          "value",
+          "partial",
+          "reason"
+        ],
+        "title": "BlastNodeOut",
+        "type": "object"
+      },
+      "BlastOut": {
+        "description": "Impact of the selected rules.",
+        "properties": {
+          "edges": {
+            "items": {
+              "$ref": "#/components/schemas/BlastEdgeOut"
+            },
+            "title": "Edges",
+            "type": "array"
+          },
+          "health": {
+            "$ref": "#/components/schemas/BlastHealthOut"
+          },
+          "metrics": {
+            "items": {
+              "$ref": "#/components/schemas/BlastMetricOut"
+            },
+            "title": "Metrics",
+            "type": "array"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/BlastNodeOut"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/BlastTotalsOut"
+          }
+        },
+        "required": [
+          "totals",
+          "health",
+          "nodes",
+          "edges",
+          "metrics"
+        ],
+        "title": "BlastOut",
+        "type": "object"
+      },
+      "BlastResponse": {
+        "description": "Catalogue of the error rules and, with a selection, what they hold back.",
+        "properties": {
+          "blast": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BlastOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "measure": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measure"
+          },
+          "measure_label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measure Label"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/BlastRuleOut"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "selected": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Selected",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "data_version",
+          "measure",
+          "measure_label",
+          "rules",
+          "selected",
+          "blast",
+          "notices"
+        ],
+        "title": "BlastResponse",
+        "type": "object"
+      },
+      "BlastRuleOut": {
+        "description": "An error rule with the rows it holds back.",
+        "properties": {
+          "carried": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "phantom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rows_counted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows_unvalued": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows_valued": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "rows",
+          "rows_counted",
+          "rows_valued",
+          "rows_unvalued",
+          "carried",
+          "phantom"
+        ],
+        "title": "BlastRuleOut",
+        "type": "object"
+      },
+      "BlastTotalsOut": {
+        "description": "The selected rules together.",
+        "properties": {
+          "carried": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "phantom": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "rows_counted": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows_unvalued": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rows_valued": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "rows",
+          "rows_counted",
+          "rows_valued",
+          "rows_unvalued",
+          "carried",
+          "phantom"
+        ],
+        "title": "BlastTotalsOut",
         "type": "object"
       },
       "BridgeResponse": {
@@ -431,6 +1359,352 @@
           "notices"
         ],
         "title": "CompareResponse",
+        "type": "object"
+      },
+      "ConcentratedSegmentOut": {
+        "description": "One of the K segments with the largest absolute effect.",
+        "properties": {
+          "effect": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "key": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Key",
+            "type": "object"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "size_share": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "key",
+          "effect",
+          "share",
+          "size_share"
+        ],
+        "title": "ConcentratedSegmentOut",
+        "type": "object"
+      },
+      "ConcentrationNodeOut": {
+        "description": "A node of the hierarchy. `base` and `comparison` are those of the segments under it, so\nevery factor repeats the totals; `effect` and `share` add up to the parent's.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "dimension": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension"
+          },
+          "effect": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "factor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Factor"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "enum": [
+              "total",
+              "factor",
+              "entry_exit",
+              "dimension"
+            ],
+            "title": "Level",
+            "type": "string"
+          },
+          "parent": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent"
+          },
+          "path": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Path",
+            "type": "object"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "size": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "id",
+          "parent",
+          "level",
+          "factor",
+          "dimension",
+          "label",
+          "path",
+          "base",
+          "comparison",
+          "effect",
+          "share",
+          "size"
+        ],
+        "title": "ConcentrationNodeOut",
+        "type": "object"
+      },
+      "ConcentrationResponse": {
+        "description": "Where the change of a metric sits.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "dims": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dims",
+            "type": "array"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "metric_label": {
+            "title": "Metric Label",
+            "type": "string"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/ConcentrationNodeOut"
+            },
+            "title": "Nodes",
+            "type": "array"
+          },
+          "not_drawn": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "residual": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "scopes": {
+            "items": {
+              "$ref": "#/components/schemas/ConcentrationScopeOut"
+            },
+            "title": "Scopes",
+            "type": "array"
+          },
+          "segments": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "zero_mode": {
+            "title": "Zero Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "data_version",
+          "metric_id",
+          "metric_label",
+          "unit",
+          "zero_mode",
+          "table",
+          "base",
+          "comparison",
+          "dims",
+          "change",
+          "residual",
+          "segments",
+          "not_drawn",
+          "scopes",
+          "nodes",
+          "notices"
+        ],
+        "title": "ConcentrationResponse",
+        "type": "object"
+      },
+      "ConcentrationScopeOut": {
+        "description": "Concentration of the total change or of one factor over the segments.",
+        "properties": {
+          "effect": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "effective": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "excess": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "gross": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "hhi": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "hhi_floor": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "top": {
+            "items": {
+              "$ref": "#/components/schemas/ConcentratedSegmentOut"
+            },
+            "title": "Top",
+            "type": "array"
+          },
+          "top_count": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "top_share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "top_size_share": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verdict": {
+            "enum": [
+              "localized",
+              "systemic",
+              "no_change",
+              "too_few_segments"
+            ],
+            "title": "Verdict",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "verdict",
+          "effect",
+          "gross",
+          "hhi",
+          "hhi_floor",
+          "effective",
+          "top_count",
+          "top_share",
+          "top_size_share",
+          "excess",
+          "top"
+        ],
+        "title": "ConcentrationScopeOut",
         "type": "object"
       },
       "CurrencyOut": {
@@ -4140,6 +5414,316 @@
         "title": "StepOut",
         "type": "object"
       },
+      "SurfaceAxisIn": {
+        "description": "The lever value that an axis varies; `key` is a dimension value or \"*\".",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "lever": {
+            "title": "Lever",
+            "type": "string"
+          }
+        },
+        "required": [
+          "lever",
+          "key"
+        ],
+        "title": "SurfaceAxisIn",
+        "type": "object"
+      },
+      "SurfaceAxisOut": {
+        "description": "Values of one axis, ascending, 0 included.",
+        "properties": {
+          "dimension": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dimension"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "price",
+              "capacity",
+              "demand",
+              "cost"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lever": {
+            "title": "Lever",
+            "type": "string"
+          },
+          "lever_label": {
+            "title": "Lever Label",
+            "type": "string"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/Num"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lever",
+          "lever_label",
+          "kind",
+          "dimension",
+          "key",
+          "values"
+        ],
+        "title": "SurfaceAxisOut",
+        "type": "object"
+      },
+      "SurfaceCellOut": {
+        "description": "Change against the baseline at `(x.values[ix], y.values[iy])`, point estimate.",
+        "properties": {
+          "borders": {
+            "title": "Borders",
+            "type": "boolean"
+          },
+          "ix": {
+            "title": "Ix",
+            "type": "integer"
+          },
+          "iy": {
+            "title": "Iy",
+            "type": "integer"
+          },
+          "profit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reliability": {
+            "enum": [
+              "unidentified_elasticity",
+              "extrapolated",
+              "reaction_ignored",
+              "in_observed_range"
+            ],
+            "title": "Reliability",
+            "type": "string"
+          },
+          "revenue": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "safe": {
+            "title": "Safe",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "ix",
+          "iy",
+          "revenue",
+          "profit",
+          "reliability",
+          "borders",
+          "safe"
+        ],
+        "title": "SurfaceCellOut",
+        "type": "object"
+      },
+      "SurfaceContourOut": {
+        "description": "Break-even line of one output; empty when the sign does not change on the grid.",
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/SurfaceLineOut"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "output": {
+            "enum": [
+              "revenue",
+              "profit"
+            ],
+            "title": "Output",
+            "type": "string"
+          }
+        },
+        "required": [
+          "output",
+          "lines"
+        ],
+        "title": "SurfaceContourOut",
+        "type": "object"
+      },
+      "SurfaceLineOut": {
+        "description": "A piece of the break-even line in lever units.",
+        "properties": {
+          "x0": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "x1": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "y0": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "y1": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "x0",
+          "y0",
+          "x1",
+          "y1"
+        ],
+        "title": "SurfaceLineOut",
+        "type": "object"
+      },
+      "SurfaceRequest": {
+        "description": "A scenario and two axes. An axis overrides the same (lever, key) in `levers`.",
+        "properties": {
+          "filters": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Filters",
+            "type": "object"
+          },
+          "levers": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "title": "Levers",
+            "type": "object"
+          },
+          "size": {
+            "default": 15,
+            "maximum": 21.0,
+            "minimum": 5.0,
+            "title": "Size",
+            "type": "integer"
+          },
+          "use_elasticity": {
+            "default": true,
+            "title": "Use Elasticity",
+            "type": "boolean"
+          },
+          "x": {
+            "$ref": "#/components/schemas/SurfaceAxisIn"
+          },
+          "y": {
+            "$ref": "#/components/schemas/SurfaceAxisIn"
+          }
+        },
+        "required": [
+          "x",
+          "y"
+        ],
+        "title": "SurfaceRequest",
+        "type": "object"
+      },
+      "SurfaceResponse": {
+        "description": "Grid of point estimates over two levers; the cells go by rows of ``y``, then ``x``.\n\n``output`` is profit when the profile has costs; ``safe`` and ``borders`` refer to it.",
+        "properties": {
+          "baseline_months": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Baseline Months",
+            "type": "array"
+          },
+          "cells": {
+            "items": {
+              "$ref": "#/components/schemas/SurfaceCellOut"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "contours": {
+            "items": {
+              "$ref": "#/components/schemas/SurfaceContourOut"
+            },
+            "title": "Contours",
+            "type": "array"
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "output": {
+            "enum": [
+              "revenue",
+              "profit"
+            ],
+            "title": "Output",
+            "type": "string"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "unidentified_groups": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Unidentified Groups",
+            "type": "array"
+          },
+          "use_elasticity": {
+            "title": "Use Elasticity",
+            "type": "boolean"
+          },
+          "x": {
+            "$ref": "#/components/schemas/SurfaceAxisOut"
+          },
+          "y": {
+            "$ref": "#/components/schemas/SurfaceAxisOut"
+          }
+        },
+        "required": [
+          "profile",
+          "data_version",
+          "output",
+          "use_elasticity",
+          "baseline_months",
+          "x",
+          "y",
+          "cells",
+          "contours",
+          "unidentified_groups",
+          "notices"
+        ],
+        "title": "SurfaceResponse",
+        "type": "object"
+      },
       "TermOut": {
         "description": "A signed term of an additive metric.",
         "properties": {
@@ -5796,6 +7380,217 @@
         ]
       }
     },
+    "/api/v1/decomposition/concentration": {
+      "get": {
+        "description": "Total → factor → dimensions of a decomposition, and whether the change is localized in a few\nsegments or systemic (Herfindahl index and share of the top fifth against their size).",
+        "operationId": "decomposition_concentration",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "metric_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "base_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Base To"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period To"
+            }
+          },
+          {
+            "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+            "in": "query",
+            "name": "filters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+              "title": "Filters"
+            }
+          },
+          {
+            "description": "LMDI zero handling: `entry_exit` (default) or `delta` (1e-10).",
+            "in": "query",
+            "name": "zero_mode",
+            "required": false,
+            "schema": {
+              "default": "entry_exit",
+              "description": "LMDI zero handling: `entry_exit` (default) or `delta` (1e-10).",
+              "enum": [
+                "entry_exit",
+                "delta"
+              ],
+              "title": "Zero Mode",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Order of the segment dimensions in the hierarchy; repeat per level.",
+            "in": "query",
+            "name": "dims",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Order of the segment dimensions in the hierarchy; repeat per level.",
+              "title": "Dims"
+            }
+          },
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConcentrationResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Get Concentration",
+        "tags": [
+          "decomposition"
+        ]
+      }
+    },
     "/api/v1/health": {
       "get": {
         "description": "Version of the published data, the active profile and whether data is available.",
@@ -5953,6 +7748,99 @@
           }
         },
         "summary": "Get Lineage",
+        "tags": [
+          "lineage"
+        ]
+      }
+    },
+    "/api/v1/lineage/blast-radius": {
+      "get": {
+        "description": "Rows and value that the selected error rules hold back, along the lineage graph.\n\nThe amount is a phantom value that would enter the KPI, not lost revenue. Without `rules` only\nthe catalogue of the rules is returned.",
+        "operationId": "lineage_blast_radius",
+        "parameters": [
+          {
+            "description": "Codes of error rules to switch off; repeat the parameter for several.",
+            "in": "query",
+            "name": "rules",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Codes of error rules to switch off; repeat the parameter for several.",
+              "title": "Rules"
+            }
+          },
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlastResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Get Blast Radius",
         "tags": [
           "lineage"
         ]
@@ -6489,6 +8377,134 @@
         ]
       }
     },
+    "/api/v1/whatif/backtest": {
+      "get": {
+        "description": "A past period predicted from what was known before it, against what happened, and the error\nsplit into volume, price and cost rates (LMDI, zero residual).",
+        "operationId": "whatif_backtest",
+        "parameters": [
+          {
+            "description": "First month of the horizon; the default when omitted.",
+            "in": "query",
+            "name": "horizon_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First month of the horizon; the default when omitted.",
+              "title": "Horizon From"
+            }
+          },
+          {
+            "description": "First day after the horizon.",
+            "in": "query",
+            "name": "horizon_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "First day after the horizon.",
+              "title": "Horizon To"
+            }
+          },
+          {
+            "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+            "in": "query",
+            "name": "filters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+              "title": "Filters"
+            }
+          },
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BacktestResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Get Backtest",
+        "tags": [
+          "whatif"
+        ]
+      }
+    },
     "/api/v1/whatif/scenarios": {
       "get": {
         "description": "Saved scenarios of the profile with their stored results.",
@@ -6718,6 +8734,88 @@
           }
         },
         "summary": "Simulate",
+        "tags": [
+          "whatif"
+        ]
+      }
+    },
+    "/api/v1/whatif/surface": {
+      "post": {
+        "description": "Change of revenue and profit over a grid of two levers, with the break-even line and how far\neach cell can be relied on.\n\nEvery cell is the point estimate of `/whatif/simulate` for the same levers, without noise.",
+        "operationId": "whatif_surface",
+        "parameters": [
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SurfaceRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SurfaceResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Post Surface",
         "tags": [
           "whatif"
         ]
