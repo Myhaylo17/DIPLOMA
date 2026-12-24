@@ -134,6 +134,184 @@
         "title": "BenchmarksResponse",
         "type": "object"
       },
+      "BridgeResponse": {
+        "description": "Factor effects of a metric for every month of a range.\n\n``totals`` is ``null`` for ``yoy``: the steps overlap and have no meaningful sum. ``omitted``\nlists the months without a base month in the data.",
+        "properties": {
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "factors": {
+            "items": {
+              "$ref": "#/components/schemas/FactorRef"
+            },
+            "title": "Factors",
+            "type": "array"
+          },
+          "metric_id": {
+            "title": "Metric Id",
+            "type": "string"
+          },
+          "metric_label": {
+            "title": "Metric Label",
+            "type": "string"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "omitted": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Omitted",
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/BridgeStepOut"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "table": {
+            "title": "Table",
+            "type": "string"
+          },
+          "totals": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BridgeTotalsOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          },
+          "zero_mode": {
+            "title": "Zero Mode",
+            "type": "string"
+          }
+        },
+        "required": [
+          "profile",
+          "metric_id",
+          "metric_label",
+          "unit",
+          "step",
+          "zero_mode",
+          "table",
+          "data_version",
+          "period",
+          "factors",
+          "steps",
+          "totals",
+          "omitted",
+          "notices"
+        ],
+        "title": "BridgeResponse",
+        "type": "object"
+      },
+      "BridgeStepOut": {
+        "description": "One month against its base month; the keys are those of ``/decomposition`` of the pair.",
+        "properties": {
+          "base": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "base_value": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison": {
+            "$ref": "#/components/schemas/PeriodOut"
+          },
+          "comparison_value": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "effects": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Num"
+            },
+            "title": "Effects",
+            "type": "object"
+          },
+          "entry_exit": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "residual": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "base",
+          "comparison",
+          "base_value",
+          "comparison_value",
+          "change",
+          "effects",
+          "entry_exit",
+          "residual"
+        ],
+        "title": "BridgeStepOut",
+        "type": "object"
+      },
+      "BridgeTotalsOut": {
+        "description": "Sums over the chain: ``change`` is the last value minus the first one.",
+        "properties": {
+          "base_value": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "change": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "comparison_value": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "effects": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/Num"
+            },
+            "title": "Effects",
+            "type": "object"
+          },
+          "entry_exit": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "residual": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "base_value",
+          "comparison_value",
+          "change",
+          "effects",
+          "entry_exit",
+          "residual"
+        ],
+        "title": "BridgeTotalsOut",
+        "type": "object"
+      },
       "CapabilitiesOut": {
         "description": "What the profile supports (pages are disabled when a flag is false).",
         "properties": {
@@ -4544,6 +4722,178 @@
           }
         },
         "summary": "Get Decomposition",
+        "tags": [
+          "decomposition"
+        ]
+      }
+    },
+    "/api/v1/decomposition/bridge": {
+      "get": {
+        "description": "LMDI effects per month over `[period_from, period_to)` (whole months, at most 36): each\nmonth against the month before, or against the same month of the year before.\n\nEvery step equals `/decomposition` of the same two months. Without dates the range is the last\n12 complete months.",
+        "operationId": "decomposition_bridge",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "metric_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Metric Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period From"
+            }
+          },
+          {
+            "in": "query",
+            "name": "period_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Period To"
+            }
+          },
+          {
+            "description": "Base of a month: the month before (`mom`) or a year before (`yoy`).",
+            "in": "query",
+            "name": "step",
+            "required": false,
+            "schema": {
+              "default": "mom",
+              "description": "Base of a month: the month before (`mom`) or a year before (`yoy`).",
+              "enum": [
+                "mom",
+                "yoy"
+              ],
+              "title": "Step",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+            "in": "query",
+            "name": "filters",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filters as JSON, e.g. {\"class\": [\"SUV\"], \"branch\": [\"BR01\"]}.",
+              "title": "Filters"
+            }
+          },
+          {
+            "description": "LMDI zero handling: `entry_exit` (default) or `delta` (1e-10).",
+            "in": "query",
+            "name": "zero_mode",
+            "required": false,
+            "schema": {
+              "default": "entry_exit",
+              "description": "LMDI zero handling: `entry_exit` (default) or `delta` (1e-10).",
+              "enum": [
+                "entry_exit",
+                "delta"
+              ],
+              "title": "Zero Mode",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BridgeResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Get Bridge",
         "tags": [
           "decomposition"
         ]

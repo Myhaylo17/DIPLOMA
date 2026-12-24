@@ -77,6 +77,25 @@ test("a lever set with the keyboard goes into the link and changes the answer", 
   await expect(page).not.toHaveURL(/levers=/);
 });
 
+test("a month of the bridge opens its own decomposition with the same net change", async ({
+  page,
+}) => {
+  await open(page, "/tree?view=bridge&step=yoy");
+  await expect(page.getByText(/^No sum is shown/)).toBeVisible();
+  const row = page.getByRole("row").nth(3);
+  const change = await row
+    .getByRole("button", { name: /Explain this number/ })
+    .first()
+    .innerText();
+  await row.getByRole("button", { name: /^Open / }).click();
+  await expect(page).not.toHaveURL(/view=bridge/);
+  await expect(page.getByTestId("residual")).toHaveText("Residual: 0.00 ₴");
+  const ledger = page.getByRole("region", { name: "Reconciliation" });
+  await expect(ledger.getByRole("button", { name: /^Sum of the effects/ })).toHaveText(change);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Factor bridge" })).toBeVisible();
+});
+
 test("a break-even explains itself and does not rest on the estimate", async ({ page }) => {
   await open(
     page,

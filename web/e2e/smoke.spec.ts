@@ -39,6 +39,15 @@ const SCREEN_LIST: Screen[] = [
     },
   },
   {
+    name: "2b-factor-bridge",
+    url: "/tree?view=bridge",
+    proves: async (page) => {
+      await expect(page.getByRole("img", { name: /factor effects per month/ })).toBeVisible();
+      await expect(page.getByTestId("bridge-residual")).toContainText("0.00 ₴");
+      await expect(page.getByRole("heading", { name: "Sum over the range" })).toBeVisible();
+    },
+  },
+  {
     name: "3-what-if",
     url: "/what-if",
     proves: async (page) => {

@@ -1,9 +1,19 @@
 # Progress
 
 ## Post-Phase 7 features before Phase 8 (ADR-0020)
-Status: F1 stage 1 is merged into `main` (PR #3, merge commit `ab1a9dd`, 2026-12-23 22:48 UTC; CI on `main` green, run 51456834593). F2 is on branch `feat/f2-change-drivers` (PR #4); CI is green in all three jobs (run 51554877455, commit `09ac15a`); not merged, it waits for the human's "ok".
+Status: F1 stage 1 is merged into `main` (PR #3, merge commit `ab1a9dd`, 2026-12-23 22:48 UTC; CI on `main` green, run 51456834593). F2 is merged with the human's "ok" (PR #4, merge commit `4f29518`, 2026-12-24; CI green, run 51556005025). The third sprint (M11, decision robustness, F3) is on branch `feat/decision-robustness-bridge`; not merged, it waits for the human's "ok".
 
-Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is open. F4 after E4; F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
+Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is approved; F4 is split: decision robustness now, the solver after E4 (ADR-0020, amendment); F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
+
+Third sprint, done:
+- **M11 and false "stale".** `data_version` names the content (start of `content_hash`), so publishing the same data again keeps scenarios current (ADR-0017, amendment). An open tab moves to one version, says so, and the Explain drawer says when it explains newer data. No migration of `app_state.sqlite`: a scenario saved earlier stays current while its exact file is live and is shown as older after any later publication, even of the same data.
+- **Decision robustness.** `/whatif/simulate` has a `robustness` block and What-If a panel "Does the rate change hold up?": every break-even elasticity of a rate change, solved exactly (no grid), against the 95 % interval. No solver, no ground truth. Where the interval contains 0 the page gives the break-even and no amount.
+- On `S-42-92bad0d5` (Synthetic, calibrated), price +10 % per class: ECON does not pay off (break-even -1.05, estimate -1.51, -2.96M UAH); COMP and VAN are undecided; PREM pays off with the break-even at the edge of its interval (-1.01); SUV is not measured (interval -0.40 to 0.28, break-even -1.02).
+- **F3, factor bridge.** `GET /decomposition/bridge` and "Over time" on KPI Tree: up to 36 months against the month before (with chained sums) or the same month last year (no sum). Every step has the values and the explain keys of `/decomposition` of the same pair (tested on both profiles). Median 126.7 ms, p95 130.8 ms for 35 steps of profit on tier S (`experiments/results/api_latency_S-42-92bad0d5.md`).
+- Evidence: `make check` with pytest 626 passed, Vitest 304 passed (22 files); `pnpm build` succeeded (main bundle 595 kB gzipped); Playwright with axe 36 tests, 108 of 108 with `--repeat-each=3` on database copies. SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged; `content_hash` `cc6e01ce63bbe38a…`.
+- Open: one of the `make screens` runs failed on one test right after a source edit; its output was not kept, so the cause is unknown. Nine repeats and the 108 tests above passed.
+- Open: the total of a scenario still includes classes whose reaction is not measured; the panel says so, the cards above do not.
+- Open: a link with the lever key `"*"` moves the numbers but leaves the sliders of the single classes at 0 (older behaviour; the page never writes such a link).
 
 F1 stage 1, done:
 - `/audit/pit` and the PIT Audit page serve three audits declared in the profile: tariffs (unchanged figures), cost rules (profit, by component) and fleet (what moved between segments). No ETL, table or `content_hash` change.

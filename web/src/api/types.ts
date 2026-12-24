@@ -22,6 +22,8 @@ export type TreeValue = S["TreeValueOut"];
 export type Driver = S["DriverOut"];
 export type DriverGroup = S["DriverGroupOut"];
 export type SegmentRow = S["SegmentRow"];
+export type BridgeResponse = S["BridgeResponse"];
+export type BridgeStep = S["BridgeStepOut"];
 export type CompareResponse = S["CompareResponse"];
 export type MethodResult = S["MethodOut"];
 export type SimulateRequest = S["SimulateRequest"];
@@ -48,6 +50,7 @@ export type LineageResponse = S["LineageResponse"];
 
 export type DecompositionQuery = NonNullable<operations["decomposition"]["parameters"]["query"]>;
 export type OverviewQuery = NonNullable<operations["overview"]["parameters"]["query"]>;
+export type BridgeQuery = NonNullable<operations["decomposition_bridge"]["parameters"]["query"]>;
 export type CompareQuery = NonNullable<operations["decomposition_compare"]["parameters"]["query"]>;
 export type PitQuery = NonNullable<operations["audit_pit"]["parameters"]["query"]>;
 export type QuarantineQuery = NonNullable<operations["quality_quarantine"]["parameters"]["query"]>;

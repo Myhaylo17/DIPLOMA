@@ -141,12 +141,16 @@ function CopyLink() {
 export function FilterBar({ page }: { page: PageDef }) {
   const { meta, url, metricId, periods } = useApp();
   const filters = url.filters ?? {};
-  const has = (kind: PageDef["filters"][number]) => page.filters.includes(kind);
+  // The bridge has its own range of months; the pair would change nothing on screen.
+  const bridge = page.path === PAGES.tree.path && url.overTime;
+  const has = (kind: PageDef["filters"][number]) =>
+    page.filters.includes(kind) && !(kind === "period" && bridge);
   const dirty = Boolean(
     url.metricId ??
     url.filtersText ??
     url.periods ??
     url.auditPeriod ??
+    url.bridgeRange ??
     url.zeroMode ??
     url.get("segment"),
   );
@@ -216,6 +220,8 @@ export function FilterBar({ page }: { page: PageDef }) {
               period_to: undefined,
               audit_from: undefined,
               audit_to: undefined,
+              bridge_from: undefined,
+              bridge_to: undefined,
             });
           }}
         >

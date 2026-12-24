@@ -32,6 +32,12 @@ from kpitree.api.keys import (
     period_text,
 )
 from kpitree.api.schemas import NoticeOut, PeriodOut, notices_out, period_out
+from kpitree.metrics.bridge import (
+    BridgeRequest,
+    BridgeResult,
+    bridge,
+    shift_month,
+)
 from kpitree.metrics.compare import (
     METHOD_FORMULAS,
     METHOD_LABELS,
@@ -40,8 +46,9 @@ from kpitree.metrics.compare import (
 )
 from kpitree.metrics.decomposition import DecompositionRequest, DecompositionResult, decompose
 from kpitree.metrics.drivers import ENTRY_EXIT, Driver, rank_drivers
-from kpitree.metrics.meta import TreeNode, factor_formula, metric_formula, metric_tree
+from kpitree.metrics.meta import TreeNode, data_span, factor_formula, metric_formula, metric_tree
 from kpitree.metrics.models import Catalog
+from kpitree.metrics.sql import Period
 
 router = APIRouter(tags=["decomposition"], responses=ERROR_RESPONSES)
 
@@ -54,6 +61,11 @@ LMDI_FORMULA = (
     "(Ang 2005, LMDI-I); the factor effects and the entry/exit term add up to the change"
 )
 TOP_SEGMENTS = 3
+BRIDGE_MONTHS = 12  # range of a bridge without dates
+StepModeParam = Annotated[
+    Literal["mom", "yoy"],
+    Query(description="Base of a month: the month before (`mom`) or a year before (`yoy`)."),
+]
 
 # ---- response models -------------------------------------------------------------------------
 
@@ -228,6 +240,53 @@ class CompareResponse(BaseModel):
     change: Num
     factors: list[FactorRef]
     methods: list[MethodOut]
+    notices: list[NoticeOut]
+
+
+class BridgeStepOut(BaseModel):
+    """One month against its base month; the keys are those of ``/decomposition`` of the pair."""
+
+    base: PeriodOut
+    comparison: PeriodOut
+    base_value: Num
+    comparison_value: Num
+    change: Num
+    effects: dict[str, Num]
+    entry_exit: Num
+    residual: Num
+
+
+class BridgeTotalsOut(BaseModel):
+    """Sums over the chain: ``change`` is the last value minus the first one."""
+
+    base_value: Num
+    comparison_value: Num
+    change: Num
+    effects: dict[str, Num]
+    entry_exit: Num
+    residual: Num
+
+
+class BridgeResponse(BaseModel):
+    """Factor effects of a metric for every month of a range.
+
+    ``totals`` is ``null`` for ``yoy``: the steps overlap and have no meaningful sum. ``omitted``
+    lists the months without a base month in the data.
+    """
+
+    profile: str
+    metric_id: str
+    metric_label: str
+    unit: str
+    step: str
+    zero_mode: str
+    table: str
+    data_version: str
+    period: PeriodOut
+    factors: list[FactorRef]
+    steps: list[BridgeStepOut]
+    totals: BridgeTotalsOut | None
+    omitted: list[str]
     notices: list[NoticeOut]
 
 
@@ -596,6 +655,127 @@ def get_compare(
     return build_compare(ctx, res, keys)
 
 
+# ---- bridge ----------------------------------------------------------------------------------
+
+
+def _bridge_period(ctx: Ctx, period_from: date | None, period_to: date | None) -> Period:
+    """The given range, or the last :data:`BRIDGE_MONTHS` complete months that the data have."""
+    if (period_from is None) != (period_to is None):
+        raise ApiError(422, "invalid_period", "Give both ends of the range (from and to).")
+    if period_from and period_to:
+        return Period(period_from, period_to)
+    span = data_span(ctx.con, ctx.catalog)
+    return Period(
+        max(span.first_month, shift_month(span.months_end, -BRIDGE_MONTHS)), span.months_end
+    )
+
+
+def bridge_maker(profile: str, req: BridgeRequest) -> KeyMaker:
+    """Key maker of the totals; the steps use the keys of ``/decomposition``."""
+    params = {
+        "p": profile,
+        "m": req.metric,
+        "r": period_text(req.period),
+        "s": req.step,
+        "zm": req.zero_mode,
+    }
+    if req.filters:
+        params["f"] = encode_filters(req.filters)
+    return KeyMaker("bridge", **params)
+
+
+def build_bridge(ctx: Ctx, res: BridgeResult) -> BridgeResponse:
+    """API form of a bridge. A step carries the keys of the two-period decomposition it is, so
+    Explain shows the same number as the page of that pair."""
+    reg = ctx.catalog.registry
+    req = res.request
+    filters = {k: list(v) for k, v in req.filters.items()}
+    steps = []
+    for s in res.steps:
+        r = s.result
+        keys = decomposition_maker(
+            "decomp",
+            res.profile,
+            req.metric,
+            PeriodPair(s.base, s.comparison),
+            filters,
+            req.zero_mode,
+        )
+        totals = r.factor_totals
+        steps.append(
+            BridgeStepOut(
+                base=period_out(s.base),
+                comparison=period_out(s.comparison),
+                base_value=keys.num(float(r.v0.sum()), "base"),
+                comparison_value=keys.num(float(r.v1.sum()), "comparison"),
+                change=keys.num(r.total_change, "change"),
+                effects={
+                    f: keys.num(float(totals[j]), f"step.{f}") for j, f in enumerate(r.factors)
+                },
+                entry_exit=keys.num(float(r.entry_exit.sum()), "step.entry_exit"),
+                residual=keys.num(r.residual, "residual"),
+            )
+        )
+    t = res.totals
+    own = bridge_maker(res.profile, req)
+    return BridgeResponse(
+        profile=res.profile,
+        metric_id=req.metric,
+        metric_label=reg.metrics[req.metric].label,
+        unit=reg.metrics[req.metric].unit,
+        step=req.step,
+        zero_mode=req.zero_mode,
+        table=res.table,
+        data_version=ctx.data_version,
+        period=period_out(req.period),
+        factors=[
+            FactorRef(id=f, label=reg.factors[f].label, symbol=reg.factors[f].symbol)
+            for f in res.factors
+        ],
+        steps=steps,
+        totals=None
+        if t is None
+        else BridgeTotalsOut(
+            base_value=own.num(t.base, "total.base"),
+            comparison_value=own.num(t.comparison, "total.comparison"),
+            change=own.num(t.change, "total.change"),
+            effects={f: own.num(v, f"total.fx.{f}") for f, v in t.effects.items()},
+            entry_exit=own.num(t.entry_exit, "total.entry_exit"),
+            residual=own.num(t.residual, "total.residual"),
+        ),
+        omitted=[m.isoformat() for m in res.omitted],
+        notices=notices_out(list(res.notices)),
+    )
+
+
+@router.get(
+    "/decomposition/bridge", operation_id="decomposition_bridge", response_model=BridgeResponse
+)
+def get_bridge(
+    ctx: CtxDep,
+    metric_id: str | None = None,
+    period_from: date | None = None,
+    period_to: date | None = None,
+    step: StepModeParam = "mom",
+    filters: FiltersParam = None,
+    zero_mode: ZeroModeParam = "entry_exit",
+) -> BridgeResponse:
+    """LMDI effects per month over `[period_from, period_to)` (whole months, at most 36): each
+    month against the month before, or against the same month of the year before.
+
+    Every step equals `/decomposition` of the same two months. Without dates the range is the last
+    12 complete months.
+    """
+    req = BridgeRequest(
+        metric=check_metric(ctx.catalog, metric_id),
+        period=_bridge_period(ctx, period_from, period_to),
+        step=step,
+        filters=parse_filters(filters),
+        zero_mode=zero_mode,
+    )
+    return build_bridge(ctx, bridge(ctx.con, ctx.catalog, req))
+
+
 # ---- explain ---------------------------------------------------------------------------------
 
 
@@ -839,5 +1019,70 @@ def explain_compare(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanati
             "Every method gets the same factor matrices; the order spread is measured over all "
             "factor orders (24 for four factors) and relative to the scale Σ(|V_i^0| + |V_i^1|).",
             *(n.message for n in res.notices),
+        ],
+    )
+
+
+def explain_bridge(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
+    """Explain a total of ``/decomposition/bridge`` by computing the chain again."""
+    step, zero_mode = params.get("s", ""), params.get("zm", "")
+    if "m" not in params or "r" not in params or step != "mom":
+        raise ApiError(422, "invalid_explain_key", "The explain key is not valid.")
+    if zero_mode not in ("entry_exit", "delta"):
+        raise ApiError(422, "invalid_explain_key", "The explain key is not valid.")
+    req = BridgeRequest(
+        metric=check_metric(ctx.catalog, params["m"]),
+        period=parse_period(params["r"]),
+        step="mom",
+        filters=decode_filters(params.get("f", "")),
+        zero_mode="delta" if zero_mode == "delta" else "entry_exit",
+    )
+    res = bridge(ctx.con, ctx.catalog, req)
+    totals = build_bridge(ctx, res).totals
+    lookup = collect_nums(totals) if totals else {}
+    if node not in lookup or totals is None:
+        raise _bad_node()
+    reg = ctx.catalog.registry
+    label = reg.metrics[req.metric].label
+    first, last = res.steps[0].base, res.steps[-1].comparison
+    name = node.removeprefix("total.")
+    if name in ("base", "comparison"):
+        which = first if name == "base" else last
+        title = f"{label} in {period_text(which)}"
+        formula = metric_formula(ctx.catalog, req.metric)
+    elif name == "change":
+        title, formula = f"Change of {label} over the chain", "V(last month) - V(first month)"
+    elif name == "residual":
+        title = "Residual of the chain"
+        formula = "V(last) - V(first) - Σ_t Σ factor effects(t) - Σ_t entry/exit(t)"
+    elif name == "entry_exit":
+        title, formula = (
+            f"Entry/Exit effect on {label}, summed over the months",
+            "Σ_t entry/exit(t)",
+        )
+    else:
+        fid = name.removeprefix("fx.")
+        title = f"{reg.factors[fid].label} effect on {label}, summed over the months"
+        formula = f"Σ_t effect(t), one decomposition per month t: {LMDI_FORMULA}"
+    return Explanation(
+        title=title,
+        value=lookup[node],
+        unit=_unit(ctx, req.metric),
+        formula=formula,
+        inputs=[
+            ("Metric", label),
+            ("First month", period_text(first)),
+            ("Last month", period_text(last)),
+            ("Months compared", float(len(res.steps))),
+            ("First value", totals.base_value.value),
+            ("Last value", totals.comparison_value.value),
+            ("Zero mode", req.zero_mode),
+        ],
+        queries=[("coverage", res.queries[0]), ("monthly_segments", res.queries[1])],
+        tables=[res.table],
+        notes=[
+            *(n.message for n in res.notices),
+            "A chained effect follows the path through every month. A two-period decomposition of "
+            "the first and the last month splits the same change differently.",
         ],
     )

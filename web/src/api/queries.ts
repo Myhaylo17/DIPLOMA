@@ -11,6 +11,8 @@ import {
 import { ApiError, apiGet, apiPost, explainPath } from "./client";
 import type {
   BenchmarksResponse,
+  BridgeQuery,
+  BridgeResponse,
   CompareQuery,
   CompareResponse,
   DecompositionQuery,
@@ -139,6 +141,13 @@ export const useDecompositionQuery = (query: DecompositionQuery) =>
   useQuery({
     queryKey: ["decomposition", query],
     queryFn: ({ signal }) => apiGet<DecompositionResponse>("/decomposition", query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useBridgeQuery = (query: BridgeQuery) =>
+  useQuery({
+    queryKey: ["bridge", query],
+    queryFn: ({ signal }) => apiGet<BridgeResponse>("/decomposition/bridge", query, signal),
     placeholderData: keepPreviousData,
   });
 

@@ -33,6 +33,8 @@ F2 to F6 go beyond the KB; this ADR is the record of the approval (`docs/KNOWLED
 - **F3 is approved** and built in the same sprint, for both profiles.
 - **F4 is split.** *Decision robustness* is allowed before E4: for a price change that the user has set, it reports the elasticity at which the change stops paying off, next to the estimate and its interval. The *bounded solver*, which would look for lever values itself, stays after E4.
 - **Why the split is safe.** A solver optimises over the estimated elasticities, so a biased estimate becomes a recommendation; E4 has to measure that bias first. A break-even does not use the estimate at all: it follows from prices, costs and the capacity cap. It tells how wrong the estimate may be before the decision changes.
+- **Method.** With `x = (1 + p)^ε` the effect of a price change is linear in `x` between the points where a segment-month reaches its cap, so every break-even is solved exactly. The effect is the scenario minus the same scenario without that price change; the effects of all groups add up.
+- **Bridge.** One LMDI decomposition per month, identical to `/decomposition` of the pair. Month before month is a chain and has a sum; year over year overlaps and has none. The range is at most 36 months and has its own dates in the link.
 - **Honesty rules.** The interval covers sampling error, not bias, and the page says so. Where the 95 % interval of an elasticity contains 0, the data do not show how demand reacts: the page gives the break-even and no amount for that class. Neither the page nor Explain uses the planted elasticities of the generator.
 
 ## Consequences

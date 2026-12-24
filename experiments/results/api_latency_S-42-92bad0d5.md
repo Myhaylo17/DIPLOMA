@@ -1,22 +1,23 @@
 # API latency: S-42-92bad0d5 (Synthetic (calibrated))
 
-Tier S; 30 warm requests per endpoint after one cold request, sequential, one keep-alive connection, real HTTP to uvicorn on localhost. Run at 2026-12-22T22:09:34+00:00 on Windows-11-10.0.26300-SP0, Python 3.12.10, 16 CPUs.
+Tier S; 30 warm requests per endpoint after one cold request, sequential, one keep-alive connection, real HTTP to uvicorn on localhost. Run at 2026-12-24T10:04:42+00:00 on Windows-11-10.0.26300-SP0, Python 3.12.10, 16 CPUs.
 
 | Endpoint | Cold ms | Median ms | p95 ms | Max ms | Bytes | KB target |
 |---|---|---|---|---|---|---|
-| whatif_simulate | 94.6 | 57.4 | 59.5 | 87.7 | 70,650 | < 300 ms: met (p95) |
-| health | 23.4 | 17.5 | 18.9 | 18.9 | 390 |  |
-| meta_schema | 16.2 | 19.2 | 21.5 | 26.1 | 6,170 |  |
-| overview | 29.3 | 31.0 | 32.3 | 32.5 | 57,915 |  |
-| decomposition | 27.3 | 25.7 | 30.3 | 30.9 | 134,867 | < 500 ms: met (p95) |
-| decomposition_daily_range | 24.6 | 25.6 | 28.3 | 30.8 | 134,821 |  |
-| decomposition_compare | 43.7 | 42.9 | 44.3 | 45.3 | 13,292 |  |
-| scenarios_list | 21.9 | 17.6 | 18.7 | 18.7 | 16 |  |
-| audit_pit | 50.5 | 52.4 | 80.7 | 81.0 | 227,303 |  |
-| quality_summary | 22.5 | 20.3 | 23.8 | 24.7 | 5,890 |  |
-| quality_quarantine | 20.7 | 19.8 | 20.7 | 21.0 | 32,047 |  |
-| lineage | 17.2 | 17.0 | 17.6 | 18.0 | 12,335 |  |
-| lineage_explain | 29.3 | 24.6 | 26.3 | 26.3 | 5,160 |  |
-| benchmarks | 2.8 | 2.0 | 2.5 | 2.7 | 44,005 |  |
+| whatif_simulate | 119.6 | 60.1 | 62.8 | 64.1 | 70,609 | < 300 ms: met (p95) |
+| health | 24.3 | 17.6 | 18.9 | 19.9 | 400 |  |
+| meta_schema | 16.5 | 19.9 | 21.7 | 21.8 | 6,900 |  |
+| overview | 31.2 | 31.8 | 34.1 | 37.5 | 57,921 |  |
+| decomposition | 28.3 | 27.1 | 28.7 | 29.5 | 159,538 | < 500 ms: met (p95) |
+| decomposition_daily_range | 28.9 | 27.8 | 29.5 | 30.1 | 158,286 |  |
+| decomposition_compare | 44.2 | 44.3 | 46.3 | 46.5 | 13,284 |  |
+| decomposition_bridge | 129.7 | 126.7 | 130.8 | 132.2 | 76,756 | < 500 ms: met (p95) |
+| scenarios_list | 23.3 | 18.0 | 18.9 | 18.9 | 16 |  |
+| audit_pit | 53.6 | 53.5 | 85.9 | 91.2 | 254,555 |  |
+| quality_summary | 21.8 | 20.4 | 21.8 | 21.9 | 9,012 |  |
+| quality_quarantine | 20.4 | 20.3 | 24.5 | 25.7 | 32,081 |  |
+| lineage | 27.2 | 18.1 | 18.8 | 18.9 | 45,401 |  |
+| lineage_explain | 28.8 | 25.7 | 27.1 | 27.2 | 5,158 |  |
+| benchmarks | 2.9 | 2.1 | 2.2 | 2.3 | 46,628 |  |
 
 Cold: first call after the process start (the What-If call also fits the elasticity model).
