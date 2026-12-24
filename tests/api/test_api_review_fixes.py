@@ -136,7 +136,7 @@ def test_the_seed_is_a_string_so_a_browser_does_not_round_it(client: TestClient)
 def test_the_version_is_read_before_the_file_is_opened_and_checked_after(
     api_cfg: Settings, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    real = context.data_version
+    real = context.file_version
     calls: list[str] = []
 
     def flaky(path: Path) -> str:
@@ -146,7 +146,7 @@ def test_the_version_is_read_before_the_file_is_opened_and_checked_after(
 
     opened: list[int] = []
     real_open = context.open_readonly
-    monkeypatch.setattr(context, "data_version", flaky)
+    monkeypatch.setattr(context, "file_version", flaky)
     monkeypatch.setattr(
         context,
         "open_readonly",
@@ -154,5 +154,5 @@ def test_the_version_is_read_before_the_file_is_opened_and_checked_after(
     )
     state = create_app(api_cfg).state.kpitree
     with context.open_ctx(state, None) as ctx:
-        assert ctx.data_version == real(api_cfg.analytic_db)
+        assert ctx.file_version == real(api_cfg.analytic_db)
     assert len(opened) == 2  # reopened once after the version changed

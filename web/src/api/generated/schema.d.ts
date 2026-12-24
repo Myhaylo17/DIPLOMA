@@ -1498,7 +1498,7 @@ export interface components {
          * ScenarioOut
          * @description A saved scenario with the result stored at the time of saving.
          *
-         *     ``stale`` is true when the data were refreshed since; the stored result is then the old one.
+         *     ``stale`` is true when other data were published since; the stored result is then the old one.
          */
         ScenarioOut: {
             /**

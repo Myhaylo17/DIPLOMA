@@ -167,7 +167,7 @@ class ScenarioIn(SimulateRequest):
 class ScenarioOut(BaseModel):
     """A saved scenario with the result stored at the time of saving.
 
-    ``stale`` is true when the data were refreshed since; the stored result is then the old one.
+    ``stale`` is true when other data were published since; the stored result is then the old one.
     """
 
     id: str
@@ -372,7 +372,7 @@ def _scenario_out(ctx: Ctx, s: StoredScenario) -> ScenarioOut:
         profile=s.profile,
         created_at=s.created_at,
         data_version=s.data_version,
-        stale=s.data_version != ctx.data_version,
+        stale=not ctx.is_current(s.data_version),
         levers=json.loads(s.levers_json),
         use_elasticity=s.use_elasticity,
         filters=json.loads(s.filters_json),

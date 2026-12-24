@@ -18,6 +18,13 @@ KB §5 asks for a thin typed REST API where every numeric value carries an `expl
 - **Contract.** `docs/openapi.json` is written by `python -m kpitree.api.openapi` (`make openapi`) with sorted keys; a test compares it with the application. Operation ids are the function names. `make api-types` generates `web/src/api/generated/` from it in Phase 6.
 - **Profiles.** `?profile=` selects a catalog loaded and validated at startup (unknown keys in YAML are errors). A profile other than the default reads `analytic_<profile>.duckdb` next to the default file (Phase 7).
 
+## Amendment (2026-12-24): the data version names the content
+- **Problem.** Time and size of the file change when the ETL publishes the same data again. Every saved scenario then became "saved on older data" although nothing had changed, and an open tab mixed the answers of two databases (M11).
+- **`data_version`** is now the first 16 hex digits of the `content_hash` in `etl_meta`. A database without a hash falls back to time and size.
+- **`file_version`** (time and size) stays inside the API: it only tells that the file was replaced while it was being opened.
+- **Saved scenarios.** No migration of `app_state.sqlite`. A scenario saved before this change carries a file version and counts as current while exactly that file is live. After any later publication it is shown as older, even if the content is the same: its content hash was never stored, so the API cannot prove that the data are equal.
+- **Open tab.** When an answer names another version, the web client drops or repeats every cached answer of that profile and says so above the page. The Explain drawer says when it explains newer data than the page showed. `/health` is asked again when the window gets the focus. The client stops after three rounds in ten seconds if the answers keep disagreeing.
+
 ## Consequences
 - Positive: one place for the error format and the key format; Explain cannot disagree with the response; the API cannot hold the file the ETL needs; a schema change breaks the drift test on the side that did not follow.
 - Negative: Explain recomputes the whole response (tens of milliseconds); opening a connection per request costs about 17 ms (measured, `experiments/results/api_latency_*.md`); a long What-If request in a key is limited to 1,200 characters of JSON.

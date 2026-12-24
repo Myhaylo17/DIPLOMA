@@ -221,12 +221,14 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Decision: `POST /whatif/scenarios` simulates and stores the result with the data version; a name is unique within a profile (409 otherwise). There is no update or delete endpoint.
 - Reason: KB §5 lists read and save only; a stored result must stay the one the user saw. A scenario whose data version differs from the live one is returned with `stale: true`.
 - Date: 2026-12-22
+- Change (2026-12-24): the version names the content, so publishing the same data again keeps scenarios current (ADR-0017, amendment).
 - Status: open
 
 ## A-031: data version and the Monte Carlo seed
 - Decision: `data_version` is the modification time and size of `analytic.duckdb` (changes whenever the ETL publishes). The Monte Carlo seed uses the `content_hash` of `etl_meta` instead, so the same data published twice gives the same numbers.
 - Reason: a stat is cheap and needs no connection; the content hash makes results reproducible across machines.
 - Date: 2026-12-22
+- Change (2026-12-24): `data_version` is the start of the content hash; time and size are used only where a database has no hash and to notice a file replaced during opening (ADR-0017, amendment).
 - Status: open
 
 ## A-032: numbers in JSON are float64

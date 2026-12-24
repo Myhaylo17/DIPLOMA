@@ -3099,7 +3099,7 @@
         "type": "object"
       },
       "ScenarioOut": {
-        "description": "A saved scenario with the result stored at the time of saving.\n\n``stale`` is true when the data were refreshed since; the stored result is then the old one.",
+        "description": "A saved scenario with the result stored at the time of saving.\n\n``stale`` is true when other data were published since; the stored result is then the old one.",
         "properties": {
           "created_at": {
             "format": "date-time",
