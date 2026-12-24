@@ -124,15 +124,19 @@ def _write_release(
         con.close()
 
 
-def _prune(live_db: Path) -> None:
-    """Delete all but the :data:`KEEP_RELEASES` newest archives (by modification time)."""
-    files = archived_versions(live_db).values()
-    newest_first = sorted(files, key=lambda f: (f.stat().st_mtime_ns, f.name), reverse=True)
-    for stale in newest_first[KEEP_RELEASES:]:
-        try:
+def prune_releases(live_db: Path) -> None:
+    """Delete all but the :data:`KEEP_RELEASES` newest archives (by modification time).
+
+    Called after :func:`publish`, so a failed publication never costs an old release. A failure
+    here is logged as a warning.
+    """
+    try:
+        files = archived_versions(live_db).values()
+        newest_first = sorted(files, key=lambda f: (f.stat().st_mtime_ns, f.name), reverse=True)
+        for stale in newest_first[KEEP_RELEASES:]:
             stale.unlink()
-        except OSError:
-            LOG.warning("could not delete an old release", extra={"file": stale.name})
+    except OSError:
+        LOG.warning("could not delete an old release", exc_info=True)
 
 
 def _archive(live_db: Path, new_hash: str, monthly_table: str, settings: Settings) -> Path | None:
@@ -157,7 +161,6 @@ def _archive(live_db: Path, new_hash: str, monthly_table: str, settings: Setting
     finally:
         for stale in (temp, temp.with_name(temp.name + ".wal")):
             stale.unlink(missing_ok=True)
-    _prune(live_db)
     return target
 
 
@@ -168,8 +171,8 @@ def archive_outgoing(
 
     Copies the monthly table and ``etl_meta`` of the live file, plus ``release_meta`` with
     ``published_at`` (its modification time, UTC), to ``<version>.duckdb`` in the releases
-    directory of ``live_db``, then deletes all but the :data:`KEEP_RELEASES` newest. The rows
-    travel as Arrow, so no path enters SQL. The connection to the live file is closed on return:
+    directory of ``live_db``. The rows travel as Arrow, so no path enters SQL. The connection to
+    the live file is closed on return:
     on Windows it must be, or the replace in :func:`publish` fails.
 
     Returns:

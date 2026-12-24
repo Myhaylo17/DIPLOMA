@@ -470,6 +470,15 @@ def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
     name = body.name.strip()
     if not name:
         raise ApiError(422, "invalid_request", "A scenario needs a name.")
+    taken = ApiError(
+        409,
+        "scenario_name_exists",
+        "A scenario with this name already exists.",
+        details={"name": name},
+    )
+    # Asked before the simulation, which is slow; the unique key decides between two at once.
+    if ctx.state.scenarios.exists(ctx.catalog.profile.id, name):
+        raise taken
     req = SimulateRequest(
         levers=body.levers, use_elasticity=body.use_elasticity, filters=body.filters
     )
@@ -486,12 +495,7 @@ def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
             results_json=out.model_dump_json(),
         )
     except DuplicateScenarioError as exc:
-        raise ApiError(
-            409,
-            "scenario_name_exists",
-            "A scenario with this name already exists.",
-            details={"name": name},
-        ) from exc
+        raise taken from exc
     return _scenario_out(ctx, stored)
 
 

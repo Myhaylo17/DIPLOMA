@@ -42,7 +42,7 @@ from kpitree.etl.io import (
     write_stream,
 )
 from kpitree.etl.paths import RunPaths
-from kpitree.etl.publish import archive_outgoing, publish, validate
+from kpitree.etl.publish import archive_outgoing, prune_releases, publish, validate
 from kpitree.quality import gate
 from kpitree.quality.contracts import validate_batch
 
@@ -494,6 +494,7 @@ def _run(
     )
     if appended.entry is not None:
         bronze.commit_batch(paths, appended.entry)
+    prune_releases(settings.analytic_db)
     step("publish")
     out = EtlResult(
         run_id=paths.run_id,

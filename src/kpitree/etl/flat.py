@@ -49,7 +49,7 @@ from kpitree.contracts.schemas import TableSpec
 from kpitree.etl import batches
 from kpitree.etl.config import EtlConfig
 from kpitree.etl.io import bind_table, hash_query, reader, select_ordered, write_stream
-from kpitree.etl.publish import archive_outgoing, publish, validate
+from kpitree.etl.publish import archive_outgoing, prune_releases, publish, validate
 from kpitree.quality.contracts import validate_batch
 
 ETL_VERSION = "1.0.0"
@@ -475,6 +475,7 @@ def _run(
     validate(next_db, expected)
     archive_outgoing(target, content_hash, monthly_table=pc.GOLD_KPI_AGG.name, settings=settings)
     publish(next_db, target, retries=cfg.publish_retries, pause_seconds=cfg.publish_retry_seconds)
+    prune_releases(target)
     rows_in, quarantined, warned = summary
     return FlatResult(
         run_id=run_id,

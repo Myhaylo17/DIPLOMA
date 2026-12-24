@@ -21,6 +21,7 @@ from kpitree.common.releases import archived_versions, releases_dir
 from kpitree.common.settings import Settings
 from kpitree.engine.lmdi import RESIDUAL_RTOL
 from kpitree.etl.flat import run_flat
+from kpitree.metrics import releases as releases_module
 from kpitree.metrics.bridge import shift_month
 from kpitree.metrics.decomposition import DecompositionRequest, decompose
 from kpitree.metrics.models import Catalog
@@ -397,3 +398,30 @@ def test_the_archived_file_of_a_profile_lives_next_to_its_own_database(tmp_path:
     live = settings.analytic_path(FLAT_PROFILE)
     assert list(archived_versions(live)) == [old]
     assert archived_versions(settings.analytic_db) == {}
+
+
+def test_only_unreadable_archives_are_not_called_no_archive(world: World, catalog: Catalog) -> None:
+    directory = releases_dir(world.live)
+    directory.mkdir(parents=True)
+    (directory / ("9" * 16 + ".duckdb")).write_bytes(b"not a database")
+    res = compare(world, catalog)
+    assert res.status == "single_release" and [n.code for n in res.notices] == [
+        "release_unreadable"
+    ]
+    assert res.message is not None and "can be read" in res.message
+
+
+def test_an_archive_pruned_after_the_listing_is_unknown(
+    world: World, catalog: Catalog, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    variant(world, OLD, [])
+    read = releases_module._read_archive
+
+    def read_then_prune(path: Path, version: str, settings: Settings) -> Any:
+        found = read(path, version, settings)
+        path.unlink()
+        return found
+
+    monkeypatch.setattr(releases_module, "_read_archive", read_then_prune)
+    with pytest.raises(UnknownReleaseError):
+        compare(world, catalog)

@@ -275,7 +275,7 @@ def run_release_diff(ctx: Ctx, request: ReleaseRequest) -> ReleaseResult:
             422,
             "unknown_release",
             "No archived release has this version.",
-            details={"version": str(exc.context.get("version"))},
+            details={"version": str(exc.context.get("version"))[:64]},
         ) from exc
 
 
@@ -383,7 +383,7 @@ def _describe(
         value = dimension.value_text(rows[j].value)
         return (
             f"{dimension.label} {value}: {parts[3]} of {label}",
-            "sum over the shared months and segments with this value; only values with a "
+            "sum over the compared months and segments with this value; only values with a "
             "revised segment are listed",
             unit,
             [(dimension.label, value)],

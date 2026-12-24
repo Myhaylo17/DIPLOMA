@@ -26,7 +26,7 @@ from kpitree.etl.config import EtlConfig
 from kpitree.etl.flat import run_flat
 from kpitree.etl.paths import RunPaths
 from kpitree.etl.pipeline import run_etl
-from kpitree.etl.publish import archive_outgoing
+from kpitree.etl.publish import PublishError, archive_outgoing, prune_releases
 
 HASH_A = "a1" * 32
 HASH_B = "b2" * 32
@@ -176,10 +176,12 @@ def test_only_the_newest_archives_are_kept(tmp_path: Path) -> None:
     for i in range(KEEP_RELEASES + 3):
         _live(settings, f"{i:016x}" + "0" * 48, mtime=1_700_000_000 + 100 * i)
         assert _archive(settings, HASH_B) is not None
+    assert len(archived_versions(live)) == KEEP_RELEASES + 3  # archiving alone deletes nothing
     stray = releases_dir(live) / "notes.txt"
     stray.write_text("keep")
     _live(settings, f"{99:016x}" + "0" * 48, mtime=1_700_100_000)
     _archive(settings, HASH_B)
+    prune_releases(live)
     kept = list(archived_versions(live))
     assert len(kept) == KEEP_RELEASES
     assert min(kept) == f"{4:016x}" and f"{3:016x}" not in kept and f"{99:016x}" in kept
@@ -250,6 +252,33 @@ def test_a_corrected_row_makes_the_first_run_a_release(tmp_path: Path) -> None:
     )
     assert _rows(archive, settings, "SELECT * FROM etl_meta ORDER BY key") == before["etl_meta"]
     assert releases_dir(second.database).name == f"analytic_{FLAT_PROFILE}"
+
+
+def test_only_a_successful_publication_prunes(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    settings = _settings(tmp_path / "live")
+    first = run_flat(FLAT_PROFILE, FLAT_CSV, settings=settings)
+    directory = releases_dir(first.database)
+    directory.mkdir(parents=True)
+    for i in range(KEEP_RELEASES):
+        old = directory / f"{i:016x}.duckdb"
+        old.write_bytes(b"x")
+        os.utime(old, ns=(i * SECOND, i * SECOND))
+    corrected = _corrected(tmp_path / "b" / "flat_bookings.csv")
+
+    def held(*_args: object, **_kwargs: object) -> int:
+        raise PublishError("the live file is held")
+
+    with monkeypatch.context() as patch:
+        patch.setattr("kpitree.etl.flat.publish", held)
+        with pytest.raises(PublishError):
+            run_flat(FLAT_PROFILE, corrected, settings=settings)
+    assert f"{0:016x}" in archived_versions(first.database)
+    run_flat(FLAT_PROFILE, corrected, settings=settings)
+    kept = archived_versions(first.database)
+    assert len(kept) == KEEP_RELEASES
+    assert f"{0:016x}" not in kept and first.content_hash[:16] in kept
 
 
 def test_the_archive_changes_neither_the_hash_nor_the_served_tables(tmp_path: Path) -> None:

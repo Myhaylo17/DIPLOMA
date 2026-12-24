@@ -28,7 +28,7 @@ import duckdb
 
 from kpitree.common import db
 from kpitree.common.errors import RequestError
-from kpitree.common.releases import archived_versions
+from kpitree.common.releases import archived_versions, release_path
 from kpitree.common.settings import Settings
 from kpitree.engine.composite import Component, combine
 from kpitree.engine.factors import decompose_product
@@ -483,11 +483,18 @@ def compare_releases(
     if base is None:
         return result(
             "single_release",
-            "No earlier release is archived. The next publication of different data adds one.",
+            "No archived release can be read; the notices name them."
+            if notices
+            else "No earlier release is archived. The next publication of different data adds one.",
         )
-    base_con = db.connect(
-        archived_versions(live_db)[base.version], read_only=True, settings=settings
-    )
+    try:  # a publication may have pruned the archive since it was listed
+        base_con = db.connect(
+            release_path(live_db, base.version), read_only=True, settings=settings
+        )
+    except duckdb.Error as exc:
+        raise UnknownReleaseError(
+            "the archived release is gone or unreadable", version=base.version
+        ) from exc
     try:
         have = {
             str(r[0])
@@ -529,8 +536,8 @@ def compare_releases(
         extra.append(
             Notice(
                 "different_run",
-                "The releases come from different runs, so a difference may come from another "
-                "data set and not from a correction.",
+                "The releases come from different runs: a difference may be a correction of the "
+                "source, or the runs may read different data sets.",
                 {"base_run": base.run_id, "live_run": live.run_id},
             )
         )
