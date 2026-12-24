@@ -27,6 +27,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/audit/release-diff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Release Diff
+         * @description What the last publications changed in months that both releases hold, split into factors
+         *     and segments by the same LMDI decomposition as between two periods.
+         */
+        get: operations["release_diff"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/benchmarks": {
         parameters: {
             query?: never;
@@ -975,6 +996,41 @@ export interface components {
             layer: string;
         };
         /**
+         * MaterialityCounts
+         * @description Rejected rows by whether they can be valued; the three counts add up to the rejected rows.
+         *
+         *     ``value`` is ``None`` when no row could be valued.
+         */
+        MaterialityCounts: {
+            rows_no_amount: components["schemas"]["Num"];
+            rows_other_currency: components["schemas"]["Num"];
+            rows_valued: components["schemas"]["Num"];
+            value: components["schemas"]["Num"] | null;
+        };
+        /**
+         * MaterialityOut
+         * @description Value carried by rejected rows; not lost revenue (ADR-0021).
+         */
+        MaterialityOut: {
+            /** Note */
+            note: string;
+            /** Rules */
+            rules: components["schemas"]["MaterialityRuleOut"][];
+            total: components["schemas"]["MaterialityCounts"];
+        };
+        /**
+         * MaterialityRuleOut
+         * @description One error rule with rejected rows.
+         */
+        MaterialityRuleOut: {
+            rows_no_amount: components["schemas"]["Num"];
+            rows_other_currency: components["schemas"]["Num"];
+            rows_valued: components["schemas"]["Num"];
+            /** Rule Code */
+            rule_code: string;
+            value: components["schemas"]["Num"] | null;
+        };
+        /**
          * MatrixAxesOut
          * @description KPI ids of the Overview matrix and how its axes are drawn.
          */
@@ -1397,6 +1453,7 @@ export interface components {
             /** Data Version */
             data_version: string;
             health: components["schemas"]["HealthOut"];
+            materiality: components["schemas"]["MaterialityOut"] | null;
             /** Rules */
             rules: components["schemas"]["RuleOut"][];
             sankey: components["schemas"]["Sankey"];
@@ -1464,6 +1521,169 @@ export interface components {
             };
             /** Sql */
             sql: string;
+        };
+        /**
+         * ReleaseBreakdownOut
+         * @description The revision by one dimension.
+         */
+        ReleaseBreakdownOut: {
+            /** Dimension */
+            dimension: string;
+            /** Label */
+            label: string;
+            /** Rows */
+            rows: components["schemas"]["ReleaseValueOut"][];
+        };
+        /**
+         * ReleaseDiffOut
+         * @description ``months`` and ``metrics`` cover every shared month; the rest covers ``month``, or all
+         *     shared months when it is null. ``segments`` holds the ten largest changes.
+         */
+        ReleaseDiffOut: {
+            base_value: components["schemas"]["Num"];
+            /** By Dimension */
+            by_dimension: components["schemas"]["ReleaseBreakdownOut"][];
+            change: components["schemas"]["Num"];
+            comparison_value: components["schemas"]["Num"];
+            /** Dropped Months */
+            dropped_months: string[];
+            /** Effects */
+            effects: components["schemas"]["ReleaseEffectOut"][];
+            /** Metrics */
+            metrics: components["schemas"]["ReleaseMetricOut"][];
+            /** Months */
+            months: components["schemas"]["ReleaseMonthOut"][];
+            /** New Months */
+            new_months: string[];
+            residual: components["schemas"]["Num"];
+            revised_months: components["schemas"]["Num"];
+            /** Segments */
+            segments: components["schemas"]["ReleaseSegmentOut"][];
+            shared_months: components["schemas"]["Num"];
+        };
+        /**
+         * ReleaseDiffResponse
+         * @description The live release against an older one; ``diff`` is set only when ``status`` is
+         *     ``compared``, ``message`` only when it is not.
+         */
+        ReleaseDiffResponse: {
+            /** Base Version */
+            base_version: string | null;
+            /** Data Version */
+            data_version: string;
+            diff: components["schemas"]["ReleaseDiffOut"] | null;
+            /** Message */
+            message: string | null;
+            /** Metric Id */
+            metric_id: string;
+            /** Metric Label */
+            metric_label: string;
+            /** Month */
+            month: string | null;
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            /** Profile */
+            profile: string;
+            /** Releases */
+            releases: components["schemas"]["ReleaseOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "single_release" | "incompatible" | "compared";
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * ReleaseEffectOut
+         * @description Effect of a factor (or entry/exit) on the revision.
+         */
+        ReleaseEffectOut: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "factor" | "entry_exit";
+            /** Label */
+            label: string;
+            value: components["schemas"]["Num"];
+        };
+        /**
+         * ReleaseMetricOut
+         * @description One metric over all shared months (independent of ``month``).
+         */
+        ReleaseMetricOut: {
+            change: components["schemas"]["Num"];
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            revised_months: components["schemas"]["Num"];
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * ReleaseMonthOut
+         * @description One shared month of the requested metric.
+         */
+        ReleaseMonthOut: {
+            base: components["schemas"]["Num"];
+            change: components["schemas"]["Num"];
+            comparison: components["schemas"]["Num"];
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Revised */
+            revised: boolean;
+        };
+        /**
+         * ReleaseOut
+         * @description A published version of the data.
+         */
+        ReleaseOut: {
+            /** As Of */
+            as_of: string | null;
+            /** Live */
+            live: boolean;
+            /** Published At */
+            published_at: string | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Version */
+            version: string;
+        };
+        /**
+         * ReleaseSegmentOut
+         * @description A revised (month, segment) cell.
+         */
+        ReleaseSegmentOut: {
+            base: components["schemas"]["Num"];
+            change: components["schemas"]["Num"];
+            comparison: components["schemas"]["Num"];
+            /** Key */
+            key: {
+                [key: string]: string;
+            };
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+        };
+        /**
+         * ReleaseValueOut
+         * @description One value of a dimension.
+         */
+        ReleaseValueOut: {
+            base: components["schemas"]["Num"];
+            change: components["schemas"]["Num"];
+            comparison: components["schemas"]["Num"];
+            /** Value */
+            value: string;
         };
         /**
          * RobustnessOut
@@ -1843,6 +2063,19 @@ export interface components {
             sign: number;
         };
         /**
+         * UnmeasuredOut
+         * @description Groups with a changed price whose reaction to price the data do not show (ADR-0021).
+         *
+         *     ``leading`` is true when they carry at least half of the sum of absolute price effects. It
+         *     covers only the price part of a scenario, not demand, capacity or cost levers.
+         */
+        UnmeasuredOut: {
+            /** Groups */
+            groups: string[];
+            /** Leading */
+            leading: boolean;
+        };
+        /**
          * VersionOut
          * @description A version of the audited table (``valid_to`` is ``null`` while the version is open).
          */
@@ -1946,6 +2179,7 @@ export interface components {
             /** Tornado */
             tornado: components["schemas"]["TornadoOut"][];
             u_cap: components["schemas"]["Num"] | null;
+            unmeasured?: components["schemas"]["UnmeasuredOut"] | null;
             /** Use Elasticity */
             use_elasticity: boolean;
         };
@@ -2027,6 +2261,64 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["PitResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    release_diff: {
+        parameters: {
+            query?: {
+                /** @description Metric id; the profile default when omitted. */
+                metric_id?: string | null;
+                /** @description Version of an older release; the newest archived one when omitted. */
+                base_version?: string | null;
+                /** @description Explain one month (its first day); all when omitted. */
+                month?: string | null;
+                /** @description Filters as JSON, e.g. {"class": ["SUV"], "branch": ["BR01"]}. */
+                filters?: string | null;
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReleaseDiffResponse"];
                 };
             };
             /** @description Unknown profile, scenario or explain key */

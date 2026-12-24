@@ -94,6 +94,32 @@ class AlertsOut(BaseModel):
     note: str
 
 
+class MaterialityCounts(BaseModel):
+    """Rejected rows by whether they can be valued; the three counts add up to the rejected rows.
+
+    ``value`` is ``None`` when no row could be valued.
+    """
+
+    value: Num | None
+    rows_valued: Num
+    rows_other_currency: Num
+    rows_no_amount: Num
+
+
+class MaterialityRuleOut(MaterialityCounts):
+    """One error rule with rejected rows."""
+
+    rule_code: str
+
+
+class MaterialityOut(BaseModel):
+    """Value carried by rejected rows; not lost revenue (ADR-0021)."""
+
+    note: str
+    total: MaterialityCounts
+    rules: list[MaterialityRuleOut]
+
+
 class QualitySummaryResponse(BaseModel):
     """Health Score, per-batch history, rules and Sankey data."""
 
@@ -105,6 +131,7 @@ class QualitySummaryResponse(BaseModel):
     sankey: Sankey
     rules: list[RuleOut]
     alerts: AlertsOut | None
+    materiality: MaterialityOut | None
 
 
 class QuarantineItem(BaseModel):
@@ -232,6 +259,7 @@ def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummary
         )
         if any(r.severity == "alert" for r in s.rules)
         else None,
+        materiality=None,  # contract frozen, service follows (ADR-0021)
     )
 
 

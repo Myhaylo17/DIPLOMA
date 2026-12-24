@@ -105,7 +105,7 @@ def test_every_operation_documents_the_error_model_and_has_a_unique_id(api_cfg: 
             assert "422" in op["responses"], (method, path)
             body = op["responses"]["422"]["content"]["application/json"]["schema"]
             assert body["$ref"].endswith("/ErrorResponse"), (method, path)
-    assert len(ids) == len(set(ids)) == 15
+    assert len(ids) == len(set(ids)) == 16
 
 
 def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
@@ -119,6 +119,7 @@ def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
         "/api/v1/whatif/simulate",
         "/api/v1/whatif/scenarios",
         "/api/v1/audit/pit",
+        "/api/v1/audit/release-diff",
         "/api/v1/quality/summary",
         "/api/v1/quality/quarantine",
         "/api/v1/lineage",

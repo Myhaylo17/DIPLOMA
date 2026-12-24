@@ -10,6 +10,7 @@ import type {
   PitResponse,
   QualitySummary,
   QuarantineResponse,
+  ReleaseDiffResponse,
   WhatIfResponse,
 } from "@/api/types";
 import benchmarks from "./fixtures/benchmarks.json";
@@ -26,6 +27,7 @@ import pitCosts from "./fixtures/pit_costs.json";
 import pitFleet from "./fixtures/pit_fleet.json";
 import quality from "./fixtures/quality.json";
 import quarantine from "./fixtures/quarantine.json";
+import releaseDiff from "./fixtures/release_diff.json";
 import simulate from "./fixtures/simulate.json";
 
 /** Recorded responses (see README.md); JSON modules are wider than the generated types. */
@@ -42,6 +44,7 @@ export const fixtures = {
   pitFleet: pitFleet as unknown as PitResponse,
   quality: quality as unknown as QualitySummary,
   quarantine: quarantine as unknown as QuarantineResponse,
+  releaseDiff: releaseDiff as unknown as ReleaseDiffResponse,
   benchmarks: benchmarks as unknown as BenchmarksResponse,
   simulate: simulate as unknown as WhatIfResponse,
   explain: explain as unknown as ExplainResponse,
@@ -68,6 +71,7 @@ const DEFAULTS: Record<string, Handler> = {
     const id = url.searchParams.get("audit_id");
     return [fixtures.pitCosts, fixtures.pitFleet].find((f) => f.audit === id) ?? fixtures.pit;
   },
+  "/audit/release-diff": () => fixtures.releaseDiff,
   "/quality/summary": () => fixtures.quality,
   "/quality/quarantine": () => fixtures.quarantine,
   "/benchmarks": () => fixtures.benchmarks,

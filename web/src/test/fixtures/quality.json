@@ -385,5 +385,158 @@
       "explain_key": "dq:p=car_rental:n=alerts.cells"
     },
     "note": "A negative margin is a business fact, not a data error: it is an alert on gold (R09) and never a quarantine reason."
+  },
+  "materiality": {
+    "note": "Value carried by rejected rows, as the source wrote it. It is not lost revenue: a duplicate loses nothing, a cancelled record earns nothing, an implausible amount is counted as written, and the value of a record is not revenue spread by day.",
+    "total": {
+      "value": {
+        "value": 43383014.29,
+        "explain_key": "dq:p=car_rental:n=mat.total.value"
+      },
+      "rows_valued": {
+        "value": 6275.0,
+        "explain_key": "dq:p=car_rental:n=mat.total.valued"
+      },
+      "rows_other_currency": {
+        "value": 728.0,
+        "explain_key": "dq:p=car_rental:n=mat.total.other_currency"
+      },
+      "rows_no_amount": {
+        "value": 275.0,
+        "explain_key": "dq:p=car_rental:n=mat.total.no_amount"
+      }
+    },
+    "rules": [
+      {
+        "value": {
+          "value": 9991015.05,
+          "explain_key": "dq:p=car_rental:n=mat.R01.value"
+        },
+        "rows_valued": {
+          "value": 1455.0,
+          "explain_key": "dq:p=car_rental:n=mat.R01.valued"
+        },
+        "rows_other_currency": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R01.other_currency"
+        },
+        "rows_no_amount": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R01.no_amount"
+        },
+        "rule_code": "R01"
+      },
+      {
+        "value": {
+          "value": 4937305.5,
+          "explain_key": "dq:p=car_rental:n=mat.R02.value"
+        },
+        "rows_valued": {
+          "value": 728.0,
+          "explain_key": "dq:p=car_rental:n=mat.R02.valued"
+        },
+        "rows_other_currency": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R02.other_currency"
+        },
+        "rows_no_amount": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R02.no_amount"
+        },
+        "rule_code": "R02"
+      },
+      {
+        "value": {
+          "value": 12926067.18,
+          "explain_key": "dq:p=car_rental:n=mat.R03.value"
+        },
+        "rows_valued": {
+          "value": 1819.0,
+          "explain_key": "dq:p=car_rental:n=mat.R03.valued"
+        },
+        "rows_other_currency": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R03.other_currency"
+        },
+        "rows_no_amount": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R03.no_amount"
+        },
+        "rule_code": "R03"
+      },
+      {
+        "value": {
+          "value": 4976041.63,
+          "explain_key": "dq:p=car_rental:n=mat.R04.value"
+        },
+        "rows_valued": {
+          "value": 728.0,
+          "explain_key": "dq:p=car_rental:n=mat.R04.valued"
+        },
+        "rows_other_currency": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R04.other_currency"
+        },
+        "rows_no_amount": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R04.no_amount"
+        },
+        "rule_code": "R04"
+      },
+      {
+        "value": null,
+        "rows_valued": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R05.valued"
+        },
+        "rows_other_currency": {
+          "value": 728.0,
+          "explain_key": "dq:p=car_rental:n=mat.R05.other_currency"
+        },
+        "rows_no_amount": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R05.no_amount"
+        },
+        "rule_code": "R05"
+      },
+      {
+        "value": {
+          "value": 4977226.82,
+          "explain_key": "dq:p=car_rental:n=mat.R06.value"
+        },
+        "rows_valued": {
+          "value": 728.0,
+          "explain_key": "dq:p=car_rental:n=mat.R06.valued"
+        },
+        "rows_other_currency": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R06.other_currency"
+        },
+        "rows_no_amount": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R06.no_amount"
+        },
+        "rule_code": "R06"
+      },
+      {
+        "value": {
+          "value": 5575358.11,
+          "explain_key": "dq:p=car_rental:n=mat.R07.value"
+        },
+        "rows_valued": {
+          "value": 817.0,
+          "explain_key": "dq:p=car_rental:n=mat.R07.valued"
+        },
+        "rows_other_currency": {
+          "value": 0.0,
+          "explain_key": "dq:p=car_rental:n=mat.R07.other_currency"
+        },
+        "rows_no_amount": {
+          "value": 275.0,
+          "explain_key": "dq:p=car_rental:n=mat.R07.no_amount"
+        },
+        "rule_code": "R07"
+      }
+    ]
   }
 }

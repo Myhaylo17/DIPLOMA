@@ -163,6 +163,17 @@ class RobustnessOut(BaseModel):
     margin_se: Num | None
 
 
+class UnmeasuredOut(BaseModel):
+    """Groups with a changed price whose reaction to price the data do not show (ADR-0021).
+
+    ``leading`` is true when they carry at least half of the sum of absolute price effects. It
+    covers only the price part of a scenario, not demand, capacity or cost levers.
+    """
+
+    groups: list[str]
+    leading: bool
+
+
 class ModelInfo(BaseModel):
     """Size of the elasticity fit (counts, not indicators)."""
 
@@ -194,6 +205,7 @@ class WhatIfResponse(BaseModel):
     extrapolation: list[ExtrapolationOut]
     elasticity: list[ElasticityOut]
     robustness: list[RobustnessOut]
+    unmeasured: UnmeasuredOut | None = None
     model: ModelInfo
     notices: list[NoticeOut]
 

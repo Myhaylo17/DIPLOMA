@@ -28,6 +28,8 @@ import type {
   QualitySummary,
   QuarantineQuery,
   QuarantineResponse,
+  ReleaseDiffQuery,
+  ReleaseDiffResponse,
   Scenario,
   ScenarioIn,
   ScenarioList,
@@ -190,6 +192,13 @@ export const usePitQuery = (query: PitQuery) =>
   useQuery({
     queryKey: ["pit", query],
     queryFn: ({ signal }) => apiGet<PitResponse>("/audit/pit", query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useReleaseDiffQuery = (query: ReleaseDiffQuery) =>
+  useQuery({
+    queryKey: ["release-diff", query],
+    queryFn: ({ signal }) => apiGet<ReleaseDiffResponse>("/audit/release-diff", query, signal),
     placeholderData: keepPreviousData,
   });
 

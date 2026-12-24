@@ -21,6 +21,7 @@ from kpitree.api.routes import (
     meta,
     overview,
     quality,
+    releases,
     whatif,
 )
 from kpitree.api.scenarios import ScenarioStore
@@ -82,6 +83,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(whatif.router, prefix=API_PREFIX)
     app.include_router(overview.router, prefix=API_PREFIX)
     app.include_router(audit.router, prefix=API_PREFIX)
+    app.include_router(releases.router, prefix=API_PREFIX)
     app.include_router(benchmarks.router, prefix=API_PREFIX)
     app.include_router(quality.router, prefix=API_PREFIX)
     app.include_router(lineage.router, prefix=API_PREFIX)

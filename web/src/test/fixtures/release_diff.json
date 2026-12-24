@@ -1,0 +1,336 @@
+{
+  "profile": "car_rental",
+  "data_version": "cc6e01ce63bbe38a",
+  "status": "compared",
+  "message": null,
+  "releases": [
+    {
+      "version": "cc6e01ce63bbe38a",
+      "run_id": "run-b",
+      "as_of": "2025-12-31",
+      "published_at": "2026-01-02T08:00:00Z",
+      "live": true
+    },
+    {
+      "version": "0123456789abcdef",
+      "run_id": "run-a",
+      "as_of": "2025-11-30",
+      "published_at": "2025-12-02T08:00:00Z",
+      "live": false
+    }
+  ],
+  "base_version": "0123456789abcdef",
+  "metric_id": "revenue",
+  "metric_label": "Revenue",
+  "unit": "money",
+  "month": null,
+  "diff": {
+    "shared_months": {
+      "value": 3.0,
+      "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=shared_months"
+    },
+    "revised_months": {
+      "value": 1.0,
+      "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=revised_months"
+    },
+    "new_months": ["2025-12-01"],
+    "dropped_months": [],
+    "metrics": [
+      {
+        "id": "revenue",
+        "label": "Revenue",
+        "unit": "money",
+        "revised_months": {
+          "value": 1.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.revenue.revised_months"
+        },
+        "change": {
+          "value": -120000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.revenue.change"
+        }
+      },
+      {
+        "id": "variable_costs",
+        "label": "Variable costs",
+        "unit": "money",
+        "revised_months": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.variable_costs.revised_months"
+        },
+        "change": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.variable_costs.change"
+        }
+      },
+      {
+        "id": "fixed_costs",
+        "label": "Fixed costs",
+        "unit": "money",
+        "revised_months": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.fixed_costs.revised_months"
+        },
+        "change": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.fixed_costs.change"
+        }
+      },
+      {
+        "id": "profit",
+        "label": "Profit",
+        "unit": "money",
+        "revised_months": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.profit.revised_months"
+        },
+        "change": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=metric.profit.change"
+        }
+      }
+    ],
+    "months": [
+      {
+        "month": "2025-09-01",
+        "base": {
+          "value": 4000000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-09.base"
+        },
+        "comparison": {
+          "value": 4000000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-09.comparison"
+        },
+        "change": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-09.change"
+        },
+        "revised": false
+      },
+      {
+        "month": "2025-10-01",
+        "base": {
+          "value": 4200000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-10.base"
+        },
+        "comparison": {
+          "value": 4080000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-10.comparison"
+        },
+        "change": {
+          "value": -120000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-10.change"
+        },
+        "revised": true
+      },
+      {
+        "month": "2025-11-01",
+        "base": {
+          "value": 3900000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-11.base"
+        },
+        "comparison": {
+          "value": 3900000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-11.comparison"
+        },
+        "change": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=month.2025-11.change"
+        },
+        "revised": false
+      }
+    ],
+    "base_value": {
+      "value": 12100000.0,
+      "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=total.base"
+    },
+    "comparison_value": {
+      "value": 11980000.0,
+      "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=total.comparison"
+    },
+    "change": {
+      "value": -120000.0,
+      "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=total.change"
+    },
+    "residual": {
+      "value": 0.0,
+      "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=total.residual"
+    },
+    "effects": [
+      {
+        "id": "capacity",
+        "label": "Capacity",
+        "kind": "factor",
+        "value": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=fx.capacity"
+        }
+      },
+      {
+        "id": "utilization",
+        "label": "Utilization",
+        "kind": "factor",
+        "value": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=fx.utilization"
+        }
+      },
+      {
+        "id": "demand_mix",
+        "label": "Demand mix",
+        "kind": "factor",
+        "value": {
+          "value": -1500.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=fx.demand_mix"
+        }
+      },
+      {
+        "id": "price",
+        "label": "Price",
+        "kind": "factor",
+        "value": {
+          "value": -118500.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=fx.price"
+        }
+      },
+      {
+        "id": "entry_exit",
+        "label": "Entry/Exit",
+        "kind": "entry_exit",
+        "value": {
+          "value": 0.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=fx.entry_exit"
+        }
+      }
+    ],
+    "by_dimension": [
+      {
+        "dimension": "class",
+        "label": "Class",
+        "rows": [
+          {
+            "value": "COMP",
+            "base": {
+              "value": 7000000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.class.0.base"
+            },
+            "comparison": {
+              "value": 6900000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.class.0.comparison"
+            },
+            "change": {
+              "value": -100000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.class.0.change"
+            }
+          },
+          {
+            "value": "ECON",
+            "base": {
+              "value": 5100000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.class.1.base"
+            },
+            "comparison": {
+              "value": 5080000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.class.1.comparison"
+            },
+            "change": {
+              "value": -20000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.class.1.change"
+            }
+          }
+        ]
+      },
+      {
+        "dimension": "branch",
+        "label": "Branch",
+        "rows": [
+          {
+            "value": "BR01",
+            "base": {
+              "value": 5000000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.0.base"
+            },
+            "comparison": {
+              "value": 4880000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.0.comparison"
+            },
+            "change": {
+              "value": -120000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.0.change"
+            }
+          },
+          {
+            "value": "BR02",
+            "base": {
+              "value": 4000000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.1.base"
+            },
+            "comparison": {
+              "value": 4000000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.1.comparison"
+            },
+            "change": {
+              "value": 0.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.1.change"
+            }
+          },
+          {
+            "value": "BR03",
+            "base": {
+              "value": 3100000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.2.base"
+            },
+            "comparison": {
+              "value": 3100000.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.2.comparison"
+            },
+            "change": {
+              "value": 0.0,
+              "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=dim.branch.2.change"
+            }
+          }
+        ]
+      }
+    ],
+    "segments": [
+      {
+        "month": "2025-10-01",
+        "key": {
+          "class": "COMP",
+          "branch": "BR01"
+        },
+        "base": {
+          "value": 500000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=seg.0.base"
+        },
+        "comparison": {
+          "value": 400000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=seg.0.comparison"
+        },
+        "change": {
+          "value": -100000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=seg.0.change"
+        }
+      },
+      {
+        "month": "2025-10-01",
+        "key": {
+          "class": "ECON",
+          "branch": "BR01"
+        },
+        "base": {
+          "value": 300000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=seg.1.base"
+        },
+        "comparison": {
+          "value": 280000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=seg.1.comparison"
+        },
+        "change": {
+          "value": -20000.0,
+          "explain_key": "release:m=revenue:p=car_rental:v=0123456789abcdef:n=seg.1.change"
+        }
+      }
+    ]
+  },
+  "notices": []
+}

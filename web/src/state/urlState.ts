@@ -44,6 +44,8 @@ export const NO_SCOPE = {
   batch_id: undefined,
   rule_code: undefined,
   audit_id: undefined,
+  base_version: undefined,
+  release_month: undefined,
 } as const;
 
 /** Parses `filters`; `null` when the text is not a map of non-empty string lists. */
