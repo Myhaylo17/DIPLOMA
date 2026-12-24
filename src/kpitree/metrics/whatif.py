@@ -257,6 +257,20 @@ class Robustness:
 
 
 @dataclass(frozen=True)
+class Unmeasured:
+    """Groups with a changed price whose reaction to price the data do not show (ADR-0021).
+
+    Attributes:
+        groups: Groups with verdict ``unmeasured``, in the order of the robustness entries.
+        leading: These groups carry at least half of the sum of absolute price effects. It
+            covers the price part only, not demand, capacity or cost levers.
+    """
+
+    groups: tuple[str, ...]
+    leading: bool
+
+
+@dataclass(frozen=True)
 class WhatIfResult:
     """Scenario result (KB §4.3, §5 ``POST /whatif/simulate``)."""
 
@@ -276,6 +290,7 @@ class WhatIfResult:
     tornado: tuple[TornadoBar, ...]
     extrapolation: tuple[ExtrapolationCheck, ...]
     robustness: tuple[Robustness, ...]
+    unmeasured: Unmeasured | None
     elasticity: ElasticityFit
     model_window: Period
     notices: tuple[Notice, ...]
@@ -561,6 +576,21 @@ def _robustness(
     return tuple(out), mixed
 
 
+def unmeasured_of(entries: Sequence[Robustness]) -> Unmeasured | None:
+    """The unmeasured groups of the robustness entries, and whether they lead the price effect.
+
+    ``None`` without entries (no price lever, or elasticity off) and without an unmeasured
+    group: the absence of a verdict must not read as "measured". ``leading`` needs a nonzero sum
+    of absolute effects. Groups with mixed prices have no entry and are not in the sum.
+    """
+    groups = tuple(e.group for e in entries if e.verdict == "unmeasured")
+    if not groups:
+        return None
+    total = sum(abs(e.effect) for e in entries)
+    share = sum(abs(e.effect) for e in entries if e.verdict == "unmeasured")
+    return Unmeasured(groups, total > 0 and 2 * share >= total)
+
+
 def simulate_scenario(
     con: duckdb.DuckDBPyConnection,
     catalog: Catalog,
@@ -664,6 +694,7 @@ def simulate_scenario(
         tornado=_tornado(catalog, w, base, engine_model, segments, request.use_elasticity),
         extrapolation=checks,
         robustness=robust,
+        unmeasured=unmeasured_of(robust),
         elasticity=model.fit,
         model_window=model.window,
         notices=tuple(notices),

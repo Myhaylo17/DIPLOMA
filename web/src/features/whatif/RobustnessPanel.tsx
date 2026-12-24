@@ -178,6 +178,13 @@ function Sentence({ row }: { row: RobustnessRow }) {
 
 const signedShare = (v: number) => percent(v, { signed: true });
 
+export const ROBUSTNESS_ID = "robustness";
+
+/** Moves keyboard focus to the panel, where the break-evens are. */
+export function focusRobustness(): void {
+  document.getElementById(ROBUSTNESS_ID)?.focus();
+}
+
 /** How wrong the estimate may be before the decision about the rate changes (ADR-0020). */
 export function RobustnessPanel({
   data,
@@ -255,85 +262,91 @@ export function RobustnessPanel({
     },
   ];
   return (
-    <Panel
-      title="Does the rate change hold up?"
-      hint="For each changed rate: the elasticity at which it stops paying off, next to what the data say. The break-even does not depend on the estimate."
+    <div
+      id={ROBUSTNESS_ID}
+      tabIndex={-1}
+      className="scroll-mt-24 rounded-card outline-offset-2 focus:outline-2 focus:outline-accent"
     >
-      <ul className="divide-y divide-line">
-        {rows.map((r) => {
-          const name = valueLabel(meta, dimension, r.group);
-          const verdict = VERDICTS[r.verdict];
-          return (
-            <li key={r.group} aria-label={name} className="py-3 first:pt-0">
-              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-                <h3 className="font-medium">
-                  {name}{" "}
-                  <Num
-                    num={r.price_change}
-                    text={signedShare(r.price_change.value)}
-                    label="Rate change"
-                  />
-                </h3>
-                <Badge tone={verdict.tone}>{verdict.label}</Badge>
-                <span className="ml-auto text-sm">
-                  <span className="text-ink-muted">Δ {label} </span>
-                  {r.effect ? (
-                    <Num
-                      num={r.effect}
-                      unit="money"
-                      compact
-                      direction={metricDirection(meta, r.output)}
-                      label={`Δ ${label} at the estimate`}
-                    />
-                  ) : (
-                    <span className="text-ink-muted">{EMPTY}</span>
-                  )}
-                </span>
-              </div>
-              <div className="mt-2">
-                <Scale row={r} domain={domain} />
-              </div>
-              <p className="mt-1.5 max-w-prose text-sm">
-                <Sentence row={r} />
-              </p>
-            </li>
-          );
-        })}
-      </ul>
-      <div
-        aria-hidden
-        className="mt-1 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-2 text-xs text-ink-muted"
+      <Panel
+        title="Does the rate change hold up?"
+        hint="For each changed rate: the elasticity at which it stops paying off, next to what the data say. The break-even does not depend on the estimate."
       >
-        <span className="inline-flex items-center gap-1.5">
-          <i className="h-3 w-4 rounded-xs bg-positive-tint" /> gain
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i className="h-3 w-4 rounded-xs bg-negative-tint" /> loss
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i className="h-3.5 w-0.5 bg-ink" /> break-even
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i className="h-1 w-4 rounded-full bg-accent" /> estimate with its 95% interval
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <i className="h-3.5 w-px bg-ink-muted/50" /> 0, no reaction
-        </span>
-      </div>
-      <p className="mt-2 max-w-prose text-xs text-ink-muted">
-        The interval covers chance in the data, not a systematic error. If rates were raised when
-        demand was strong, the estimate is too close to 0 and the interval does not show it.
-        {rows.some((r) => r.verdict === "unmeasured") &&
-          " The totals above still include the values whose reaction is not measured."}
-      </p>
-      <ChartTable
-        columns={columns}
-        rows={rows}
-        rowKey={(r) => r.group}
-        caption="Break-even elasticity of each rate change"
-        exportName="decision robustness"
-        exportScope={exportScope}
-      />
-    </Panel>
+        <ul className="divide-y divide-line">
+          {rows.map((r) => {
+            const name = valueLabel(meta, dimension, r.group);
+            const verdict = VERDICTS[r.verdict];
+            return (
+              <li key={r.group} aria-label={name} className="py-3 first:pt-0">
+                <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                  <h3 className="font-medium">
+                    {name}{" "}
+                    <Num
+                      num={r.price_change}
+                      text={signedShare(r.price_change.value)}
+                      label="Rate change"
+                    />
+                  </h3>
+                  <Badge tone={verdict.tone}>{verdict.label}</Badge>
+                  <span className="ml-auto text-sm">
+                    <span className="text-ink-muted">Δ {label} </span>
+                    {r.effect ? (
+                      <Num
+                        num={r.effect}
+                        unit="money"
+                        compact
+                        direction={metricDirection(meta, r.output)}
+                        label={`Δ ${label} at the estimate`}
+                      />
+                    ) : (
+                      <span className="text-ink-muted">{EMPTY}</span>
+                    )}
+                  </span>
+                </div>
+                <div className="mt-2">
+                  <Scale row={r} domain={domain} />
+                </div>
+                <p className="mt-1.5 max-w-prose text-sm">
+                  <Sentence row={r} />
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+        <div
+          aria-hidden
+          className="mt-1 flex flex-wrap gap-x-5 gap-y-1 border-t border-line pt-2 text-xs text-ink-muted"
+        >
+          <span className="inline-flex items-center gap-1.5">
+            <i className="h-3 w-4 rounded-xs bg-positive-tint" /> gain
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <i className="h-3 w-4 rounded-xs bg-negative-tint" /> loss
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <i className="h-3.5 w-0.5 bg-ink" /> break-even
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <i className="h-1 w-4 rounded-full bg-accent" /> estimate with its 95% interval
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <i className="h-3.5 w-px bg-ink-muted/50" /> 0, no reaction
+          </span>
+        </div>
+        <p className="mt-2 max-w-prose text-xs text-ink-muted">
+          The interval covers chance in the data, not a systematic error. If rates were raised when
+          demand was strong, the estimate is too close to 0 and the interval does not show it.
+          {rows.some((r) => r.verdict === "unmeasured") &&
+            " The totals above still include the values whose reaction is not measured."}
+        </p>
+        <ChartTable
+          columns={columns}
+          rows={rows}
+          rowKey={(r) => r.group}
+          caption="Break-even elasticity of each rate change"
+          exportName="decision robustness"
+          exportScope={exportScope}
+        />
+      </Panel>
+    </div>
   );
 }

@@ -18,7 +18,7 @@ from kpitree.common import db
 from kpitree.common.errors import RequestError
 from kpitree.etl.flat import run_flat
 from kpitree.metrics.models import Catalog, load_profile, load_registry
-from kpitree.metrics.whatif import WhatIfRequest, fit_model, simulate_scenario
+from kpitree.metrics.whatif import WhatIfRequest, fit_model, simulate_scenario, unmeasured_of
 
 HEADER = (
     "hotel,is_canceled,arrival_date_year,arrival_date_month,arrival_date_day_of_month,"
@@ -97,3 +97,6 @@ def test_revenue_only_scenario_on_a_flat_file(tmp_path: Path) -> None:
     assert dearer.revenue.point != pytest.approx(0.0, abs=1.0)
     assert dearer.profit is None
     assert all(bar.profit_low is None and bar.profit_high is None for bar in dearer.tornado)
+    assert flat.robustness == () and flat.unmeasured is None
+    assert dearer.robustness != ()
+    assert dearer.unmeasured == unmeasured_of(dearer.robustness)

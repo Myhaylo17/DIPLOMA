@@ -405,6 +405,9 @@ def build_whatif(ctx: Ctx, res: WhatIfResult, keys: KeyMaker) -> WhatIfResponse:
             )
             for i, r in enumerate(res.robustness)
         ],
+        unmeasured=None
+        if res.unmeasured is None
+        else UnmeasuredOut(groups=list(res.unmeasured.groups), leading=res.unmeasured.leading),
         model=ModelInfo(
             window_start=res.model_window.start.isoformat(),
             window_end=res.model_window.end.isoformat(),

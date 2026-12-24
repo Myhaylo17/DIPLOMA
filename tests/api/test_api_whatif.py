@@ -160,3 +160,38 @@ def test_a_result_saved_before_robustness_is_still_readable(api_cfg: Any, tmp_pa
             con.execute("UPDATE scenarios SET results_json = ?", (json.dumps(old),))
         saved = c.get(f"{API}/whatif/scenarios").json()["scenarios"][0]
         assert saved["result"] is not None and saved["result"]["robustness"] == []
+
+
+def test_unmeasured_names_the_groups_without_a_measured_reaction(client: TestClient) -> None:
+    body = _post(client, {"levers": {"price": {"*": 0.1}}})
+    silent = [r["group"] for r in body["robustness"] if r["verdict"] == "unmeasured"]
+    assert silent and body["unmeasured"]["groups"] == silent
+    assert isinstance(body["unmeasured"]["leading"], bool)
+    for body in (
+        _post(client, {"levers": {"price": {"*": 0.1}}, "use_elasticity": False}),
+        _post(client, {"levers": {"fleet": {"*": 0.1}}}),
+        _post(client, {"levers": {}}),
+    ):
+        assert body["unmeasured"] is None
+
+
+def test_a_result_saved_before_unmeasured_is_still_readable_and_listed(
+    api_cfg: Any, tmp_path: Any
+) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    from kpitree.api.app import create_app
+
+    cfg = api_cfg.model_copy(update={"app_state_db": tmp_path / "s.sqlite"})
+    with TestClient(create_app(cfg)) as c:
+        c.post(f"{API}/whatif/scenarios", json={**BODY, "name": "A"})
+        with closing(sqlite3.connect(cfg.app_state_db)) as con, con:
+            old = json.loads(con.execute("SELECT results_json FROM scenarios").fetchone()[0])
+            assert old["unmeasured"] is not None
+            del old["unmeasured"]
+            con.execute("UPDATE scenarios SET results_json = ?", (json.dumps(old),))
+        listed = c.get(f"{API}/whatif/scenarios").json()["scenarios"]
+        assert [s["name"] for s in listed] == ["A"]
+        assert listed[0]["result"] is not None and listed[0]["result"]["unmeasured"] is None
+        assert listed[0]["result"]["robustness"] != []

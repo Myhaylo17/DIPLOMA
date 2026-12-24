@@ -17,10 +17,14 @@ from kpitree.metrics.models import Catalog, load_profile, load_registry
 from kpitree.metrics.whatif import (
     FittedModel,
     ModelCache,
+    Robustness,
+    Unmeasured,
+    Verdict,
     WhatIfRequest,
     WhatIfResult,
     fit_model,
     simulate_scenario,
+    unmeasured_of,
     verdict_of,
 )
 
@@ -422,3 +426,76 @@ def test_different_price_changes_in_one_group_are_reported_not_guessed(
     r = run(gold, catalog, model, levers={"local": {"BR01": 0.1}})
     assert r.robustness == () and "robustness_mixed_prices" in [n.code for n in r.notices]
     assert run(gold, catalog, model, levers={"local": {"*": 0.1}}).robustness != ()
+
+
+# ---- unmeasured price reactions (ADR-0021, decision D) -----------------------------------------
+
+
+def _entry(group: str, effect: float, verdict: Verdict) -> Robustness:
+    return Robustness(
+        group=group,
+        price_change=0.1,
+        effect=effect,
+        break_even=BreakEven((-1.0,), False),
+        verdict=verdict,
+        margin_se=None if verdict == "unmeasured" else 1.0,
+    )
+
+
+@pytest.mark.parametrize(
+    ("entries", "expected"),
+    [
+        ([_entry("A", -4.0, "unmeasured"), _entry("B", 6.0, "holds")], Unmeasured(("A",), False)),
+        ([_entry("A", -6.0, "unmeasured"), _entry("B", 4.0, "holds")], Unmeasured(("A",), True)),
+        ([_entry("A", 5.0, "unmeasured"), _entry("B", -5.0, "fails")], Unmeasured(("A",), True)),
+        ([_entry("A", 0.0, "unmeasured"), _entry("B", 3.0, "holds")], Unmeasured(("A",), False)),
+        (
+            [
+                _entry("A", 1.0, "unmeasured"),
+                _entry("B", -2.0, "unmeasured"),
+                _entry("C", 1.0, "holds"),
+            ],
+            Unmeasured(("A", "B"), True),
+        ),
+        ([_entry("A", 0.0, "unmeasured"), _entry("B", 0.0, "holds")], Unmeasured(("A",), False)),
+        ([_entry("A", 7.0, "holds"), _entry("B", 2.0, "undecided")], None),
+        ([], None),
+    ],
+    ids=[
+        "below half",
+        "above half",
+        "exactly half, signs differ",
+        "unmeasured effect zero",
+        "two groups",
+        "all effects zero",
+        "none unmeasured",
+        "no entries",
+    ],
+)
+def test_unmeasured_groups_and_whether_they_lead(
+    entries: list[Robustness], expected: Unmeasured | None
+) -> None:
+    assert unmeasured_of(entries) == expected
+
+
+def test_unmeasured_follows_the_robustness_of_a_run(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model, levers={"price": {"*": 0.1}})
+    assert r.unmeasured == unmeasured_of(r.robustness)
+    assert r.unmeasured is not None
+    assert r.unmeasured.groups == tuple(x.group for x in r.robustness if x.verdict == "unmeasured")
+
+
+def test_unmeasured_is_absent_without_a_price_reaction_to_report(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    assert (
+        run(gold, catalog, model, levers={"price": {"*": 0.1}}, use_elasticity=False).unmeasured
+        is None
+    )
+    assert run(gold, catalog, model).unmeasured is None
+    assert (
+        run(gold, catalog, model, levers={"fleet": {"*": 0.1}, "costs": {"*": 0.05}}).unmeasured
+        is None
+    )
