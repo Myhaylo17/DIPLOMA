@@ -1,7 +1,7 @@
 # Progress
 
 ## Fixes after the full audit (branch `fix/post-expansion-audit`)
-Status: done on the branch, not merged; it waits for the human's "ok". The audit (`docs/audits/full_system_audit_post_expansion.md`) found 0 CRITICAL, 2 HIGH, 11 MEDIUM and 54 LOW. After the fixes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (the Docker image, Phase 9). No ETL, table or `content_hash` change, no new feature.
+Status: merged into `main` with the human's "ok" (PR #8, merge commit `946b381`, 2026-12-24); CI was green in all three jobs. The audit (`docs/audits/full_system_audit_post_expansion.md`) found 0 CRITICAL, 2 HIGH, 11 MEDIUM and 54 LOW. After the fixes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (the Docker image, Phase 9). No ETL, table or `content_hash` change, no new feature.
 
 Done (section 9 of the audit report has the full list):
 - **H-1, shared factors.** Capacity and Utilization are one value for the whole selection, so they get no verdict, no ranking and no tiles; E1 reports G2 and G3 as not located (A-053, ADR-0022 amendment).
