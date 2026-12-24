@@ -1,0 +1,287 @@
+"""``GET /decomposition/concentration``: both profiles, keys, units, errors (ADR-0022 F3)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from fastapi.testclient import TestClient
+
+from api.conftest import API
+from kpitree.api.app import create_app
+from kpitree.api.keys import parse_key
+from kpitree.common.settings import Settings
+from kpitree.etl.flat import FlatResult
+
+URL = f"{API}/decomposition/concentration"
+HOTEL_PERIODS = {
+    "base_from": "2016-05-01",
+    "base_to": "2016-06-01",
+    "period_from": "2016-06-01",
+    "period_to": "2016-07-01",
+}
+
+
+@pytest.fixture
+def both(two_profiles: tuple[Settings, FlatResult], tmp_path: Path) -> Iterator[TestClient]:
+    cfg = two_profiles[0].model_copy(update={"app_state_db": tmp_path / "state.sqlite"})
+    with TestClient(create_app(cfg)) as client:
+        yield client
+
+
+def _get(client: TestClient, **params: Any) -> Any:
+    r = client.get(URL, params=params)
+    assert r.status_code == 200, r.text
+    return r.json()
+
+
+def _error(client: TestClient, status: int, **params: Any) -> dict[str, Any]:
+    r = client.get(URL, params=params)
+    assert r.status_code == status, r.text
+    err: dict[str, Any] = r.json()
+    assert set(err) >= {"code", "message", "trace_id", "details"}, err
+    return err
+
+
+def _window(client: TestClient, profile: str) -> dict[str, str]:
+    if profile == "hotel_bookings":
+        return HOTEL_PERIODS
+    return {}
+
+
+def _explain(client: TestClient, key: str) -> Any:
+    r = client.get(f"{API}/lineage/explain/{key}")
+    assert r.status_code == 200, (key, r.text)
+    return r.json()
+
+
+def _nums(
+    node: Any, path: tuple[str, ...] = ()
+) -> Iterator[tuple[tuple[str, ...], dict[str, Any]]]:
+    """``(path without list positions, number)`` of every number of a response."""
+    if isinstance(node, dict):
+        if set(node) == {"value", "explain_key"}:
+            yield path, node
+            return
+        for k, v in node.items():
+            yield from _nums(v, (*path, k))
+    elif isinstance(node, list):
+        for v in node:
+            yield from _nums(v, path)
+
+
+def expected_unit(path: tuple[str, ...], unit: str) -> str | None:
+    """The unit of a number from its place in the response (not from its key)."""
+    name = path[-1]
+    if name in ("share", "top_share", "top_size_share", "size_share"):
+        return "share"
+    if name in ("segments", "not_drawn", "top_count"):
+        return "count"
+    if name in ("hhi", "hhi_floor", "effective"):
+        return None
+    return "points" if name == "excess" else unit
+
+
+@pytest.mark.parametrize("profile", ["car_rental", "hotel_bookings"])
+def test_shape_scopes_and_hierarchy(both: TestClient, profile: str) -> None:
+    body = _get(both, profile=profile, **_window(both, profile))
+    assert body["profile"] == profile and body["dims"]
+    assert body["residual"]["value"] == pytest.approx(0.0, abs=1e-6)
+    factors = [s["id"] for s in body["scopes"]][1:]
+    assert body["scopes"][0]["id"] == "total" and len(factors) >= 3
+    nodes = {n["id"]: n for n in body["nodes"]}
+    assert len(nodes) == len(body["nodes"])
+    seen: set[str] = set()
+    for n in body["nodes"]:
+        assert n["parent"] is None or n["parent"] in seen  # parents first
+        seen.add(n["id"])
+    leaves = [n for n in body["nodes"] if len(n["path"]) == len(body["dims"])]
+    drawn = int(body["segments"]["value"] - body["not_drawn"]["value"])
+    assert len(leaves) == len(factors) * drawn
+    total = nodes["total"]
+    assert total["share"]["value"] == pytest.approx(1.0)
+    first = [n for n in body["nodes"] if n["parent"] == "total"]
+    assert [n["factor"] for n in first][: len(factors)] == factors
+    assert sum(n["effect"]["value"] for n in first) == pytest.approx(total["effect"]["value"])
+    # a profile's own dimension ids and display names come from its YAML
+    dims = _get(both, profile=profile, **_window(both, profile))["dims"]
+    assert dims == body["dims"]
+    for s in body["scopes"]:
+        assert s["verdict"] in ("localized", "systemic", "no_change", "too_few_segments")
+        assert s["top_count"]["value"] >= 1 and len(s["top"]) <= s["top_count"]["value"]
+        assert all(set(t["key"]) == set(body["dims"]) for t in s["top"])
+
+
+@pytest.mark.parametrize("profile", ["car_rental", "hotel_bookings"])
+def test_values_agree_with_the_decomposition(both: TestClient, profile: str) -> None:
+    window = _window(both, profile)
+    body = _get(both, profile=profile, **window)
+    base = both.get(f"{API}/decomposition", params={"profile": profile, **window}).json()
+    assert body["change"]["value"] == base["change"]["value"]
+    assert body["residual"]["value"] == base["residual"]["value"]
+    steps = {s["id"]: s["value"]["value"] for s in base["steps"]}
+    for s in body["scopes"][1:]:
+        assert s["effect"]["value"] == pytest.approx(steps[s["id"]])
+    assert body["scopes"][0]["effect"]["value"] == pytest.approx(base["change"]["value"])
+
+
+def _values(node: Any) -> Any:
+    """A response with every number reduced to its value (the keys name the order of levels)."""
+    if isinstance(node, dict):
+        if set(node) == {"value", "explain_key"}:
+            return node["value"]
+        return {k: _values(v) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_values(v) for v in node]
+    return node
+
+
+@pytest.mark.parametrize("profile", ["car_rental", "hotel_bookings"])
+def test_order_of_dimensions_changes_the_levels_and_no_scope(
+    both: TestClient, profile: str
+) -> None:
+    window = _window(both, profile)
+    first = _get(both, profile=profile, **window)
+    reverse = list(reversed(first["dims"]))
+    second = _get(both, profile=profile, dims=reverse, **window)
+    assert second["dims"] == reverse != first["dims"]
+    assert _values(first["scopes"]) == _values(second["scopes"])
+    assert {n["id"]: n for n in first["nodes"] if n["parent"] == "total"} != {}
+    for a, b in zip(first["nodes"][:2], second["nodes"][:2], strict=True):
+        assert _values(a) == _values(b)  # the total and the first factor do not depend on it
+    fx = first["nodes"][1]["id"]
+    level_one = {n["dimension"] for n in second["nodes"] if n["parent"] == fx}
+    assert level_one == {reverse[0]}
+    assert {n["dimension"] for n in first["nodes"] if n["parent"] == fx} == {first["dims"][0]}
+
+
+def test_same_request_same_bytes(client: TestClient) -> None:
+    a = client.get(URL, params={"metric_id": "profit"})
+    b = client.get(URL, params={"metric_id": "profit"})
+    assert a.status_code == 200 and a.content == b.content
+
+
+@pytest.mark.parametrize("mode", ["entry_exit", "delta"])
+def test_zero_modes_and_filters(client: TestClient, mode: str) -> None:
+    whole = _get(client, zero_mode=mode)
+    assert whole["zero_mode"] == mode
+    cls = whole["scopes"][0]["top"][0]["key"]["class"]
+    part = _get(client, zero_mode=mode, filters=json.dumps({"class": [cls]}))
+    assert 0 < part["segments"]["value"] < whole["segments"]["value"]
+    assert part["residual"]["value"] == pytest.approx(0.0, abs=1e-6)
+
+
+def test_every_number_explains_to_its_own_value_and_unit(
+    client: TestClient, api_cfg: Settings
+) -> None:
+    whole = _get(client, metric_id="revenue")
+    classes = sorted({t["key"]["class"] for s in whole["scopes"] for t in s["top"]})[:2]
+    body = _get(
+        client, metric_id="profit", filters=json.dumps({"class": classes}), dims=["branch", "class"]
+    )
+    numbers = list(_nums(body))
+    assert len(numbers) > 150
+    wrong = {}
+    for path, num in numbers:
+        e = _explain(client, num["explain_key"])
+        want = expected_unit(path, body["unit"])
+        if e["value"] != pytest.approx(num["value"], rel=1e-12, abs=1e-12) or e["unit"] != want:
+            wrong[num["explain_key"]] = (e["value"], num["value"], e["unit"], want)
+        parsed = parse_key(num["explain_key"])
+        assert parsed.kind == "conc" and parsed.params["d"] == "branch,class"
+    assert wrong == {}
+
+
+@pytest.mark.parametrize("profile", ["car_rental", "hotel_bookings"])
+def test_explain_of_each_kind_of_number_on_both_profiles(both: TestClient, profile: str) -> None:
+    body = _get(both, profile=profile, **_window(both, profile))
+    first: dict[tuple[str, ...], dict[str, Any]] = {}
+    for path, num in _nums(body):
+        first.setdefault(path, num)
+    assert len(first) > 15
+    for path, num in first.items():
+        r = both.get(f"{API}/lineage/explain/{num['explain_key']}", params={"profile": profile})
+        assert r.status_code == 200, (path, r.text)
+        e = r.json()
+        assert e["value"] == pytest.approx(num["value"], rel=1e-12, abs=1e-12)
+        assert e["unit"] == expected_unit(path, body["unit"])
+        assert e["formula"] and e["title"] and e["queries"]
+
+
+def test_every_number_of_the_second_profile_explains_to_its_own_value_and_unit(
+    both: TestClient,
+) -> None:
+    profile = "hotel_bookings"
+    body = _get(both, profile=profile, **HOTEL_PERIODS)
+    numbers = list(_nums(body))
+    assert len(numbers) > 40
+    wrong = {}
+    for path, num in numbers:
+        r = both.get(f"{API}/lineage/explain/{num['explain_key']}", params={"profile": profile})
+        assert r.status_code == 200, (path, r.text)
+        e = r.json()
+        want = expected_unit(path, body["unit"])
+        if e["value"] != pytest.approx(num["value"], rel=1e-12, abs=1e-12) or e["unit"] != want:
+            wrong[num["explain_key"]] = (e["value"], num["value"], e["unit"], want)
+    assert wrong == {}
+
+
+def test_explain_errors(client: TestClient) -> None:
+    body = _get(client)
+    key = body["change"]["explain_key"]
+    head = key.rsplit(":n=", 1)[0]
+    unknown = client.get(f"{API}/lineage/explain/{head}:n=node.fx.nope.base")
+    assert unknown.status_code == 404 and unknown.json()["code"] == "unknown_node"
+    without = head.replace(f":d={body['dims'][0]},{body['dims'][1]}", "")
+    assert without != head
+    assert client.get(f"{API}/lineage/explain/{without}:n=change").status_code == 422
+    bad = head.replace(f":d={body['dims'][0]},{body['dims'][1]}", f":d={body['dims'][0]}")
+    r = client.get(f"{API}/lineage/explain/{bad}:n=change")
+    assert r.status_code == 422 and r.json()["code"] == "invalid_explain_key"
+
+
+@pytest.mark.parametrize(
+    "dims",
+    [["class"], ["class", "class"], ["class", "branch", "branch"], ["class", "nope"]],
+)
+def test_dims_must_be_a_permutation_of_segment_by(client: TestClient, dims: list[str]) -> None:
+    err = _error(client, 422, dims=dims)
+    assert err["code"] == "invalid_dims"
+    assert err["details"]["expected"] == ["class", "branch"]
+
+
+def test_request_errors_are_those_of_the_decomposition(client: TestClient) -> None:
+    assert _error(client, 422, metric_id="nope")["code"] == "unknown_metric"
+    assert _error(client, 422, base_from="2025-01-01")["code"] == "invalid_period"
+    assert _error(client, 422, filters="[1]")["code"] == "invalid_filters"
+    assert _error(client, 422, zero_mode="nope")["code"] == "validation_error"
+
+
+def test_a_hostile_filter_value_returns_an_empty_selection(client: TestClient) -> None:
+    body = _get(client, filters=json.dumps({"class": ["x') OR 1=1 --"]}))
+    assert body["segments"]["value"] == 0
+    assert {s["verdict"] for s in body["scopes"]} == {"too_few_segments"}
+    assert body["nodes"][0]["id"] == "total"
+    assert "no_data" in {n["code"] for n in body["notices"]}
+
+
+def test_a_factor_that_moves_by_cents_only_has_no_verdict(client: TestClient) -> None:
+    """A flat rate still gets a few cents of effect from the rounding of stored amounts."""
+    scopes = _get(client, metric_id="profit")["scopes"]
+    cents = [s for s in scopes if 0 < abs(s["effect"]["value"]) < 1.0]
+    assert cents, "tier T has a factor that only moves by rounding"
+    for s in cents:
+        assert s["verdict"] == "no_change" and s["top"] == [] and s["gross"]["value"] == 0.0
+        assert s["hhi"] is None and s["top_share"] is None and s["excess"] is None
+    assert any(s["verdict"] != "no_change" for s in scopes)
+
+
+def test_notices_carry_the_conventions(client: TestClient) -> None:
+    codes = {n["code"]: n["message"] for n in _get(client)["notices"]}
+    assert (
+        codes["accounting_split"] == "An accounting split of the change, not evidence of a cause."
+    )
+    assert codes["conventions"].startswith("Localized means: the top fifth")

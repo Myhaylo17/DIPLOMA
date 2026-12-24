@@ -14,6 +14,7 @@ import { isStructureFactor, metricDirection, segmentLabel, useApp } from "@/stat
 import { parseSegment } from "@/state/urlState";
 import { BreakdownTable } from "./BreakdownTable";
 import { BridgeView } from "./BridgeView";
+import { ConcentrationView } from "./ConcentrationView";
 import { DriversPanel } from "./DriversPanel";
 import { KpiTree } from "./KpiTree";
 import {
@@ -219,21 +220,25 @@ function PairView() {
 const VIEWS = [
   { value: "pair", label: "Two periods" },
   { value: "bridge", label: "Over time" },
+  { value: "concentration", label: "Concentration" },
 ];
 
 export function DecompositionPage() {
   const { url } = useApp();
+  const view = VIEWS.find((v) => v.value === url.get("view"))?.value ?? "pair";
   return (
     <div className="space-y-5">
       <Segmented
         label="View"
-        value={url.overTime ? "bridge" : "pair"}
+        value={view}
         options={VIEWS}
-        onChange={(view) => {
-          url.patch({ view: view === "bridge" ? view : undefined });
+        onChange={(next) => {
+          url.patch({ view: next === "pair" ? undefined : next });
         }}
       />
-      {url.overTime ? <BridgeView /> : <PairView />}
+      {view === "bridge" && <BridgeView />}
+      {view === "concentration" && <ConcentrationView />}
+      {view === "pair" && <PairView />}
     </div>
   );
 }

@@ -9,12 +9,29 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
-from kpitree.api.context import Ctx, CtxDep, FiltersParam
-from kpitree.api.errors import ERROR_RESPONSES
+from kpitree.api.context import (
+    Ctx,
+    CtxDep,
+    FiltersParam,
+    PeriodPair,
+    check_metric,
+    parse_filters,
+    resolve_periods,
+)
+from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
-from kpitree.api.keys import Num
-from kpitree.api.routes.decomposition import ZeroModeParam
-from kpitree.api.schemas import NoticeOut, PeriodOut
+from kpitree.api.keys import KeyMaker, Num, collect_nums, period_text
+from kpitree.api.routes.decomposition import (
+    LMDI_FORMULA,
+    ZeroModeParam,
+    decomposition_maker,
+    parse_params,
+)
+from kpitree.api.schemas import NoticeOut, PeriodOut, notices_out, period_out
+from kpitree.common.errors import RequestError
+from kpitree.metrics.concentration import ConcentrationResult, Scope, analyse, resolve_dims
+from kpitree.metrics.decomposition import DecompositionRequest
+from kpitree.metrics.meta import factor_formula, metric_formula
 
 router = APIRouter(tags=["decomposition"], responses=ERROR_RESPONSES)
 
@@ -86,6 +103,142 @@ class ConcentrationResponse(BaseModel):
     notices: list[NoticeOut]
 
 
+SHARES = frozenset({"share", "top_share", "top_size_share", "size_share"})
+COUNTS = frozenset({"segments", "not_drawn", "top_count"})
+PLAIN = frozenset({"hhi", "hhi_floor", "effective"})
+SCOPE_FORMULAS = {
+    "effect": "Σ E_i over the segments of the selection",
+    "gross": "Σ |E_i|; effects up to the float noise of the decomposition count as 0",
+    "hhi": "HHI = Σ s_i², s_i = |E_i| / Σ |E_i|; between 1/n (even) and 1 (one segment)",
+    "hhi_floor": "1 / n: the index of a perfectly even change",
+    "effective": "1 / HHI: the number of equally large segments that would give the same index",
+    "top_count": "K = ceil(n / 5): the top fifth of the segments",
+    "top_share": "Σ |E_i| of the K largest segments / Σ |E_i|",
+    "top_size_share": "Σ w_i of the same K segments / Σ w_i, w_i = Σ_c (|V0_c,i| + |V1_c,i|)",
+    "excess": "top share - size share of the top: how much more than its size the top carries",
+}
+
+
+def concentration_maker(
+    profile: str,
+    metric: str,
+    periods: PeriodPair,
+    filters: Mapping[str, list[str]],
+    zero_mode: str,
+    dims: tuple[str, ...],
+) -> KeyMaker:
+    """Key maker of a concentration: the keys of a decomposition plus the order of the levels."""
+    base = decomposition_maker("conc", profile, metric, periods, filters, zero_mode)
+    return KeyMaker("conc", **base.params, d=",".join(dims))
+
+
+def _dims(ctx: Ctx, dims: list[str] | None, code: str) -> tuple[str, ...]:
+    """The order of the levels; a bad one is ``invalid_dims`` in a request, a bad key in Explain."""
+    try:
+        return resolve_dims(ctx.catalog, dims)
+    except RequestError as exc:
+        if code == "invalid_explain_key":
+            raise ApiError(422, code, "The explain key is not valid.") from exc
+        raise ApiError(
+            422,
+            code,
+            "dims must name every segment dimension of the profile once.",
+            details={"expected": exc.context["expected"]},
+        ) from exc
+
+
+def _scope_out(scope: Scope, keys: KeyMaker) -> ConcentrationScopeOut:
+    c = scope.concentration
+    node = f"scope.{scope.id}"
+    return ConcentrationScopeOut(
+        id=scope.id,
+        label=scope.label,
+        verdict=c.verdict,
+        effect=keys.num(scope.effect, f"{node}.effect"),
+        gross=keys.num(c.gross, f"{node}.gross"),
+        hhi=keys.opt(c.hhi, f"{node}.hhi"),
+        hhi_floor=keys.opt(c.hhi_floor, f"{node}.hhi_floor"),
+        effective=keys.opt(c.effective, f"{node}.effective"),
+        top_count=keys.num(scope.top_count, f"{node}.top_count"),
+        top_share=keys.opt(c.top_share, f"{node}.top_share"),
+        top_size_share=keys.opt(c.top_size_share, f"{node}.top_size_share"),
+        excess=keys.opt(c.excess, f"{node}.excess"),
+        top=[
+            ConcentratedSegmentOut(
+                key=t.key,
+                effect=keys.num(t.effect, f"{node}.top.{j}.effect"),
+                share=keys.num(t.share, f"{node}.top.{j}.share"),
+                size_share=keys.num(t.size_share, f"{node}.top.{j}.size_share"),
+            )
+            for j, t in enumerate(scope.top)
+        ],
+    )
+
+
+def build_concentration(
+    ctx: Ctx, res: ConcentrationResult, keys: KeyMaker
+) -> ConcentrationResponse:
+    """API form of a concentration; every number carries its key."""
+    d = res.decomposition
+    metric = d.request.metric
+    meta = ctx.catalog.registry.metrics[metric]
+    nodes = [
+        ConcentrationNodeOut(
+            id=n.id,
+            parent=n.parent,
+            level=n.level,
+            factor=n.factor,
+            dimension=n.dimension,
+            label=n.label,
+            path=n.path,
+            base=keys.num(n.base, f"node.{n.id}.base"),
+            comparison=keys.num(n.comparison, f"node.{n.id}.comparison"),
+            effect=keys.num(n.effect, f"node.{n.id}.effect"),
+            share=keys.opt(n.share, f"node.{n.id}.share"),
+            size=keys.num(n.size, f"node.{n.id}.size"),
+        )
+        for n in res.nodes
+    ]
+    return ConcentrationResponse(
+        profile=d.profile,
+        data_version=ctx.data_version,
+        metric_id=metric,
+        metric_label=meta.label,
+        unit=meta.unit,
+        zero_mode=d.request.zero_mode,
+        table=d.table,
+        base=period_out(d.request.base),
+        comparison=period_out(d.request.comparison),
+        dims=list(res.dims),
+        change=keys.num(res.change, "change"),
+        residual=keys.num(res.residual, "residual"),
+        segments=keys.num(res.segments, "segments"),
+        not_drawn=keys.num(res.not_drawn, "not_drawn"),
+        scopes=[_scope_out(s, keys) for s in res.scopes],
+        nodes=nodes,
+        notices=notices_out(list(res.notices)),
+    )
+
+
+def run_concentration(
+    ctx: Ctx,
+    metric: str,
+    periods: PeriodPair,
+    filters: Mapping[str, list[str]],
+    zero_mode: str,
+    dims: tuple[str, ...],
+) -> ConcentrationResult:
+    """The concentration service on this request's connection."""
+    request = DecompositionRequest(
+        metric=metric,
+        base=periods.base,
+        comparison=periods.comparison,
+        filters=filters,
+        zero_mode=zero_mode,  # type: ignore[arg-type]
+    )
+    return analyse(ctx.con, ctx.catalog, request, dims)
+
+
 @router.get(
     "/decomposition/concentration",
     operation_id="decomposition_concentration",
@@ -108,9 +261,147 @@ def get_concentration(
     """Total → factor → dimensions of a decomposition, and whether the change is localized in a few
     segments or systemic (Herfindahl index and share of the top fifth against their size).
     """
-    raise NotImplementedError
+    metric = check_metric(ctx.catalog, metric_id)
+    order = _dims(ctx, dims, "invalid_dims")
+    periods = resolve_periods(ctx, base_from, base_to, period_from, period_to)
+    flt = parse_filters(filters)
+    res = run_concentration(ctx, metric, periods, flt, zero_mode, order)
+    keys = concentration_maker(ctx.catalog.profile.id, metric, periods, flt, zero_mode, order)
+    return build_concentration(ctx, res, keys)
+
+
+# ---- explain ---------------------------------------------------------------------------------
+
+
+def _unit(node: str, metric_unit: str) -> str | None:
+    """Unit of a number of a concentration."""
+    field = node.rsplit(".", 1)[-1]
+    if field in SHARES:
+        return "share"
+    if field in COUNTS:
+        return "count"
+    if field in PLAIN:
+        return None
+    return "points" if field == "excess" else metric_unit
+
+
+def _describe(
+    res: ConcentrationResult, ctx: Ctx, node: str
+) -> tuple[str, str, list[tuple[str, float | str | None]]]:
+    """Title, formula and extra inputs of a node of the response."""
+    cat = ctx.catalog
+    metric = res.decomposition.request.metric
+    label = cat.registry.metrics[metric].label
+    if node == "change":
+        return f"Change of {label}", "V(P1) - V(P0)", []
+    if node == "residual":
+        return (
+            "Residual of the decomposition",
+            "change - Σ factor effects - Σ entry/exit",
+            [],
+        )
+    if node == "segments":
+        return (
+            "Segments of the selection",
+            "segments with a value in at least one of the two periods",
+            [],
+        )
+    if node == "not_drawn":
+        return (
+            "Segments not drawn",
+            "segments of the selection with size 0 (no value in the base period)",
+            [],
+        )
+    parts = node.split(".")
+    if parts[0] == "scope":
+        scope = next(s for s in res.scopes if s.id == parts[1])
+        scope_name = "the total change" if scope.id == "total" else f"the {scope.label} effect"
+        if parts[2] == "top":
+            top = scope.top[int(parts[3])]
+            seg = " · ".join(
+                f"{cat.profile.dimensions[k].label} {cat.profile.dimensions[k].value_text(v)}"
+                for k, v in top.key.items()
+            )
+            what = {
+                "effect": "effect E_i",
+                "share": "share of the gross movement |E_i| / Σ |E_i|",
+                "size_share": "share of the size w_i / Σ w_i",
+            }[parts[4]]
+            return (
+                f"Concentration of {scope_name}, segment {seg}: {what}",
+                f"{LMDI_FORMULA if scope.id != 'total' else 'V_i(P1) - V_i(P0)'}; "
+                "an accounting split of the change, not evidence of a cause",
+                [("Segment", seg)],
+            )
+        formula = SCOPE_FORMULAS[parts[2]]
+        c = scope.concentration
+        return (
+            f"Concentration of {scope_name}: {parts[2].replace('_', ' ')}",
+            f"{formula}. Verdict: {c.verdict}",
+            [("Verdict", c.verdict), ("Segments", float(res.segments))],
+        )
+    view = next(n for n in res.nodes if n.id == ".".join(parts[1:-1]))
+    what = {
+        "base": "value in P0 of the segments under it",
+        "comparison": "value in P1 of the segments under it",
+        "effect": "effect",
+        "share": "share of the gross movement",
+        "size": "size",
+    }[parts[-1]]
+    formula = {
+        "base": "Σ V_i(P0) over the drawn segments under the node",
+        "comparison": "Σ V_i(P1) over the drawn segments under the node",
+        "effect": "Σ of the leaf effects; a leaf is the effect of one factor in one segment "
+        f"({LMDI_FORMULA})",
+        "share": "Σ |E| of the leaves under the node / Σ |E| of all leaves",
+        "size": "Σ_c |V0_c| over the components of the metric and the segments under the node",
+    }[parts[-1]]
+    where = ", ".join(
+        f"{cat.profile.dimensions[k].label} {cat.profile.dimensions[k].value_text(v)}"
+        for k, v in view.path.items()
+    )
+    inputs: list[tuple[str, float | str | None]] = [("Node", view.label)]
+    if where:
+        inputs.append(("Segments", where))
+    if view.factor and view.factor != "entry_exit":
+        inputs.append(("Factor", factor_formula(cat, view.factor)))
+    if view.level == "total":
+        inputs.append(("Metric", metric_formula(cat, metric)))
+    return f"{view.label}: {what}", formula, inputs
 
 
 def explain_concentration(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/decomposition/concentration`` by recomputing it."""
-    raise NotImplementedError
+    metric, periods, filters, zero_mode = parse_params(params)
+    if "d" not in params:
+        raise ApiError(422, "invalid_explain_key", "The explain key is not valid.")
+    check_metric(ctx.catalog, metric)
+    order = _dims(ctx, params["d"].split(","), "invalid_explain_key")
+    res = run_concentration(ctx, metric, periods, filters, zero_mode, order)
+    keys = concentration_maker(ctx.catalog.profile.id, metric, periods, filters, zero_mode, order)
+    body = build_concentration(ctx, res, keys)
+    lookup = collect_nums(body)
+    if node not in lookup:
+        raise ApiError(404, "unknown_node", "The key does not point to a number of this response.")
+    d = res.decomposition
+    title, formula, extra = _describe(res, ctx, node)
+    notes = [n.message for n in res.notices]
+    notes.append(f"Residual {res.residual:.2f}: the effects and entry/exit add up to the change.")
+    return Explanation(
+        title=title,
+        value=lookup[node],
+        unit=_unit(node, ctx.catalog.registry.metrics[metric].unit),
+        formula=formula,
+        inputs=[
+            *extra,
+            ("Metric", ctx.catalog.registry.metrics[metric].label),
+            ("Base period P0", period_text(periods.base)),
+            ("Comparison period P1", period_text(periods.comparison)),
+            ("Order of the levels", ", ".join(res.dims)),
+            ("Zero mode", zero_mode),
+            ("Change", body.change.value),
+        ],
+        queries=[("coverage", d.queries[0]), ("segment_measures", d.queries[1])],
+        tables=[d.table],
+        notes=notes,
+    )
