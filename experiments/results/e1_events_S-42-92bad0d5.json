@@ -52,28 +52,32 @@
             "value": "SUV",
             "rank": 1,
             "of": 5,
-            "effect": 273592.0810699058
+            "effect": 273592.0810699058,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR01",
             "rank": 1,
             "of": 9,
-            "effect": 115068.09211693476
+            "effect": 115068.09211693476,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR02",
             "rank": 3,
             "of": 9,
-            "effect": 66415.52875103873
+            "effect": 66415.52875103873,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR03",
             "rank": 2,
             "of": 9,
-            "effect": 91644.05048700552
+            "effect": 91644.05048700552,
+            "locatable": true
           }
         ],
         "planted": [
@@ -82,28 +86,32 @@
             "value": "SUV",
             "rank": 1,
             "of": 5,
-            "effect": 243201.0440186503
+            "effect": 243201.0440186503,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR01",
             "rank": 1,
             "of": 9,
-            "effect": 110481.80867004507
+            "effect": 110481.80867004507,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR02",
             "rank": 3,
             "of": 9,
-            "effect": 68400.57799026796
+            "effect": 68400.57799026796,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR03",
             "rank": 2,
             "of": 9,
-            "effect": 79813.36987832986
+            "effect": 79813.36987832986,
+            "locatable": true
           }
         ]
       },
@@ -152,18 +160,20 @@
           {
             "dimension": "branch",
             "value": "BR01",
-            "rank": 1,
+            "rank": null,
             "of": 9,
-            "effect": 849563.9095354817
+            "effect": null,
+            "locatable": false
           }
         ],
         "planted": [
           {
             "dimension": "branch",
             "value": "BR01",
-            "rank": 1,
+            "rank": null,
             "of": 9,
-            "effect": 934656.8483767962
+            "effect": null,
+            "locatable": false
           }
         ]
       },
@@ -210,18 +220,20 @@
           {
             "dimension": "branch",
             "value": "BR03",
-            "rank": 5,
+            "rank": null,
             "of": 9,
-            "effect": -278135.8577284497
+            "effect": null,
+            "locatable": false
           }
         ],
         "planted": [
           {
             "dimension": "branch",
             "value": "BR03",
-            "rank": 5,
+            "rank": null,
             "of": 9,
-            "effect": -298039.00341256784
+            "effect": null,
+            "locatable": false
           }
         ]
       },
@@ -268,14 +280,16 @@
             "value": "ECON",
             "rank": 5,
             "of": 5,
-            "effect": -158680.5409292067
+            "effect": -158680.5409292067,
+            "locatable": true
           },
           {
             "dimension": "class",
             "value": "SUV",
             "rank": 1,
             "of": 5,
-            "effect": 1362944.6331782676
+            "effect": 1362944.6331782676,
+            "locatable": true
           }
         ],
         "planted": [
@@ -284,14 +298,16 @@
             "value": "ECON",
             "rank": 2,
             "of": 5,
-            "effect": -322758.28969866526
+            "effect": -322758.28969866526,
+            "locatable": true
           },
           {
             "dimension": "class",
             "value": "SUV",
             "rank": 1,
             "of": 5,
-            "effect": 1033216.5895288675
+            "effect": 1033216.5895288675,
+            "locatable": true
           }
         ]
       },
@@ -352,21 +368,24 @@
             "value": "PREM",
             "rank": 1,
             "of": 5,
-            "effect": -280697.5581279426
+            "effect": -280697.5581279426,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR03",
             "rank": 2,
             "of": 9,
-            "effect": -117299.68080513422
+            "effect": -117299.68080513422,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR04",
             "rank": 1,
             "of": 9,
-            "effect": -186692.44487258745
+            "effect": -186692.44487258745,
+            "locatable": true
           }
         ],
         "planted": [
@@ -375,21 +394,24 @@
             "value": "PREM",
             "rank": 1,
             "of": 5,
-            "effect": -278430.18901597394
+            "effect": -278430.18901597394,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR03",
             "rank": 2,
             "of": 9,
-            "effect": -127926.56075458102
+            "effect": -127926.56075458102,
+            "locatable": true
           },
           {
             "dimension": "branch",
             "value": "BR04",
             "rank": 1,
             "of": 9,
-            "effect": -167033.7812111054
+            "effect": -167033.7812111054,
+            "locatable": true
           }
         ]
       },
@@ -501,5 +523,5 @@
       "quarantined": 7278
     }
   },
-  "run_at": "2026-12-24T09:16:42+00:00"
+  "run_at": "2026-12-24T19:57:47+00:00"
 }

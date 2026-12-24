@@ -26,8 +26,8 @@ Covered with class x month effects: 2 of 5.
 
 Covered: 4 of 5 (gate: >= 4): pass.
 
-Determinism: SUV +8 % twice, sha256 de8b7ccbca74b752 / de8b7ccbca74b752, identical True; seed changes with the lever True.
+Determinism: SUV +8 % twice, sha256 d007d838d5eac330 / d007d838d5eac330, identical True; seed changes with the lever True.
 
 Demo (SUV +8 %): revenue delta median 14,446,595 UAH, 95% CI [11,149,529, 17,804,205]; profit delta median 13,086,258, P(profit delta > 0) 1.000.
 
-Latency: fit median 36.0 ms; simulate median 34.7 ms, p95 36.4 ms (30 runs, 45 segments; target < 300 ms).
+Latency: fit median 36.0 ms; simulate median 36.8 ms, p95 39.9 ms (30 runs, 45 segments; target < 300 ms).

@@ -1,0 +1,242 @@
+{
+  "experiment": "API latency",
+  "data": "Synthetic (calibrated)",
+  "run_id": "S-42-92bad0d5",
+  "tier": "S",
+  "data_label": "Synthetic (calibrated)",
+  "archived_releases": 12,
+  "endpoints": [
+    {
+      "name": "whatif_simulate",
+      "method": "POST",
+      "path": "/api/v1/whatif/simulate",
+      "cold_ms": 123.23859997559339,
+      "warm_ms": {
+        "median": 56.018600007519126,
+        "p95": 58.15009993966669,
+        "max": 58.46670002210885,
+        "min": 53.6953000118956
+      },
+      "response_bytes": 70627,
+      "n": 30
+    },
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/api/v1/health",
+      "cold_ms": 22.269599954597652,
+      "warm_ms": {
+        "median": 18.093999999109656,
+        "p95": 19.552199984900653,
+        "max": 20.25069994851947,
+        "min": 16.110499971546233
+      },
+      "response_bytes": 400,
+      "n": 30
+    },
+    {
+      "name": "meta_schema",
+      "method": "GET",
+      "path": "/api/v1/meta/schema",
+      "cold_ms": 16.892299987375736,
+      "warm_ms": {
+        "median": 20.253200025763363,
+        "p95": 22.641200106590986,
+        "max": 23.260399932041764,
+        "min": 18.138300045393407
+      },
+      "response_bytes": 6826,
+      "n": 30
+    },
+    {
+      "name": "overview",
+      "method": "GET",
+      "path": "/api/v1/overview",
+      "cold_ms": 29.545199940912426,
+      "warm_ms": {
+        "median": 31.941850029397756,
+        "p95": 33.191499998793006,
+        "max": 38.211400038562715,
+        "min": 29.241299955174327
+      },
+      "response_bytes": 57921,
+      "n": 30
+    },
+    {
+      "name": "decomposition",
+      "method": "GET",
+      "path": "/api/v1/decomposition",
+      "cold_ms": 26.417299988679588,
+      "warm_ms": {
+        "median": 26.59994998248294,
+        "p95": 28.22630002629012,
+        "max": 28.57289998792112,
+        "min": 24.40680004656315
+      },
+      "response_bytes": 159538,
+      "n": 30
+    },
+    {
+      "name": "decomposition_daily_range",
+      "method": "GET",
+      "path": "/api/v1/decomposition",
+      "cold_ms": 27.389600058086216,
+      "warm_ms": {
+        "median": 27.687399997375906,
+        "p95": 29.9846000270918,
+        "max": 34.47589999996126,
+        "min": 25.40939999744296
+      },
+      "response_bytes": 158286,
+      "n": 30
+    },
+    {
+      "name": "decomposition_compare",
+      "method": "GET",
+      "path": "/api/v1/decomposition/compare",
+      "cold_ms": 44.568800018168986,
+      "warm_ms": {
+        "median": 43.91425003996119,
+        "p95": 45.4774999525398,
+        "max": 45.84210005123168,
+        "min": 41.971900034695864
+      },
+      "response_bytes": 13284,
+      "n": 30
+    },
+    {
+      "name": "decomposition_bridge",
+      "method": "GET",
+      "path": "/api/v1/decomposition/bridge",
+      "cold_ms": 126.76459993235767,
+      "warm_ms": {
+        "median": 127.41040001856163,
+        "p95": 133.07550002355129,
+        "max": 133.54850001633167,
+        "min": 123.59610002022237
+      },
+      "response_bytes": 76756,
+      "n": 30
+    },
+    {
+      "name": "scenarios_list",
+      "method": "GET",
+      "path": "/api/v1/whatif/scenarios",
+      "cold_ms": 22.055499954149127,
+      "warm_ms": {
+        "median": 18.22595001431182,
+        "p95": 18.879099981859326,
+        "max": 19.428999978117645,
+        "min": 16.593200038187206
+      },
+      "response_bytes": 16,
+      "n": 30
+    },
+    {
+      "name": "audit_pit",
+      "method": "GET",
+      "path": "/api/v1/audit/pit",
+      "cold_ms": 52.581299911253154,
+      "warm_ms": {
+        "median": 53.17780002951622,
+        "p95": 83.58279999811202,
+        "max": 84.00020003318787,
+        "min": 52.16029996518046
+      },
+      "response_bytes": 254555,
+      "n": 30
+    },
+    {
+      "name": "release_diff",
+      "method": "GET",
+      "path": "/api/v1/audit/release-diff",
+      "cold_ms": 279.1127000236884,
+      "warm_ms": {
+        "median": 285.09300004225224,
+        "p95": 295.3065999317914,
+        "max": 298.72349998913705,
+        "min": 277.42669999133795
+      },
+      "response_bytes": 28458,
+      "n": 30
+    },
+    {
+      "name": "quality_summary",
+      "method": "GET",
+      "path": "/api/v1/quality/summary",
+      "cold_ms": 34.08120002131909,
+      "warm_ms": {
+        "median": 28.369299951009452,
+        "p95": 30.46919999178499,
+        "max": 30.572200077585876,
+        "min": 26.57519991043955
+      },
+      "response_bytes": 12049,
+      "n": 30
+    },
+    {
+      "name": "quality_quarantine",
+      "method": "GET",
+      "path": "/api/v1/quality/quarantine",
+      "cold_ms": 19.69180000014603,
+      "warm_ms": {
+        "median": 20.22700005909428,
+        "p95": 21.104800049215555,
+        "max": 21.303399931639433,
+        "min": 18.186299945227802
+      },
+      "response_bytes": 32081,
+      "n": 30
+    },
+    {
+      "name": "lineage",
+      "method": "GET",
+      "path": "/api/v1/lineage",
+      "cold_ms": 28.461400070227683,
+      "warm_ms": {
+        "median": 18.6027999734506,
+        "p95": 19.50850000139326,
+        "max": 19.711800036020577,
+        "min": 17.21199997700751
+      },
+      "response_bytes": 45568,
+      "n": 30
+    },
+    {
+      "name": "lineage_explain",
+      "method": "GET",
+      "path": "/api/v1/lineage/explain/{key}",
+      "cold_ms": 30.515699996612966,
+      "warm_ms": {
+        "median": 26.54655004153028,
+        "p95": 31.46630001720041,
+        "max": 32.82850002869964,
+        "min": 24.52909993007779
+      },
+      "response_bytes": 5158,
+      "n": 30
+    },
+    {
+      "name": "benchmarks",
+      "method": "GET",
+      "path": "/api/v1/benchmarks",
+      "cold_ms": 33.12669997103512,
+      "warm_ms": {
+        "median": 2.105900028254837,
+        "p95": 2.329600043594837,
+        "max": 2.3486000718548894,
+        "min": 2.065100008621812
+      },
+      "response_bytes": 46628,
+      "n": 30
+    }
+  ],
+  "environment": {
+    "run_at": "2026-12-24T11:32:28+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "cpus": 16
+  },
+  "run_at": "2026-12-24T11:32:28+00:00",
+  "n": 30
+}

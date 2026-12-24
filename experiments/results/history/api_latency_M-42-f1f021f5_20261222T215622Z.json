@@ -1,0 +1,213 @@
+{
+  "experiment": "API latency",
+  "data": "Synthetic (calibrated)",
+  "run_id": "M-42-f1f021f5",
+  "tier": "M",
+  "data_label": "Synthetic (calibrated)",
+  "endpoints": [
+    {
+      "name": "whatif_simulate",
+      "method": "POST",
+      "path": "/api/v1/whatif/simulate",
+      "cold_ms": 249.6217000298202,
+      "warm_ms": {
+        "median": 111.3082499941811,
+        "p95": 115.64720002934337,
+        "max": 115.93770002946258,
+        "min": 108.26130001805723
+      },
+      "response_bytes": 80404,
+      "n": 30
+    },
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/api/v1/health",
+      "cold_ms": 22.38720003515482,
+      "warm_ms": {
+        "median": 15.988300030585378,
+        "p95": 16.990199917927384,
+        "max": 17.110000015236437,
+        "min": 15.490800025872886
+      },
+      "response_bytes": 391,
+      "n": 30
+    },
+    {
+      "name": "meta_schema",
+      "method": "GET",
+      "path": "/api/v1/meta/schema",
+      "cold_ms": 14.485299936495721,
+      "warm_ms": {
+        "median": 17.96695002121851,
+        "p95": 19.126900006085634,
+        "max": 19.204300013370812,
+        "min": 16.678099986165762
+      },
+      "response_bytes": 6283,
+      "n": 30
+    },
+    {
+      "name": "overview",
+      "method": "GET",
+      "path": "/api/v1/overview",
+      "cold_ms": 35.742799984291196,
+      "warm_ms": {
+        "median": 35.02420004224405,
+        "p95": 37.586200051009655,
+        "max": 38.22999994736165,
+        "min": 34.246700000949204
+      },
+      "response_bytes": 111075,
+      "n": 30
+    },
+    {
+      "name": "decomposition",
+      "method": "GET",
+      "path": "/api/v1/decomposition",
+      "cold_ms": 31.439100042916834,
+      "warm_ms": {
+        "median": 31.031300022732466,
+        "p95": 34.2277999734506,
+        "max": 59.21859992668033,
+        "min": 29.44970002863556
+      },
+      "response_bytes": 319930,
+      "n": 30
+    },
+    {
+      "name": "decomposition_daily_range",
+      "method": "GET",
+      "path": "/api/v1/decomposition",
+      "cold_ms": 32.413800014182925,
+      "warm_ms": {
+        "median": 33.315350010525435,
+        "p95": 35.47269990667701,
+        "max": 62.662300071679056,
+        "min": 32.46630006469786
+      },
+      "response_bytes": 319864,
+      "n": 30
+    },
+    {
+      "name": "decomposition_compare",
+      "method": "GET",
+      "path": "/api/v1/decomposition/compare",
+      "cold_ms": 50.144899985753,
+      "warm_ms": {
+        "median": 48.92595001729205,
+        "p95": 50.176699995063245,
+        "max": 50.40750000625849,
+        "min": 47.37579997163266
+      },
+      "response_bytes": 14064,
+      "n": 30
+    },
+    {
+      "name": "scenarios_list",
+      "method": "GET",
+      "path": "/api/v1/whatif/scenarios",
+      "cold_ms": 20.362600102089345,
+      "warm_ms": {
+        "median": 16.18939999025315,
+        "p95": 17.70820003002882,
+        "max": 18.003399949520826,
+        "min": 15.063300030305982
+      },
+      "response_bytes": 16,
+      "n": 30
+    },
+    {
+      "name": "audit_pit",
+      "method": "GET",
+      "path": "/api/v1/audit/pit",
+      "cold_ms": 169.410299975425,
+      "warm_ms": {
+        "median": 171.10685002990067,
+        "p95": 205.28029999695718,
+        "max": 213.79010006785393,
+        "min": 164.13739998824894
+      },
+      "response_bytes": 598972,
+      "n": 30
+    },
+    {
+      "name": "quality_summary",
+      "method": "GET",
+      "path": "/api/v1/quality/summary",
+      "cold_ms": 21.54730004258454,
+      "warm_ms": {
+        "median": 19.206550030503422,
+        "p95": 20.11869999114424,
+        "max": 20.202199928462505,
+        "min": 17.868599970825016
+      },
+      "response_bytes": 5928,
+      "n": 30
+    },
+    {
+      "name": "quality_quarantine",
+      "method": "GET",
+      "path": "/api/v1/quality/quarantine",
+      "cold_ms": 20.479599945247173,
+      "warm_ms": {
+        "median": 19.483150041196495,
+        "p95": 20.26270003989339,
+        "max": 20.378299988806248,
+        "min": 18.855299917049706
+      },
+      "response_bytes": 31877,
+      "n": 30
+    },
+    {
+      "name": "lineage",
+      "method": "GET",
+      "path": "/api/v1/lineage",
+      "cold_ms": 15.5392000451684,
+      "warm_ms": {
+        "median": 15.553549979813397,
+        "p95": 16.36420004069805,
+        "max": 16.551499953493476,
+        "min": 14.798999996855855
+      },
+      "response_bytes": 12335,
+      "n": 30
+    },
+    {
+      "name": "lineage_explain",
+      "method": "GET",
+      "path": "/api/v1/lineage/explain/{key}",
+      "cold_ms": 35.45149997808039,
+      "warm_ms": {
+        "median": 30.69440001854673,
+        "p95": 34.331000060774386,
+        "max": 34.606599947437644,
+        "min": 29.74170004017651
+      },
+      "response_bytes": 5163,
+      "n": 30
+    },
+    {
+      "name": "benchmarks",
+      "method": "GET",
+      "path": "/api/v1/benchmarks",
+      "cold_ms": 2.821599948219955,
+      "warm_ms": {
+        "median": 1.9666999578475952,
+        "p95": 2.209699945524335,
+        "max": 2.761899959295988,
+        "min": 1.8606999656185508
+      },
+      "response_bytes": 44005,
+      "n": 30
+    }
+  ],
+  "environment": {
+    "run_at": "2026-12-22T21:56:22+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "cpus": 16
+  },
+  "run_at": "2026-12-22T21:56:22+00:00",
+  "n": 30
+}

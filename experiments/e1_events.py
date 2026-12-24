@@ -20,7 +20,8 @@ single pair of months.
 ``localisation`` asks a second question: without any filter, does the ranking of the change
 drivers point at the planted place? It gives the rank of every planted value inside the planted
 factor, one dimension at a time, on both sides. The rule is not tuned to the events: a low rank is
-reported as it is.
+reported as it is. Capacity and utilization have one value for the whole selection, so their effect
+cannot be located (A-053): G2 and G3 get no rank here, and their effect is found with the filter.
 
 DQ recall comes from the ETL verification (check E1 there).
 
@@ -94,9 +95,17 @@ def effects(result: DecompositionResult) -> dict[str, float]:
     return out
 
 
-def localise(result: DecompositionResult, case: EventCase) -> list[dict[str, Any]]:
-    """Rank of every planted value inside the planted factor (``None``: it moved nothing)."""
-    driver = next((d for d in rank_drivers(result) if d.id == case.factor), None)
+def localise(
+    result: DecompositionResult, case: EventCase, shared: frozenset[str]
+) -> list[dict[str, Any]]:
+    """Rank and effect of every planted value inside the planted factor.
+
+    The rank is ``None`` when the value moved nothing. For a factor with one value for the whole
+    selection ``locatable`` is false and both are ``None``: there is nothing to rank (A-053).
+    """
+    ranking = rank_drivers(result, shared)
+    driver = next((d for d in ranking if d.id == case.factor), None)
+    locatable = case.factor not in shared
     out = []
     for dimension, values in case.places.items():
         group = (
@@ -111,7 +120,10 @@ def localise(result: DecompositionResult, case: EventCase) -> list[dict[str, Any
                     "value": value,
                     "rank": None if place is None else place + 1,
                     "of": len(result.by_dimension(dimension)),
-                    "effect": group.values[place].effect if group and place is not None else 0.0,
+                    "effect": (group.values[place].effect if group and place is not None else 0.0)
+                    if locatable
+                    else None,
+                    "locatable": locatable,
                 }
             )
     return out
@@ -150,8 +162,8 @@ def evaluate(
         "residual_found": found.result.residual,
         "residual_planted": planted.result.residual,
         "localisation": {
-            "found": localise(decompose(gold, catalog, whole), case),
-            "planted": localise(decompose(expected, catalog, whole), case),
+            "found": localise(decompose(gold, catalog, whole), case, catalog.shared_factors),
+            "planted": localise(decompose(expected, catalog, whole), case, catalog.shared_factors),
         },
         "notices": [n.code for n in found.notices],
     }
@@ -224,6 +236,12 @@ def main() -> None:
     for r in rows:
         places = r["localisation"]
         for a, b in zip(places["found"], places["planted"], strict=True):
+            if not a["locatable"]:
+                lines.append(
+                    f"| {r['event']} | {r['factor']} | {a['dimension']} | {a['value']} "
+                    "| not located: one value for the whole selection | - | - | - |"
+                )
+                continue
             lines.append(
                 f"| {r['event']} | {r['factor']} | {a['dimension']} | {a['value']} "
                 f"| {a['rank'] or '-'} | {b['rank'] or '-'} | {a['of']} | {a['effect']:,.0f} |"
