@@ -1,7 +1,7 @@
 # Progress
 
 ## Post-Phase 7 features before Phase 8 (ADR-0020)
-Status: F1 stage 1 is merged into `main` (PR #3, merge commit `ab1a9dd`, 2026-12-23 22:48 UTC; CI on `main` green, run 51456834593). F2 is on branch `feat/f2-change-drivers`; not merged, it waits for the human's "ok".
+Status: F1 stage 1 is merged into `main` (PR #3, merge commit `ab1a9dd`, 2026-12-23 22:48 UTC; CI on `main` green, run 51456834593). F2 is on branch `feat/f2-change-drivers` (PR #4); CI is green in all three jobs (run 51554877455, commit `09ac15a`); not merged, it waits for the human's "ok".
 
 Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is open. F4 after E4; F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
 
@@ -16,6 +16,7 @@ F2 change drivers, done:
 - Every number has an `explain_key`; the hotel profile is covered by API and browser tests.
 - E1 stores `localisation`: the rank of each planted value inside its planted factor, without filters (`S-42-92bad0d5`, Synthetic, calibrated; one run, one seed). First or among the planted places for G1, G2, G6 and SUV of G4; G3 (BR03) is 5 of 9 on the noise-free side as well; ECON of G4 is 5 of 5 found against 2 of 5 planted. Nothing was tuned.
 - Evidence: `make check` with pytest 571 passed, Vitest 277 passed (19 files); `pnpm build` succeeded; Playwright with axe 32 tests, 96 of 96 with `--repeat-each=3` on database copies. One earlier run lost a browser worker to a Windows access violation (0xC0000005); it did not repeat. SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged; `content_hash` `cc6e01ce63bbe38a…`.
+- Ideas for the next step, no code: `docs/POST_SPRINT_SENIOR_IDEAS.md`. It corrects the 48.33M UAH of roadmap F6: 4.95M of it is on rows in other currencies (R05).
 - Deviation from the roadmap: the headline text of `/overview` is unchanged; the summary on Overview reads the `drivers` of `/decomposition`.
 
 ## Audit fixes, second round (branch `fix/audit-medium`)
