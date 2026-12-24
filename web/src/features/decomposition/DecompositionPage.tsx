@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { isStructureFactor, metricDirection, segmentLabel, useApp } from "@/state/appContext";
 import { parseSegment } from "@/state/urlState";
 import { BreakdownTable } from "./BreakdownTable";
+import { DriversPanel } from "./DriversPanel";
 import { KpiTree } from "./KpiTree";
 import {
   hasEntryExit,
@@ -146,6 +147,7 @@ export function DecompositionPage() {
       {(d) => (
         <div className="space-y-5">
           <BalanceLine data={d} />
+          <DriversPanel key={`${d.metric_id}:${url.filtersText ?? ""}`} data={d} />
           <div
             className={cn(
               "grid gap-4",

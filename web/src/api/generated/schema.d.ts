@@ -57,7 +57,8 @@ export interface paths {
         /**
          * Get Decomposition
          * @description LMDI decomposition of a metric between P0 `[base_from, base_to)` and P1
-         *     `[period_from, period_to)`: waterfall steps (residual 0.00), tree nodes and segment tables.
+         *     `[period_from, period_to)`: waterfall steps (residual 0.00), tree nodes, segment tables and
+         *     the ranked change drivers.
          *
          *     Without dates P1 is the last complete month and P0 the month before it.
          */
@@ -431,6 +432,8 @@ export interface components {
             comparison_value: components["schemas"]["Num"];
             /** Data Version */
             data_version: string;
+            /** Drivers */
+            drivers: components["schemas"]["DriverOut"][];
             /** Grain */
             grain: string;
             /** Metric Id */
@@ -497,6 +500,52 @@ export interface components {
                 [key: string]: components["schemas"]["Num"];
             };
             entry_exit: components["schemas"]["Num"];
+            /** Value */
+            value: string;
+        };
+        /**
+         * DriverGroupOut
+         * @description Where a factor moved, by one dimension: rises and falls of all values, the largest values
+         *     and the net effect of the values that are not listed (``null`` when all are).
+         */
+        DriverGroupOut: {
+            /** Dimension */
+            dimension: string;
+            falls: components["schemas"]["Num"];
+            /** Label */
+            label: string;
+            other: components["schemas"]["Num"] | null;
+            rises: components["schemas"]["Num"];
+            /** Values */
+            values: components["schemas"]["DriverValueOut"][];
+        };
+        /**
+         * DriverOut
+         * @description A factor (or the entry/exit term) ranked by the size of its total effect.
+         *
+         *     An accounting split of the change, not evidence of a cause.
+         */
+        DriverOut: {
+            effect: components["schemas"]["Num"];
+            /** Groups */
+            groups: components["schemas"]["DriverGroupOut"][];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "factor" | "entry_exit";
+            /** Label */
+            label: string;
+        };
+        /**
+         * DriverValueOut
+         * @description A value of a dimension with its effect on one factor and its share of the gross movement.
+         */
+        DriverValueOut: {
+            effect: components["schemas"]["Num"];
+            share: components["schemas"]["Num"];
             /** Value */
             value: string;
         };

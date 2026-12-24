@@ -15,7 +15,14 @@ where ``found`` comes from gold and ``planted`` from expected_gold. The base mon
 before the event starts and the comparison month is the first month of the event, so the
 planted effect sits in one factor (the one ``factor_affected`` names) on top of seasonality,
 which both sides share. G5 (seasonality) is the background of every comparison and has no
-single pair of months. DQ recall comes from the ETL verification (check E1 there).
+single pair of months.
+
+``localisation`` asks a second question: without any filter, does the ranking of the change
+drivers point at the planted place? It gives the rank of every planted value inside the planted
+factor, one dimension at a time, on both sides. The rule is not tuned to the events: a low rank is
+reported as it is.
+
+DQ recall comes from the ETL verification (check E1 there).
 
 Run: ``uv run python experiments/e1_events.py [--tier S --seed 42]`` after ``make etl``.
 """
@@ -25,7 +32,7 @@ from __future__ import annotations
 import argparse
 import json
 import sys
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime
 from pathlib import Path
 from typing import Any
@@ -35,6 +42,7 @@ from kpitree.common.settings import Settings
 from kpitree.etl.paths import resolve_run
 from kpitree.etl.verify import verify_etl
 from kpitree.metrics.decomposition import DecompositionRequest, DecompositionResult, decompose
+from kpitree.metrics.drivers import rank_drivers
 from kpitree.metrics.models import Catalog
 from kpitree.metrics.sql import Period
 
@@ -50,16 +58,24 @@ class EventCase:
     metric: str
     factor: str
     filters: dict[str, list[str]] = field(default_factory=dict)
+    #: Planted values per dimension; the filters name them unless the event is looked for whole.
+    planted: dict[str, list[str]] = field(default_factory=dict)
+
+    @property
+    def places(self) -> dict[str, list[str]]:
+        """Where the event was planted (empty for an event of the whole company)."""
+        return self.planted or self.filters
 
 
 def cases(events: dict[str, Any]) -> list[EventCase]:
     """Map the events of ``ground_truth.json`` to metric, factor and scope."""
     g1, g2, g3, g6 = events["G1"], events["G2"], events["G3"], events["G6"]
+    shifted = sorted(events["G4"]["demand_multipliers"])
     return [
         EventCase("G1", "revenue", "price", {"class": [g1["class_id"]], "branch": g1["branches"]}),
         EventCase("G2", "revenue", "capacity", {"branch": g2["branch"]}),
         EventCase("G3", "revenue", "utilization", {"branch": g3["branch"]}),
-        EventCase("G4", "revenue", "demand_mix"),
+        EventCase("G4", "revenue", "demand_mix", planted={"class": shifted}),
         EventCase("G6", "profit", "price", {"class": [g6["class_id"]], "branch": g6["branches"]}),
         EventCase("G7", "profit", "variable_rate"),
     ]
@@ -78,6 +94,29 @@ def effects(result: DecompositionResult) -> dict[str, float]:
     return out
 
 
+def localise(result: DecompositionResult, case: EventCase) -> list[dict[str, Any]]:
+    """Rank of every planted value inside the planted factor (``None``: it moved nothing)."""
+    driver = next((d for d in rank_drivers(result) if d.id == case.factor), None)
+    out = []
+    for dimension, values in case.places.items():
+        group = (
+            next((g for g in driver.groups if g.dimension == dimension), None) if driver else None
+        )
+        ranked = [v.value for v in group.values] if group else []
+        for value in values:
+            place = ranked.index(value) if value in ranked else None
+            out.append(
+                {
+                    "dimension": dimension,
+                    "value": value,
+                    "rank": None if place is None else place + 1,
+                    "of": len(result.by_dimension(dimension)),
+                    "effect": group.values[place].effect if group and place is not None else 0.0,
+                }
+            )
+    return out
+
+
 def evaluate(
     gold: Any, expected: Any, catalog: Catalog, case: EventCase, start: date
 ) -> dict[str, Any]:
@@ -86,6 +125,7 @@ def evaluate(
         case.metric, Period.month(previous_month(start)), Period.month(start), case.filters
     )
     found, planted = decompose(gold, catalog, request), decompose(expected, catalog, request)
+    whole = replace(request, filters={})
     f, p = effects(found), effects(planted)
     dv = planted.result.total_change
     errors = {k: abs(f[k] - p[k]) / abs(dv) for k in p}
@@ -109,6 +149,10 @@ def evaluate(
         "effects_planted": p,
         "residual_found": found.result.residual,
         "residual_planted": planted.result.residual,
+        "localisation": {
+            "found": localise(decompose(gold, catalog, whole), case),
+            "planted": localise(decompose(expected, catalog, whole), case),
+        },
         "notices": [n.code for n in found.notices],
     }
 
@@ -169,6 +213,21 @@ def main() -> None:
             f"| {r['delta_planted']:,.0f} | {r['effect_planted']:,.0f} | {r['effect_found']:,.0f} "
             f"| {r['error']:.2%} | {r['error_vs_effect']:.2%} | {'ok' if r['same_sign'] else 'differs'} |"
         )
+    lines += [
+        "",
+        "Localisation: rank of the planted value inside the planted factor, no filter "
+        "(one run, one seed; the ranking is not tuned to the events)",
+        "",
+        "| Event | Factor | Dimension | Value | Rank found | Rank planted | Of | effect found |",
+        "|---|---|---|---|---|---|---|---|",
+    ]
+    for r in rows:
+        places = r["localisation"]
+        for a, b in zip(places["found"], places["planted"], strict=True):
+            lines.append(
+                f"| {r['event']} | {r['factor']} | {a['dimension']} | {a['value']} "
+                f"| {a['rank'] or '-'} | {b['rank'] or '-'} | {a['of']} | {a['effect']:,.0f} |"
+            )
     text = "\n".join(lines) + f"\n\nDQ: {dq.detail}\n"
     out.with_suffix(".md").write_text(text, encoding="utf-8", newline="\n")
     print(text)

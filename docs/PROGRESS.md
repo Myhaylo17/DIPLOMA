@@ -1,7 +1,7 @@
 # Progress
 
 ## Post-Phase 7 features before Phase 8 (ADR-0020)
-Status: F1 stage 1 is on branch `feat/f1-pit-cost-fleet` (PR #3); CI was green in all three jobs (run 51455802766, commit `f8a00b2`); not merged, it waits for the human's "ok". F2 is not started.
+Status: F1 stage 1 is merged into `main` (PR #3, merge commit `ab1a9dd`, 2026-12-23 22:48 UTC; CI on `main` green, run 51456834593). F2 is on branch `feat/f2-change-drivers`; not merged, it waits for the human's "ok".
 
 Decided (2026-12-24): F1 stage 1 (PIT audits for cost rules and fleet, no ETL change), then F2 (change drivers). F1 stage 2 is not done. F3 is open. F4 after E4; F5 and F6 after Phase 8. Plan: `docs/POST_PHASE7_FEATURE_ROADMAP.md`.
 
@@ -9,6 +9,14 @@ F1 stage 1, done:
 - `/audit/pit` and the PIT Audit page serve three audits declared in the profile: tariffs (unchanged figures), cost rules (profit, by component) and fleet (what moved between segments). No ETL, table or `content_hash` change.
 - On `S-42-92bad0d5` (Synthetic, calibrated), whole history: today's cost rules give a profit of 92,690,662.15 UAH against 180,792,994 UAH point-in-time; today's fleet keys move 32,465,200.46 UAH of booking value between segments, with equal totals.
 - Evidence: `make check` with pytest 556 passed, Vitest 268 passed (18 files); `pnpm build` succeeded; Playwright with axe 31 passed on database copies; SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged.
+
+F2 change drivers, done:
+- `GET /decomposition` has a `drivers` block: factors by the size of their total effect, and per dimension the three largest values, the net of the others, and rises against falls. It is computed from the finished decomposition (`metrics/drivers.py`), with no new query, YAML key or table.
+- "What changed" panel on KPI Tree (filter by a value, compare with the same month last year, open What-If with the filters, Excel through "Show as table") and a two-line version on Overview. The wording says "accounting split, not a proof of cause".
+- Every number has an `explain_key`; the hotel profile is covered by API and browser tests.
+- E1 stores `localisation`: the rank of each planted value inside its planted factor, without filters (`S-42-92bad0d5`, Synthetic, calibrated; one run, one seed). First or among the planted places for G1, G2, G6 and SUV of G4; G3 (BR03) is 5 of 9 on the noise-free side as well; ECON of G4 is 5 of 5 found against 2 of 5 planted. Nothing was tuned.
+- Evidence: `make check` with pytest 571 passed, Vitest 277 passed (19 files); `pnpm build` succeeded; Playwright with axe 32 tests, 96 of 96 with `--repeat-each=3` on database copies. One earlier run lost a browser worker to a Windows access violation (0xC0000005); it did not repeat. SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged; `content_hash` `cc6e01ce63bbe38a…`.
+- Deviation from the roadmap: the headline text of `/overview` is unchanged; the summary on Overview reads the `drivers` of `/decomposition`.
 
 ## Audit fixes, second round (branch `fix/audit-medium`)
 Status: merged into `main` with the human's "ok" (PR #2, merge commit `baf4ef0`, 2026-12-23); CI was green in all three jobs.

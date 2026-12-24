@@ -1,6 +1,6 @@
 /** What unit tests cannot see: real layout, pointer events, canvas hits and focus. */
 import { expect, test } from "@playwright/test";
-import { expectAccessible, open } from "./helpers";
+import { expectAccessible, open, watchConsole } from "./helpers";
 
 test("the Explain drawer works from the keyboard and gives focus back", async ({ page }) => {
   await open(page, "/");
@@ -263,4 +263,29 @@ test("the profile can be switched on a narrow screen", async ({ page }) => {
   await page.keyboard.press("Escape");
   const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
   expect(wider).toBeLessThanOrEqual(0);
+});
+
+test("a change driver filters the page, opens its explanation and leads to the simulator", async ({
+  page,
+}) => {
+  const problems = watchConsole(page);
+  await open(page, "/tree");
+  const drivers = page.locator("section.panel").filter({ hasText: "What changed" });
+  await drivers.locator("[data-num]").first().click();
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await expectAccessible(page, "[role=dialog]");
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+
+  const pick = drivers.getByRole("button", { name: /^Filter by / }).first();
+  await pick.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/filters=/);
+  await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+  await expect(page.getByTestId("residual")).toContainText("0.00");
+  const filters = new URL(page.url()).searchParams.get("filters");
+  await drivers.getByRole("link", { name: /Simulate/ }).click();
+  await expect(page).toHaveURL(/\/what-if\?/);
+  expect(new URL(page.url()).searchParams.get("filters")).toBe(filters);
+  expect(problems).toEqual([]);
 });

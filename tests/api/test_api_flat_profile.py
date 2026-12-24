@@ -77,6 +77,20 @@ def test_decomposition_leaves_no_residual(hotel: TestClient, zero_mode: str) -> 
         assert steps["entry_exit"] == pytest.approx(200.0)
 
 
+def test_drivers_use_the_dimensions_of_the_profile(hotel: TestClient) -> None:
+    body = _get(hotel, "/decomposition", **MAY_JUNE)
+    drivers = {d["id"]: d for d in body["drivers"]}
+    assert {g["dimension"] for d in drivers.values() for g in d["groups"]} <= set(
+        d["id"] for d in _get(hotel, "/meta/schema")["dimensions"]
+    )
+    # Resort Hotel · E exists only in June: the whole entry is one line of its own, listed last.
+    assert body["drivers"][-1]["id"] == "entry_exit"
+    assert drivers["entry_exit"]["effect"]["value"] == pytest.approx(200.0)
+    key = drivers["entry_exit"]["groups"][0]["values"][0]["share"]["explain_key"]
+    explained = hotel.get(f"{API}/lineage/explain/{key}").json()
+    assert explained["unit"] == "share" and explained["value"] == pytest.approx(1.0)
+
+
 def test_a_hotel_number_explains_itself_with_its_own_pipeline(hotel: TestClient) -> None:
     body = _get(hotel, "/decomposition", **MAY_JUNE)
     key = body["steps"][0]["value"]["explain_key"]
