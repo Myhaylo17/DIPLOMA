@@ -13,7 +13,15 @@ from kpitree.api.context import Ctx, CtxDep
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num, collect_nums
-from kpitree.metrics.quality import HEALTH_SLA, QualitySummary, quality_summary, quarantine_page
+from kpitree.metrics.quality import (
+    HEALTH_SLA,
+    QualitySummary,
+    QuarantineValue,
+    RejectedValue,
+    quality_summary,
+    quarantine_page,
+    quarantine_value,
+)
 
 router = APIRouter(tags=["quality"], responses=ERROR_RESPONSES)
 
@@ -21,6 +29,11 @@ HEALTH_FORMULA = "Health Score = 1 - rows_quarantined / rows_in (per batch; KB �
 NEGATIVE_MARGIN_NOTE = (
     "A negative margin is a business fact, not a data error: it is an alert on gold (R09) and "
     "never a quarantine reason."
+)
+MATERIALITY_NOTE = (
+    "Value carried by rejected rows, as the source wrote it. It is not lost revenue: a duplicate "
+    "loses nothing, a cancelled record earns nothing, an implausible amount is counted as "
+    "written, and the value of a record is not revenue spread by day."
 )
 BatchParam = Annotated[str | None, Query(description="Bronze batch id; all batches when omitted.")]
 
@@ -160,6 +173,16 @@ class QuarantineResponse(BaseModel):
     items: list[QuarantineItem]
 
 
+def _read(ctx: Ctx, batch_id: str | None) -> tuple[QualitySummary, QuarantineValue | None]:
+    s = quality_summary(ctx.con, batch_id, ctx.catalog.dq_rules)
+    profile = ctx.catalog.profile
+    if profile.quality is None:
+        return s, None
+    return s, quarantine_value(
+        ctx.con, batch_id, profile.quality, profile.currency.code, ctx.catalog.dq_rules
+    )
+
+
 def quality_maker(profile: str, batch_id: str | None) -> KeyMaker:
     """Key maker of a quality summary."""
     return KeyMaker("dq", p=profile, **({"b": batch_id} if batch_id else {}))
@@ -176,8 +199,30 @@ def _batch(keys: KeyMaker, b: Any, prefix: str) -> BatchOut:
     )
 
 
-def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummaryResponse:
-    """API form of the quality summary."""
+def _counts(keys: KeyMaker, prefix: str, c: RejectedValue) -> MaterialityCounts:
+    return MaterialityCounts(
+        value=keys.opt(None if c.value is None else float(c.value), f"{prefix}.value"),
+        rows_valued=keys.num(c.rows_valued, f"{prefix}.valued"),
+        rows_other_currency=keys.num(c.rows_other_currency, f"{prefix}.other_currency"),
+        rows_no_amount=keys.num(c.rows_no_amount, f"{prefix}.no_amount"),
+    )
+
+
+def _materiality(keys: KeyMaker, v: QuarantineValue) -> MaterialityOut:
+    return MaterialityOut(
+        note=MATERIALITY_NOTE,
+        total=_counts(keys, "mat.total", v.total),
+        rules=[
+            MaterialityRuleOut(rule_code=code, **dict(_counts(keys, f"mat.{code}", c)))
+            for code, c in v.rules
+        ],
+    )
+
+
+def build_quality(
+    ctx: Ctx, s: QualitySummary, keys: KeyMaker, value: QuarantineValue | None
+) -> QualitySummaryResponse:
+    """API form of the quality summary; ``value`` is ``None`` for a profile without ``quality``."""
     sel = s.selected
     nodes = [
         SankeyNode(id="bronze", label="Bronze", kind="bronze"),
@@ -259,7 +304,7 @@ def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummary
         )
         if any(r.severity == "alert" for r in s.rules)
         else None,
-        materiality=None,  # contract frozen, service follows (ADR-0021)
+        materiality=None if value is None else _materiality(keys, value),
     )
 
 
@@ -268,9 +313,10 @@ def build_quality(ctx: Ctx, s: QualitySummary, keys: KeyMaker) -> QualitySummary
 )
 def get_summary(ctx: CtxDep, batch_id: BatchParam = None) -> QualitySummaryResponse:
     """Health Score, Sankey data (Bronze → DQ Gate → Silver or the rule that quarantined),
-    rule counts and the R09 alert count for one batch or all batches."""
-    s = quality_summary(ctx.con, batch_id, ctx.catalog.dq_rules)
-    return build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch_id))
+    rule counts, the R09 alert count and the value carried by rejected rows for one batch or
+    all batches."""
+    s, value = _read(ctx, batch_id)
+    return build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch_id), value)
 
 
 @router.get(
@@ -301,14 +347,65 @@ def get_quarantine(
     )
 
 
+def _explain_materiality(
+    ctx: Ctx, body: QualitySummaryResponse, v: QuarantineValue, batch: str | None, node: str
+) -> Explanation:
+    quality = ctx.catalog.profile.quality
+    assert quality is not None
+    kind = node.rsplit(".", 1)[-1]
+    quantity = f" x ({' + '.join(quality.quantity_fields)})" if quality.quantity_fields else ""
+    code = ctx.catalog.profile.currency.code
+    usable = quality.amount_field + (
+        f" and {', '.join(quality.quantity_fields)}" if quality.quantity_fields else ""
+    )
+    other = (
+        f"Rejected rows whose {quality.currency_field} is not {code} or is missing; "
+        "they are counted, never summed."
+        if quality.currency_field
+        else f"Always 0: the payload has no currency field, every amount is in {code}."
+    )
+    formulas = {
+        "value": (
+            f"value = Σ {quality.amount_field}{quantity} over the rows counted as valued; "
+            + (
+                f"a row whose {quality.currency_field} is not {code} is not summed."
+                if quality.currency_field
+                else f"every amount is taken to be in {code}."
+            )
+        ),
+        "valued": f"Rejected rows in {code} with {usable} present, readable and not negative.",
+        "other_currency": other,
+        "no_amount": f"Rejected rows in {code} where {usable} is missing, unreadable or negative.",
+    }
+    scope = "all rejected rows" if node.startswith("mat.total.") else "one rule"
+    return Explanation(
+        title=f"Rejected rows, {kind.replace('_', ' ')} ({scope})",
+        value=collect_nums(body)[node],
+        unit="money" if kind == "value" else "count",
+        formula=formulas[kind],
+        inputs=[
+            ("Batch", batch or "all"),
+            ("Amount field", quality.amount_field),
+            ("Quantity fields", ", ".join(quality.quantity_fields) or "none"),
+            ("Currency field", quality.currency_field or "none"),
+            ("Currency", code),
+        ],
+        queries=[("quarantine_value", v.query)],
+        tables=["quarantine_records"],
+        notes=[MATERIALITY_NOTE],
+    )
+
+
 def explain_quality(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/quality/summary`` by recomputing it."""
     batch = params.get("b")
-    s = quality_summary(ctx.con, batch, ctx.catalog.dq_rules)
-    body = build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch))
+    s, value = _read(ctx, batch)
+    body = build_quality(ctx, s, quality_maker(ctx.catalog.profile.id, batch), value)
     values = collect_nums(body)
     if node not in values:
         raise ApiError(404, "unknown_node", "The key does not point to a number of this response.")
+    if value is not None and node.startswith("mat."):
+        return _explain_materiality(ctx, body, value, batch, node)
     is_ratio = node.endswith(("health", "share")) or node == "sla"
     sel = s.selected
     order = ", ".join(ctx.catalog.error_rule_order)
