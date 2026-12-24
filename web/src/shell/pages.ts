@@ -75,7 +75,7 @@ export const PAGES = {
     path: "/backtest",
     label: "Scenario Backtest",
     shows:
-      "Whether the simulator would have been right: a past year predicted from what was known before it, against what happened.",
+      "Whether the simulator would have been right: a past period predicted from what was known before it, against what happened.",
     zone: "audit",
     icon: Gauge,
     filters: ["dimensions"],
