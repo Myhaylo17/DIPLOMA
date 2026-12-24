@@ -283,6 +283,7 @@ def zero_contour(
 - **Keys.** `q` = `encode_json(request_json(req))` after removing the overridden pairs and empty levers, limit `MAX_REQUEST_JSON`; `x`, `y` = `<lever>@<quote_value(key)>`; `s` = size. Build the maker after the service has validated the levers. Nodes `x.<ix>`, `y.<iy>`, `cell.<iy>.<ix>.{revenue,profit}`, `line.<output>.<j>.{x0,y0,x1,y1}`. Units: `cell` `money`, all others `share`.
 - **Formulas:** cells `whatif_formula` without its sentence on draws, plus "change = scenario - baseline at the point estimate, no noise"; lines "z = 0 between neighbouring grid points: t = a / (a - b)".
 - **Notices:** `point_estimate` "Every cell is a point estimate, not a probability. Open a cell in the simulator to run the Monte Carlo."; `interpolated_line` "The break-even line is interpolated between grid points."; `no_observed_range` (a demand, capacity or cost lever is an axis or in force) "Demand, capacity and cost levers have no observed range: nothing checks how far they can go."; `unidentified_elasticity` (groups in the context) "The data do not show how demand of these groups reacts to price; cells that change their price are not marked safe."; `elasticity_off`; `lever_outside_filter`; those of `prepare_scenario`.
+- **Wording.** `safe` refers to `output`, whichever outcome the page draws, so the page names it. "Safe" checks price changes only: `no_observed_range` stands next to the count of safe cells.
 - Clicking a cell writes both axis values to the levers in the link; `/whatif/simulate` then returns the same `point`. The words "optimal", "best" and "recommended" are not used.
 
 ## F3: concentration of a change
@@ -368,7 +369,7 @@ def get_concentration(  # as get_decomposition, plus dims
 ```
 - **`dims`** must be a permutation of `segment_by` (default: `segment_by`); otherwise 422 `invalid_dims`. A leaf is always one segment, so the tree and the concentration describe the same cells.
 - **Hierarchy.** Leaves: `E[i, k]` for factor `k` and `entry_exit[i]` of the finished `decompose()`. The entry/exit branch exists only when some `entry_exit[i] != 0`. `share = Σ_leaves |E| / G` with `G = Σ_i Σ_k |E[i, k]| + Σ_i |entry_exit[i]|`, so shares add up to 1.
-- **Size** of a leaf is `Σ_c |V0_c,i|` over the components `c` of the metric; a parent is the sum of its children. For a product metric this is `|base|`. For profit it is revenue plus costs: a segment near break-even is not small, and `|base|` would hide it. Segments with size 0 (entrants) are not drawn; they stay in the table and are counted in `not_drawn`.
+- **Size** of a leaf is `Σ_c |V0_c,i|` over the components `c` of the metric; a parent is the sum of its children. For a product metric this is `|base|`. For profit it is revenue plus costs: a segment near break-even is not small, and `|base|` would hide it. Segments with size 0 (entrants) have no area in the chart; they stay in `nodes`, in the table and in every sum, so the total node equals `change`, and are counted in `not_drawn`.
 - **Concentration** over the `n` segments of the selection, `E_i` = segment change for the total, factor effect otherwise; `|E_i| <= tolerance` counts as 0:
 ```python
 TOP_PART, TOP_SHARE_MIN, EXCESS_MIN, MIN_SEGMENTS = 5, 0.50, 0.10, 3  # engine/concentration.py
@@ -381,7 +382,7 @@ class Concentration:
     hhi: float | None  # Σ s_i², s_i = |E_i| / gross
     hhi_floor: float | None  # 1/n
     effective: float | None  # 1/hhi
-    top: tuple[int, ...]  # K = ceil(n / TOP_PART) segments by |E_i|, ties by position
+    top: tuple[int, ...]  # K = min(ceil(n / TOP_PART), moved) by |E_i|, then by larger w_i
     top_share: float | None
     top_size_share: float | None  # share of the same K segments in Σ w_i
 
@@ -389,6 +390,7 @@ class Concentration:
 def concentration(effects: Array, weight: Array, tolerance: float) -> Concentration: ...
 ```
 - `w_i = Σ_c (|V0_c,i| + |V1_c,i|)`; `tolerance = ROUNDING_RTOL · result.scale` with `ROUNDING_RTOL = 1e-7`, passed in because `engine` cannot import `metrics`. Stored money is rounded to 0.01, so a factor that never moves still gets an effect of a few cents; with the float tolerance `NOISE_RTOL` it was called localized. Measured over windows of 1, 3 and 12 months on tiers S and T: the largest rounding effect is 1.3e-8 of the scale, the smallest real one 8.0e-6. The hierarchy keeps `NOISE_RTOL` and stays exact.
+- Only segments that moved can be in the top K, and of equal effects the larger weight comes first: otherwise segments that stood still could fill the top and the verdict would depend on their order.
 - **Verdict,** first match wins: `too_few_segments` for `n < 3` (with two segments the top one always has half); `no_change` when `gross <= tolerance` (ratios `None`, `top` empty); `localized` when `top_share >= 0.50` and `excess = top_share - top_size_share >= 0.10`; else `systemic`. The second condition keeps a proportional change in a business with one dominant segment systemic. Entry/exit has no scope of its own: it is concentrated by definition.
 - **Keys:** `decomposition_maker("conc", ...)` parameters plus `d` = dims joined by `,` (always present). Node ids: `total`, `fx.<factor>`, `fx.entry_exit`, then `.<j>` per level, `j` = position of the value among the sorted values of that dimension in the selection. Explain nodes: `change`, `residual`, `segments`, `not_drawn`, `node.<id>.{base,comparison,effect,share,size}`, `scope.<id>.<field>`, `scope.<id>.top.<j>.{effect,share,size_share}`. Units: `segments`, `not_drawn`, `top_count` `count`; `*share` `share`; `excess` `points`; `hhi`, `hhi_floor`, `effective` `None`; the rest the metric's unit.
 - **Labels:** factor label of the registry, "Entry/Exit", `value_labels.get(value, value)`.

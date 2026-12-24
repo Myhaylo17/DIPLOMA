@@ -1,7 +1,30 @@
 # Progress
 
+## Visual analytics suite (branch `feat/visual-analytics-suite`, ADR-0022)
+Status: done on the branch, not merged; it waits for the human's "ok". Four features requested by the human on 2026-12-24. No ETL, table or `content_hash` change; new YAML block `quality.impact` (optional).
+
+Done:
+- **F1, DQ blast radius** (`GET /lineage/blast-radius`, `/lineage`). Switching error rules off shows the rows that would pass the gate, the nodes and edges they reach and the phantom amount on the KPIs. All error rules of `S-42` (Synthetic, calibrated): 7,278 rows, phantom 21,287,239.95 UAH, 1.5 % of revenue over 36 months.
+- **F2, safe operating zone** (`POST /whatif/surface`, `/what-if`). A grid of point estimates over two levers with the break-even line and four reliability classes. A click sets both sliders and runs the Monte Carlo. Price ECON against fleet of Kyiv on `S-42`: 22 of 225 cells safe, 165 extrapolated; price SUV: every cell that changes it is marked unidentified.
+- **F3, concentration of a change** (`GET /decomposition/concentration`, `/tree?view=concentration`). Treemap total, factor, dimensions; HHI, share of the top fifth, verdict localized or systemic (A-050).
+- **F4, scenario backtest** (`GET /whatif/backtest`, `/backtest`). 2025 predicted from 2023-2024 on `S-42`: revenue WAPE 4.9 %, bias -4.7 %, 3 of 12 months inside the 90 % interval; profit WAPE 71.9 %, bias +42.7 %, 4 of 12 inside. The profit error of -13.78M UAH is volume +21.69M, price -2.67M and cost rates -32.80M: the model holds the cost rates of 2024, the data raise them.
+
+Evidence (2026-12-24, local, Windows):
+- pytest 1132 passed, Vitest 554 passed (28 files), mypy, ruff and import-linter clean; `pnpm build` succeeded (main bundle 636 kB gzipped, 595 kB before the fourth sprint).
+- Playwright with axe, no violation, `--repeat-each=2`: copy of `S-42` 182 passed; tier T 174 passed, 8 skipped (they need an older release).
+- 21,508 numbers of the four responses on S, T and the hotel fixture explain to their own value (QA script). Largest relative residual: concentration 1.3e-14, backtest 3e-15.
+- SHA-256 of `analytic.duckdb`, `analytic_M.duckdb`, `app_state.sqlite` and the five files in `data/tmp/whatif` unchanged; `content_hash` `cc6e01ce63bbe38a…`. `simulate` byte-identical in 54 runs.
+- p95 on tier S (`experiments/results/api_latency_S-42-92bad0d5.md`): surface 43.5 ms, backtest 124.8 ms, concentration 65.1 ms, blast radius 35.1 ms.
+- Independent review: no critical finding, 3 high ones, all fixed, all about wording: "safe" under a revenue map, "inside the observed data" for levers nobody checked, and the meaning of "systemic". Medium ones fixed too: segments that stood still could fill the top K, entrants were missing from the tree, a wrong formula in Explain for the interval, a second copy of the scenario formula, two 500 answers (one older than this branch).
+
+Open:
+- `ConcentrationView.tsx` and `BacktestPage.tsx` have about 700 lines each and should be split. "Interval contains 0" and the price-range check are written in three modules.
+- The backtest page finds synthetic data by its label.
+- A keyboard user passes the graph nodes before the rule switches on `/lineage`. At 640 px width one label of the backtest waterfall is cut.
+- Vitest workers ended with the native crash 0xC0000005 in 2 of 8 full runs on this machine, in `report.test.tsx` where it was recorded; the other six passed.
+
 ## Fourth sprint (branch `feat/senior-expansion`, ADR-0021)
-Status: done on the branch, not merged; it waits for the human's "ok". Four directions, approved by the human on 2026-12-24 before Phase 8; they build on the third sprint.
+Status: merged into `main` (PR #6, merge commit `726dab8`). Four directions, approved by the human on 2026-12-24 before Phase 8; they build on the third sprint.
 
 Done:
 - **A, data trust in money.** `GET /quality/summary` gets a `materiality` block: the value carried by rejected rows, split by rule into rows that can be valued, rows in another currency and rows without a usable amount. It is a weight, not lost revenue. The profile names the amount fields in a `quality` block.
