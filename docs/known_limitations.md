@@ -2,6 +2,8 @@
 
 Findings of the Phase 7 system audit (`docs/audits/phase7_full_system_audit.md`) that stay as they are. Accepted by the human on 2026-12-23. None of them changes a published number, a formula or a stored experiment on the demo data (`S-42-92bad0d5`).
 
+The findings of the second audit (`docs/audits/full_system_audit_post_expansion.md`, 2026-12-24) that stay are in the section "Post-expansion audit" below.
+
 Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are listed here. Of 28 `LOW` findings 2 are fixed (a negative `price_total` goes to quarantine; the screenshots are current) and 26 are listed here.
 
 ## MEDIUM
@@ -10,12 +12,12 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 |---|---|---|
 | M4 | Days without rows are missing from a sparkline, so "vs the day before" can mean an earlier day | Never on the demo data (45 segments × 1,096 days, no gap); on the hotel profile with a narrow filter |
 | M8 | With only `KPITREE_PROFILE=hotel_bookings` set, `/health` labels the car data "Real data" and the main endpoints answer 500 | Only when the default profile is changed without its database |
-| M9 | Lone surrogates and JSON nested 5,000 levels deep give 500 instead of 422 | Hand-crafted requests only |
+| M9 | A lone surrogate in a request gives 500 instead of 422. Deeply nested JSON, listed here before, is now refused with a 4xx answer | Hand-crafted requests only |
 | M10 | Two ETL runs at the same time share one temporary file; one of them fails | Only when `make etl` is started twice |
 | M12 | After a switch of the profile, `meta` and `health` are requested more often than needed | No visible effect |
 | M13 | An unreadable 200 answer in the Explain drawer shows the developer screen of the router | Only with a broken proxy or server |
 | M19 | An empty file, UTF-16 or cp1251 stops the flat loader with a raw DuckDB message; one absurd number of nights stops the load | Other CSV files; the load fails, nothing is published |
-| M20 | A source column with a name the loader uses itself (`units`, `date`, `revenue`) collides with it | Other CSV files; fails loudly. "A YAML file and no code" (ADR-0019) holds only for files without such names |
+| M20 | The headers of a source file must be lower-case snake_case, and a column with a name the loader uses itself (`units`, `date`, `revenue`) collides with it | Other CSV files; fails loudly. "A YAML file and no code" (ADR-0019) holds only for files with such headers and without such names; others must be renamed first (A3-05) |
 | M21 | The incomplete first month can be reached through a daily range without a notice | Hotel profile, July 2015 |
 | M22 | With less than 12 months of data, What-If treats the missing months as zero without a notice | Tier T only; tiers S and M have 36 months |
 | M23 | A filter on a dimension that is not text fails | No profile has one |
@@ -60,6 +62,56 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 - The published demo was built as one batch, while `make etl TIER=S` makes 13: the KPI tables are the same, the content hash, the seed of What-If and the list of batches are not.
 - About 550 MB of local leftovers lie in `data/tmp/whatif` and `.claude-tmp`. The databases in `data/tmp/whatif` are the inputs of the stored What-If results.
 
+## Post-expansion audit (2026-12-24)
+
+IDs are those of `docs/audits/full_system_audit_post_expansion.md`. None changes a published number. Approved by the human for this list on 2026-12-24, except the last group.
+
+**Model (2, `MEDIUM` in the audit; the page now says both)**
+- A1-03: below the utilization cap a smaller fleet loses no demand, so cutting it looks like pure profit (ADR-0016). Fleet -30 % on `S-42` (Synthetic, calibrated) gives +82.86M UAH on a profit of 32.25M UAH. Read it as an upper limit.
+- A1-05: the intervals are too narrow. In the backtest of 2025 on `S-42` the 90 % interval holds 3 of 12 months for revenue and 4 of 12 for profit; about 11 are expected. It covers the elasticity and monthly noise, not a change of the market. The cause was not studied further.
+
+**Math (1)**
+- A1-08: the tornado ranks a price lever by its point estimate even when the reaction of that group is not measured (SUV on `S-42`); the API sends no notice with it.
+
+**API (8)**
+- A2-01: 405 answers have no `Allow` header.
+- A2-02: a valid DuckDB file without the gold tables gives 500 on most endpoints while `/health` says `ok`.
+- A2-05: explain keys are accepted in several spellings. No key issued by the API gives a wrong number.
+- A2-06: a corrupt scenario file stays locked on Windows until the API restarts.
+- A2-08: three kinds of errors raised by the server itself (uvicorn) are outside the error model of ADR-0017.
+- A2-10: mixed error codes for unknown ids, a double `Vary` header, loose types (`"0.1"`, `"yes"`), scenario names equal except for their Unicode form.
+- A7-10: no limit on the size of a request; an invalid one is echoed back whole.
+- A7-14: access log lines carry no `trace_id`.
+
+**ETL (5)**
+- A3-01: rows below the watermark are dropped silently if a source breaks its order.
+- A3-02: reversed or overlapping maintenance windows are not checked (none in `S-42`).
+- A3-03: blank lines before a CSV header turn the header into a data row.
+- A3-04: a NULL payload in quarantine gives 500 on `/quality/quarantine` (only for a file that breaks its contract).
+- A3-07: a stray `.next.duckdb` of an archive is never removed.
+
+**Frontend and accessibility (8)**
+- A4-03: a double Enter sends two save requests; one scenario is stored, the second request gets 409.
+- A4-04: unknown scenario ids in a link silently show the newest scenario.
+- A5-05: the hint of an option ("BR01") is not part of its accessible name.
+- A5-06: axe reports `aria-hidden-focus` while a list is open; the focus is in fact contained.
+- A5-07: the filter bar lies outside every landmark.
+- A5-08: the four sparklines of Overview have no values for a screen reader.
+- A5-09: text in the lineage graph is 8.6 px high at a width of 1440 px.
+- A5-10: in print the table under Blast Radius is empty and the profile definition is cut.
+
+**Performance (2)**
+- A6-02: a backtest fits two models per request without a cache, and Explain repeats them. The target is met.
+- A6-04: the API finishes the computation of an aborted request.
+
+**Suggested for this branch, not done (4).** The audit listed them as "if time allows".
+- A2-03: six kinds of explain keys show a raw id as the title (`What-If: u_cap`).
+- A4-01: some switches (Revenue/Profit on What-If and Backtest, treemap zoom) are not in the URL, so a copied link opens another view.
+- A4-05: a broken `levers` value in a link is dropped without a message.
+- A8-03: a contract violation in the ETL raises `TypeError` instead of `ContractError`; the load stops either way.
+
+Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI pins), A8-07 (README). Backlog without a deadline: A2-09, A3-08, A6-01, A6-03, A7-04 to A7-09, A7-12, A7-15, A8-06, A8-08 to A8-10.
+
 ## Behaviours to know (fourth sprint)
 
 **`make data` ignores `KPITREE_DATA_DIR`.** The generator is a separate command (`kpitree-gen generate`). Its `--out` option, the data root, defaults to the relative path `data`, and `make data` does not pass it. So the run always goes to `data/raw/<run_id>` and `data/ground_truth/<run_id>` under the directory where `make` runs, which is the repository. `KPITREE_DATA_DIR` is read only by the ETL and the API (`Settings.data_dir`). If it points elsewhere, `make etl` looks for the raw data there and does not find the run that `make data` wrote. With `--force`, as `make data` uses it, an existing run with the same id is deleted and written again. What to do: leave `KPITREE_DATA_DIR` unset, or call the generator yourself with the same root, for example `uv run kpitree-gen generate --tier S --seed 42 --out <root> --force --verify`.
@@ -76,7 +128,9 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 
 **The blast amount is phantom, and an upper bound for the rows it values.** A quarantined row is stored under the first rule it failed; later rules are not run again. On the synthetic data the planted rows of R02 and R04 to R07 are cancelled bookings, so those rules show rows and a phantom amount of 0.
 
-**"Safe" in the operating zone covers price changes only.** Capacity, demand and cost levers have no observed range, so no cell is ever marked as outside the data because of them. The page says so next to the count. A lever that changes the price of a group with an unmeasured reaction (SUV on `S-42`) leaves no safe cell.
+**"No loss" in the operating zone is a point estimate and checks price changes only.** Close to the break-even line a loss is almost as likely as a gain. Capacity, demand and cost levers have no observed range, so no cell is ever marked as outside the data because of them. The page says so next to the count. A lever that changes the price of a group with an unmeasured reaction (SUV on `S-42`) leaves no counted cell.
+
+**Capacity and Utilization have no place (A-053).** Both are one value for the whole selection, so the application does not say in which branch or class they changed. Filter by a value to see it there.
 
 **Localized and systemic are conventions (A-050).** The limits were not derived from the data. The rounding tolerance was measured on tiers S and T only.
 

@@ -1,26 +1,47 @@
 # Progress
 
+## Fixes after the full audit (branch `fix/post-expansion-audit`)
+Status: done on the branch, not merged; it waits for the human's "ok". The audit (`docs/audits/full_system_audit_post_expansion.md`) found 0 CRITICAL, 2 HIGH, 11 MEDIUM and 54 LOW. After the fixes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (the Docker image, Phase 9). No ETL, table or `content_hash` change, no new feature.
+
+Done (section 9 of the audit report has the full list):
+- **H-1, shared factors.** Capacity and Utilization are one value for the whole selection, so they get no verdict, no ranking and no tiles; E1 reports G2 and G3 as not located (A-053, ADR-0022 amendment).
+- **H-2.** The property test for the top K is right now; 30 of 30 runs with an empty Hypothesis store passed (6 of 30 failed before).
+- **Wording.** No cell of the operating zone is called safe; What-If names levers without an observed range and the hard capacity cap; the backtest shows the expected months inside the interval (10.8 of 12) and the frozen cost rates (-32.80M UAH of an error of -13.78M UAH on `S-42`, Synthetic, calibrated).
+- **API.** 422 for a month outside the calendar and for a PIT period outside the data, 503 instead of 500 when the DuckDB temp directory cannot be made, notice `no_data`.
+- **Accessibility.** Title and focus per page, no page wider than the window at 320 and 375 px, darker hatch, one tab stop for the lineage graph; new `web/e2e/a11y.spec.ts`.
+- **Evidence files.** `experiments/api_latency.py` keeps every run in `experiments/results/history/`; the earlier runs were restored there from git. E1 and `whatif_check` (six databases) repeated: only hashes, timings and the two ranks changed. `S-42`: sha256 `472fd5aef355f7d7…`.
+
+Evidence (2026-12-24, local, Windows):
+- `make check`: pytest 1146 passed, Vitest 564 passed (28 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe, no violation: copy of `S-42` with an invented older release 95 passed; tier T 91 passed, 4 skipped (they need an older release).
+- SHA-256 of all 847 files in `data/` and the 3 in `app_state/` equal to the baseline; `content_hash` `cc6e01ce63bbe38a…`.
+
+Open:
+- One hash check read a wrong copy of a raw tier M file (`bookings/extract_month=2025-05`) from the memory of the machine; a read past the cache and every later read gave the hash of the manifest, so the file is intact. Together with the native crashes 0xC0000005 noted below this may be a memory fault; a memory test is advised before the measurements of Phase 8.
+- Accepted findings: `docs/known_limitations.md`, "Post-expansion audit".
+
 ## Visual analytics suite (branch `feat/visual-analytics-suite`, ADR-0022)
-Status: done on the branch, not merged; it waits for the human's "ok". Four features requested by the human on 2026-12-24. No ETL, table or `content_hash` change; new YAML block `quality.impact` (optional).
+Status: merged into `main` with the human's "ok" (PR #7, merge commit `813b324`, 2026-12-24); CI was green in all three jobs. Audited afterwards, see the section above. Four features requested by the human on 2026-12-24. No ETL, table or `content_hash` change; new YAML block `quality.impact` (optional).
 
 Done:
 - **F1, DQ blast radius** (`GET /lineage/blast-radius`, `/lineage`). Switching error rules off shows the rows that would pass the gate, the nodes and edges they reach and the phantom amount on the KPIs. All error rules of `S-42` (Synthetic, calibrated): 7,278 rows, phantom 21,287,239.95 UAH, 1.5 % of revenue over 36 months.
-- **F2, safe operating zone** (`POST /whatif/surface`, `/what-if`). A grid of point estimates over two levers with the break-even line and four reliability classes. A click sets both sliders and runs the Monte Carlo. Price ECON against fleet of Kyiv on `S-42`: 22 of 225 cells safe, 165 extrapolated; price SUV: every cell that changes it is marked unidentified.
+- **F2, safe operating zone** (`POST /whatif/surface`, `/what-if`). A grid of point estimates over two levers with the break-even line and four reliability classes. A click sets both sliders and runs the Monte Carlo. Price ECON against fleet of Kyiv on `S-42`: 22 of 225 cells without a loss at the point estimate, 165 extrapolated; price SUV: every cell that changes it is marked unidentified.
 - **F3, concentration of a change** (`GET /decomposition/concentration`, `/tree?view=concentration`). Treemap total, factor, dimensions; HHI, share of the top fifth, verdict localized or systemic (A-050).
 - **F4, scenario backtest** (`GET /whatif/backtest`, `/backtest`). 2025 predicted from 2023-2024 on `S-42`: revenue WAPE 4.9 %, bias -4.7 %, 3 of 12 months inside the 90 % interval; profit WAPE 71.9 %, bias +42.7 %, 4 of 12 inside. The profit error of -13.78M UAH is volume +21.69M, price -2.67M and cost rates -32.80M: the model holds the cost rates of 2024, the data raise them.
 
 Evidence (2026-12-24, local, Windows):
-- pytest 1132 passed, Vitest 554 passed (28 files), mypy, ruff and import-linter clean; `pnpm build` succeeded (main bundle 636 kB gzipped, 595 kB before the fourth sprint).
+- pytest 1132 passed, Vitest 554 passed (28 files), mypy, ruff and import-linter clean; `pnpm build` succeeded (main bundle 1,992 kB, 637 kB with gzip and 645 kB as Vite counts it; 595 kB before the fourth sprint).
 - Playwright with axe, no violation, `--repeat-each=2`: copy of `S-42` 182 passed; tier T 174 passed, 8 skipped (they need an older release).
 - 21,508 numbers of the four responses on S, T and the hotel fixture explain to their own value (QA script). Largest relative residual: concentration 1.3e-14, backtest 3e-15.
 - SHA-256 of `analytic.duckdb`, `analytic_M.duckdb`, `app_state.sqlite` and the five files in `data/tmp/whatif` unchanged; `content_hash` `cc6e01ce63bbe38a…`. `simulate` byte-identical in 54 runs.
-- p95 on tier S (`experiments/results/api_latency_S-42-92bad0d5.md`): surface 43.5 ms, backtest 124.8 ms, concentration 65.1 ms, blast radius 35.1 ms.
+- p95 on tier S (`experiments/results/history/api_latency_S-42-92bad0d5_20261224T172014Z.md`): surface 43.5 ms, backtest 124.8 ms, concentration 65.1 ms, blast radius 35.1 ms.
 - Independent review: no critical finding, 3 high ones, all fixed, all about wording: "safe" under a revenue map, "inside the observed data" for levers nobody checked, and the meaning of "systemic". Medium ones fixed too: segments that stood still could fill the top K, entrants were missing from the tree, a wrong formula in Explain for the interval, a second copy of the scenario formula, two 500 answers (one older than this branch).
 
 Open:
 - `ConcentrationView.tsx` and `BacktestPage.tsx` have about 700 lines each and should be split. "Interval contains 0" and the price-range check are written in three modules.
 - The backtest page finds synthetic data by its label.
-- A keyboard user passes the graph nodes before the rule switches on `/lineage`. At 640 px width one label of the backtest waterfall is cut.
+- Closed in the audit fixes: a keyboard user passed the graph nodes before the rule switches on `/lineage`.
+- At 640 px width one label of the backtest waterfall is cut.
 - Vitest workers ended with the native crash 0xC0000005 in 2 of 8 full runs on this machine, in `report.test.tsx` where it was recorded; the other six passed.
 
 ## Fourth sprint (branch `feat/senior-expansion`, ADR-0021)
@@ -54,7 +75,7 @@ Third sprint, done:
 - **M11 and false "stale".** `data_version` names the content (start of `content_hash`), so publishing the same data again keeps scenarios current (ADR-0017, amendment). An open tab moves to one version, says so, and the Explain drawer says when it explains newer data. No migration of `app_state.sqlite`: a scenario saved earlier stays current while its exact file is live and is shown as older after any later publication, even of the same data (`docs/known_limitations.md`, "Behaviours to know").
 - **Decision robustness.** `/whatif/simulate` has a `robustness` block and What-If a panel "Does the rate change hold up?": every break-even elasticity of a rate change, solved exactly (no grid), against the 95 % interval. No solver, no ground truth. Where the interval contains 0 the page gives the break-even and no amount.
 - On `S-42-92bad0d5` (Synthetic, calibrated), price +10 % per class: ECON does not pay off (break-even -1.05, estimate -1.51, -2.96M UAH); COMP and VAN are undecided; PREM pays off with the break-even at the edge of its interval (-1.01); SUV is not measured (interval -0.40 to 0.28, break-even -1.02).
-- **F3, factor bridge.** `GET /decomposition/bridge` and "Over time" on KPI Tree: up to 36 months against the month before (with chained sums) or the same month last year (no sum). Every step has the values and the explain keys of `/decomposition` of the same pair (tested on both profiles). Median 126.7 ms, p95 130.8 ms for 35 steps of profit on tier S (`experiments/results/api_latency_S-42-92bad0d5.md`).
+- **F3, factor bridge.** `GET /decomposition/bridge` and "Over time" on KPI Tree: up to 36 months against the month before (with chained sums) or the same month last year (no sum). Every step has the values and the explain keys of `/decomposition` of the same pair (tested on both profiles). Median 126.7 ms, p95 130.8 ms for 35 steps of profit on tier S (`experiments/results/history/api_latency_S-42-92bad0d5_20261224T100442Z.md`).
 - Evidence: `make check` with pytest 626 passed, Vitest 304 passed (22 files); `pnpm build` succeeded (main bundle 595 kB gzipped); Playwright with axe 36 tests, 108 of 108 with `--repeat-each=3` on a copy of `S-42`, 36 of 36 on tier T. SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged; `content_hash` `cc6e01ce63bbe38a…`.
 - The first CI run (51562824319) failed on two new browser tests that assumed tier S data; tier T has six months and no measured elasticity. The tests no longer depend on the tier.
 - `make data` ignores `KPITREE_DATA_DIR`: it wrote `T-1-c60531c1` again into `data/raw` and `data/ground_truth` (raw rows compared with an older copy: equal). Written up in `docs/known_limitations.md`: the generator takes `--out`, `make data` does not pass it.
@@ -71,7 +92,7 @@ F2 change drivers, done:
 - `GET /decomposition` has a `drivers` block: factors by the size of their total effect, and per dimension the three largest values, the net of the others, and rises against falls. It is computed from the finished decomposition (`metrics/drivers.py`), with no new query, YAML key or table.
 - "What changed" panel on KPI Tree (filter by a value, compare with the same month last year, open What-If with the filters, Excel through "Show as table") and a two-line version on Overview. The wording says "accounting split, not a proof of cause".
 - Every number has an `explain_key`; the hotel profile is covered by API and browser tests.
-- E1 stores `localisation`: the rank of each planted value inside its planted factor, without filters (`S-42-92bad0d5`, Synthetic, calibrated; one run, one seed). First or among the planted places for G1, G2, G6 and SUV of G4; G3 (BR03) is 5 of 9 on the noise-free side as well; ECON of G4 is 5 of 5 found against 2 of 5 planted. Nothing was tuned.
+- E1 stores `localisation`: the rank of each planted value inside its planted factor, without filters (`S-42-92bad0d5`, Synthetic, calibrated; one run, one seed). First or among the planted places for G1, G6 and SUV of G4; ECON of G4 is 5 of 5 found against 2 of 5 planted. Nothing was tuned. **Corrected on 2026-12-24:** the ranks first given for G2 (1 of 9) and G3 (5 of 9) measured the size of the branch, not detection, because Capacity and Utilization are one value for the whole selection (A-053). E1 now reports both as not located; their effect sizes are not affected.
 - Evidence: `make check` with pytest 571 passed, Vitest 277 passed (19 files); `pnpm build` succeeded; Playwright with axe 32 tests, 96 of 96 with `--repeat-each=3` on database copies. One earlier run lost a browser worker to a Windows access violation (0xC0000005); it did not repeat. SHA-256 of `analytic.duckdb` and `app_state.sqlite` unchanged; `content_hash` `cc6e01ce63bbe38a…`.
 - Ideas for the next step, no code: `docs/POST_SPRINT_SENIOR_IDEAS.md`. It corrects the 48.33M UAH of roadmap F6: 4.95M of it is on rows in other currencies (R05).
 - Deviation from the roadmap: the headline text of `/overview` is unchanged; the summary on Overview reads the `drivers` of `/decomposition`.
@@ -110,7 +131,7 @@ Evidence (runs on this machine, after the raw data set was deleted):
 Reviewer (one pass, no blocking finding), 8 findings: fixed with tests (Impact Mode claimed "nothing depends" while loading; report of stored scenarios named the current data version; first month of a flat file served as complete; `dq_warnings` edge missing; last scenario tick), fixed (room type read twice; booking date of KB §3.12 not derived), recorded as open (A-047: no KPI layer and no column dependencies in the lineage graph). The fixes were not re-reviewed.
 
 Open:
-- `.claude/rules/web.md` and `.claude/agents/frontend-engineer.md` still say money is in ₴; it now follows the profile.
+- Closed: `.claude/rules/web.md` and `.claude/agents/frontend-engineer.md` said money is in ₴; both now follow the profile.
 - `etl/pipeline.py` passes `table=` to `validate_batch`: a contract violation would raise `TypeError` instead of `ContractError` (found while writing the flat adapter, not changed).
 - The Explain title of headline numbers is a node id.
 
@@ -198,7 +219,7 @@ Done:
 
 Evidence (runs on this machine):
 - `make check`: ruff, format, actionlint, mypy (84 files), import-linter (6 kept), pytest 433 passed (65 in `tests/api`), web checks green. Not re-run in this phase: engine and metrics tests with other hypothesis seeds (no engine change except the new `factor_inputs`).
-- Latency, real HTTP to uvicorn, 30 warm requests per endpoint (`experiments/results/api_latency_*.md`):
+- Latency, real HTTP to uvicorn, 30 warm requests per endpoint (`experiments/results/history/`, files `api_latency_S-42-92bad0d5_20261222T220934Z.md` and `api_latency_M-42-f1f021f5_20261222T220955Z.md`):
   - S-42: decomposition median 25.7 ms, p95 30.3 ms; whatif/simulate median 57.4 ms, p95 59.5 ms; overview p95 32.3 ms; compare p95 44.3 ms; audit/pit p95 80.7 ms (the slowest).
   - M-42: decomposition median 32.5 ms, p95 36.6 ms; whatif/simulate median 110.5 ms, p95 117.1 ms; overview p95 38.7 ms; compare p95 52.2 ms; audit/pit median 199.6 ms, p95 232.7 ms (the slowest).
   - KB targets (decomposition < 500 ms, simulate < 300 ms) are met on both tiers. A cold What-If call on M took 249.6 ms in the first run because it fits the model.

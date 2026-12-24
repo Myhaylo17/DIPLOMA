@@ -375,3 +375,12 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: 36 months give training on 24 and a test on 12, as in KB §4.4. This is not E4, which compares two models in Phase 8.
 - Date: 2026-12-24
 - Status: closed
+
+## A-053: factors that have no place
+- Question: Capacity and Utilization are totals of the selection in `V = Σ A · U · S_i · P_i` (KB §3). Where does their effect sit?
+- Decision: nowhere. A factor whose terms are all totals of the selection is **shared**: every segment gets the same logarithm, so its part of the effect only repeats its size. The application gives such a factor its total effect, but no verdict (`shared_factor`, on the page "Not located"), no ranking of values, no tiles below the factor, and no rank in E1. The page says "One value for the whole selection. Filter by a value to see how it changed there."
+- Reason: in August 2024 on `S-42-92bad0d5` (Synthetic, calibrated) branch BR01 made the whole change of the available days, yet Capacity was called systemic and BR02, whose days fell, got a positive share (audit of 2026-12-24, H-1). The formula of the KB is unchanged and still adds up to zero residual; per-segment figures of shared factors stay in the breakdown table, with this note.
+- How it is recognised: from the registry (`scope: total` on every term of the factor), not from a list of names. With one segment selected the factor is located by the filter itself.
+- Not decided: a measure of the change per value for shared factors ("which branch gained vehicles"). It would be a new feature.
+- Date: 2026-12-24
+- Status: closed (approved by the human with the fix of H-1)
