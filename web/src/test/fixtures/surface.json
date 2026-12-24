@@ -1,0 +1,3924 @@
+{
+  "profile": "car_rental",
+  "data_version": "cc6e01ce63bbe38a",
+  "output": "profit",
+  "use_elasticity": true,
+  "baseline_months": [
+    "2025-01-01",
+    "2025-02-01",
+    "2025-03-01",
+    "2025-04-01",
+    "2025-05-01",
+    "2025-06-01",
+    "2025-07-01",
+    "2025-08-01",
+    "2025-09-01",
+    "2025-10-01",
+    "2025-11-01",
+    "2025-12-01"
+  ],
+  "x": {
+    "lever": "price",
+    "lever_label": "Price Δ",
+    "kind": "price",
+    "dimension": "class",
+    "key": "ECON",
+    "values": [
+      {
+        "value": -0.3,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.0"
+      },
+      {
+        "value": -0.26,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.1"
+      },
+      {
+        "value": -0.21,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.2"
+      },
+      {
+        "value": -0.17,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.3"
+      },
+      {
+        "value": -0.13,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.4"
+      },
+      {
+        "value": -0.09,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.5"
+      },
+      {
+        "value": -0.04,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.6"
+      },
+      {
+        "value": 0.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.7"
+      },
+      {
+        "value": 0.04,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.8"
+      },
+      {
+        "value": 0.09,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.9"
+      },
+      {
+        "value": 0.13,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.10"
+      },
+      {
+        "value": 0.17,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.11"
+      },
+      {
+        "value": 0.21,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.12"
+      },
+      {
+        "value": 0.26,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.13"
+      },
+      {
+        "value": 0.3,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=x.14"
+      }
+    ]
+  },
+  "y": {
+    "lever": "fleet",
+    "lever_label": "Fleet Size Δ",
+    "kind": "capacity",
+    "dimension": "branch",
+    "key": "BR01",
+    "values": [
+      {
+        "value": -0.3,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.0"
+      },
+      {
+        "value": -0.24,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.1"
+      },
+      {
+        "value": -0.19,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.2"
+      },
+      {
+        "value": -0.13,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.3"
+      },
+      {
+        "value": -0.07,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.4"
+      },
+      {
+        "value": 0.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.5"
+      },
+      {
+        "value": 0.04,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.6"
+      },
+      {
+        "value": 0.1,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.7"
+      },
+      {
+        "value": 0.16,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.8"
+      },
+      {
+        "value": 0.21,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.9"
+      },
+      {
+        "value": 0.27,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.10"
+      },
+      {
+        "value": 0.33,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.11"
+      },
+      {
+        "value": 0.39,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.12"
+      },
+      {
+        "value": 0.44,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.13"
+      },
+      {
+        "value": 0.5,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=y.14"
+      }
+    ]
+  },
+  "cells": [
+    {
+      "ix": 0,
+      "iy": 0,
+      "revenue": {
+        "value": -1560000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.0.revenue"
+      },
+      "profit": {
+        "value": 630000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 0,
+      "revenue": {
+        "value": -1048000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.1.revenue"
+      },
+      "profit": {
+        "value": 1202000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 0,
+      "revenue": {
+        "value": -543000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.2.revenue"
+      },
+      "profit": {
+        "value": 1737000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 0,
+      "revenue": {
+        "value": -247000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.3.revenue"
+      },
+      "profit": {
+        "value": 2021000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 0,
+      "revenue": {
+        "value": -47000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.4.revenue"
+      },
+      "profit": {
+        "value": 2177000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 5,
+      "iy": 0,
+      "revenue": {
+        "value": 57000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.5.revenue"
+      },
+      "profit": {
+        "value": 2205000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 6,
+      "iy": 0,
+      "revenue": {
+        "value": 52000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.6.revenue"
+      },
+      "profit": {
+        "value": 2060000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 7,
+      "iy": 0,
+      "revenue": {
+        "value": -60000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.7.revenue"
+      },
+      "profit": {
+        "value": 1800000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 8,
+      "iy": 0,
+      "revenue": {
+        "value": -268000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.8.revenue"
+      },
+      "profit": {
+        "value": 1412000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 9,
+      "iy": 0,
+      "revenue": {
+        "value": -663000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.9.revenue"
+      },
+      "profit": {
+        "value": 747000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 10,
+      "iy": 0,
+      "revenue": {
+        "value": -1087000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.10.revenue"
+      },
+      "profit": {
+        "value": 71000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 11,
+      "iy": 0,
+      "revenue": {
+        "value": -1607000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.11.revenue"
+      },
+      "profit": {
+        "value": -733000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 0,
+      "revenue": {
+        "value": -2223000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.12.revenue"
+      },
+      "profit": {
+        "value": -1665000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 0,
+      "revenue": {
+        "value": -3128000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.13.revenue"
+      },
+      "profit": {
+        "value": -3010000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 0,
+      "revenue": {
+        "value": -3960000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.14.revenue"
+      },
+      "profit": {
+        "value": -4230000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.0.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 1,
+      "revenue": {
+        "value": -1548000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.0.revenue"
+      },
+      "profit": {
+        "value": 324000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 1,
+      "revenue": {
+        "value": -1036000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.1.revenue"
+      },
+      "profit": {
+        "value": 888800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 1,
+      "revenue": {
+        "value": -531000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.2.revenue"
+      },
+      "profit": {
+        "value": 1414800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 1,
+      "revenue": {
+        "value": -235000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.3.revenue"
+      },
+      "profit": {
+        "value": 1691599.9999999998,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 1,
+      "revenue": {
+        "value": -35000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.4.revenue"
+      },
+      "profit": {
+        "value": 1840400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 5,
+      "iy": 1,
+      "revenue": {
+        "value": 69000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.5.revenue"
+      },
+      "profit": {
+        "value": 1861200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 6,
+      "iy": 1,
+      "revenue": {
+        "value": 64000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.6.revenue"
+      },
+      "profit": {
+        "value": 1707200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 7,
+      "iy": 1,
+      "revenue": {
+        "value": -48000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.7.revenue"
+      },
+      "profit": {
+        "value": 1440000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 8,
+      "iy": 1,
+      "revenue": {
+        "value": -256000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.8.revenue"
+      },
+      "profit": {
+        "value": 1044800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 9,
+      "iy": 1,
+      "revenue": {
+        "value": -651000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.9.revenue"
+      },
+      "profit": {
+        "value": 370800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 10,
+      "iy": 1,
+      "revenue": {
+        "value": -1075000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.10.revenue"
+      },
+      "profit": {
+        "value": -312400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 1,
+      "revenue": {
+        "value": -1595000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.11.revenue"
+      },
+      "profit": {
+        "value": -1123600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 1,
+      "revenue": {
+        "value": -2211000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.12.revenue"
+      },
+      "profit": {
+        "value": -2062800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 1,
+      "revenue": {
+        "value": -3116000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.13.revenue"
+      },
+      "profit": {
+        "value": -3416800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 1,
+      "revenue": {
+        "value": -3948000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.14.revenue"
+      },
+      "profit": {
+        "value": -4644000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.1.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 2,
+      "revenue": {
+        "value": -1538000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.0.revenue"
+      },
+      "profit": {
+        "value": 69000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 2,
+      "revenue": {
+        "value": -1026000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.1.revenue"
+      },
+      "profit": {
+        "value": 627800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 2,
+      "revenue": {
+        "value": -521000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.2.revenue"
+      },
+      "profit": {
+        "value": 1146300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 2,
+      "revenue": {
+        "value": -225000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.3.revenue"
+      },
+      "profit": {
+        "value": 1417099.9999999998,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 2,
+      "revenue": {
+        "value": -25000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.4.revenue"
+      },
+      "profit": {
+        "value": 1559900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 5,
+      "iy": 2,
+      "revenue": {
+        "value": 79000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.5.revenue"
+      },
+      "profit": {
+        "value": 1574700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 6,
+      "iy": 2,
+      "revenue": {
+        "value": 74000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.6.revenue"
+      },
+      "profit": {
+        "value": 1413200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 7,
+      "iy": 2,
+      "revenue": {
+        "value": -38000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.7.revenue"
+      },
+      "profit": {
+        "value": 1140000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 8,
+      "iy": 2,
+      "revenue": {
+        "value": -246000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.8.revenue"
+      },
+      "profit": {
+        "value": 738800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 9,
+      "iy": 2,
+      "revenue": {
+        "value": -641000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.9.revenue"
+      },
+      "profit": {
+        "value": 57300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 10,
+      "iy": 2,
+      "revenue": {
+        "value": -1065000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.10.revenue"
+      },
+      "profit": {
+        "value": -631900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 2,
+      "revenue": {
+        "value": -1585000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.11.revenue"
+      },
+      "profit": {
+        "value": -1449100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 2,
+      "revenue": {
+        "value": -2201000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.12.revenue"
+      },
+      "profit": {
+        "value": -2394300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 2,
+      "revenue": {
+        "value": -3106000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.13.revenue"
+      },
+      "profit": {
+        "value": -3755800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 2,
+      "revenue": {
+        "value": -3938000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.14.revenue"
+      },
+      "profit": {
+        "value": -4989000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.2.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 3,
+      "revenue": {
+        "value": -1526000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.0.revenue"
+      },
+      "profit": {
+        "value": -237000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 3,
+      "revenue": {
+        "value": -1014000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.1.revenue"
+      },
+      "profit": {
+        "value": 314600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 3,
+      "revenue": {
+        "value": -509000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.2.revenue"
+      },
+      "profit": {
+        "value": 824100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 3,
+      "revenue": {
+        "value": -213000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.3.revenue"
+      },
+      "profit": {
+        "value": 1087699.9999999998,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 3,
+      "revenue": {
+        "value": -13000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.4.revenue"
+      },
+      "profit": {
+        "value": 1223300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 5,
+      "iy": 3,
+      "revenue": {
+        "value": 91000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.5.revenue"
+      },
+      "profit": {
+        "value": 1230900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 6,
+      "iy": 3,
+      "revenue": {
+        "value": 86000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.6.revenue"
+      },
+      "profit": {
+        "value": 1060400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 7,
+      "iy": 3,
+      "revenue": {
+        "value": -26000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.7.revenue"
+      },
+      "profit": {
+        "value": 780000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 8,
+      "iy": 3,
+      "revenue": {
+        "value": -234000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.8.revenue"
+      },
+      "profit": {
+        "value": 371600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 9,
+      "iy": 3,
+      "revenue": {
+        "value": -629000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.9.revenue"
+      },
+      "profit": {
+        "value": -318900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 3,
+      "revenue": {
+        "value": -1053000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.10.revenue"
+      },
+      "profit": {
+        "value": -1015300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 3,
+      "revenue": {
+        "value": -1573000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.11.revenue"
+      },
+      "profit": {
+        "value": -1839700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 3,
+      "revenue": {
+        "value": -2189000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.12.revenue"
+      },
+      "profit": {
+        "value": -2792100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 3,
+      "revenue": {
+        "value": -3094000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.13.revenue"
+      },
+      "profit": {
+        "value": -4162600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 3,
+      "revenue": {
+        "value": -3926000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.14.revenue"
+      },
+      "profit": {
+        "value": -5403000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.3.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 4,
+      "revenue": {
+        "value": -1514000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.0.revenue"
+      },
+      "profit": {
+        "value": -543000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 4,
+      "revenue": {
+        "value": -1002000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.1.revenue"
+      },
+      "profit": {
+        "value": 1400.000000000051,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 4,
+      "revenue": {
+        "value": -497000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.2.revenue"
+      },
+      "profit": {
+        "value": 501900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 4,
+      "revenue": {
+        "value": -201000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.3.revenue"
+      },
+      "profit": {
+        "value": 758299.9999999998,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 4,
+      "revenue": {
+        "value": -1000.0000000000018,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.4.revenue"
+      },
+      "profit": {
+        "value": 886700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 5,
+      "iy": 4,
+      "revenue": {
+        "value": 103000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.5.revenue"
+      },
+      "profit": {
+        "value": 887100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 6,
+      "iy": 4,
+      "revenue": {
+        "value": 98000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.6.revenue"
+      },
+      "profit": {
+        "value": 707600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 7,
+      "iy": 4,
+      "revenue": {
+        "value": -14000.000000000002,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.7.revenue"
+      },
+      "profit": {
+        "value": 420000.00000000006,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 8,
+      "iy": 4,
+      "revenue": {
+        "value": -222000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.8.revenue"
+      },
+      "profit": {
+        "value": 4400.000000000058,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 9,
+      "iy": 4,
+      "revenue": {
+        "value": -617000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.9.revenue"
+      },
+      "profit": {
+        "value": -695100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 4,
+      "revenue": {
+        "value": -1041000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.10.revenue"
+      },
+      "profit": {
+        "value": -1398700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 4,
+      "revenue": {
+        "value": -1561000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.11.revenue"
+      },
+      "profit": {
+        "value": -2230300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 4,
+      "revenue": {
+        "value": -2177000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.12.revenue"
+      },
+      "profit": {
+        "value": -3189900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 4,
+      "revenue": {
+        "value": -3082000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.13.revenue"
+      },
+      "profit": {
+        "value": -4569400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 4,
+      "revenue": {
+        "value": -3914000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.14.revenue"
+      },
+      "profit": {
+        "value": -5817000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.4.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 5,
+      "revenue": {
+        "value": -1500000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.0.revenue"
+      },
+      "profit": {
+        "value": -900000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 5,
+      "revenue": {
+        "value": -988000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.1.revenue"
+      },
+      "profit": {
+        "value": -364000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 5,
+      "revenue": {
+        "value": -483000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.2.revenue"
+      },
+      "profit": {
+        "value": 126000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 5,
+      "revenue": {
+        "value": -187000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.3.revenue"
+      },
+      "profit": {
+        "value": 373999.99999999977,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 5,
+      "revenue": {
+        "value": 13000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.4.revenue"
+      },
+      "profit": {
+        "value": 494000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 5,
+      "iy": 5,
+      "revenue": {
+        "value": 117000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.5.revenue"
+      },
+      "profit": {
+        "value": 486000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 6,
+      "iy": 5,
+      "revenue": {
+        "value": 112000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.6.revenue"
+      },
+      "profit": {
+        "value": 296000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": true
+    },
+    {
+      "ix": 7,
+      "iy": 5,
+      "revenue": {
+        "value": 0.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.7.revenue"
+      },
+      "profit": {
+        "value": -0.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 8,
+      "iy": 5,
+      "revenue": {
+        "value": -208000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.8.revenue"
+      },
+      "profit": {
+        "value": -424000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 5,
+      "revenue": {
+        "value": -603000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.9.revenue"
+      },
+      "profit": {
+        "value": -1134000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 5,
+      "revenue": {
+        "value": -1027000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.10.revenue"
+      },
+      "profit": {
+        "value": -1846000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 5,
+      "revenue": {
+        "value": -1547000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.11.revenue"
+      },
+      "profit": {
+        "value": -2686000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 5,
+      "revenue": {
+        "value": -2163000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.12.revenue"
+      },
+      "profit": {
+        "value": -3654000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 5,
+      "revenue": {
+        "value": -3068000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.13.revenue"
+      },
+      "profit": {
+        "value": -5044000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 5,
+      "revenue": {
+        "value": -3900000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.14.revenue"
+      },
+      "profit": {
+        "value": -6300000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.5.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 6,
+      "revenue": {
+        "value": -1492000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.0.revenue"
+      },
+      "profit": {
+        "value": -1104000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 6,
+      "revenue": {
+        "value": -980000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.1.revenue"
+      },
+      "profit": {
+        "value": -572800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 6,
+      "revenue": {
+        "value": -475000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.2.revenue"
+      },
+      "profit": {
+        "value": -88800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 6,
+      "revenue": {
+        "value": -179000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.3.revenue"
+      },
+      "profit": {
+        "value": 154399.99999999977,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 6,
+      "revenue": {
+        "value": 21000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.4.revenue"
+      },
+      "profit": {
+        "value": 269600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 5,
+      "iy": 6,
+      "revenue": {
+        "value": 125000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.5.revenue"
+      },
+      "profit": {
+        "value": 256800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 6,
+      "iy": 6,
+      "revenue": {
+        "value": 120000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.6.revenue"
+      },
+      "profit": {
+        "value": 60800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": true
+    },
+    {
+      "ix": 7,
+      "iy": 6,
+      "revenue": {
+        "value": 8000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.7.revenue"
+      },
+      "profit": {
+        "value": -240000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 6,
+      "revenue": {
+        "value": -200000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.8.revenue"
+      },
+      "profit": {
+        "value": -668800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 6,
+      "revenue": {
+        "value": -595000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.9.revenue"
+      },
+      "profit": {
+        "value": -1384800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 6,
+      "revenue": {
+        "value": -1019000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.10.revenue"
+      },
+      "profit": {
+        "value": -2101600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 6,
+      "revenue": {
+        "value": -1539000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.11.revenue"
+      },
+      "profit": {
+        "value": -2946400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 6,
+      "revenue": {
+        "value": -2155000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.12.revenue"
+      },
+      "profit": {
+        "value": -3919200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 6,
+      "revenue": {
+        "value": -3060000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.13.revenue"
+      },
+      "profit": {
+        "value": -5315200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 6,
+      "revenue": {
+        "value": -3892000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.14.revenue"
+      },
+      "profit": {
+        "value": -6576000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.6.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 7,
+      "revenue": {
+        "value": -1480000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.0.revenue"
+      },
+      "profit": {
+        "value": -1410000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 7,
+      "revenue": {
+        "value": -968000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.1.revenue"
+      },
+      "profit": {
+        "value": -886000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 7,
+      "revenue": {
+        "value": -463000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.2.revenue"
+      },
+      "profit": {
+        "value": -411000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 7,
+      "revenue": {
+        "value": -167000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.3.revenue"
+      },
+      "profit": {
+        "value": -175000.00000000023,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 7,
+      "revenue": {
+        "value": 33000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.4.revenue"
+      },
+      "profit": {
+        "value": -67000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 7,
+      "revenue": {
+        "value": 137000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.5.revenue"
+      },
+      "profit": {
+        "value": -87000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 7,
+      "revenue": {
+        "value": 132000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.6.revenue"
+      },
+      "profit": {
+        "value": -292000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": true,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 7,
+      "revenue": {
+        "value": 20000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.7.revenue"
+      },
+      "profit": {
+        "value": -600000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 7,
+      "revenue": {
+        "value": -188000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.8.revenue"
+      },
+      "profit": {
+        "value": -1036000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 7,
+      "revenue": {
+        "value": -583000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.9.revenue"
+      },
+      "profit": {
+        "value": -1761000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 7,
+      "revenue": {
+        "value": -1007000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.10.revenue"
+      },
+      "profit": {
+        "value": -2485000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 7,
+      "revenue": {
+        "value": -1527000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.11.revenue"
+      },
+      "profit": {
+        "value": -3337000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 7,
+      "revenue": {
+        "value": -2143000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.12.revenue"
+      },
+      "profit": {
+        "value": -4317000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 7,
+      "revenue": {
+        "value": -3048000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.13.revenue"
+      },
+      "profit": {
+        "value": -5722000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 7,
+      "revenue": {
+        "value": -3880000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.14.revenue"
+      },
+      "profit": {
+        "value": -6990000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.7.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 8,
+      "revenue": {
+        "value": -1468000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.0.revenue"
+      },
+      "profit": {
+        "value": -1716000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 8,
+      "revenue": {
+        "value": -956000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.1.revenue"
+      },
+      "profit": {
+        "value": -1199200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 8,
+      "revenue": {
+        "value": -451000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.2.revenue"
+      },
+      "profit": {
+        "value": -733200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 8,
+      "revenue": {
+        "value": -155000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.3.revenue"
+      },
+      "profit": {
+        "value": -504400.00000000023,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 8,
+      "revenue": {
+        "value": 45000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.4.revenue"
+      },
+      "profit": {
+        "value": -403600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 8,
+      "revenue": {
+        "value": 149000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.5.revenue"
+      },
+      "profit": {
+        "value": -430800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 8,
+      "revenue": {
+        "value": 144000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.6.revenue"
+      },
+      "profit": {
+        "value": -644800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 8,
+      "revenue": {
+        "value": 32000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.7.revenue"
+      },
+      "profit": {
+        "value": -960000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 8,
+      "revenue": {
+        "value": -176000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.8.revenue"
+      },
+      "profit": {
+        "value": -1403200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 8,
+      "revenue": {
+        "value": -571000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.9.revenue"
+      },
+      "profit": {
+        "value": -2137200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 8,
+      "revenue": {
+        "value": -995000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.10.revenue"
+      },
+      "profit": {
+        "value": -2868400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 8,
+      "revenue": {
+        "value": -1515000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.11.revenue"
+      },
+      "profit": {
+        "value": -3727600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 8,
+      "revenue": {
+        "value": -2131000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.12.revenue"
+      },
+      "profit": {
+        "value": -4714800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 8,
+      "revenue": {
+        "value": -3036000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.13.revenue"
+      },
+      "profit": {
+        "value": -6128800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 8,
+      "revenue": {
+        "value": -3868000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.14.revenue"
+      },
+      "profit": {
+        "value": -7404000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.8.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 9,
+      "revenue": {
+        "value": -1458000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.0.revenue"
+      },
+      "profit": {
+        "value": -1971000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 9,
+      "revenue": {
+        "value": -946000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.1.revenue"
+      },
+      "profit": {
+        "value": -1460200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 9,
+      "revenue": {
+        "value": -441000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.2.revenue"
+      },
+      "profit": {
+        "value": -1001700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 9,
+      "revenue": {
+        "value": -145000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.3.revenue"
+      },
+      "profit": {
+        "value": -778900.0000000002,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 9,
+      "revenue": {
+        "value": 55000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.4.revenue"
+      },
+      "profit": {
+        "value": -684100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 9,
+      "revenue": {
+        "value": 159000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.5.revenue"
+      },
+      "profit": {
+        "value": -717300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 9,
+      "revenue": {
+        "value": 154000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.6.revenue"
+      },
+      "profit": {
+        "value": -938800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 9,
+      "revenue": {
+        "value": 42000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.7.revenue"
+      },
+      "profit": {
+        "value": -1260000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 9,
+      "revenue": {
+        "value": -166000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.8.revenue"
+      },
+      "profit": {
+        "value": -1709200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 9,
+      "revenue": {
+        "value": -561000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.9.revenue"
+      },
+      "profit": {
+        "value": -2450700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 9,
+      "revenue": {
+        "value": -985000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.10.revenue"
+      },
+      "profit": {
+        "value": -3187900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 9,
+      "revenue": {
+        "value": -1505000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.11.revenue"
+      },
+      "profit": {
+        "value": -4053100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 9,
+      "revenue": {
+        "value": -2121000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.12.revenue"
+      },
+      "profit": {
+        "value": -5046300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 9,
+      "revenue": {
+        "value": -3026000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.13.revenue"
+      },
+      "profit": {
+        "value": -6467800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 9,
+      "revenue": {
+        "value": -3858000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.14.revenue"
+      },
+      "profit": {
+        "value": -7749000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.9.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 10,
+      "revenue": {
+        "value": -1446000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.0.revenue"
+      },
+      "profit": {
+        "value": -2277000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 10,
+      "revenue": {
+        "value": -934000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.1.revenue"
+      },
+      "profit": {
+        "value": -1773400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 10,
+      "revenue": {
+        "value": -429000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.2.revenue"
+      },
+      "profit": {
+        "value": -1323900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 10,
+      "revenue": {
+        "value": -133000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.3.revenue"
+      },
+      "profit": {
+        "value": -1108300.0000000002,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 10,
+      "revenue": {
+        "value": 67000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.4.revenue"
+      },
+      "profit": {
+        "value": -1020700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 10,
+      "revenue": {
+        "value": 171000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.5.revenue"
+      },
+      "profit": {
+        "value": -1061100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 10,
+      "revenue": {
+        "value": 166000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.6.revenue"
+      },
+      "profit": {
+        "value": -1291600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 10,
+      "revenue": {
+        "value": 54000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.7.revenue"
+      },
+      "profit": {
+        "value": -1620000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 10,
+      "revenue": {
+        "value": -154000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.8.revenue"
+      },
+      "profit": {
+        "value": -2076400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 10,
+      "revenue": {
+        "value": -549000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.9.revenue"
+      },
+      "profit": {
+        "value": -2826900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 10,
+      "revenue": {
+        "value": -973000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.10.revenue"
+      },
+      "profit": {
+        "value": -3571300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 10,
+      "revenue": {
+        "value": -1493000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.11.revenue"
+      },
+      "profit": {
+        "value": -4443700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 10,
+      "revenue": {
+        "value": -2109000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.12.revenue"
+      },
+      "profit": {
+        "value": -5444100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 10,
+      "revenue": {
+        "value": -3014000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.13.revenue"
+      },
+      "profit": {
+        "value": -6874600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 10,
+      "revenue": {
+        "value": -3846000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.14.revenue"
+      },
+      "profit": {
+        "value": -8163000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.10.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 11,
+      "revenue": {
+        "value": -1434000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.0.revenue"
+      },
+      "profit": {
+        "value": -2583000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 11,
+      "revenue": {
+        "value": -922000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.1.revenue"
+      },
+      "profit": {
+        "value": -2086600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 11,
+      "revenue": {
+        "value": -417000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.2.revenue"
+      },
+      "profit": {
+        "value": -1646100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 11,
+      "revenue": {
+        "value": -121000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.3.revenue"
+      },
+      "profit": {
+        "value": -1437700.0000000002,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 11,
+      "revenue": {
+        "value": 79000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.4.revenue"
+      },
+      "profit": {
+        "value": -1357300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 11,
+      "revenue": {
+        "value": 183000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.5.revenue"
+      },
+      "profit": {
+        "value": -1404900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 11,
+      "revenue": {
+        "value": 178000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.6.revenue"
+      },
+      "profit": {
+        "value": -1644400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 11,
+      "revenue": {
+        "value": 66000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.7.revenue"
+      },
+      "profit": {
+        "value": -1980000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 11,
+      "revenue": {
+        "value": -142000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.8.revenue"
+      },
+      "profit": {
+        "value": -2443600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 11,
+      "revenue": {
+        "value": -537000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.9.revenue"
+      },
+      "profit": {
+        "value": -3203100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 11,
+      "revenue": {
+        "value": -961000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.10.revenue"
+      },
+      "profit": {
+        "value": -3954700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 11,
+      "revenue": {
+        "value": -1481000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.11.revenue"
+      },
+      "profit": {
+        "value": -4834300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 11,
+      "revenue": {
+        "value": -2097000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.12.revenue"
+      },
+      "profit": {
+        "value": -5841900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 11,
+      "revenue": {
+        "value": -3002000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.13.revenue"
+      },
+      "profit": {
+        "value": -7281400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 11,
+      "revenue": {
+        "value": -3834000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.14.revenue"
+      },
+      "profit": {
+        "value": -8577000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.11.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 12,
+      "revenue": {
+        "value": -1422000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.0.revenue"
+      },
+      "profit": {
+        "value": -2889000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 12,
+      "revenue": {
+        "value": -910000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.1.revenue"
+      },
+      "profit": {
+        "value": -2399800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 12,
+      "revenue": {
+        "value": -405000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.2.revenue"
+      },
+      "profit": {
+        "value": -1968300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 12,
+      "revenue": {
+        "value": -109000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.3.revenue"
+      },
+      "profit": {
+        "value": -1767100.0000000002,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 12,
+      "revenue": {
+        "value": 91000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.4.revenue"
+      },
+      "profit": {
+        "value": -1693900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 12,
+      "revenue": {
+        "value": 195000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.5.revenue"
+      },
+      "profit": {
+        "value": -1748700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 12,
+      "revenue": {
+        "value": 190000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.6.revenue"
+      },
+      "profit": {
+        "value": -1997200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 12,
+      "revenue": {
+        "value": 78000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.7.revenue"
+      },
+      "profit": {
+        "value": -2340000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 12,
+      "revenue": {
+        "value": -130000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.8.revenue"
+      },
+      "profit": {
+        "value": -2810800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 12,
+      "revenue": {
+        "value": -525000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.9.revenue"
+      },
+      "profit": {
+        "value": -3579300.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 12,
+      "revenue": {
+        "value": -949000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.10.revenue"
+      },
+      "profit": {
+        "value": -4338100.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 12,
+      "revenue": {
+        "value": -1469000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.11.revenue"
+      },
+      "profit": {
+        "value": -5224900.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 12,
+      "revenue": {
+        "value": -2085000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.12.revenue"
+      },
+      "profit": {
+        "value": -6239700.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 12,
+      "revenue": {
+        "value": -2990000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.13.revenue"
+      },
+      "profit": {
+        "value": -7688200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 12,
+      "revenue": {
+        "value": -3822000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.14.revenue"
+      },
+      "profit": {
+        "value": -8991000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.12.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 13,
+      "revenue": {
+        "value": -1412000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.0.revenue"
+      },
+      "profit": {
+        "value": -3144000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 13,
+      "revenue": {
+        "value": -900000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.1.revenue"
+      },
+      "profit": {
+        "value": -2660800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 13,
+      "revenue": {
+        "value": -395000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.2.revenue"
+      },
+      "profit": {
+        "value": -2236800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 13,
+      "revenue": {
+        "value": -99000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.3.revenue"
+      },
+      "profit": {
+        "value": -2041600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 13,
+      "revenue": {
+        "value": 101000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.4.revenue"
+      },
+      "profit": {
+        "value": -1974400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 13,
+      "revenue": {
+        "value": 205000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.5.revenue"
+      },
+      "profit": {
+        "value": -2035200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 13,
+      "revenue": {
+        "value": 200000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.6.revenue"
+      },
+      "profit": {
+        "value": -2291200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 13,
+      "revenue": {
+        "value": 88000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.7.revenue"
+      },
+      "profit": {
+        "value": -2640000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 13,
+      "revenue": {
+        "value": -120000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.8.revenue"
+      },
+      "profit": {
+        "value": -3116800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 13,
+      "revenue": {
+        "value": -515000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.9.revenue"
+      },
+      "profit": {
+        "value": -3892800.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 13,
+      "revenue": {
+        "value": -939000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.10.revenue"
+      },
+      "profit": {
+        "value": -4657600.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 13,
+      "revenue": {
+        "value": -1459000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.11.revenue"
+      },
+      "profit": {
+        "value": -5550400.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 13,
+      "revenue": {
+        "value": -2075000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.12.revenue"
+      },
+      "profit": {
+        "value": -6571200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 13,
+      "revenue": {
+        "value": -2980000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.13.revenue"
+      },
+      "profit": {
+        "value": -8027200.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 13,
+      "revenue": {
+        "value": -3812000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.14.revenue"
+      },
+      "profit": {
+        "value": -9336000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.13.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 0,
+      "iy": 14,
+      "revenue": {
+        "value": -1400000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.0.revenue"
+      },
+      "profit": {
+        "value": -3450000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.0.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 1,
+      "iy": 14,
+      "revenue": {
+        "value": -888000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.1.revenue"
+      },
+      "profit": {
+        "value": -2974000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.1.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 2,
+      "iy": 14,
+      "revenue": {
+        "value": -383000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.2.revenue"
+      },
+      "profit": {
+        "value": -2559000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.2.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 3,
+      "iy": 14,
+      "revenue": {
+        "value": -87000.00000000012,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.3.revenue"
+      },
+      "profit": {
+        "value": -2371000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.3.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 4,
+      "iy": 14,
+      "revenue": {
+        "value": 113000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.4.revenue"
+      },
+      "profit": {
+        "value": -2311000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.4.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 5,
+      "iy": 14,
+      "revenue": {
+        "value": 217000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.5.revenue"
+      },
+      "profit": {
+        "value": -2379000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.5.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 6,
+      "iy": 14,
+      "revenue": {
+        "value": 212000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.6.revenue"
+      },
+      "profit": {
+        "value": -2644000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.6.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 7,
+      "iy": 14,
+      "revenue": {
+        "value": 100000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.7.revenue"
+      },
+      "profit": {
+        "value": -3000000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.7.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 8,
+      "iy": 14,
+      "revenue": {
+        "value": -108000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.8.revenue"
+      },
+      "profit": {
+        "value": -3484000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.8.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 9,
+      "iy": 14,
+      "revenue": {
+        "value": -503000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.9.revenue"
+      },
+      "profit": {
+        "value": -4269000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.9.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 10,
+      "iy": 14,
+      "revenue": {
+        "value": -927000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.10.revenue"
+      },
+      "profit": {
+        "value": -5041000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.10.profit"
+      },
+      "reliability": "in_observed_range",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 11,
+      "iy": 14,
+      "revenue": {
+        "value": -1447000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.11.revenue"
+      },
+      "profit": {
+        "value": -5941000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.11.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 12,
+      "iy": 14,
+      "revenue": {
+        "value": -2063000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.12.revenue"
+      },
+      "profit": {
+        "value": -6969000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.12.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 13,
+      "iy": 14,
+      "revenue": {
+        "value": -2968000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.13.revenue"
+      },
+      "profit": {
+        "value": -8434000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.13.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    },
+    {
+      "ix": 14,
+      "iy": 14,
+      "revenue": {
+        "value": -3800000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.14.revenue"
+      },
+      "profit": {
+        "value": -9750000.0,
+        "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=cell.14.14.profit"
+      },
+      "reliability": "extrapolated",
+      "borders": false,
+      "safe": false
+    }
+  ],
+  "contours": [
+    {
+      "output": "revenue",
+      "lines": []
+    },
+    {
+      "output": "profit",
+      "lines": [
+        {
+          "x0": {
+            "value": 0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.0.x0"
+          },
+          "y0": {
+            "value": -0.28888888888888886,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.0.y0"
+          },
+          "x1": {
+            "value": 0.1117096018735363,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.0.x1"
+          },
+          "y1": {
+            "value": -0.24,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.0.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.1335323383084577,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.1.x0"
+          },
+          "y0": {
+            "value": -0.3,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.1.y0"
+          },
+          "x1": {
+            "value": 0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.1.x1"
+          },
+          "y1": {
+            "value": -0.28888888888888886,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.1.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.1117096018735363,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.2.x0"
+          },
+          "y0": {
+            "value": -0.24,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.2.y0"
+          },
+          "x1": {
+            "value": 0.09332559489262914,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.2.x1"
+          },
+          "y1": {
+            "value": -0.19,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.2.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.2828136330674402,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.3.x0"
+          },
+          "y0": {
+            "value": -0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.3.y0"
+          },
+          "x1": {
+            "value": -0.3,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.3.x1"
+          },
+          "y1": {
+            "value": -0.17647058823529413,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.3.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.09,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.4.x0"
+          },
+          "y0": {
+            "value": -0.18086124401913875,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.4.y0"
+          },
+          "x1": {
+            "value": 0.066908037653874,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.4.x1"
+          },
+          "y1": {
+            "value": -0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.4.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.09332559489262914,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.5.x0"
+          },
+          "y0": {
+            "value": -0.19,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.5.y0"
+          },
+          "x1": {
+            "value": 0.09,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.5.x1"
+          },
+          "y1": {
+            "value": -0.18086124401913875,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.5.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.2828136330674402,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.6.x0"
+          },
+          "y0": {
+            "value": -0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.6.y0"
+          },
+          "x1": {
+            "value": -0.2601028655400441,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.6.x1"
+          },
+          "y1": {
+            "value": -0.07,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.6.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.066908037653874,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.7.x0"
+          },
+          "y0": {
+            "value": -0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.7.y0"
+          },
+          "x1": {
+            "value": 0.040314510364546106,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.7.x1"
+          },
+          "y1": {
+            "value": -0.07,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.7.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.2601028655400441,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.8.x0"
+          },
+          "y0": {
+            "value": -0.07,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.8.y0"
+          },
+          "x1": {
+            "value": -0.26,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.8.x1"
+          },
+          "y1": {
+            "value": -0.06973180076628352,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.8.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.22285714285714286,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.9.x0"
+          },
+          "y0": {
+            "value": 0.0,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.9.y0"
+          },
+          "x1": {
+            "value": -0.26,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.9.x1"
+          },
+          "y1": {
+            "value": -0.06973180076628352,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.9.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.10.x0"
+          },
+          "y0": {
+            "value": -0.06928104575163399,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.10.y0"
+          },
+          "x1": {
+            "value": 0.0,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.10.x1"
+          },
+          "y1": {
+            "value": 0.0,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.10.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.040314510364546106,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.11.x0"
+          },
+          "y0": {
+            "value": -0.07,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.11.y0"
+          },
+          "x1": {
+            "value": 0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.11.x1"
+          },
+          "y1": {
+            "value": -0.06928104575163398,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.11.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.22285714285714286,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.12.x0"
+          },
+          "y0": {
+            "value": 0.0,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.12.y0"
+          },
+          "x1": {
+            "value": -0.21,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.12.x1"
+          },
+          "y1": {
+            "value": 0.02346368715083799,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.12.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.19539473684210523,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.13.x0"
+          },
+          "y0": {
+            "value": 0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.13.y0"
+          },
+          "x1": {
+            "value": -0.21,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.13.x1"
+          },
+          "y1": {
+            "value": 0.02346368715083799,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.13.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": 0.0,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.14.x0"
+          },
+          "y0": {
+            "value": 0.0,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.14.y0"
+          },
+          "x1": {
+            "value": -0.031914893617021274,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.14.x1"
+          },
+          "y1": {
+            "value": 0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.14.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.19539473684210526,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.15.x0"
+          },
+          "y0": {
+            "value": 0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.15.y0"
+          },
+          "x1": {
+            "value": -0.17,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.15.x1"
+          },
+          "y1": {
+            "value": 0.06812386156648448,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.15.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.16.x0"
+          },
+          "y0": {
+            "value": 0.08805704099821748,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.16.y0"
+          },
+          "x1": {
+            "value": -0.17,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.16.x1"
+          },
+          "y1": {
+            "value": 0.06812386156648448,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.16.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.09,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.17.x0"
+          },
+          "y0": {
+            "value": 0.08481675392670157,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.17.y0"
+          },
+          "x1": {
+            "value": -0.13,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.17.x1"
+          },
+          "y1": {
+            "value": 0.08805704099821747,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.17.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.18.x0"
+          },
+          "y0": {
+            "value": 0.05034013605442177,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.18.y0"
+          },
+          "x1": {
+            "value": -0.09,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.18.x1"
+          },
+          "y1": {
+            "value": 0.08481675392670157,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.18.y1"
+          }
+        },
+        {
+          "x0": {
+            "value": -0.03191489361702128,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.19.x0"
+          },
+          "y0": {
+            "value": 0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.19.y0"
+          },
+          "x1": {
+            "value": -0.04,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.19.x1"
+          },
+          "y1": {
+            "value": 0.05034013605442177,
+            "explain_key": "surface:p=car_rental:q=e30:s=15:x=price@ECON:y=fleet@BR01:n=line.profit.19.y1"
+          }
+        }
+      ]
+    }
+  ],
+  "unidentified_groups": [],
+  "notices": [
+    {
+      "code": "point_estimate",
+      "message": "Every cell is a point estimate, not a probability. Open a cell in the simulator to run the Monte Carlo.",
+      "context": {}
+    },
+    {
+      "code": "interpolated_line",
+      "message": "The break-even line is interpolated between grid points.",
+      "context": {}
+    },
+    {
+      "code": "no_observed_range",
+      "message": "Demand, capacity and cost levers have no observed range: nothing checks how far they can go.",
+      "context": {}
+    }
+  ]
+}

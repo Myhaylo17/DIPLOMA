@@ -1,6 +1,7 @@
 import {
   FileDiff,
   FlaskConical,
+  Gauge,
   GitCompareArrows,
   GitFork,
   History,
@@ -69,6 +70,16 @@ export const PAGES = {
     icon: History,
     filters: ["auditPeriod", "dimensions"],
     capability: "scd2_audit",
+  },
+  backtest: {
+    path: "/backtest",
+    label: "Scenario Backtest",
+    shows:
+      "Whether the simulator would have been right: a past year predicted from what was known before it, against what happened.",
+    zone: "audit",
+    icon: Gauge,
+    filters: ["dimensions"],
+    capability: "whatif",
   },
   releases: {
     path: "/releases",

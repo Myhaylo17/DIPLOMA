@@ -10,10 +10,12 @@ from typing import Any
 import duckdb
 import pytest
 import yaml
+from pydantic import ValidationError
 
-from _support import PROFILES
+from _support import PROFILES, REGISTRY
+from kpitree.common.errors import ConfigError
 from kpitree.contracts.pipeline import DQ_RULES
-from kpitree.metrics.models import Profile, QualityDef
+from kpitree.metrics.models import Catalog, Profile, QualityDef, load_registry
 from kpitree.metrics.quality import RejectedValue, quarantine_value
 
 RENTAL = QualityDef(amount_field="price_total", currency_field="currency")
@@ -174,7 +176,33 @@ def test_the_shipped_profiles_carry_the_block(name: str) -> None:
         yaml.safe_load((PROFILES / f"{name}.yaml").read_text(encoding="utf-8"))
     )
     assert profile.quality is not None
-    assert profile.quality == (RENTAL if name == "car_rental" else HOTEL)
+    expected = RENTAL if name == "car_rental" else HOTEL
+    assert profile.quality.model_copy(update={"impact": None}) == expected
+    assert profile.quality.impact is not None and profile.quality.impact.measure == "revenue"
+
+
+@pytest.mark.parametrize(
+    "impact",
+    [
+        {"measure": "revenue", "counted": {"field": "statsu", "values": ["completed"]}},
+        {"measure": "revenue", "counted": {"field": "status", "values": []}},
+        {"measure": "revenue", "moves": ["mileage"]},
+        {"measure": "revenue", "moves": ["revenue"]},
+        {"measure": "revenue", "unknown": 1},
+    ],
+)
+def test_a_wrong_impact_block_is_rejected_at_load(
+    car_yaml: dict[str, Any], impact: dict[str, Any]
+) -> None:
+    car_yaml["quality"]["impact"] = impact
+    with pytest.raises(ValidationError):
+        Profile.model_validate(car_yaml)
+
+
+def test_the_impact_measure_must_be_money(car_yaml: dict[str, Any]) -> None:
+    car_yaml["quality"]["impact"] = {"measure": "rented_days"}
+    with pytest.raises(ConfigError, match="money"):
+        Catalog(load_registry(REGISTRY), Profile.model_validate(car_yaml))
 
 
 @pytest.mark.parametrize(

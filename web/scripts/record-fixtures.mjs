@@ -63,6 +63,29 @@ save(
     })
   ).body,
 );
+const { body: blast } = await call("/lineage/blast-radius");
+save("blast", blast);
+// The rule that holds back the largest amount that would count.
+const phantom = (rule) => rule.phantom?.value ?? 0;
+const rule = [...blast.rules].sort((a, b) => phantom(b) - phantom(a))[0].code;
+save("blast_selected", (await call(`/lineage/blast-radius?rules=${rule}`)).body);
+save("concentration", (await call(`/decomposition/concentration?${q}`)).body);
+save("backtest", (await call("/whatif/backtest")).body);
+const axis = (kind, position) => {
+  const found = meta.whatif.levers.find((l) => l.kind === kind);
+  const values = meta.dimensions.find((d) => d.id === found.by)?.values ?? ["*"];
+  return { lever: found.id, key: values[position] };
+};
+save(
+  "surface",
+  (
+    await call("/whatif/surface", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ x: axis("price", 1), y: axis("capacity", 0) }),
+    })
+  ).body,
+);
 const key = decomposition.steps[0].value.explain_key;
 save("explain", (await call(`/lineage/explain/${encodeURIComponent(key)}`)).body);
 save("error", (await call("/overview?period_from=2025-01-01")).body);

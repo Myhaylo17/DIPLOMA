@@ -131,7 +131,14 @@ ingest:
       action: "Quarantined: left out of every total, kept with its reason and original record."
 
 # Rejected rows are valued from the raw payload (ADR-0021): the rate times the nights.
-quality: {amount_field: adr, quantity_fields: [stays_in_weekend_nights, stays_in_week_nights]}
+# `impact`: what such a row would change if its rule were off (ADR-0022); a cancelled stay earns nothing.
+quality:
+  amount_field: adr
+  quantity_fields: [stays_in_weekend_nights, stays_in_week_nights]
+  impact:
+    measure: revenue
+    moves: [rented_days, bookings_count, cancelled_count]
+    counted: {field: is_canceled, values: ["0"]}
 
 source:
   monthly: {table: gold_kpi_agg, time_column: period}  # complete months only

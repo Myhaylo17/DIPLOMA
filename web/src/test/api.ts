@@ -1,25 +1,35 @@
 import type {
+  BacktestResponse,
   BenchmarksResponse,
+  BlastResponse,
   BridgeResponse,
   CompareResponse,
+  ConcentrationResponse,
   DecompositionResponse,
   ExplainResponse,
   HealthResponse,
+  LineageResponse,
   MetaSchema,
   OverviewResponse,
   PitResponse,
   QualitySummary,
   QuarantineResponse,
   ReleaseDiffResponse,
+  SurfaceResponse,
   WhatIfResponse,
 } from "@/api/types";
+import backtest from "./fixtures/backtest.json";
 import benchmarks from "./fixtures/benchmarks.json";
+import blast from "./fixtures/blast.json";
+import blastSelected from "./fixtures/blast_selected.json";
 import bridge from "./fixtures/bridge.json";
 import compare from "./fixtures/compare.json";
+import concentration from "./fixtures/concentration.json";
 import decomposition from "./fixtures/decomposition.json";
 import decompositionSum from "./fixtures/decomposition_sum.json";
 import explain from "./fixtures/explain.json";
 import health from "./fixtures/health.json";
+import lineage from "./fixtures/lineage.json";
 import meta from "./fixtures/meta.json";
 import overview from "./fixtures/overview.json";
 import pit from "./fixtures/pit.json";
@@ -29,6 +39,7 @@ import quality from "./fixtures/quality.json";
 import quarantine from "./fixtures/quarantine.json";
 import releaseDiff from "./fixtures/release_diff.json";
 import simulate from "./fixtures/simulate.json";
+import surface from "./fixtures/surface.json";
 
 /** Recorded responses (see README.md); JSON modules are wider than the generated types. */
 export const fixtures = {
@@ -47,6 +58,12 @@ export const fixtures = {
   releaseDiff: releaseDiff as unknown as ReleaseDiffResponse,
   benchmarks: benchmarks as unknown as BenchmarksResponse,
   simulate: simulate as unknown as WhatIfResponse,
+  lineage: lineage as unknown as LineageResponse,
+  blast: blast as unknown as BlastResponse,
+  blastSelected: blastSelected as unknown as BlastResponse,
+  surface: surface as unknown as SurfaceResponse,
+  concentration: concentration as unknown as ConcentrationResponse,
+  backtest: backtest as unknown as BacktestResponse,
   explain: explain as unknown as ExplainResponse,
 };
 
@@ -75,6 +92,13 @@ const DEFAULTS: Record<string, Handler> = {
   "/quality/summary": () => fixtures.quality,
   "/quality/quarantine": () => fixtures.quarantine,
   "/benchmarks": () => fixtures.benchmarks,
+  "/lineage": () => fixtures.lineage,
+  // The recorded selection answers any selection; a test of another one brings its own handler.
+  "/lineage/blast-radius": ({ url }) =>
+    url.searchParams.has("rules") ? fixtures.blastSelected : fixtures.blast,
+  "/decomposition/concentration": () => fixtures.concentration,
+  "/whatif/surface": () => fixtures.surface,
+  "/whatif/backtest": () => fixtures.backtest,
   "/whatif/simulate": () => fixtures.simulate,
   "/whatif/scenarios": () => ({ scenarios: [] }),
 };

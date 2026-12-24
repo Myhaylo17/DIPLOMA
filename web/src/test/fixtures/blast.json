@@ -1,0 +1,229 @@
+{
+  "profile": "car_rental",
+  "data_version": "cc6e01ce63bbe38a",
+  "measure": "revenue",
+  "measure_label": "Revenue",
+  "rules": [
+    {
+      "code": "R01",
+      "title": "Same booking received twice",
+      "rows": {
+        "value": 1455.0,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows"
+      },
+      "rows_counted": {
+        "value": 1455.0,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows_counted"
+      },
+      "rows_valued": {
+        "value": 1455.0,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows_unvalued"
+      },
+      "carried": {
+        "value": 9991015.05,
+        "explain_key": "blast:p=car_rental:n=rule.R01.carried"
+      },
+      "phantom": {
+        "value": 9991015.05,
+        "explain_key": "blast:p=car_rental:n=rule.R01.phantom"
+      }
+    },
+    {
+      "code": "R02",
+      "title": "Return before pickup",
+      "rows": {
+        "value": 728.0,
+        "explain_key": "blast:p=car_rental:n=rule.R02.rows"
+      },
+      "rows_counted": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R02.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R02.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R02.rows_unvalued"
+      },
+      "carried": {
+        "value": 4937305.5,
+        "explain_key": "blast:p=car_rental:n=rule.R02.carried"
+      },
+      "phantom": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R02.phantom"
+      }
+    },
+    {
+      "code": "R03",
+      "title": "One car rented twice at once",
+      "rows": {
+        "value": 1819.0,
+        "explain_key": "blast:p=car_rental:n=rule.R03.rows"
+      },
+      "rows_counted": {
+        "value": 1819.0,
+        "explain_key": "blast:p=car_rental:n=rule.R03.rows_counted"
+      },
+      "rows_valued": {
+        "value": 1819.0,
+        "explain_key": "blast:p=car_rental:n=rule.R03.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R03.rows_unvalued"
+      },
+      "carried": {
+        "value": 12926067.18,
+        "explain_key": "blast:p=car_rental:n=rule.R03.carried"
+      },
+      "phantom": {
+        "value": 12926067.18,
+        "explain_key": "blast:p=car_rental:n=rule.R03.phantom"
+      }
+    },
+    {
+      "code": "R04",
+      "title": "No tariff on the booking date",
+      "rows": {
+        "value": 728.0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows"
+      },
+      "rows_counted": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows_unvalued"
+      },
+      "carried": {
+        "value": 4976041.63,
+        "explain_key": "blast:p=car_rental:n=rule.R04.carried"
+      },
+      "phantom": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.phantom"
+      }
+    },
+    {
+      "code": "R05",
+      "title": "Wrong currency",
+      "rows": {
+        "value": 728.0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows"
+      },
+      "rows_counted": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows_unvalued"
+      },
+      "carried": null,
+      "phantom": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.phantom"
+      }
+    },
+    {
+      "code": "R06",
+      "title": "Car not in the fleet",
+      "rows": {
+        "value": 728.0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows"
+      },
+      "rows_counted": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows_unvalued"
+      },
+      "carried": {
+        "value": 4977226.82,
+        "explain_key": "blast:p=car_rental:n=rule.R06.carried"
+      },
+      "phantom": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.phantom"
+      }
+    },
+    {
+      "code": "R07",
+      "title": "Required field is empty",
+      "rows": {
+        "value": 1092.0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows"
+      },
+      "rows_counted": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows_unvalued"
+      },
+      "carried": {
+        "value": 5575358.11,
+        "explain_key": "blast:p=car_rental:n=rule.R07.carried"
+      },
+      "phantom": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.phantom"
+      }
+    },
+    {
+      "code": "R10",
+      "title": "Negative price",
+      "rows": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows"
+      },
+      "rows_counted": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows_unvalued"
+      },
+      "carried": null,
+      "phantom": {
+        "value": 0.0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.phantom"
+      }
+    }
+  ],
+  "selected": [],
+  "blast": null,
+  "notices": []
+}
