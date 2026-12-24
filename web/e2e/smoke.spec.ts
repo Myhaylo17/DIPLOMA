@@ -67,9 +67,11 @@ const SCREEN_LIST: Screen[] = [
       const panel = page.locator(".panel", {
         has: page.getByRole("heading", { name: "Does the rate change hold up?" }),
       });
-      await expect(panel.getByText("Reaction not measured")).toBeVisible();
-      await expect(panel.getByText("Does not pay off")).toBeVisible();
-      await expect(panel.getByText("Undecided").first()).toBeVisible();
+      // The verdicts depend on the data; the sentence and the five rates do not.
+      await expect(panel.getByRole("heading", { level: 3 })).toHaveCount(5);
+      await expect(
+        panel.getByText(/pays off only while the elasticity stays/).first(),
+      ).toBeVisible();
     },
   },
   {

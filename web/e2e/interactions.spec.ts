@@ -81,7 +81,11 @@ test("a month of the bridge opens its own decomposition with the same net change
   page,
 }) => {
   await open(page, "/tree?view=bridge&step=yoy");
-  await expect(page.getByText(/^No sum is shown/)).toBeVisible();
+  // A short history has no month a year earlier, and the page says so.
+  await expect(page.getByText(/^No sum is shown|^No month can be compared/)).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("radio", { name: "Month before" }).click();
+  await expect(page.getByRole("heading", { name: "Sum over the range" })).toBeVisible();
   const row = page.getByRole("row").nth(3);
   const change = await row
     .getByRole("button", { name: /Explain this number/ })
