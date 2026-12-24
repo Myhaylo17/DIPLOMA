@@ -253,6 +253,12 @@ export function DriversPanel({ data }: { data: DecompositionResponse }) {
                       label={`${driver.label} effect`}
                     />
                   </h3>
+                  {driver.shared && data.segments.length > 1 && (
+                    <p className="text-sm text-ink-muted">
+                      One value for the whole selection. Filter by a value to see how it changed
+                      there.
+                    </p>
+                  )}
                   {driver.groups.map((g) => (
                     <Group
                       key={g.dimension}
@@ -311,6 +317,9 @@ export function DriversSummary({ data }: { data: DecompositionResponse }) {
               direction={direction}
               label={`${driver.label} effect`}
             />
+            {driver.shared && data.segments.length > 1 && (
+              <span className="text-ink-muted">. One value for the whole selection</span>
+            )}
             {driver.groups.length > 0 && (
               <span className="text-ink-muted">
                 . Largest contribution:{" "}

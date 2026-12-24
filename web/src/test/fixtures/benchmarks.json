@@ -12,8 +12,8 @@
           "file": "e1_events_S-42-92bad0d5.json",
           "run_id": "S-42-92bad0d5",
           "data_label": "Synthetic (calibrated)",
-          "run_at": "2026-12-24T09:16:42+00:00",
-          "modified": "2026-12-24T09:38:55.135122Z",
+          "run_at": "2026-12-24T19:57:47+00:00",
+          "modified": "2026-12-24T19:57:47.976073Z",
           "headlines": [
             {
               "label": "G1 (price): error vs planted",
@@ -136,28 +136,32 @@
                       "value": "SUV",
                       "rank": 1,
                       "of": 5,
-                      "effect": 273592.0810699058
+                      "effect": 273592.0810699058,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR01",
                       "rank": 1,
                       "of": 9,
-                      "effect": 115068.09211693476
+                      "effect": 115068.09211693476,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR02",
                       "rank": 3,
                       "of": 9,
-                      "effect": 66415.52875103873
+                      "effect": 66415.52875103873,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR03",
                       "rank": 2,
                       "of": 9,
-                      "effect": 91644.05048700552
+                      "effect": 91644.05048700552,
+                      "locatable": true
                     }
                   ],
                   "planted": [
@@ -166,28 +170,32 @@
                       "value": "SUV",
                       "rank": 1,
                       "of": 5,
-                      "effect": 243201.0440186503
+                      "effect": 243201.0440186503,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR01",
                       "rank": 1,
                       "of": 9,
-                      "effect": 110481.80867004507
+                      "effect": 110481.80867004507,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR02",
                       "rank": 3,
                       "of": 9,
-                      "effect": 68400.57799026796
+                      "effect": 68400.57799026796,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR03",
                       "rank": 2,
                       "of": 9,
-                      "effect": 79813.36987832986
+                      "effect": 79813.36987832986,
+                      "locatable": true
                     }
                   ]
                 },
@@ -232,18 +240,20 @@
                     {
                       "dimension": "branch",
                       "value": "BR01",
-                      "rank": 1,
+                      "rank": null,
                       "of": 9,
-                      "effect": 849563.9095354817
+                      "effect": null,
+                      "locatable": false
                     }
                   ],
                   "planted": [
                     {
                       "dimension": "branch",
                       "value": "BR01",
-                      "rank": 1,
+                      "rank": null,
                       "of": 9,
-                      "effect": 934656.8483767962
+                      "effect": null,
+                      "locatable": false
                     }
                   ]
                 },
@@ -288,18 +298,20 @@
                     {
                       "dimension": "branch",
                       "value": "BR03",
-                      "rank": 5,
+                      "rank": null,
                       "of": 9,
-                      "effect": -278135.8577284497
+                      "effect": null,
+                      "locatable": false
                     }
                   ],
                   "planted": [
                     {
                       "dimension": "branch",
                       "value": "BR03",
-                      "rank": 5,
+                      "rank": null,
                       "of": 9,
-                      "effect": -298039.00341256784
+                      "effect": null,
+                      "locatable": false
                     }
                   ]
                 },
@@ -344,14 +356,16 @@
                       "value": "ECON",
                       "rank": 5,
                       "of": 5,
-                      "effect": -158680.5409292067
+                      "effect": -158680.5409292067,
+                      "locatable": true
                     },
                     {
                       "dimension": "class",
                       "value": "SUV",
                       "rank": 1,
                       "of": 5,
-                      "effect": 1362944.6331782676
+                      "effect": 1362944.6331782676,
+                      "locatable": true
                     }
                   ],
                   "planted": [
@@ -360,14 +374,16 @@
                       "value": "ECON",
                       "rank": 2,
                       "of": 5,
-                      "effect": -322758.28969866526
+                      "effect": -322758.28969866526,
+                      "locatable": true
                     },
                     {
                       "dimension": "class",
                       "value": "SUV",
                       "rank": 1,
                       "of": 5,
-                      "effect": 1033216.5895288675
+                      "effect": 1033216.5895288675,
+                      "locatable": true
                     }
                   ]
                 },
@@ -421,21 +437,24 @@
                       "value": "PREM",
                       "rank": 1,
                       "of": 5,
-                      "effect": -280697.5581279426
+                      "effect": -280697.5581279426,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR03",
                       "rank": 2,
                       "of": 9,
-                      "effect": -117299.68080513422
+                      "effect": -117299.68080513422,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR04",
                       "rank": 1,
                       "of": 9,
-                      "effect": -186692.44487258745
+                      "effect": -186692.44487258745,
+                      "locatable": true
                     }
                   ],
                   "planted": [
@@ -444,21 +463,24 @@
                       "value": "PREM",
                       "rank": 1,
                       "of": 5,
-                      "effect": -278430.18901597394
+                      "effect": -278430.18901597394,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR03",
                       "rank": 2,
                       "of": 9,
-                      "effect": -127926.56075458102
+                      "effect": -127926.56075458102,
+                      "locatable": true
                     },
                     {
                       "dimension": "branch",
                       "value": "BR04",
                       "rank": 1,
                       "of": 9,
-                      "effect": -167033.7812111054
+                      "effect": -167033.7812111054,
+                      "locatable": true
                     }
                   ]
                 },
@@ -566,7 +588,7 @@
                 "quarantined": 7278
               }
             },
-            "run_at": "2026-12-24T09:16:42+00:00"
+            "run_at": "2026-12-24T19:57:47+00:00"
           }
         }
       ]
@@ -937,8 +959,8 @@
           "file": "whatif_M-42-f1f021f5.json",
           "run_id": "M-42-f1f021f5",
           "data_label": null,
-          "run_at": "2026-12-23T16:35:01+00:00",
-          "modified": "2026-12-23T16:42:45.237688Z",
+          "run_at": "2026-12-24T19:58:09+00:00",
+          "modified": "2026-12-24T19:58:09.629442Z",
           "headlines": [
             {
               "label": "Classes with the true elasticity inside the 95 % CI",
@@ -999,7 +1021,7 @@
             "experiment": "phase4_whatif_check",
             "run_id": "M-42-f1f021f5",
             "data_label": "Synthetic (calibrated)",
-            "generated_at": "2026-12-23T16:35:01+00:00",
+            "generated_at": "2026-12-24T19:58:09+00:00",
             "model": {
               "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
               "window": ["2023-01-01", "2026-01-01"],
@@ -1119,8 +1141,8 @@
                 }
               },
               "seed": 4877655446333555000,
-              "sha256_run1": "73da601805c124bc02041471e7fa2a0b144756f51a6ed5f563971f85fc24cd1a",
-              "sha256_run2": "73da601805c124bc02041471e7fa2a0b144756f51a6ed5f563971f85fc24cd1a",
+              "sha256_run1": "0a6a18d9c9a6926dccd57df501ca6664b1baa469111c17bc648ec21e6e7a2a3a",
+              "sha256_run2": "0a6a18d9c9a6926dccd57df501ca6664b1baa469111c17bc648ec21e6e7a2a3a",
               "identical": true,
               "seed_changes_with_lever": true
             },
@@ -1135,12 +1157,12 @@
             },
             "latency": {
               "fit": {
-                "median_ms": 114.38459996134043,
-                "p95_ms": 117.84550005104393
+                "median_ms": 120.15900004189461,
+                "p95_ms": 121.55618004035205
               },
               "simulate": {
-                "median_ms": 86.34470001561567,
-                "p95_ms": 91.60269499989226,
+                "median_ms": 88.35859998362139,
+                "p95_ms": 92.65380998840556,
                 "runs": 30,
                 "segments": 125
               },
@@ -1152,8 +1174,8 @@
           "file": "whatif_S-1-92bad0d5.json",
           "run_id": "S-1-92bad0d5",
           "data_label": null,
-          "run_at": "2026-12-23T16:34:48+00:00",
-          "modified": "2026-12-23T16:42:45.238687Z",
+          "run_at": "2026-12-24T19:57:56+00:00",
+          "modified": "2026-12-24T19:57:56.040093Z",
           "headlines": [
             {
               "label": "Classes with the true elasticity inside the 95 % CI",
@@ -1214,7 +1236,7 @@
             "experiment": "phase4_whatif_check",
             "run_id": "S-1-92bad0d5",
             "data_label": "Synthetic (calibrated)",
-            "generated_at": "2026-12-23T16:34:48+00:00",
+            "generated_at": "2026-12-24T19:57:56+00:00",
             "model": {
               "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
               "window": ["2023-01-01", "2026-01-01"],
@@ -1334,8 +1356,8 @@
                 }
               },
               "seed": 5118422770341167000,
-              "sha256_run1": "de8b7ccbca74b752c94fcf7deca80d550dffb6e6343c7ab4bb4aaa040c761a44",
-              "sha256_run2": "de8b7ccbca74b752c94fcf7deca80d550dffb6e6343c7ab4bb4aaa040c761a44",
+              "sha256_run1": "d007d838d5eac330fa79a215b69c91b78c45965b1b29aa37a136ae19693085c1",
+              "sha256_run2": "d007d838d5eac330fa79a215b69c91b78c45965b1b29aa37a136ae19693085c1",
               "identical": true,
               "seed_changes_with_lever": true
             },
@@ -1350,12 +1372,12 @@
             },
             "latency": {
               "fit": {
-                "median_ms": 36.01619997061789,
-                "p95_ms": 37.48638001270592
+                "median_ms": 36.00910003297031,
+                "p95_ms": 38.83746003266424
               },
               "simulate": {
-                "median_ms": 34.69845000654459,
-                "p95_ms": 36.38381997589022,
+                "median_ms": 36.77949996199459,
+                "p95_ms": 39.93475501192734,
                 "runs": 30,
                 "segments": 45
               },
@@ -1367,8 +1389,8 @@
           "file": "whatif_S-2-92bad0d5.json",
           "run_id": "S-2-92bad0d5",
           "data_label": null,
-          "run_at": "2026-12-23T16:34:51+00:00",
-          "modified": "2026-12-23T16:42:45.238687Z",
+          "run_at": "2026-12-24T19:57:58+00:00",
+          "modified": "2026-12-24T19:57:58.830243Z",
           "headlines": [
             {
               "label": "Classes with the true elasticity inside the 95 % CI",
@@ -1429,7 +1451,7 @@
             "experiment": "phase4_whatif_check",
             "run_id": "S-2-92bad0d5",
             "data_label": "Synthetic (calibrated)",
-            "generated_at": "2026-12-23T16:34:51+00:00",
+            "generated_at": "2026-12-24T19:57:58+00:00",
             "model": {
               "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
               "window": ["2023-01-01", "2026-01-01"],
@@ -1549,8 +1571,8 @@
                 }
               },
               "seed": 3555188135796169000,
-              "sha256_run1": "7515500fcc9b8b8c6e974571efa9f9a7e6b4b7567bac44a4d7df6a52c23e09b2",
-              "sha256_run2": "7515500fcc9b8b8c6e974571efa9f9a7e6b4b7567bac44a4d7df6a52c23e09b2",
+              "sha256_run1": "5a113024da3fb338f530173e9f0bd0fdaa26e8c60be64bf614db322756a12638",
+              "sha256_run2": "5a113024da3fb338f530173e9f0bd0fdaa26e8c60be64bf614db322756a12638",
               "identical": true,
               "seed_changes_with_lever": true
             },
@@ -1565,12 +1587,12 @@
             },
             "latency": {
               "fit": {
-                "median_ms": 35.333999898284674,
-                "p95_ms": 38.166400021873415
+                "median_ms": 35.86189995985478,
+                "p95_ms": 38.63847996108234
               },
               "simulate": {
-                "median_ms": 34.39850005088374,
-                "p95_ms": 35.76837498694658,
+                "median_ms": 36.47235000971705,
+                "p95_ms": 38.48657499183901,
                 "runs": 30,
                 "segments": 45
               },
@@ -1582,8 +1604,8 @@
           "file": "whatif_S-3-92bad0d5.json",
           "run_id": "S-3-92bad0d5",
           "data_label": null,
-          "run_at": "2026-12-23T16:34:54+00:00",
-          "modified": "2026-12-23T16:42:45.239688Z",
+          "run_at": "2026-12-24T19:58:01+00:00",
+          "modified": "2026-12-24T19:58:01.654775Z",
           "headlines": [
             {
               "label": "Classes with the true elasticity inside the 95 % CI",
@@ -1644,7 +1666,7 @@
             "experiment": "phase4_whatif_check",
             "run_id": "S-3-92bad0d5",
             "data_label": "Synthetic (calibrated)",
-            "generated_at": "2026-12-23T16:34:54+00:00",
+            "generated_at": "2026-12-24T19:58:01+00:00",
             "model": {
               "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
               "window": ["2023-01-01", "2026-01-01"],
@@ -1764,8 +1786,8 @@
                 }
               },
               "seed": 2778369580783161000,
-              "sha256_run1": "fb9c621df2474601d13fc247676e7c3db4a9d40e2d432106944526155ece6fa4",
-              "sha256_run2": "fb9c621df2474601d13fc247676e7c3db4a9d40e2d432106944526155ece6fa4",
+              "sha256_run1": "04704dab0409f3b795d78aca9289070e4c49dd25c037777e990286682359c154",
+              "sha256_run2": "04704dab0409f3b795d78aca9289070e4c49dd25c037777e990286682359c154",
               "identical": true,
               "seed_changes_with_lever": true
             },
@@ -1780,12 +1802,12 @@
             },
             "latency": {
               "fit": {
-                "median_ms": 35.57320008985698,
-                "p95_ms": 37.71398002281785
+                "median_ms": 35.65530001651496,
+                "p95_ms": 39.622140023857355
               },
               "simulate": {
-                "median_ms": 34.4476499594748,
-                "p95_ms": 35.810314991977066,
+                "median_ms": 36.14164999453351,
+                "p95_ms": 38.27640999807045,
                 "runs": 30,
                 "segments": 45
               },
@@ -1797,8 +1819,8 @@
           "file": "whatif_S-4-92bad0d5.json",
           "run_id": "S-4-92bad0d5",
           "data_label": null,
-          "run_at": "2026-12-23T16:34:56+00:00",
-          "modified": "2026-12-23T16:42:45.239688Z",
+          "run_at": "2026-12-24T19:58:04+00:00",
+          "modified": "2026-12-24T19:58:04.454431Z",
           "headlines": [
             {
               "label": "Classes with the true elasticity inside the 95 % CI",
@@ -1859,7 +1881,7 @@
             "experiment": "phase4_whatif_check",
             "run_id": "S-4-92bad0d5",
             "data_label": "Synthetic (calibrated)",
-            "generated_at": "2026-12-23T16:34:56+00:00",
+            "generated_at": "2026-12-24T19:58:04+00:00",
             "model": {
               "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
               "window": ["2023-01-01", "2026-01-01"],
@@ -1979,8 +2001,8 @@
                 }
               },
               "seed": 4809185927750105000,
-              "sha256_run1": "22b7eab1f8c0af283427b3c1050d579012ba65e1423ece17e7faf8a6b89a4fb8",
-              "sha256_run2": "22b7eab1f8c0af283427b3c1050d579012ba65e1423ece17e7faf8a6b89a4fb8",
+              "sha256_run1": "61d6d92ea4c52bd7ce2abd94c6a6602cbcc816fcf9f8cb3c922945792ac574ab",
+              "sha256_run2": "61d6d92ea4c52bd7ce2abd94c6a6602cbcc816fcf9f8cb3c922945792ac574ab",
               "identical": true,
               "seed_changes_with_lever": true
             },
@@ -1995,12 +2017,12 @@
             },
             "latency": {
               "fit": {
-                "median_ms": 36.34990006685257,
-                "p95_ms": 38.29287998378277
+                "median_ms": 36.26199997961521,
+                "p95_ms": 38.37507995776832
               },
               "simulate": {
-                "median_ms": 34.51305005000904,
-                "p95_ms": 35.57126998784952,
+                "median_ms": 37.37864998402074,
+                "p95_ms": 38.450470013776794,
                 "runs": 30,
                 "segments": 45
               },
@@ -2012,8 +2034,8 @@
           "file": "whatif_S-42-92bad0d5.json",
           "run_id": "S-42-92bad0d5",
           "data_label": null,
-          "run_at": "2026-12-23T16:34:46+00:00",
-          "modified": "2026-12-23T16:42:45.239688Z",
+          "run_at": "2026-12-24T19:57:33+00:00",
+          "modified": "2026-12-24T19:57:33.951938Z",
           "headlines": [
             {
               "label": "Classes with the true elasticity inside the 95 % CI",
@@ -2074,7 +2096,7 @@
             "experiment": "phase4_whatif_check",
             "run_id": "S-42-92bad0d5",
             "data_label": "Synthetic (calibrated)",
-            "generated_at": "2026-12-23T16:34:46+00:00",
+            "generated_at": "2026-12-24T19:57:33+00:00",
             "model": {
               "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
               "window": ["2023-01-01", "2026-01-01"],
@@ -2194,8 +2216,8 @@
                 }
               },
               "seed": 8605439968168769000,
-              "sha256_run1": "934a075dd00abee10835db4ac6c5a98c68bc5eac31c15ed3690750e8e2f9d692",
-              "sha256_run2": "934a075dd00abee10835db4ac6c5a98c68bc5eac31c15ed3690750e8e2f9d692",
+              "sha256_run1": "472fd5aef355f7d758c91bb24d65e78a1f6acb982beca5e88c38e5e3d926c5dc",
+              "sha256_run2": "472fd5aef355f7d758c91bb24d65e78a1f6acb982beca5e88c38e5e3d926c5dc",
               "identical": true,
               "seed_changes_with_lever": true
             },
@@ -2210,12 +2232,12 @@
             },
             "latency": {
               "fit": {
-                "median_ms": 35.514899995177984,
-                "p95_ms": 38.735800073482096
+                "median_ms": 36.97129990905523,
+                "p95_ms": 38.92740004230291
               },
               "simulate": {
-                "median_ms": 35.33874999266118,
-                "p95_ms": 37.67906002467498,
+                "median_ms": 36.18280001683161,
+                "p95_ms": 38.25490500894375,
                 "runs": 30,
                 "segments": 45
               },

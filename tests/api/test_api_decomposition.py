@@ -184,6 +184,9 @@ def test_drivers_split_every_factor_without_a_rest(client: TestClient, metric: s
     assert sizes == sorted(sizes, reverse=True) and sizes
     for d in body["drivers"]:
         assert d["effect"]["value"] == pytest.approx(steps[d["id"]])
+        # one value for the whole selection: a total, and no ranking of values (A-053)
+        assert d["shared"] == (d["id"] in {"capacity", "utilization"})
+        assert bool(d["groups"]) != d["shared"]
         for g in d["groups"]:
             listed = sum(v["effect"]["value"] for v in g["values"])
             rest = g["other"]["value"] if g["other"] else 0.0

@@ -10,6 +10,7 @@ import {
   dimensionLabel,
   isStructureFactor,
   metricDirection,
+  sharedFactors,
   useApp,
   valueLabel,
   valueWithId,
@@ -121,6 +122,10 @@ export function BreakdownTable({
       }),
   ];
 
+  const shared = sharedFactors(
+    meta,
+    data.steps.map((s) => s.id),
+  );
   const crumbs = [
     { label: `All: ${dimensionLabel(meta, root)}`, path: [] as Path },
     ...path.map(([dim, value], i) => ({
@@ -129,7 +134,7 @@ export function BreakdownTable({
     })),
   ];
 
-  return (
+  const table = (
     <DataTable
       key={JSON.stringify([root, path])}
       columns={columns}
@@ -146,6 +151,9 @@ export function BreakdownTable({
                   path.map(([dim, value]) => valueWithId(meta, dim, value)).join(" › "),
                 ] as [string, string],
               ]
+            : []),
+          ...(shared.length > 0
+            ? [["One value for the whole selection", shared.join(", ")] as [string, string]]
             : []),
           ...(zeroModeLabel ? [["Zero segments", zeroModeLabel] as [string, string]] : []),
         ],
@@ -204,5 +212,16 @@ export function BreakdownTable({
         </>
       }
     />
+  );
+  return (
+    <>
+      {table}
+      {shared.length > 0 && data.segments.length > 1 && (
+        <p className="mt-2 text-xs text-ink-muted" data-testid="shared-factors">
+          {shared.join(", ")}: one value for the whole selection. The effect in a row follows the
+          size of the row and does not show where the value changed.
+        </p>
+      )}
+    </>
   );
 }

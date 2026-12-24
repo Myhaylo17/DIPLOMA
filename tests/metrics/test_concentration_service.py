@@ -122,7 +122,7 @@ def test_scope_top_lists_the_largest_segments(
         assert len(s.top) == len(c.top) and (s.top_count >= len(s.top))
         effects = [abs(t.effect) for t in s.top]
         assert effects == sorted(effects, reverse=True)
-        if c.verdict not in ("no_change",):
+        if c.verdict not in ("no_change", "shared_factor"):
             assert sum(t.share for t in s.top) == pytest.approx(c.top_share)
             assert sum(t.size_share for t in s.top) == pytest.approx(c.top_size_share)
         assert all(set(t.key) == set(catalog.profile.segment_by) for t in s.top)
@@ -204,23 +204,53 @@ def test_a_factor_that_moves_only_by_rounding_is_no_change_but_a_small_real_one_
 ) -> None:
     x0 = factors(10)
     cent = x0.copy()
-    cent[:, 0] *= 1 + ROUNDING_RTOL / 10  # about a hundredth of the tolerance, as scale share
+    cent[:, 3] *= 1 + ROUNDING_RTOL / 10  # about a hundredth of the tolerance, as scale share
     small = x0.copy()
-    small[:, 0] *= 1 + ROUNDING_RTOL * 1e4
+    small[:, 3] *= 1 + ROUNDING_RTOL * 1e4
     noise_res = concentrate(catalog, made(catalog, grid(5, 2), x0, cent))
     real_res = concentrate(catalog, made(catalog, grid(5, 2), x0, small))
     for res in (noise_res, real_res):
         assert res.decomposition.result.scale > 0
         check_adds_up(res)  # the hierarchy stays exact either way
-    noise = noise_res.scopes[1]
-    assert noise.id == "capacity" and noise.effect != 0.0
+    noise = noise_res.scopes[-1]
+    assert noise.id == "price" and noise.effect != 0.0
     assert noise.concentration.verdict == "no_change"
     assert noise.concentration.hhi is None and noise.concentration.top_share is None
     assert noise.top == () and noise_res.scopes[0].concentration.verdict == "no_change"
-    assert next(n for n in noise_res.nodes if n.id == "fx.capacity").effect == noise.effect
-    real = real_res.scopes[1]
+    assert next(n for n in noise_res.nodes if n.id == "fx.price").effect == noise.effect
+    real = real_res.scopes[-1]
     assert real.concentration.verdict in ("systemic", "localized")
     assert real.concentration.hhi is not None and len(real.top) == real.top_count
+
+
+def test_a_shared_factor_gets_no_verdict_and_no_segments(catalog: Catalog) -> None:
+    x0 = factors(10)
+    x1 = x0 * np.array([1.3, 0.9, 1.0, 1.0])
+    x1[4, 3] *= 1.5  # the price of one segment
+    res = concentrate(catalog, made(catalog, grid(5, 2), x0, x1))
+    scopes = {s.id: s for s in res.scopes}
+    for fid in ("capacity", "utilization"):
+        c = scopes[fid].concentration
+        assert (c.verdict, c.hhi, c.top_share, c.excess) == ("shared_factor", None, None, None)
+        assert scopes[fid].top == () and c.gross > 0
+        assert scopes[fid].effect != 0.0  # the total of the factor stays
+        node = next(n for n in res.nodes if n.id == f"fx.{fid}")
+        assert node.effect == pytest.approx(scopes[fid].effect)
+        assert not [n for n in res.nodes if n.parent == node.id]
+    assert scopes["price"].concentration.verdict == "localized"
+    assert [n for n in res.nodes if n.parent == "fx.price"]
+    (note,) = [n for n in res.notices if n.code == "shared_factors"]
+    assert note.context["factors"] == [scopes["capacity"].label, scopes["utilization"].label]
+    check_adds_up(res)
+
+
+def test_the_effect_of_a_shared_factor_follows_the_size_of_the_segment(catalog: Catalog) -> None:
+    """Why there is no verdict: the split is the same whichever segment made the total change."""
+    x0 = factors(4)
+    x0[:, 2] = [4.0, 3.0, 2.0, 1.0]
+    x1 = x0 * np.array([1.4, 1.0, 1.0, 1.0])
+    r = made(catalog, grid(2, 2), x0, x1).result
+    assert r.effects[:, 0] / r.effects[:, 0].sum() == pytest.approx([0.4, 0.3, 0.2, 0.1])
 
 
 def test_one_segment_moving_alone_is_localized(catalog: Catalog) -> None:

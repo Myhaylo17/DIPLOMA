@@ -86,7 +86,10 @@ describe("Scenario Backtest page", () => {
     );
     expect(await card("WAPE")).toBeTruthy();
     const inside = await card("Months inside the 90 % interval");
-    expect(inside.getByRole("button")).toHaveTextContent(String(revenue.months_inside.value));
+    const [count, expected] = inside.getAllByRole("button");
+    expect(count).toHaveTextContent(String(revenue.months_inside.value));
+    // A count alone does not say whether it is good: the promised one stands next to it.
+    expect(expected).toHaveTextContent(String(Math.round(revenue.months_expected.value)));
     expect(inside.getByText(`of ${revenue.months.length}`)).toBeVisible();
     // The number of months the cards count is the number the chart marks as inside.
     expect(revenue.months.filter((m) => m.inside)).toHaveLength(revenue.months_inside.value);
@@ -272,7 +275,25 @@ describe("Scenario Backtest page", () => {
   it("shows the notices of the API", async () => {
     mockApi();
     renderApp("/backtest");
-    for (const n of backtest.notices) expect(await screen.findByText(n.message)).toBeVisible();
+    for (const n of backtest.notices.filter((x) => x.code !== "frozen_cost_rates")) {
+      expect(await screen.findByText(n.message)).toBeVisible();
+    }
+  });
+
+  it("names the frozen cost rates next to the error of the outcome that has them", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderApp("/backtest");
+    await screen.findByRole("region", { name: "WAPE" });
+    expect(screen.queryByText(/keeps the cost rates of the base/)).not.toBeInTheDocument();
+    await user.click(screen.getByRole("radio", { name: metricLabel(meta, "profit") }));
+    const note = await screen.findByText(/keeps the cost rates of the base/);
+    const rates = profit.terms.find((t) => t.id === "cost_drift");
+    expect(note).toHaveTextContent(plain(money(rates?.value.value ?? NaN, true)));
+    expect(note).toHaveTextContent(plain(money(profit.error.value, true)));
+    // Next to the cards, above the charts.
+    const chart = screen.getByRole("heading", { name: "Predicted vs Actual" });
+    expect(note.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("says that the season is part of the volume when the base is not the same months", async () => {

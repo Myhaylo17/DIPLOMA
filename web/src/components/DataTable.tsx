@@ -167,7 +167,7 @@ export function DataTable<T>({
     <div className="space-y-3">
       {(toolbar ?? exportName) && (
         <div className="flex flex-wrap items-center justify-between gap-2" data-print="hide">
-          <div className="flex flex-wrap items-center gap-2">{toolbar}</div>
+          <div className="flex min-w-0 flex-wrap items-center gap-2">{toolbar}</div>
           {exportName && (
             <div className="flex items-center gap-2">
               <span role="status" className="text-xs text-negative">

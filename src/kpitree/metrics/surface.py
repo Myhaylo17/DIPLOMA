@@ -52,6 +52,7 @@ from kpitree.metrics.whatif import (
     WhatIfRequest,
     months_of,
     prepare_scenario,
+    reach_notices,
     whatif_def,
 )
 
@@ -272,7 +273,15 @@ def compute_surface(
         safe=inside & (reliability == "in_observed_range"),
         contours=contours,
         unidentified_groups=unidentified,
-        notices=_notices(w, request.use_elasticity, p.items, (ax, ay), unidentified, p.notices),
+        notices=_notices(
+            w,
+            request.use_elasticity,
+            p.items,
+            (ax, ay),
+            unidentified,
+            p.notices,
+            capped=p.model.u_cap is not None,
+        ),
         u_cap=p.model.u_cap,
         request=clean,
         queries=(model.query, *p.queries),
@@ -315,6 +324,8 @@ def _notices(
     axes: tuple[AxisResult, AxisResult],
     unidentified: tuple[str, ...],
     prepared: tuple[Notice, ...],
+    *,
+    capped: bool,
 ) -> tuple[Notice, ...]:
     out = [
         Notice(
@@ -325,20 +336,13 @@ def _notices(
         Notice("interpolated_line", "The break-even line is interpolated between grid points."),
     ]
     kinds = {a.kind for a in axes} | {w.levers[lid].kind for lid, _, v, mask in items if v != 0}
-    if kinds & {"demand", "capacity", "cost"}:
-        out.append(
-            Notice(
-                "no_observed_range",
-                "Demand, capacity and cost levers have no observed range: nothing checks how "
-                "far they can go.",
-            )
-        )
+    out.extend(reach_notices(kinds, capped=capped))
     if unidentified:
         out.append(
             Notice(
                 "unidentified_elasticity",
                 "The data do not show how demand of these groups reacts to price; cells that "
-                "change their price are not marked safe.",
+                "change their price are not counted as free of a loss.",
                 {"groups": list(unidentified)},
             )
         )

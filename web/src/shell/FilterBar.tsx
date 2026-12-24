@@ -94,7 +94,7 @@ function HealthBadge({ profile }: { profile: string | undefined }) {
     <Link
       to={{ pathname: PAGES.quality.path, search }}
       className={cn(
-        "inline-flex h-8 items-center gap-2 rounded border px-2.5 text-sm",
+        "inline-flex min-h-8 items-center gap-2 rounded border px-2.5 text-sm",
         meets_sla
           ? "border-positive/40 bg-positive-tint text-positive"
           : "border-warning/40 bg-warning-tint text-warning",
@@ -158,7 +158,8 @@ export function FilterBar({ page }: { page: PageDef }) {
   return (
     <div
       data-print="hide"
-      className="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b border-line bg-surface px-6 py-2.5"
+      // On a narrow window the bar has many lines: sticking, it would cover the page.
+      className="top-0 z-30 md:sticky flex flex-wrap items-center gap-2 border-b border-line bg-surface px-6 py-2.5"
     >
       {has("auditPeriod") && (
         <AuditPeriodPicker
@@ -203,7 +204,7 @@ export function FilterBar({ page }: { page: PageDef }) {
             }}
           />
         ))}
-      <div className="ml-auto flex items-center gap-2">
+      <div className="ml-auto flex flex-wrap items-center gap-2">
         <HealthBadge profile={url.profile} />
         <CopyLink />
         <Button

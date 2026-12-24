@@ -295,6 +295,9 @@ function TornadoPanel({ data, selected, label, step }: OutcomePanelProps & { ste
   );
 }
 
+/** What nothing checks about the levers of the scenario: said next to the result, not below it. */
+const UNCHECKED = ["no_observed_range", "capacity_keeps_demand"];
+
 interface ResultsProps {
   data: Simulation;
   moved: boolean;
@@ -322,6 +325,7 @@ function Results({ data, moved, draft, onMove }: ResultsProps) {
         </p>
       )}
       <ResultCards data={data} selected={selected} moved={moved} />
+      <Notices notices={data.notices.filter((n) => UNCHECKED.includes(n.code))} />
       {outcomes.length > 1 && (
         <div className="flex items-center gap-2">
           <span className="text-sm text-ink-muted">Show</span>
@@ -346,15 +350,17 @@ function Results({ data, moved, draft, onMove }: ResultsProps) {
       <section className="rounded-card border border-line bg-surface px-4 py-3 text-sm">
         <h2 className="font-medium">How to read the intervals</h2>
         <p className="mt-1 max-w-prose text-ink-muted">
-          They are conditional on the model and its data: they cover the uncertainty of the
-          estimate, not every way the real market can surprise. The model was fitted on{" "}
+          They are conditional on the model and its data: they cover the uncertainty of the estimate
+          and monthly noise, not every way the real market can surprise. The model was fitted on{" "}
           {number(data.model.n_cells)} cells of{" "}
           {period(data.model.window_start, data.model.window_end)}. The seed is derived from the
           lever values, so the same levers always give the same numbers.
         </p>
       </section>
       {/* The banner above already says this one, with the numbers. */}
-      <Notices notices={data.notices.filter((n) => n.code !== "extrapolation_risk")} />
+      <Notices
+        notices={data.notices.filter((n) => !["extrapolation_risk", ...UNCHECKED].includes(n.code))}
+      />
     </div>
   );
 }

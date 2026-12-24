@@ -38,7 +38,8 @@ router = APIRouter(tags=["decomposition"], responses=ERROR_RESPONSES)
 
 class ConcentrationNodeOut(BaseModel):
     """A node of the hierarchy. `base` and `comparison` are those of the segments under it, so
-    every factor repeats the totals; `effect` and `share` add up to the parent's."""
+    every factor repeats the totals; `effect` and `share` add up to the parent's. A factor with one
+    value for the whole selection (`FactorOut.shared`) has no nodes below it."""
 
     id: str
     parent: str | None
@@ -68,7 +69,8 @@ class ConcentrationScopeOut(BaseModel):
 
     id: str  # "total" or a factor id
     label: str
-    verdict: Literal["localized", "systemic", "no_change", "too_few_segments"]
+    # shared_factor: one value for the whole selection, so it has no place (no indices, no top)
+    verdict: Literal["localized", "systemic", "no_change", "too_few_segments", "shared_factor"]
     effect: Num
     gross: Num
     hhi: Num | None

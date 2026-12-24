@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import type { MetaSchema } from "@/api/types";
 import { fixtures, mockApi } from "@/test/api";
 import { choose, renderApp } from "@/test/render";
+import { PAGES } from "./pages";
 
 describe("AppShell", () => {
   it("shows the profile, its data label and the health badge from the API", async () => {
@@ -16,6 +17,20 @@ describe("AppShell", () => {
     expect(screen.getAllByText(fixtures.meta.profile.data_label).length).toBeGreaterThan(0);
     expect(await screen.findByText("97.09%")).toBeInTheDocument();
     expect(screen.getByText(/below 98% SLA/)).toBeInTheDocument();
+  });
+
+  it("names every page in the browser tab and moves the focus to its heading", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    renderApp();
+    await screen.findByRole("heading", { level: 1, name: PAGES.overview.label });
+    expect(document.title).toMatch(new RegExp(`^${PAGES.overview.label} · `));
+    // The first page takes no focus from the start of the document.
+    expect(document.body).toHaveFocus();
+    await user.click(screen.getByRole("link", { name: PAGES.quality.label }));
+    const heading = await screen.findByRole("heading", { level: 1, name: PAGES.quality.label });
+    expect(heading).toHaveFocus();
+    expect(document.title).toMatch(new RegExp(`^${PAGES.quality.label} · `));
   });
 
   it("keeps filters in the URL and resets them", async () => {

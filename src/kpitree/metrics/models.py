@@ -66,6 +66,13 @@ class FactorDef(_Strict):
     numerator: TermDef
     denominator: TermDef | None = None
 
+    @property
+    def shared(self) -> bool:
+        """One value for the whole selection: every term is a total. The effect of such a factor
+        in a segment follows the size of the segment and does not show where it changed (A-053)."""
+        terms = (self.numerator, self.denominator)
+        return all(t.scope == "total" for t in terms if t is not None)
+
 
 class MetricDef(_Strict):
     """A metric; ``measure`` is set for product metrics, absent for additive ones."""
@@ -803,6 +810,11 @@ class Catalog:
         except EngineError as exc:
             raise ConfigError(exc.message, profile=self.profile.id, **exc.context) from exc
         return spec
+
+    @property
+    def shared_factors(self) -> frozenset[str]:
+        """Factors with one value for the whole selection (:attr:`FactorDef.shared`)."""
+        return frozenset(fid for fid, f in self.registry.factors.items() if f.shared)
 
     @property
     def dq_rules(self) -> tuple[DqRule, ...]:

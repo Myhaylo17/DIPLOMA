@@ -5,7 +5,7 @@ import { mockApi } from "@/test/api";
 import graph from "@/test/fixtures/lineage.json";
 import impact from "@/test/fixtures/lineage_impact.json";
 import { renderApp } from "@/test/render";
-import { layout, NODE } from "./layout";
+import { layout, neighbour, NODE } from "./layout";
 
 const lineage = graph as unknown as LineageResponse;
 const impacted = impact as unknown as LineageResponse;
@@ -111,5 +111,48 @@ describe("Data Lineage & Schema page", () => {
       (n) => n.id !== table.id && !impacted.impacted.includes(n.id),
     );
     expect(await node(unrelated?.id ?? "")).toHaveAttribute("data-state", "dimmed");
+  });
+});
+
+describe("the graph by keyboard", () => {
+  const { nodes } = layout(lineage.nodes, lineage.edges);
+
+  it("leads the arrow keys inside a column, to the next column and to both ends", () => {
+    const [first] = nodes;
+    if (!first) throw new Error("no nodes");
+    const right = nodes.find((p) => p.node.id === neighbour(nodes, first.node.id, "ArrowRight"));
+    expect(right?.x).toBeGreaterThan(first.x);
+    expect(neighbour(nodes, right?.node.id ?? "", "ArrowLeft")).toBeTruthy();
+    const below = nodes.find((p) => p.node.id === neighbour(nodes, first.node.id, "ArrowDown"));
+    expect(below?.x).toBe(first.x);
+    expect(neighbour(nodes, below?.node.id ?? "", "ArrowUp")).toBe(first.node.id);
+    expect(neighbour(nodes, first.node.id, "ArrowUp")).toBeNull();
+    expect(neighbour(nodes, first.node.id, "ArrowLeft")).toBeNull();
+    expect(neighbour(nodes, first.node.id, "End")).toBe(nodes.at(-1)?.node.id);
+    expect(neighbour(nodes, first.node.id, "Enter")).toBeNull();
+    // Every node is reached by the arrows from the first one.
+    const seen = new Set([first.node.id]);
+    for (const id of seen) {
+      for (const key of ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"]) {
+        const next = neighbour(nodes, id, key);
+        if (next) seen.add(next);
+      }
+    }
+    expect(seen.size).toBe(nodes.length);
+  });
+
+  it("is one stop of the Tab key, and the stop follows the arrows", async () => {
+    serve();
+    const user = userEvent.setup();
+    renderApp("/lineage");
+    const first = await node(nodes[0]?.node.id ?? "");
+    const stops = () =>
+      screen.getAllByTestId(/^lineage-node-/).filter((n) => n.getAttribute("tabindex") === "0");
+    expect(stops()).toEqual([first]);
+    first.focus();
+    await user.keyboard("{ArrowRight}");
+    const next = await node(neighbour(nodes, nodes[0]?.node.id ?? "", "ArrowRight") ?? "");
+    expect(next).toHaveFocus();
+    expect(stops()).toEqual([next]);
   });
 });

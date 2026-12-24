@@ -206,6 +206,9 @@ export const hatchOf = (reliability: SurfaceCell["reliability"]): Hatch =>
       ? "cross"
       : "diagonal";
 
+/** Lines of the hatching: dark on every fill, at least 3:1 (WCAG 1.4.11). */
+export const HATCH = color.ink;
+
 export type Segment = [number, number, number, number];
 
 /** Hatching of a `w` by `h` box, cut at its edges: diagonal lines, and the other way for a cross. */
@@ -229,17 +232,18 @@ const pathOf = (segments: Segment[], x: number, y: number) =>
   segments.map(([x0, y0, x1, y1]) => `M${x + x0} ${y + y0}L${x + x1} ${y + y1}`).join("");
 
 /**
- * What the page says about a cell, in words. Safety always refers to one output of the profile
+ * What the page says about a cell, in words. A cell is one point estimate, so it never says "safe":
+ * next to the break-even line the simulator gives a loss almost as often as a gain. The verdict refers to one output of the profile
  * (`surface.output`), whichever outcome the map shows, so the sentence names it.
  */
 export function reading(cell: SurfaceCell, output: string): string {
   if (cell.reliability === "in_observed_range") {
-    return cell.safe ? `Safe: no loss in ${output}` : `Loss in ${output}`;
+    return `${cell.safe ? "No loss" : "Loss"} in ${output} at the point estimate`;
   }
   return {
-    unidentified_elasticity: "Not claimed safe: reaction not measured",
-    extrapolated: "Not claimed safe: outside the changes seen",
-    reaction_ignored: "Not claimed safe: reaction switched off",
+    unidentified_elasticity: "Not counted: reaction not measured",
+    extrapolated: "Not counted: outside the changes seen",
+    reaction_ignored: "Not counted: reaction switched off",
   }[cell.reliability];
 }
 
@@ -422,12 +426,8 @@ export function surfaceOption(view: SurfaceView): ChartOption {
                       shape: { pathData: pathOf(lines, x, y) },
                       style: {
                         fill: "none",
-                        stroke:
-                          cell.reliability === "unidentified_elasticity"
-                            ? color.ink
-                            : color.warning,
+                        stroke: HATCH,
                         lineWidth: 1,
-                        opacity: 0.75,
                       },
                     },
                   ]

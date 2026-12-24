@@ -103,6 +103,14 @@ def open_readonly(settings: Settings, path: Path) -> duckdb.DuckDBPyConnection:
         except (duckdb.Error, ApiError) as exc:
             last = exc
             time.sleep(0.05 * (attempt + 1))
+        except OSError as exc:  # the database file has its own check; this is the work directory
+            log.error("cannot use the DuckDB work directory", extra={"error": str(exc)})
+            raise ApiError(
+                503,
+                "data_unavailable",
+                "The work directory of the database cannot be used. Check KPITREE_DUCKDB_TEMP_DIR.",
+                headers={"Retry-After": "5"},
+            ) from exc
     if isinstance(last, ApiError):
         raise last
     log.warning("cannot open the analytic database", extra={"error": str(last)})

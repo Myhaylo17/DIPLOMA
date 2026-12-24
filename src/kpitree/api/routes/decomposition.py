@@ -163,12 +163,14 @@ class DriverGroupOut(BaseModel):
 class DriverOut(BaseModel):
     """A factor (or the entry/exit term) ranked by the size of its total effect.
 
-    An accounting split of the change, not evidence of a cause.
+    An accounting split of the change, not evidence of a cause. `shared`: the factor has one value
+    for the whole selection, so it cannot be located and has no `groups`.
     """
 
     id: str
     label: str
     kind: Literal["factor", "entry_exit"]
+    shared: bool
     effect: Num
     groups: list[DriverGroupOut]
 
@@ -432,6 +434,7 @@ def _driver_out(cat: Catalog, driver: Driver, keys: KeyMaker) -> DriverOut:
         id=driver.id,
         label=cat.registry.factors[driver.id].label if is_factor else "Entry/Exit",
         kind="factor" if is_factor else "entry_exit",
+        shared=driver.shared,
         effect=keys.num(driver.effect, f"step.{driver.id}"),
         groups=groups,
     )
@@ -555,7 +558,7 @@ def build_decomposition(
         tree=tree,
         segments=segments,
         by_dimension=breakdowns,
-        drivers=[_driver_out(cat, d, keys) for d in rank_drivers(res)],
+        drivers=[_driver_out(cat, d, keys) for d in rank_drivers(res, cat.shared_factors)],
         notices=notices_out(list(res.notices)),
     )
 
@@ -908,7 +911,7 @@ def _describe(
         if parts[2] == "fx":
             return (
                 f"{reg.factors[parts[3]].label} effect of segment {_seg_text(cat, key)}",
-                LMDI_FORMULA,
+                LMDI_FORMULA + _shared_note(cat, parts[3]),
                 [("Segment", _seg_text(cat, key))],
             )
         return (
@@ -922,7 +925,8 @@ def _describe(
         what = ".".join(parts[3:])
         return (
             f"{cat.profile.dimensions[dim].label} {value}: {what}",
-            "LMDI is additive over segments: the sum of the segment effects",
+            "LMDI is additive over segments: the sum of the segment effects"
+            + _shared_note(cat, parts[-1]),
             [(cat.profile.dimensions[dim].label, value)],
         )
     if head == "drv":
@@ -938,7 +942,11 @@ def _describe_driver(
     factor = "Entry/Exit" if fid == ENTRY_EXIT else cat.registry.factors[fid].label
     where = cat.profile.dimensions[dim]
     group = next(
-        g for d in rank_drivers(res) if d.id == fid for g in d.groups if g.dimension == dim
+        g
+        for d in rank_drivers(res, cat.shared_factors)
+        if d.id == fid
+        for g in d.groups
+        if g.dimension == dim
     )
     additive = "E(v) = Σ of the segment effects with this value (LMDI is additive over segments)"
     reading = "Reading: an accounting split of the change, not evidence of a cause"
@@ -977,6 +985,16 @@ def _describe_driver(
         f"{factor} effect on {label}: {where.label} {text}",
         f"{additive}. {reading}",
         inputs,
+    )
+
+
+def _shared_note(cat: Catalog, factor: str) -> str:
+    """What a segment's part of a factor with one value for the whole selection means (A-053)."""
+    if factor not in cat.shared_factors:
+        return ""
+    return (
+        ". This factor has one value for the whole selection: the part of a segment follows its "
+        "size and does not show where the factor changed"
     )
 
 

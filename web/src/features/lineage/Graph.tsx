@@ -18,7 +18,7 @@ import { FlowViewport } from "@/components/FlowViewport";
 import { cn } from "@/lib/utils";
 import { color } from "@/theme/tokens";
 import { type Badge, type Status, STATUS_WORDS } from "./blast";
-import { HEADER, layout, LAYERS, type LineageNode, NODE } from "./layout";
+import { HEADER, layout, LAYERS, type LineageNode, neighbour, NODE } from "./layout";
 
 /** `idle` to `dimmed` come from a chosen node, the four statuses from the selected rules. */
 export type State = "idle" | "selected" | "related" | "impacted" | "dimmed" | Status;
@@ -36,7 +36,10 @@ export type EdgeKind = "plain" | "lit" | "blast";
 interface TableData extends Record<string, unknown> {
   node: LineageNode;
   view: NodeView;
+  /** The one node that Tab reaches; the arrow keys move on from it. */
+  reachable: boolean;
   onSelect: (id: string) => void;
+  onMove: (id: string, key: string) => boolean;
 }
 type TableNode = Node<TableData, "table">;
 type HeaderNode = Node<{ title: string }, "header">;
@@ -66,7 +69,7 @@ const ACCENT: Record<string, string> = {
 };
 
 function TableNodeView({ data }: NodeProps<TableNode>) {
-  const { node, view, onSelect } = data;
+  const { node, view, reachable, onSelect, onMove } = data;
   const { state, chosen, badge } = view;
   const faded = state === "dimmed" || state === "unaffected";
   return (
@@ -74,9 +77,14 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
       type="button"
       data-testid={`lineage-node-${node.id}`}
       data-state={state}
+      data-node={node.id}
       aria-pressed={chosen}
+      tabIndex={reachable ? 0 : -1}
       onClick={() => {
         onSelect(node.id);
+      }}
+      onKeyDown={(event) => {
+        if (onMove(node.id, event.key)) event.preventDefault();
       }}
       className={cn(
         // React Flow switches pointer events off for nodes that cannot be dragged or selected.
@@ -164,6 +172,20 @@ export function Graph({ data, viewOf, edgeOf, dimming, focus, onSelect }: GraphP
   }, []);
 
   const placed = useMemo(() => layout(data.nodes, data.edges), [data]);
+  const [current, setCurrent] = useState<string | null>(null);
+  const known = placed.nodes.some((p) => p.node.id === current);
+  const reachable = known ? current : (placed.nodes[0]?.node.id ?? null);
+  const move = (id: string, key: string): boolean => {
+    const next = neighbour(placed.nodes, id, key);
+    if (next === null) return false;
+    setCurrent(next);
+    host.current?.querySelector<HTMLElement>(`[data-node="${CSS.escape(next)}"]`)?.focus();
+    return true;
+  };
+  const select = (id: string) => {
+    setCurrent(id);
+    onSelect(id);
+  };
   const focusKey = focus.join("|");
   const fit = useMemo<FitViewOptions>(() => {
     if (focusKey === "") return FIT;
@@ -183,7 +205,13 @@ export function Graph({ data, viewOf, edgeOf, dimming, focus, onSelect }: GraphP
       id: node.id,
       type: "table",
       position: { x, y },
-      data: { node, view: viewOf(node.id), onSelect },
+      data: {
+        node,
+        view: viewOf(node.id),
+        reachable: node.id === reachable,
+        onSelect: select,
+        onMove: move,
+      },
     })),
   ];
   const column = new Map(placed.nodes.map((p) => [p.node.id, p.x]));
@@ -222,7 +250,7 @@ export function Graph({ data, viewOf, edgeOf, dimming, focus, onSelect }: GraphP
       ref={host}
       data-testid="lineage-graph"
       role="group"
-      aria-label={`Lineage graph of ${data.nodes.length} tables and metrics`}
+      aria-label={`Lineage graph of ${data.nodes.length} tables and metrics. Arrow keys move between them.`}
       className="relative overflow-hidden rounded-b-card"
       style={{ height: Math.min(Math.max(placed.size.height + 40, 420), 640) }}
     >

@@ -353,6 +353,9 @@
             "title": "Months",
             "type": "array"
           },
+          "months_expected": {
+            "$ref": "#/components/schemas/Num"
+          },
           "months_inside": {
             "$ref": "#/components/schemas/Num"
           },
@@ -410,6 +413,7 @@
           "wape_cells",
           "bias",
           "months_inside",
+          "months_expected",
           "months"
         ],
         "title": "BacktestOutcomeOut",
@@ -1391,7 +1395,7 @@
         "type": "object"
       },
       "ConcentrationNodeOut": {
-        "description": "A node of the hierarchy. `base` and `comparison` are those of the segments under it, so\nevery factor repeats the totals; `effect` and `share` add up to the parent's.",
+        "description": "A node of the hierarchy. `base` and `comparison` are those of the segments under it, so\nevery factor repeats the totals; `effect` and `share` add up to the parent's. A factor with one\nvalue for the whole selection (`FactorOut.shared`) has no nodes below it.",
         "properties": {
           "base": {
             "$ref": "#/components/schemas/Num"
@@ -1683,7 +1687,8 @@
               "localized",
               "systemic",
               "no_change",
-              "too_few_segments"
+              "too_few_segments",
+              "shared_factor"
             ],
             "title": "Verdict",
             "type": "string"
@@ -2062,7 +2067,7 @@
         "type": "object"
       },
       "DriverOut": {
-        "description": "A factor (or the entry/exit term) ranked by the size of its total effect.\n\nAn accounting split of the change, not evidence of a cause.",
+        "description": "A factor (or the entry/exit term) ranked by the size of its total effect.\n\nAn accounting split of the change, not evidence of a cause. `shared`: the factor has one value\nfor the whole selection, so it cannot be located and has no `groups`.",
         "properties": {
           "effect": {
             "$ref": "#/components/schemas/Num"
@@ -2089,12 +2094,17 @@
           "label": {
             "title": "Label",
             "type": "string"
+          },
+          "shared": {
+            "title": "Shared",
+            "type": "boolean"
           }
         },
         "required": [
           "id",
           "label",
           "kind",
+          "shared",
           "effect",
           "groups"
         ],
@@ -2400,7 +2410,7 @@
         "type": "object"
       },
       "FactorOut": {
-        "description": "A factor of the KPI tree.",
+        "description": "A factor of the KPI tree. `shared`: one value for the whole selection, so its effect cannot\nbe located in a segment.",
         "properties": {
           "description": {
             "title": "Description",
@@ -2418,6 +2428,10 @@
             "title": "Label",
             "type": "string"
           },
+          "shared": {
+            "title": "Shared",
+            "type": "boolean"
+          },
           "symbol": {
             "title": "Symbol",
             "type": "string"
@@ -2428,7 +2442,8 @@
           "label",
           "symbol",
           "description",
-          "formula"
+          "formula",
+          "shared"
         ],
         "title": "FactorOut",
         "type": "object"

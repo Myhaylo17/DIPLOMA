@@ -206,3 +206,16 @@ def test_a_result_saved_before_unmeasured_is_still_readable_and_listed(
         assert [s["name"] for s in listed] == ["A"]
         assert listed[0]["result"] is not None and listed[0]["result"]["unmeasured"] is None
         assert listed[0]["result"]["robustness"] != []
+
+
+def _codes(client: TestClient, levers: dict[str, Any]) -> set[str]:
+    return {n["code"] for n in _post(client, {"levers": levers})["notices"]}
+
+
+def test_levers_that_nothing_checks_are_named(client: TestClient) -> None:
+    """Audit A1-03: a smaller fleet looked like free profit without a word."""
+    assert {"no_observed_range", "capacity_keeps_demand"} <= _codes(client, {"fleet": {"*": -0.3}})
+    demand = _codes(client, {"demand": {"*": 0.1}})
+    assert "no_observed_range" in demand and "capacity_keeps_demand" not in demand
+    for quiet in ({}, {"price": {"SUV": 0.05}}, {"fleet": {"*": 0.0}}):
+        assert not {"no_observed_range", "capacity_keeps_demand"} & _codes(client, quiet)

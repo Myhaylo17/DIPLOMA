@@ -348,6 +348,8 @@ def build_pit(
         for j, m in enumerate(res.moves)
     ]
     notices: list[Notice] = []
+    if not res.cells:
+        notices.append(Notice("no_data", "No rows match the period and filters."))
     if float(sum(res.unmatched_quantity)) > 0:
         notices.append(
             Notice("unmatched_quantity", "Some records have no current version to value them at.")

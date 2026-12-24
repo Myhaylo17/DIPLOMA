@@ -6,6 +6,6 @@ import { cn } from "@/lib/utils";
  */
 export const controlTrigger = (active: boolean): string =>
   cn(
-    "inline-flex h-8 items-center gap-2 rounded border bg-surface px-2.5 text-sm hover:bg-accent-tint data-[state=open]:border-accent data-[state=open]:bg-accent-tint",
+    "inline-flex min-h-8 max-w-full items-center gap-2 rounded border bg-surface px-2.5 text-sm hover:bg-accent-tint data-[state=open]:border-accent data-[state=open]:bg-accent-tint",
     active ? "border-accent" : "border-line-strong/60",
   );

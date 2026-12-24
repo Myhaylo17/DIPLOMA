@@ -10,6 +10,9 @@ Size of a segment is ``sum_c |V0_c|`` over the components of the metric (revenue
 profit, ``|V0|`` for a product metric); its weight in the concentration is ``sum_c (|V0_c| +
 |V1_c|)``. A segment with no value in either period is not a segment of the selection; one with
 size 0 (it entered) counts in the concentration and in the tree but has no area to draw.
+
+A factor with one value for the whole selection (capacity, utilization, volume) has no place: its
+node is not split and its scope says ``shared_factor`` instead of a verdict (A-053).
 """
 
 from __future__ import annotations
@@ -150,9 +153,11 @@ def _scope(
     chosen: NDArray[np.bool_],
     res: DecompositionResult,
     tolerance: float,
+    *,
+    shared: bool = False,
 ) -> Scope:
     e, w = effects[chosen], weight[chosen]
-    found = concentration(e, w, tolerance)
+    found = concentration(e, w, tolerance, shared=shared)
     positions = np.flatnonzero(chosen)
     total_weight = float(w.sum())
     top = tuple(
@@ -194,6 +199,7 @@ def concentrate(
         v1=r.v1,
         size=size,
         tolerance=exact,
+        whole=catalog.shared_factors,
     )
     dimensions = catalog.profile.dimensions
     views = []
@@ -238,8 +244,18 @@ def concentrate(
     ]
     for k, f in enumerate(r.factors):
         scopes.append(
-            _scope(f, reg.factors[f].label, r.effects[:, k], weight, chosen, res, tolerance)
+            _scope(
+                f,
+                reg.factors[f].label,
+                r.effects[:, k],
+                weight,
+                chosen,
+                res,
+                tolerance,
+                shared=reg.factors[f].shared,
+            )
         )
+    shared = [s.label for s in scopes if s.concentration.verdict == "shared_factor"]
     not_drawn = int(entered.sum())
     notices = [
         *res.notices,
@@ -251,6 +267,15 @@ def concentrate(
             "not a test.",
         ),
     ]
+    if shared:
+        notices.append(
+            Notice(
+                "shared_factors",
+                f"One value for the whole selection: {', '.join(shared)}. The decomposition cannot "
+                "say in which segment such a factor changed. Filter by a value to see it there.",
+                {"factors": shared},
+            )
+        )
     if not_drawn:
         notices.append(
             Notice(

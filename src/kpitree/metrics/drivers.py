@@ -10,11 +10,14 @@ LMDI is additive over segments, so ``Σ_v E(v, f)`` equals the factor total. Val
 defined when rises and falls offset each other and the total is near zero.
 
 The ranking is an accounting split of the change, not evidence of a cause.
+
+A factor with one value for the whole selection (capacity, utilization, volume) gets no ranking of
+values: its effect in a segment only follows the size of the segment (A-053).
 """
 
 from __future__ import annotations
 
-from collections.abc import Mapping
+from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
 from kpitree.metrics.decomposition import DecompositionResult
@@ -66,11 +69,15 @@ class DriverGroup:
 
 @dataclass(frozen=True)
 class Driver:
-    """A factor (or the entry/exit term) with its total effect and its ranked groups."""
+    """A factor (or the entry/exit term) with its total effect and its ranked groups.
+
+    ``shared``: the factor has one value for the whole selection, so there are no groups.
+    """
 
     id: str
     effect: float
     groups: tuple[DriverGroup, ...]
+    shared: bool = False
 
 
 def rank_values(effects: Mapping[str, float], dimension: str, tolerance: float) -> DriverGroup:
@@ -86,8 +93,10 @@ def rank_values(effects: Mapping[str, float], dimension: str, tolerance: float) 
     )
 
 
-def rank_drivers(res: DecompositionResult) -> tuple[Driver, ...]:
+def rank_drivers(res: DecompositionResult, shared: Collection[str]) -> tuple[Driver, ...]:
     """Factors by the absolute size of their total effect, the entry/exit term last.
+
+    ``shared`` names the factors that must not be ranked by value (``Catalog.shared_factors``).
 
     A factor that moved nothing is left out. A dimension with one value in the selection has
     nothing to rank and gives no group.
@@ -106,6 +115,9 @@ def rank_drivers(res: DecompositionResult) -> tuple[Driver, ...]:
         }
         if abs(totals[fid]) <= tolerance and not any(g.values for g in ranked.values()):
             continue
-        groups = tuple(g for d, g in ranked.items() if len(tables[d]) > 1 and g.values)
-        out.append(Driver(fid, totals[fid], groups))
+        one_value = fid in shared
+        groups = tuple(
+            g for d, g in ranked.items() if len(tables[d]) > 1 and g.values and not one_value
+        )
+        out.append(Driver(fid, totals[fid], groups, one_value))
     return tuple(out)

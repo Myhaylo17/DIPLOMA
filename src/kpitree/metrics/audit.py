@@ -23,6 +23,9 @@ from kpitree.metrics.sql import (
     audit_moves_query,
     audit_query,
     audit_timeline_query,
+    check_coverage,
+    coverage_query,
+    grain_for,
 )
 
 
@@ -112,8 +115,11 @@ def pit_audit(
     """Run one PIT audit of the profile over ``period``.
 
     Raises:
-        RequestError: for an unknown audit or filter.
+        RequestError: for an unknown audit or filter, or a period outside the data.
     """
+    grain, table = grain_for(catalog, [period])
+    first, last = con.execute(coverage_query(table).sql).fetchall()[0]
+    check_coverage(grain, first, last, [period])
     query = audit_query(catalog, audit_id, period, filters or {})
     rows = con.execute(query.sql, dict(query.params)).fetchall()
     a = catalog.profile.audit[audit_id]

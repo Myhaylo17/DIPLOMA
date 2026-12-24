@@ -70,6 +70,7 @@ class BacktestOutcomeOut(BaseModel):
     wape_cells: Num | None
     bias: Num | None
     months_inside: Num
+    months_expected: Num  # with the nominal coverage of the interval
     months: list[BacktestMonthOut]
 
 
@@ -202,6 +203,7 @@ def _outcome_out(o: OutcomeRow, keys: KeyMaker) -> BacktestOutcomeOut:
         wape_cells=keys.opt(o.wape_cells, f"{name}.wape_cells"),
         bias=keys.opt(o.bias, f"{name}.bias"),
         months_inside=keys.num(o.months_inside, f"{name}.months_inside"),
+        months_expected=keys.num(o.months_expected, f"{name}.months_expected"),
         months=[
             BacktestMonthOut(
                 month=m.month,
@@ -331,6 +333,7 @@ _ERRORS = {
     "bias": "(Σ forecast - Σ actual) / |Σ actual|; positive means the forecast was too high.",
     "months_inside": "Months whose actual value lies in the 90 % interval [P5, P95] of the "
     "forecast.",
+    "months_expected": "0.9 · number of months: how many a 90 % interval should hold on average.",
 }
 INTERVAL = (
     "percentile of the monthly total over the Monte Carlo draws. A draw takes ε from a normal "
@@ -346,7 +349,7 @@ def _unit(node: str) -> str:
         return "elasticity"
     if parts[0] == "lever" or parts[-1] in _SHARE_TAILS:
         return "share"
-    return "count" if parts[-1] == "months_inside" else "money"
+    return "count" if parts[-1] in ("months_inside", "months_expected") else "money"
 
 
 def _formula(node: str) -> str:

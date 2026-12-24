@@ -82,3 +82,28 @@ export function layout(nodes: LineageNode[], edges: LineageEdge[]): Layout {
     },
   };
 }
+
+/**
+ * The node an arrow key leads to: up and down inside a column, left and right to the nearest node
+ * of the next column, Home and End to the first and the last. `null` when there is none.
+ */
+export function neighbour(nodes: readonly Placed[], id: string, key: string): string | null {
+  const from = nodes.find((p) => p.node.id === id);
+  if (!from) return null;
+  if (key === "Home") return nodes[0]?.node.id ?? null;
+  if (key === "End") return nodes.at(-1)?.node.id ?? null;
+  const vertical = key === "ArrowUp" || key === "ArrowDown";
+  if (!vertical && key !== "ArrowLeft" && key !== "ArrowRight") return null;
+  const sign = key === "ArrowDown" || key === "ArrowRight" ? 1 : -1;
+  const axis = vertical ? "y" : "x";
+  const ahead = nodes.filter(
+    (p) => sign * (p[axis] - from[axis]) > 0 && (!vertical || p.x === from.x),
+  );
+  // The nearest column or row first, then the node that stands closest in height.
+  const [first] = ahead.sort(
+    (a, b) =>
+      Math.abs(a[axis] - from[axis]) - Math.abs(b[axis] - from[axis]) ||
+      Math.abs(a.y - from.y) - Math.abs(b.y - from.y),
+  );
+  return first?.node.id ?? null;
+}

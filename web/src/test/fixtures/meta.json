@@ -100,49 +100,56 @@
       "label": "Capacity",
       "symbol": "A",
       "description": "Available vehicle-days in the period, summed over the selected segments.",
-      "formula": "A = Σ available_days"
+      "formula": "A = Σ available_days",
+      "shared": true
     },
     {
       "id": "utilization",
       "label": "Utilization",
       "symbol": "U",
       "description": "Rented days divided by available days (operational utilization, A-016).",
-      "formula": "U = Σ rented_days / Σ available_days"
+      "formula": "U = Σ rented_days / Σ available_days",
+      "shared": true
     },
     {
       "id": "demand_mix",
       "label": "Demand mix",
       "symbol": "S_i",
       "description": "Segment share of rented days (structure of demand).",
-      "formula": "S_i = rented_days / Σ rented_days"
+      "formula": "S_i = rented_days / Σ rented_days",
+      "shared": false
     },
     {
       "id": "price",
       "label": "Price",
       "symbol": "P_i",
       "description": "Revenue per rented day in the segment.",
-      "formula": "P_i = revenue / rented_days"
+      "formula": "P_i = revenue / rented_days",
+      "shared": false
     },
     {
       "id": "variable_rate",
       "label": "Variable cost rate",
       "symbol": "c_i",
       "description": "Variable costs per rented day in the segment.",
-      "formula": "c_i = variable_costs / rented_days"
+      "formula": "c_i = variable_costs / rented_days",
+      "shared": false
     },
     {
       "id": "fleet_mix",
       "label": "Fleet mix",
       "symbol": "a_i",
       "description": "Segment share of available days (structure of the fleet).",
-      "formula": "a_i = available_days / Σ available_days"
+      "formula": "a_i = available_days / Σ available_days",
+      "shared": false
     },
     {
       "id": "overhead_rate",
       "label": "Overhead rate",
       "symbol": "f_i",
       "description": "Fixed costs per available day in the segment.",
-      "formula": "f_i = fixed_costs / available_days"
+      "formula": "f_i = fixed_costs / available_days",
+      "shared": false
     }
   ],
   "tree": [

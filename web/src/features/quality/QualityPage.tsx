@@ -51,13 +51,13 @@ function HealthLine({ data }: { data: QualitySummary }) {
   // The scale starts at 90%: every realistic score and the target fit into the last tenth.
   const at = (v: number) => `${Math.max(0, Math.min(1, (v - 0.9) / 0.1)) * 100}%`;
   return (
-    <div className="grid gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <section
         aria-label="Data Health"
         className="panel rounded-card border border-line bg-surface p-4"
       >
         <h2 className="text-sm text-ink-muted">Data Health</h2>
-        <div className="mt-1 flex items-baseline gap-3">
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
           <Num
             num={health.score}
             text={score === null ? EMPTY : percent(score, { digits: 2 })}

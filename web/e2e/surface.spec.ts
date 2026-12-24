@@ -77,7 +77,7 @@ test("the map is accessible, has its legend and a table with the same cells", as
   const surface = await openMap(page);
   const legend = zone(page).getByRole("list", { name: "Legend" });
   await expect(legend).toContainText("Break-even");
-  await expect(legend).toContainText("not claimed safe");
+  await expect(legend).toContainText("not counted");
   await expect(zone(page).getByRole("status")).toBeAttached();
   await showTable(page);
   await expect(zone(page).getByRole("button", { name: /^Set levers/ })).toHaveCount(

@@ -76,6 +76,10 @@
         "value": 3,
         "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.months_inside"
       },
+      "months_expected": {
+        "value": 10.8,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=revenue.months_expected"
+      },
       "months": [
         {
           "month": "2025-01-01",
@@ -394,6 +398,10 @@
       "months_inside": {
         "value": 4,
         "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.months_inside"
+      },
+      "months_expected": {
+        "value": 10.8,
+        "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.months_expected"
       },
       "months": [
         {
@@ -1060,6 +1068,11 @@
     {
       "code": "interval_scope",
       "message": "The 90 % interval covers the elasticity and monthly noise, not a change of the market.",
+      "context": {}
+    },
+    {
+      "code": "frozen_cost_rates",
+      "message": "The forecast keeps the cost rates of the base: only prices and capacity are replayed. What the rates did since then is the term 'Cost rates' of the error.",
       "context": {}
     },
     {

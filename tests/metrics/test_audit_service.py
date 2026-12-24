@@ -180,6 +180,8 @@ def test_a_vehicle_that_left_the_fleet_keeps_its_last_keys(catalog: Catalog) -> 
         "(1, 'ECON', 'BR02', '2025-02-05', 'completed', 40, 1), "
         "(1, 'ECON', 'BR02', '2025-02-06', 'cancelled', 999, 9)"
     )
+    con.execute("CREATE TABLE gold_kpi_agg (period DATE)")
+    con.execute("INSERT INTO gold_kpi_agg VALUES ('2025-01-01'), ('2025-02-01')")
     period = Period(date(2025, 1, 1), date(2025, 3, 1))
     result = pit_audit(con, catalog, "fleet", period)
     assert result.by("branch") == {"BR01": (100.0, 0.0), "BR02": (40.0, 140.0)}
