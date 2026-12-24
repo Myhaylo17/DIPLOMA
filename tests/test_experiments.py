@@ -42,8 +42,13 @@ def test_e1_maps_every_scored_event() -> None:
         "G1": {"class_id": "SUV", "branches": ["BR01"]},
         "G2": {"branch": ["BR01"]},
         "G3": {"branch": ["BR03"]},
+        "G4": {"demand_multipliers": {"SUV": 1.2, "ECON": 0.95}},
         "G6": {"class_id": "PREM", "branches": ["BR03"]},
     }
     assert [c.event for c in e1.cases(events)] == ["G1", "G2", "G3", "G4", "G6", "G7"]
+    places = {c.event: c.places for c in e1.cases(events)}
+    assert places["G1"] == {"class": ["SUV"], "branch": ["BR01"]}
+    assert places["G4"] == {"class": ["ECON", "SUV"]}
+    assert places["G7"] == {}  # the cost shock is planted everywhere
     assert e1.previous_month(date(2024, 1, 1)) == date(2023, 12, 1)
     assert e1.previous_month(date(2024, 8, 1)) == date(2024, 7, 1)

@@ -69,7 +69,7 @@ def test_quality_scores_are_shares(client: TestClient) -> None:
 
 @pytest.mark.parametrize("metric", ["revenue", "profit"])
 def test_decomposition_and_method_units(client: TestClient, metric: str) -> None:
-    shares = {"change_pct", "share_of_change", "share_of_parent"}
+    shares = {"change_pct", "share_of_change", "share_of_parent", "share"}
     plain = {"relative_residual", "order_spread"}
 
     def unit(p: Path) -> Unit:

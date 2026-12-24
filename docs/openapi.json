@@ -366,6 +366,13 @@
             "title": "Data Version",
             "type": "string"
           },
+          "drivers": {
+            "items": {
+              "$ref": "#/components/schemas/DriverOut"
+            },
+            "title": "Drivers",
+            "type": "array"
+          },
           "grain": {
             "title": "Grain",
             "type": "string"
@@ -450,6 +457,7 @@
           "tree",
           "segments",
           "by_dimension",
+          "drivers",
           "notices"
         ],
         "title": "DecompositionResponse",
@@ -553,6 +561,114 @@
           "effects"
         ],
         "title": "DimensionRow",
+        "type": "object"
+      },
+      "DriverGroupOut": {
+        "description": "Where a factor moved, by one dimension: rises and falls of all values, the largest values\nand the net effect of the values that are not listed (``null`` when all are).",
+        "properties": {
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "falls": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "other": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rises": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "values": {
+            "items": {
+              "$ref": "#/components/schemas/DriverValueOut"
+            },
+            "title": "Values",
+            "type": "array"
+          }
+        },
+        "required": [
+          "dimension",
+          "label",
+          "rises",
+          "falls",
+          "values",
+          "other"
+        ],
+        "title": "DriverGroupOut",
+        "type": "object"
+      },
+      "DriverOut": {
+        "description": "A factor (or the entry/exit term) ranked by the size of its total effect.\n\nAn accounting split of the change, not evidence of a cause.",
+        "properties": {
+          "effect": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/DriverGroupOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "factor",
+              "entry_exit"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "kind",
+          "effect",
+          "groups"
+        ],
+        "title": "DriverOut",
+        "type": "object"
+      },
+      "DriverValueOut": {
+        "description": "A value of a dimension with its effect on one factor and its share of the gross movement.",
+        "properties": {
+          "effect": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "share": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "effect",
+          "share"
+        ],
+        "title": "DriverValueOut",
         "type": "object"
       },
       "ElasticityOut": {
@@ -4164,7 +4280,7 @@
     },
     "/api/v1/decomposition": {
       "get": {
-        "description": "LMDI decomposition of a metric between P0 `[base_from, base_to)` and P1\n`[period_from, period_to)`: waterfall steps (residual 0.00), tree nodes and segment tables.\n\nWithout dates P1 is the last complete month and P0 the month before it.",
+        "description": "LMDI decomposition of a metric between P0 `[base_from, base_to)` and P1\n`[period_from, period_to)`: waterfall steps (residual 0.00), tree nodes, segment tables and\nthe ranked change drivers.\n\nWithout dates P1 is the last complete month and P0 the month before it.",
         "operationId": "decomposition",
         "parameters": [
           {

@@ -24,6 +24,7 @@ const SCREEN_LIST: Screen[] = [
     url: "/",
     proves: async (page) => {
       await expect(page.getByRole("img", { name: /per week for both periods/ })).toBeVisible();
+      await expect(page.getByRole("link", { name: "See all change drivers" })).toBeVisible();
     },
   },
   {
@@ -33,6 +34,8 @@ const SCREEN_LIST: Screen[] = [
       await expect(page.getByTestId("residual")).toHaveText("Residual: 0.00 ₴");
       await expect(page.getByTestId("kpi-tree")).toBeVisible();
       await expect(page.locator("[data-testid^=tree-node-]").first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "What changed" })).toBeVisible();
+      await expect(page.getByRole("button", { name: /^Filter by / }).first()).toBeVisible();
     },
   },
   {

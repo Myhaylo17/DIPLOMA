@@ -174,3 +174,47 @@ def test_explain_compare_and_bad_keys(client: TestClient) -> None:
     ]:
         r = client.get(f"{API}/lineage/explain/{bad}")
         assert (r.status_code, r.json()["code"]) == (status, code), bad
+
+
+@pytest.mark.parametrize("metric", ["revenue", "profit"])
+def test_drivers_split_every_factor_without_a_rest(client: TestClient, metric: str) -> None:
+    body = _get(client, "/decomposition", metric_id=metric, **_periods(client))
+    steps = {s["id"]: s["value"]["value"] for s in body["steps"]}
+    sizes = [abs(d["effect"]["value"]) for d in body["drivers"] if d["kind"] == "factor"]
+    assert sizes == sorted(sizes, reverse=True) and sizes
+    for d in body["drivers"]:
+        assert d["effect"]["value"] == pytest.approx(steps[d["id"]])
+        for g in d["groups"]:
+            listed = sum(v["effect"]["value"] for v in g["values"])
+            rest = g["other"]["value"] if g["other"] else 0.0
+            assert listed + rest == pytest.approx(d["effect"]["value"], abs=0.005)
+            assert g["rises"]["value"] + g["falls"]["value"] == pytest.approx(
+                d["effect"]["value"], abs=0.005
+            )
+
+
+def test_every_driver_number_explains_itself(client: TestClient) -> None:
+    body = _get(client, "/decomposition", metric_id="profit", **_periods(client))
+    nums = []
+    for d in body["drivers"]:
+        nums.append(d["effect"])
+        for g in d["groups"]:
+            nums += [g["rises"], g["falls"], *([g["other"]] if g["other"] else [])]
+            nums += [n for v in g["values"] for n in (v["effect"], v["share"])]
+    assert len(nums) > 20
+    for num in nums:
+        e = _get(client, f"/lineage/explain/{num['explain_key']}")
+        assert e["value"] == pytest.approx(num["value"], abs=1e-9)
+        assert e["formula"] and e["title"] and e["queries"]
+
+
+def test_a_dimension_filtered_to_one_value_is_not_ranked(client: TestClient) -> None:
+    flt = json.dumps({"class": ["SUV"]})
+    body = _get(client, "/decomposition", filters=flt, **_periods(client))
+    assert {g["dimension"] for d in body["drivers"] for g in d["groups"]} == {"branch"}
+
+
+def test_equal_periods_have_no_drivers(client: TestClient) -> None:
+    p = _periods(client)
+    same = {**p, "base_from": p["period_from"], "base_to": p["period_to"]}
+    assert _get(client, "/decomposition", **same)["drivers"] == []

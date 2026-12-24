@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useDecompositionQuery, useOverviewQuery } from "@/api/queries";
 import type { OverviewResponse } from "@/api/types";
+import { DriversSummary } from "@/features/decomposition/DriversPanel";
 import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
@@ -117,6 +118,26 @@ export function OverviewPage() {
       {(data) => (
         <div className="space-y-5">
           <Headline data={data} />
+          <Panel
+            title="What changed"
+            hint="The two factors with the largest effect. An accounting split, not a proof of cause."
+            actions={
+              <Link
+                to={{
+                  pathname: PAGES.tree.path,
+                  search: new URLSearchParams({ ...scope }).toString(),
+                }}
+                data-print="hide"
+                className="text-sm font-medium text-accent hover:underline"
+              >
+                See all change drivers
+              </Link>
+            }
+          >
+            <QueryState query={decomposition} height={56}>
+              {(d) => <DriversSummary data={d} />}
+            </QueryState>
+          </Panel>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
             {data.kpis.map((kpi) => (
               <KpiCard key={kpi.id} kpi={kpi} />

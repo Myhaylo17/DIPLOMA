@@ -39,6 +39,7 @@ from kpitree.metrics.compare import (
     compare_methods,
 )
 from kpitree.metrics.decomposition import DecompositionRequest, DecompositionResult, decompose
+from kpitree.metrics.drivers import ENTRY_EXIT, Driver, rank_drivers
 from kpitree.metrics.meta import TreeNode, factor_formula, metric_formula, metric_tree
 from kpitree.metrics.models import Catalog
 
@@ -127,6 +128,39 @@ class DimensionBreakdown(BaseModel):
     rows: list[DimensionRow]
 
 
+class DriverValueOut(BaseModel):
+    """A value of a dimension with its effect on one factor and its share of the gross movement."""
+
+    value: str
+    effect: Num
+    share: Num
+
+
+class DriverGroupOut(BaseModel):
+    """Where a factor moved, by one dimension: rises and falls of all values, the largest values
+    and the net effect of the values that are not listed (``null`` when all are)."""
+
+    dimension: str
+    label: str
+    rises: Num
+    falls: Num
+    values: list[DriverValueOut]
+    other: Num | None
+
+
+class DriverOut(BaseModel):
+    """A factor (or the entry/exit term) ranked by the size of its total effect.
+
+    An accounting split of the change, not evidence of a cause.
+    """
+
+    id: str
+    label: str
+    kind: Literal["factor", "entry_exit"]
+    effect: Num
+    groups: list[DriverGroupOut]
+
+
 class DecompositionResponse(BaseModel):
     """Waterfall, tree and segment tables of one metric between two periods."""
 
@@ -150,6 +184,7 @@ class DecompositionResponse(BaseModel):
     tree: list[TreeValueOut]
     segments: list[SegmentRow]
     by_dimension: list[DimensionBreakdown]
+    drivers: list[DriverOut]
     notices: list[NoticeOut]
 
 
@@ -312,6 +347,37 @@ def run_decomposition(
     return decompose(ctx.con, ctx.catalog, request)
 
 
+def _driver_out(cat: Catalog, driver: Driver, keys: KeyMaker) -> DriverOut:
+    is_factor = driver.id != ENTRY_EXIT
+    groups = []
+    for g in driver.groups:
+        node = f"drv.{driver.id}.{g.dimension}"
+        groups.append(
+            DriverGroupOut(
+                dimension=g.dimension,
+                label=cat.profile.dimensions[g.dimension].label,
+                rises=keys.num(g.rises, f"{node}.rises"),
+                falls=keys.num(g.falls, f"{node}.falls"),
+                values=[
+                    DriverValueOut(
+                        value=v.value,
+                        effect=keys.num(v.effect, f"{node}.{j}.effect"),
+                        share=keys.num(v.share, f"{node}.{j}.share"),
+                    )
+                    for j, v in enumerate(g.top)
+                ],
+                other=keys.opt(g.other, f"{node}.other"),
+            )
+        )
+    return DriverOut(
+        id=driver.id,
+        label=cat.registry.factors[driver.id].label if is_factor else "Entry/Exit",
+        kind="factor" if is_factor else "entry_exit",
+        effect=keys.num(driver.effect, f"step.{driver.id}"),
+        groups=groups,
+    )
+
+
 def build_decomposition(
     ctx: Ctx, res: DecompositionResult, keys: KeyMaker
 ) -> DecompositionResponse:
@@ -430,6 +496,7 @@ def build_decomposition(
         tree=tree,
         segments=segments,
         by_dimension=breakdowns,
+        drivers=[_driver_out(cat, d, keys) for d in rank_drivers(res)],
         notices=notices_out(list(res.notices)),
     )
 
@@ -446,7 +513,8 @@ def get_decomposition(
     zero_mode: ZeroModeParam = "entry_exit",
 ) -> DecompositionResponse:
     """LMDI decomposition of a metric between P0 `[base_from, base_to)` and P1
-    `[period_from, period_to)`: waterfall steps (residual 0.00), tree nodes and segment tables.
+    `[period_from, period_to)`: waterfall steps (residual 0.00), tree nodes, segment tables and
+    the ranked change drivers.
 
     Without dates P1 is the last complete month and P0 the month before it.
     """
@@ -540,7 +608,8 @@ def _node_unit(node: str, metric_unit: str) -> str | None:
     parts = node.split(".")
     if parts[-1] in ("rel_residual", "spread"):
         return None  # relative to the scale of the data, read as a plain small number
-    if node == "change_pct" or parts[0] == "share" or (parts[0] == "tree" and parts[-1] == "share"):
+    in_share = parts[0] in ("tree", "drv") and parts[-1] == "share"
+    if node == "change_pct" or parts[0] == "share" or in_share:
         return "share"
     return metric_unit
 
@@ -676,7 +745,59 @@ def _describe(
             "LMDI is additive over segments: the sum of the segment effects",
             [(cat.profile.dimensions[dim].label, value)],
         )
+    if head == "drv":
+        return _describe_driver(res, cat, label, parts)
     raise _bad_node()
+
+
+def _describe_driver(
+    res: DecompositionResult, cat: Catalog, label: str, parts: list[str]
+) -> tuple[str, str, list[tuple[str, float | str | None]]]:
+    """Title, formula and inputs of a number of the change drivers."""
+    fid, dim = parts[1], parts[2]
+    factor = "Entry/Exit" if fid == ENTRY_EXIT else cat.registry.factors[fid].label
+    where = cat.profile.dimensions[dim]
+    group = next(
+        g for d in rank_drivers(res) if d.id == fid for g in d.groups if g.dimension == dim
+    )
+    additive = "E(v) = Σ of the segment effects with this value (LMDI is additive over segments)"
+    reading = "Reading: an accounting split of the change, not evidence of a cause"
+    gross: list[tuple[str, float | str | None]] = [
+        ("Rises", group.rises),
+        ("Falls", group.falls),
+        ("Gross movement", group.rises - group.falls),
+    ]
+    if parts[3] in ("rises", "falls"):
+        return (
+            f"{factor} effect on {label}: {parts[3]} by {where.label}",
+            f"Σ_v of the {'positive' if parts[3] == 'rises' else 'negative'} E(v); {additive}. "
+            f"{reading}",
+            gross,
+        )
+    if parts[3] == "other":
+        return (
+            f"{factor} effect on {label}: the values of {where.label} that are not listed",
+            f"Σ of E(v) after the largest values; {additive}. {reading}",
+            [("Values not listed", str(len(group.values) - len(group.top))), *gross],
+        )
+    item = group.top[int(parts[3])]
+    text = where.value_text(item.value)
+    inputs: list[tuple[str, float | str | None]] = [
+        (where.label, text),
+        ("Effect", item.effect),
+        *gross,
+    ]
+    if parts[4] == "share":
+        return (
+            f"{factor} effect, {where.label} {text}: share of the gross movement",
+            f"|E(v)| / Σ_v |E(v)|; {additive}. {reading}",
+            inputs,
+        )
+    return (
+        f"{factor} effect on {label}: {where.label} {text}",
+        f"{additive}. {reading}",
+        inputs,
+    )
 
 
 def _seg_text(cat: Catalog, key: Mapping[str, str]) -> str:
