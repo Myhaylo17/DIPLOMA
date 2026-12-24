@@ -66,5 +66,11 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 
 **A scenario saved before 2026-12-24 is current only while its exact file is live.** Such a scenario (the demo's `test`) carries the version of the file (time and size), not of its content (ADR-0017, amendment). It is current while that very file is live. The next publication makes it "older", even when the data are equal, because its content hash was never stored and the API cannot prove that the data are the same. This happens once, and the scenario stays "older" from then on. Nothing is migrated. "Run again on current data" on Scenario Comparison saves a fresh copy under a new name (the old name plus ` (run N)`) with the content version. The old scenario stays, because scenarios cannot be deleted (A-030). Scenarios saved after 2026-12-24 keep their status through a publication of the same data.
 
+**Release Diff sees only what was archived.** History starts with the first publication of different data after 2026-12-24; until then the page shows one release, as on the demo. An archive holds the monthly table only, so days, bookings and tariffs are not compared. The 12 newest archives per database are kept. An archive that lacks a column the profile reads today is reported as incompatible. Publishing another tier or seed over the same file makes the old one a release of a different run, and the page says so in a notice.
+
+**A publication needs a short pause between requests.** On Windows the live file cannot be replaced while a request has it open. `publish` retries for 10 seconds (40 times 0.25 s). Two clients that ask without any pause for all of that time make the ETL fail with `PublishError`; the live data stay as they were, and the next run succeeds. This is older than Release Diff, but a Release Diff request holds the file longer than most. With a pause of 100 ms between requests the publication went through.
+
+**The value of rejected rows is not lost revenue.** It is what the source wrote on them. Rows in another currency and rows without a usable amount are counted, not summed.
+
 ## Found while fixing
 - The KPI tree fades the nodes outside the highlighted branch while the pointer rests on a factor (45 % opacity). This is the effect of M16, but it lasts only as long as the pointer stays.

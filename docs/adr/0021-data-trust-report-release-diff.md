@@ -79,7 +79,7 @@ FROM bucketed GROUP BY rule_code ORDER BY rule_code
 ## Decision C: release archive and release diff
 **Archive.** `archive_outgoing(live_db, new_hash, *, monthly_table, settings) -> Path | None` in `etl/publish.py`, called by `pipeline.py` and `flat.py` after `validate()` and before `publish()`; `publish()` itself does not change.
 - Reads `monthly_table` and `etl_meta` of the live file, writes them under the same names plus `release_meta(key, value)` with `published_at` (mtime of the live file, ISO, UTC). Rows travel as Arrow, so no path enters SQL. **Its connection to the live file must be closed before `publish()`, or `os.replace` fails on Windows.**
-- Temp file `<version>.next.duckdb`, mtime set to `published_at`, then `os.replace` (an older archive of the same version is overwritten). Then all but the 12 newest by mtime are deleted. Returns `None` without a live file, without a hash, or when the hash is equal. Any exception is logged as a warning and publishing goes on.
+- Temp file `<version>.next.duckdb`, mtime set to `published_at`, then `os.replace` (an older archive of the same version is overwritten). After a successful `publish()`, `prune_releases(live_db)` deletes all but the 12 newest by mtime, so a failed publication costs no history. Returns `None` without a live file, without a hash, or when the hash is equal. Any exception is logged as a warning and publishing goes on.
 ```python
 # common/releases.py; api/context.py imports VERSION_LENGTH from here instead of defining it
 VERSION_LENGTH = 16
