@@ -354,3 +354,24 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Limit: a wrong year inside the period is not detected.
 - Date: 2026-12-23
 - Status: closed
+
+## A-050: when a change is called localized
+- Question: the KB defines the decomposition, not a threshold for "the change sits in a few segments".
+- Decision: localized means that the top fifth of the segments (rounded up) carries at least 50 % of the gross movement and at least 10 points more than its own size; fewer than three segments get no verdict (ADR-0022, F3). The page says that the limits are conventions, not a test.
+- Reason: a share alone would call every change localized in a business with one dominant segment.
+- Date: 2026-12-24
+- Status: open, the human may choose other limits.
+
+## A-051: what a record that passes the gate would change
+- Question: which KPIs would move if an error rule were switched off?
+- Decision: the profile says so in an optional `quality.impact` block: the measure that takes the amount, the measures that move by an unknown size, and the payload values that make a record count. For the pilot only completed bookings count, for the hotel only those that are not cancelled.
+- Reason: running the gate again needs bronze and an ETL run; the served file holds the quarantine only (ADR-0022, F1).
+- Date: 2026-12-24
+- Status: closed
+
+## A-052: base and training of the scenario backtest
+- Question: which past period does the simulator start from when it is tested on a known one?
+- Decision: the last third of the complete months, at most 12, is the horizon; the base is the same months a year earlier, or the months right before when the data are shorter. The elasticity is estimated on the months before the horizon only. One value per lever is replayed for the whole horizon.
+- Reason: 36 months give training on 24 and a test on 12, as in KB §4.4. This is not E4, which compares two models in Phase 8.
+- Date: 2026-12-24
+- Status: closed

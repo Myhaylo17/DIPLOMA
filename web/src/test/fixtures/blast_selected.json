@@ -5,50 +5,75 @@
   "measure_label": "Revenue",
   "rules": [
     {
-      "code": "R01",
-      "title": "Same booking received twice",
+      "code": "R07",
+      "title": "Required field is empty",
       "rows": {
-        "value": 1455.0,
-        "explain_key": "blast:p=car_rental:n=rule.R01.rows"
+        "value": 1092,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows"
       },
       "rows_counted": {
-        "value": 1455.0,
-        "explain_key": "blast:p=car_rental:n=rule.R01.rows_counted"
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows_counted"
       },
       "rows_valued": {
-        "value": 1455.0,
-        "explain_key": "blast:p=car_rental:n=rule.R01.rows_valued"
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows_valued"
       },
       "rows_unvalued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R01.rows_unvalued"
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.rows_unvalued"
       },
       "carried": {
-        "value": 9991015.05,
-        "explain_key": "blast:p=car_rental:n=rule.R01.carried"
+        "value": 5575358.11,
+        "explain_key": "blast:p=car_rental:n=rule.R07.carried"
       },
       "phantom": {
-        "value": 9991015.05,
-        "explain_key": "blast:p=car_rental:n=rule.R01.phantom"
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R07.phantom"
+      }
+    },
+    {
+      "code": "R10",
+      "title": "Negative price",
+      "rows": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows"
+      },
+      "rows_counted": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.rows_unvalued"
+      },
+      "carried": null,
+      "phantom": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R10.phantom"
       }
     },
     {
       "code": "R02",
       "title": "Return before pickup",
       "rows": {
-        "value": 728.0,
+        "value": 728,
         "explain_key": "blast:p=car_rental:n=rule.R02.rows"
       },
       "rows_counted": {
-        "value": 0.0,
+        "value": 0,
         "explain_key": "blast:p=car_rental:n=rule.R02.rows_counted"
       },
       "rows_valued": {
-        "value": 0.0,
+        "value": 0,
         "explain_key": "blast:p=car_rental:n=rule.R02.rows_valued"
       },
       "rows_unvalued": {
-        "value": 0.0,
+        "value": 0,
         "explain_key": "blast:p=car_rental:n=rule.R02.rows_unvalued"
       },
       "carried": {
@@ -56,27 +81,136 @@
         "explain_key": "blast:p=car_rental:n=rule.R02.carried"
       },
       "phantom": {
-        "value": 0.0,
+        "value": 0,
         "explain_key": "blast:p=car_rental:n=rule.R02.phantom"
+      }
+    },
+    {
+      "code": "R05",
+      "title": "Wrong currency",
+      "rows": {
+        "value": 728,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows"
+      },
+      "rows_counted": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.rows_unvalued"
+      },
+      "carried": null,
+      "phantom": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R05.phantom"
+      }
+    },
+    {
+      "code": "R04",
+      "title": "No tariff on the booking date",
+      "rows": {
+        "value": 728,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows"
+      },
+      "rows_counted": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.rows_unvalued"
+      },
+      "carried": {
+        "value": 4976041.63,
+        "explain_key": "blast:p=car_rental:n=rule.R04.carried"
+      },
+      "phantom": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R04.phantom"
+      }
+    },
+    {
+      "code": "R06",
+      "title": "Car not in the fleet",
+      "rows": {
+        "value": 728,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows"
+      },
+      "rows_counted": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows_counted"
+      },
+      "rows_valued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.rows_unvalued"
+      },
+      "carried": {
+        "value": 4977226.82,
+        "explain_key": "blast:p=car_rental:n=rule.R06.carried"
+      },
+      "phantom": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R06.phantom"
+      }
+    },
+    {
+      "code": "R01",
+      "title": "Same booking received twice",
+      "rows": {
+        "value": 1455,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows"
+      },
+      "rows_counted": {
+        "value": 1235,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows_counted"
+      },
+      "rows_valued": {
+        "value": 1235,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows_valued"
+      },
+      "rows_unvalued": {
+        "value": 0,
+        "explain_key": "blast:p=car_rental:n=rule.R01.rows_unvalued"
+      },
+      "carried": {
+        "value": 9991015.05,
+        "explain_key": "blast:p=car_rental:n=rule.R01.carried"
+      },
+      "phantom": {
+        "value": 8361172.77,
+        "explain_key": "blast:p=car_rental:n=rule.R01.phantom"
       }
     },
     {
       "code": "R03",
       "title": "One car rented twice at once",
       "rows": {
-        "value": 1819.0,
+        "value": 1819,
         "explain_key": "blast:p=car_rental:n=rule.R03.rows"
       },
       "rows_counted": {
-        "value": 1819.0,
+        "value": 1819,
         "explain_key": "blast:p=car_rental:n=rule.R03.rows_counted"
       },
       "rows_valued": {
-        "value": 1819.0,
+        "value": 1819,
         "explain_key": "blast:p=car_rental:n=rule.R03.rows_valued"
       },
       "rows_unvalued": {
-        "value": 0.0,
+        "value": 0,
         "explain_key": "blast:p=car_rental:n=rule.R03.rows_unvalued"
       },
       "carried": {
@@ -87,159 +221,25 @@
         "value": 12926067.18,
         "explain_key": "blast:p=car_rental:n=rule.R03.phantom"
       }
-    },
-    {
-      "code": "R04",
-      "title": "No tariff on the booking date",
-      "rows": {
-        "value": 728.0,
-        "explain_key": "blast:p=car_rental:n=rule.R04.rows"
-      },
-      "rows_counted": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R04.rows_counted"
-      },
-      "rows_valued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R04.rows_valued"
-      },
-      "rows_unvalued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R04.rows_unvalued"
-      },
-      "carried": {
-        "value": 4976041.63,
-        "explain_key": "blast:p=car_rental:n=rule.R04.carried"
-      },
-      "phantom": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R04.phantom"
-      }
-    },
-    {
-      "code": "R05",
-      "title": "Wrong currency",
-      "rows": {
-        "value": 728.0,
-        "explain_key": "blast:p=car_rental:n=rule.R05.rows"
-      },
-      "rows_counted": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R05.rows_counted"
-      },
-      "rows_valued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R05.rows_valued"
-      },
-      "rows_unvalued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R05.rows_unvalued"
-      },
-      "carried": null,
-      "phantom": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R05.phantom"
-      }
-    },
-    {
-      "code": "R06",
-      "title": "Car not in the fleet",
-      "rows": {
-        "value": 728.0,
-        "explain_key": "blast:p=car_rental:n=rule.R06.rows"
-      },
-      "rows_counted": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R06.rows_counted"
-      },
-      "rows_valued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R06.rows_valued"
-      },
-      "rows_unvalued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R06.rows_unvalued"
-      },
-      "carried": {
-        "value": 4977226.82,
-        "explain_key": "blast:p=car_rental:n=rule.R06.carried"
-      },
-      "phantom": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R06.phantom"
-      }
-    },
-    {
-      "code": "R07",
-      "title": "Required field is empty",
-      "rows": {
-        "value": 1092.0,
-        "explain_key": "blast:p=car_rental:n=rule.R07.rows"
-      },
-      "rows_counted": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R07.rows_counted"
-      },
-      "rows_valued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R07.rows_valued"
-      },
-      "rows_unvalued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R07.rows_unvalued"
-      },
-      "carried": {
-        "value": 5575358.11,
-        "explain_key": "blast:p=car_rental:n=rule.R07.carried"
-      },
-      "phantom": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R07.phantom"
-      }
-    },
-    {
-      "code": "R10",
-      "title": "Negative price",
-      "rows": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R10.rows"
-      },
-      "rows_counted": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R10.rows_counted"
-      },
-      "rows_valued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R10.rows_valued"
-      },
-      "rows_unvalued": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R10.rows_unvalued"
-      },
-      "carried": null,
-      "phantom": {
-        "value": 0.0,
-        "explain_key": "blast:p=car_rental:n=rule.R10.phantom"
-      }
     }
   ],
   "selected": ["R03"],
   "blast": {
     "totals": {
       "rows": {
-        "value": 1819.0,
+        "value": 1819,
         "explain_key": "blast:p=car_rental:r=R03:n=total.rows"
       },
       "rows_counted": {
-        "value": 1819.0,
+        "value": 1819,
         "explain_key": "blast:p=car_rental:r=R03:n=total.rows_counted"
       },
       "rows_valued": {
-        "value": 1819.0,
+        "value": 1819,
         "explain_key": "blast:p=car_rental:r=R03:n=total.rows_valued"
       },
       "rows_unvalued": {
-        "value": 0.0,
+        "value": 0,
         "explain_key": "blast:p=car_rental:r=R03:n=total.rows_unvalued"
       },
       "carried": {
@@ -278,7 +278,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "raw.tariff_snapshots",
@@ -288,7 +288,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "raw.cost_rule_snapshots",
@@ -298,7 +298,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "raw.fleet_events",
@@ -308,7 +308,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "raw.maintenance",
@@ -318,7 +318,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "raw.dim_class",
@@ -328,7 +328,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "raw.dim_branch",
@@ -338,7 +338,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "bronze_bookings",
@@ -348,7 +348,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "bronze_tariff_snapshots",
@@ -358,7 +358,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "bronze_cost_rule_snapshots",
@@ -368,7 +368,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "bronze_fleet_events",
@@ -378,7 +378,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "bronze_maintenance",
@@ -388,7 +388,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "bronze_dim_class",
@@ -398,7 +398,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "bronze_dim_branch",
@@ -408,7 +408,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "dq_gate",
@@ -426,12 +426,12 @@
         "layer": "silver",
         "status": "quantified",
         "rows": {
-          "value": 1819.0,
+          "value": 1819,
           "explain_key": "blast:p=car_rental:r=R03:n=node.silver_bookings.rows"
         },
         "value": null,
         "partial": false,
-        "reason": "The size follows from the quarantined rows."
+        "reason": "Would receive the rows that the selected rules hold back."
       },
       {
         "id": "dim_tariffs",
@@ -441,7 +441,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "dim_cost_rules",
@@ -451,7 +451,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "dim_fleet",
@@ -461,7 +461,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "silver_maintenance",
@@ -471,7 +471,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "vehicle_days",
@@ -491,7 +491,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "dim_class",
@@ -501,7 +501,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "dim_branch",
@@ -511,7 +511,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "fact_bookings",
@@ -534,7 +534,7 @@
           "explain_key": "blast:p=car_rental:r=R03:n=node.gold_kpi_daily.value"
         },
         "partial": false,
-        "reason": "The size follows from the quarantined rows."
+        "reason": "Would take in the amount of the leaked rows as written, not spread by day."
       },
       {
         "id": "gold_kpi_agg",
@@ -547,7 +547,7 @@
           "explain_key": "blast:p=car_rental:r=R03:n=node.gold_kpi_agg.value"
         },
         "partial": false,
-        "reason": "The size follows from the quarantined rows."
+        "reason": "Would take in the amount of the leaked rows as written, not spread by day."
       },
       {
         "id": "etl_meta",
@@ -557,7 +557,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Not built from the rows that the selected rules would let through."
       },
       {
         "id": "quarantine_records",
@@ -565,12 +565,12 @@
         "layer": "dq",
         "status": "quantified",
         "rows": {
-          "value": -1819.0,
+          "value": -1819,
           "explain_key": "blast:p=car_rental:r=R03:n=node.quarantine_records.rows"
         },
         "value": null,
         "partial": false,
-        "reason": "The size follows from the quarantined rows."
+        "reason": "Would no longer hold the rows that the selected rules hold back."
       },
       {
         "id": "dq_warnings",
@@ -613,7 +613,7 @@
           "explain_key": "blast:p=car_rental:r=R03:n=node.metric.revenue.value"
         },
         "partial": false,
-        "reason": "The size follows from the quarantined rows."
+        "reason": "Reads the amount of the leaked rows."
       },
       {
         "id": "metric.variable_costs",
@@ -623,7 +623,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Built from affected tables; the size is not known."
+        "reason": "Moves with the leaked rows; the size is not known."
       },
       {
         "id": "metric.fixed_costs",
@@ -633,7 +633,7 @@
         "rows": null,
         "value": null,
         "partial": false,
-        "reason": "Does not read what a leaked row changes."
+        "reason": "Reads nothing that a leaked row changes."
       },
       {
         "id": "metric.profit",
@@ -646,7 +646,7 @@
           "explain_key": "blast:p=car_rental:r=R03:n=node.metric.profit.value"
         },
         "partial": true,
-        "reason": "The size follows from the quarantined rows."
+        "reason": "Contains the amount; the other changes of the leaked rows are not estimated."
       }
     ],
     "edges": [
@@ -725,7 +725,7 @@
         "target": "silver_bookings",
         "affected": true,
         "rows": {
-          "value": 1819.0,
+          "value": 1819,
           "explain_key": "blast:p=car_rental:r=R03:n=node.silver_bookings.rows"
         },
         "value": null
@@ -735,7 +735,7 @@
         "target": "quarantine_records",
         "affected": true,
         "rows": {
-          "value": -1819.0,
+          "value": -1819,
           "explain_key": "blast:p=car_rental:r=R03:n=node.quarantine_records.rows"
         },
         "value": null
@@ -963,7 +963,7 @@
         "unit": "money",
         "effect": "direct",
         "base": {
-          "value": 1396873500.12,
+          "value": 1400812065.81,
           "explain_key": "blast:p=car_rental:r=R03:n=metric.revenue.base"
         },
         "value": {
@@ -971,7 +971,7 @@
           "explain_key": "blast:p=car_rental:r=R03:n=metric.revenue.value"
         },
         "share": {
-          "value": 0.00925357033324032,
+          "value": 0.009227552714236283,
           "explain_key": "blast:p=car_rental:r=R03:n=metric.revenue.share"
         },
         "reason": "Reads the amount of the leaked rows."
@@ -982,7 +982,7 @@
         "unit": "money",
         "effect": "reached",
         "base": {
-          "value": 156000000.0,
+          "value": 138261553.2,
           "explain_key": "blast:p=car_rental:r=R03:n=metric.variable_costs.base"
         },
         "value": null,
@@ -995,7 +995,7 @@
         "unit": "money",
         "effect": "unaffected",
         "base": {
-          "value": 1060080506.12,
+          "value": 1081757518.61,
           "explain_key": "blast:p=car_rental:r=R03:n=metric.fixed_costs.base"
         },
         "value": null,
@@ -1008,7 +1008,7 @@
         "unit": "money",
         "effect": "partial",
         "base": {
-          "value": 180792994.0,
+          "value": 180792994,
           "explain_key": "blast:p=car_rental:r=R03:n=metric.profit.base"
         },
         "value": {
@@ -1019,7 +1019,7 @@
           "value": 0.07149650489221944,
           "explain_key": "blast:p=car_rental:r=R03:n=metric.profit.share"
         },
-        "reason": "Contains the amount; the costs of the leaked rows are not estimated."
+        "reason": "Contains the amount; the other changes of the leaked rows are not estimated."
       }
     ]
   },

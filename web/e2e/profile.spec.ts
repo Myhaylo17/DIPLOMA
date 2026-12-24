@@ -24,9 +24,11 @@ test("the second profile renders every page it has, in its own words", async ({ 
     "/",
     "/tree",
     "/tree?view=bridge",
+    "/tree?view=concentration",
     "/quality",
     "/methods",
     "/lineage",
+    "/backtest",
     "/what-if",
   ]) {
     await open(page, `${path}${path.includes("?") ? "&" : "?"}profile=${PROFILE}`);
