@@ -1,6 +1,7 @@
 /** One TanStack Query hook per endpoint. Every hook passes the abort signal to `fetch`. */
 import {
   keepPreviousData,
+  type Query,
   QueryCache,
   QueryClient,
   useMutation,
@@ -10,6 +11,8 @@ import {
 import { ApiError, apiGet, apiPost, explainPath } from "./client";
 import type {
   BenchmarksResponse,
+  BridgeQuery,
+  BridgeResponse,
   CompareQuery,
   CompareResponse,
   DecompositionQuery,
@@ -35,20 +38,66 @@ import type {
 const versionOf = (data: unknown) =>
   (data as { data_version?: string | null } | undefined)?.data_version;
 
+/** Profile a cached answer belongs to; `undefined` is the default profile. */
+function profileOf({ queryKey: [endpoint, scope] }: Query): string | undefined {
+  // An explain key names its profile itself: `kind:...:p=<profile>:...:n=<node>`.
+  if (endpoint === "explain") return /:p=([^:]+)/u.exec(String(scope))?.[1];
+  if (typeof scope === "object" && scope !== null) return (scope as { profile?: string }).profile;
+  return typeof scope === "string" ? scope : undefined;
+}
+
+/** A publication settles in one or two rounds; more in a short time means that answers disagree. */
+const MAX_ROUNDS = 3;
+const ROUNDS_WINDOW_MS = 10_000;
+
+/**
+ * One tab, one version of the data (M11). An answer of another version means that a database was
+ * published: everything else that is known of this profile is dropped, or asked again if it is on
+ * screen. The saved scenarios carry no version of their own but are judged by it.
+ *
+ * `rounds` keeps the times of the last refreshes per profile. Without the limit two endpoints that
+ * keep naming different versions would make the tab ask for ever.
+ */
+function followVersion(
+  client: QueryClient,
+  rounds: Map<string | undefined, number[]>,
+  answer: unknown,
+  query: Query,
+): void {
+  const version = versionOf(answer);
+  if (!version) return;
+  const home = client.getQueryData<MetaSchema>(["meta", undefined])?.profile.id;
+  const own = profileOf(query) ?? home;
+  const others = client
+    .getQueryCache()
+    .getAll()
+    .filter((q) => q !== query && (profileOf(q) ?? home) === own);
+  const old = (q: Query) => {
+    // One that is being asked again already must not be aborted by the next new answer.
+    if (q.state.isInvalidated) return false;
+    const known = versionOf(q.state.data);
+    return Boolean(known) && known !== version;
+  };
+  if (!others.some(old)) return;
+  const now = Date.now();
+  const recent = (rounds.get(own) ?? []).filter((t) => now - t < ROUNDS_WINDOW_MS);
+  if (recent.length >= MAX_ROUNDS) return;
+  rounds.set(own, [...recent, now]);
+  // Fixed before anything is marked: the client applies a predicate again after marking.
+  const list = new Set(
+    others.filter((q) => old(q) || (q.queryKey[0] === "scenarios" && q.state.data !== undefined)),
+  );
+  const outdated = (q: Query) => list.has(q);
+  client.removeQueries({ type: "inactive", predicate: outdated });
+  void client.invalidateQueries({ predicate: outdated });
+}
+
 export function createQueryClient(): QueryClient {
+  const rounds = new Map<string | undefined, number[]>();
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({
-      // An answer from another version of the data: the database was published again, so what the
-      // shell knows about it (profile, periods, run) is out of date as well.
-      onSuccess: (data, { queryKey: [endpoint] }) => {
-        const version = versionOf(data);
-        if (!version || endpoint === "meta" || endpoint === "health") return;
-        for (const key of ["meta", "health"]) {
-          const known = client.getQueriesData({ queryKey: [key] });
-          if (known.some(([, cached]) => cached && versionOf(cached) !== version)) {
-            void client.invalidateQueries({ queryKey: [key] });
-          }
-        }
+      onSuccess: (data, query) => {
+        followVersion(client, rounds, data, query as Query);
       },
     }),
     defaultOptions: {
@@ -77,6 +126,8 @@ export const useHealthQuery = (profile: Profile) =>
   useQuery({
     queryKey: ["health", profile],
     queryFn: ({ signal }) => apiGet<HealthResponse>("/health", { profile }, signal),
+    // Back from the terminal after an ETL run: the cheapest question that notices new data.
+    refetchOnWindowFocus: "always",
   });
 
 export const useOverviewQuery = (query: OverviewQuery) =>
@@ -90,6 +141,13 @@ export const useDecompositionQuery = (query: DecompositionQuery) =>
   useQuery({
     queryKey: ["decomposition", query],
     queryFn: ({ signal }) => apiGet<DecompositionResponse>("/decomposition", query, signal),
+    placeholderData: keepPreviousData,
+  });
+
+export const useBridgeQuery = (query: BridgeQuery) =>
+  useQuery({
+    queryKey: ["bridge", query],
+    queryFn: ({ signal }) => apiGet<BridgeResponse>("/decomposition/bridge", query, signal),
     placeholderData: keepPreviousData,
   });
 

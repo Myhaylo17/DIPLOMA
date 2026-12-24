@@ -126,3 +126,37 @@ def test_scenarios_survive_a_restart_and_go_stale_with_new_data(
         con.execute("UPDATE scenarios SET data_version = 'old'")
     with TestClient(create_app(cfg)) as third:
         assert third.get(f"{API}/whatif/scenarios").json()["scenarios"][0]["stale"] is True
+
+
+def test_robustness_gives_no_amount_where_the_reaction_is_not_measured(client: TestClient) -> None:
+    body = _post(client, {"levers": {"price": {"*": 0.1}}})
+    intervals = {e["group"]: e for e in body["elasticity"]}
+    assert {r["group"] for r in body["robustness"]} == set(intervals)
+    for r in body["robustness"]:
+        e = intervals[r["group"]]
+        has_zero = e["ci95_low"]["value"] <= 0 <= e["ci95_high"]["value"]
+        assert (r["verdict"] == "unmeasured") == has_zero == (r["effect"] is None)
+        assert not has_zero or r["margin_se"] is None
+        assert r["output"] == "profit"
+    assert "unmeasured" in {r["verdict"] for r in body["robustness"]}
+    note = client.get(
+        f"{API}/lineage/explain/{body['robustness'][0]['break_even'][0]['explain_key']}"
+    ).json()
+    assert "ln(1 + p)" in note["formula"] and any("not bias" in n for n in note["notes"])
+
+
+def test_a_result_saved_before_robustness_is_still_readable(api_cfg: Any, tmp_path: Any) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    from kpitree.api.app import create_app
+
+    cfg = api_cfg.model_copy(update={"app_state_db": tmp_path / "s.sqlite"})
+    with TestClient(create_app(cfg)) as c:
+        c.post(f"{API}/whatif/scenarios", json={**BODY, "name": "A"})
+        with closing(sqlite3.connect(cfg.app_state_db)) as con, con:
+            old = json.loads(con.execute("SELECT results_json FROM scenarios").fetchone()[0])
+            del old["robustness"]
+            con.execute("UPDATE scenarios SET results_json = ?", (json.dumps(old),))
+        saved = c.get(f"{API}/whatif/scenarios").json()["scenarios"][0]
+        assert saved["result"] is not None and saved["result"]["robustness"] == []

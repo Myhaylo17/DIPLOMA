@@ -1,6 +1,6 @@
 {
   "profile": "car_rental",
-  "data_version": "18f395fd68614498-dc3000",
+  "data_version": "cc6e01ce63bbe38a",
   "seed": "6132660324493618750",
   "n_draws": 1000,
   "u_cap": {
@@ -2498,6 +2498,32 @@
       "ci95_high": {
         "value": -0.43405790267628663,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=elasticity.4.ci_high"
+      }
+    }
+  ],
+  "robustness": [
+    {
+      "group": "VAN",
+      "output": "profit",
+      "price_change": {
+        "value": 0.17999999999999994,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=robust.0.price"
+      },
+      "verdict": "undecided",
+      "effect": {
+        "value": 2854530.718784988,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=robust.0.effect"
+      },
+      "break_even": [
+        {
+          "value": -1.020607185581793,
+          "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=robust.0.break_even.0"
+        }
+      ],
+      "gains_below": false,
+      "margin_se": {
+        "value": 1.2647735210755586,
+        "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=robust.0.margin_se"
       }
     }
   ],

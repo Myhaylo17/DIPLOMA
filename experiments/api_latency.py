@@ -32,7 +32,7 @@ from typing import Any
 import httpx
 
 OUT_DIR = Path(__file__).parent / "results"
-TARGETS_MS = {"decomposition": 500.0, "whatif_simulate": 300.0}
+TARGETS_MS = {"decomposition": 500.0, "decomposition_bridge": 500.0, "whatif_simulate": 300.0}
 SCENARIOS: list[dict[str, Any]] = [
     {"levers": {}},
     {"levers": {"price": {"SUV": 0.08}}},
@@ -116,6 +116,12 @@ def _calls(client: httpx.Client) -> list[Call]:
             "GET",
             "/api/v1/decomposition/compare",
             {**months, "metric_id": "profit"},
+        ),
+        Call(
+            "decomposition_bridge",
+            "GET",
+            "/api/v1/decomposition/bridge",
+            {"period_from": span["first_month"], "period_to": end, "metric_id": "profit"},
         ),
         Call("whatif_simulate", "POST", "/api/v1/whatif/simulate", None, SCENARIOS),
         Call("scenarios_list", "GET", "/api/v1/whatif/scenarios"),

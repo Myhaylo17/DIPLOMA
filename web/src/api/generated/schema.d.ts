@@ -71,6 +71,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/decomposition/bridge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Bridge
+         * @description LMDI effects per month over `[period_from, period_to)` (whole months, at most 36): each
+         *     month against the month before, or against the same month of the year before.
+         *
+         *     Every step equals `/decomposition` of the same two months. Without dates the range is the last
+         *     12 complete months.
+         */
+        get: operations["decomposition_bridge"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/decomposition/compare": {
         parameters: {
             query?: never;
@@ -340,6 +364,73 @@ export interface components {
         BenchmarksResponse: {
             /** Experiments */
             experiments: components["schemas"]["ExperimentOut"][];
+        };
+        /**
+         * BridgeResponse
+         * @description Factor effects of a metric for every month of a range.
+         *
+         *     ``totals`` is ``null`` for ``yoy``: the steps overlap and have no meaningful sum. ``omitted``
+         *     lists the months without a base month in the data.
+         */
+        BridgeResponse: {
+            /** Data Version */
+            data_version: string;
+            /** Factors */
+            factors: components["schemas"]["FactorRef"][];
+            /** Metric Id */
+            metric_id: string;
+            /** Metric Label */
+            metric_label: string;
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            /** Omitted */
+            omitted: string[];
+            period: components["schemas"]["PeriodOut"];
+            /** Profile */
+            profile: string;
+            /** Step */
+            step: string;
+            /** Steps */
+            steps: components["schemas"]["BridgeStepOut"][];
+            /** Table */
+            table: string;
+            totals: components["schemas"]["BridgeTotalsOut"] | null;
+            /** Unit */
+            unit: string;
+            /** Zero Mode */
+            zero_mode: string;
+        };
+        /**
+         * BridgeStepOut
+         * @description One month against its base month; the keys are those of ``/decomposition`` of the pair.
+         */
+        BridgeStepOut: {
+            base: components["schemas"]["PeriodOut"];
+            base_value: components["schemas"]["Num"];
+            change: components["schemas"]["Num"];
+            comparison: components["schemas"]["PeriodOut"];
+            comparison_value: components["schemas"]["Num"];
+            /** Effects */
+            effects: {
+                [key: string]: components["schemas"]["Num"];
+            };
+            entry_exit: components["schemas"]["Num"];
+            residual: components["schemas"]["Num"];
+        };
+        /**
+         * BridgeTotalsOut
+         * @description Sums over the chain: ``change`` is the last value minus the first one.
+         */
+        BridgeTotalsOut: {
+            base_value: components["schemas"]["Num"];
+            change: components["schemas"]["Num"];
+            comparison_value: components["schemas"]["Num"];
+            /** Effects */
+            effects: {
+                [key: string]: components["schemas"]["Num"];
+            };
+            entry_exit: components["schemas"]["Num"];
+            residual: components["schemas"]["Num"];
         };
         /**
          * CapabilitiesOut
@@ -1375,6 +1466,39 @@ export interface components {
             sql: string;
         };
         /**
+         * RobustnessOut
+         * @description How wrong the elasticity of one group may be before its price change stops paying off.
+         *
+         *     ``break_even`` lists every elasticity where the effect changes its sign, ascending;
+         *     ``gains_below`` tells the sign below the first one, and it alternates from there. ``verdict``
+         *     compares them with the 95 % interval: ``holds`` or ``fails`` on the whole interval,
+         *     ``undecided`` with a break-even inside it, ``unmeasured`` when the interval contains 0. An
+         *     unmeasured group has no ``effect`` and no ``margin_se``: both would rest on a reaction the
+         *     data do not show. ``margin_se`` is the distance from the estimate to the nearest break-even
+         *     in standard errors.
+         */
+        RobustnessOut: {
+            /** Break Even */
+            break_even: components["schemas"]["Num"][];
+            effect: components["schemas"]["Num"] | null;
+            /** Gains Below */
+            gains_below: boolean;
+            /** Group */
+            group: string;
+            margin_se: components["schemas"]["Num"] | null;
+            /**
+             * Output
+             * @enum {string}
+             */
+            output: "profit" | "revenue";
+            price_change: components["schemas"]["Num"];
+            /**
+             * Verdict
+             * @enum {string}
+             */
+            verdict: "holds" | "fails" | "undecided" | "unmeasured";
+        };
+        /**
          * RuleOut
          * @description A rule of the catalog with the rows it caught in the selection.
          *
@@ -1498,7 +1622,7 @@ export interface components {
          * ScenarioOut
          * @description A saved scenario with the result stored at the time of saving.
          *
-         *     ``stale`` is true when the data were refreshed since; the stored result is then the old one.
+         *     ``stale`` is true when other data were published since; the stored result is then the old one.
          */
         ScenarioOut: {
             /**
@@ -1815,6 +1939,8 @@ export interface components {
             profile: string;
             profit: components["schemas"]["OutcomeOut"] | null;
             revenue: components["schemas"]["OutcomeOut"];
+            /** Robustness */
+            robustness: components["schemas"]["RobustnessOut"][];
             /** Seed */
             seed: string;
             /** Tornado */
@@ -2010,6 +2136,65 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecompositionResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    decomposition_bridge: {
+        parameters: {
+            query?: {
+                metric_id?: string | null;
+                period_from?: string | null;
+                period_to?: string | null;
+                /** @description Base of a month: the month before (`mom`) or a year before (`yoy`). */
+                step?: "mom" | "yoy";
+                /** @description Filters as JSON, e.g. {"class": ["SUV"], "branch": ["BR01"]}. */
+                filters?: string | null;
+                /** @description LMDI zero handling: `entry_exit` (default) or `delta` (1e-10). */
+                zero_mode?: "entry_exit" | "delta";
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BridgeResponse"];
                 };
             };
             /** @description Unknown profile, scenario or explain key */

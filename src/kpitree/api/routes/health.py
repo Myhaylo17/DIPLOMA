@@ -13,6 +13,7 @@ from kpitree.api.context import (
     ProfileParam,
     analytic_path,
     data_version,
+    file_version,
     get_state,
     open_readonly,
     profile_catalog,
@@ -51,7 +52,7 @@ def health(
     }
     path = analytic_path(state.settings, catalog.profile.id)
     try:
-        version = data_version(path)
+        version = file_version(path)
         con = open_readonly(state.settings, path)
     except ApiError as exc:
         return HealthResponse(
@@ -64,4 +65,9 @@ def health(
     finally:
         con.close()
     meta = {str(k): str(v) for k, v in rows if k in _META_KEYS}
-    return HealthResponse(status="ok", data_version=version, data=meta, **base)
+    return HealthResponse(
+        status="ok",
+        data_version=data_version(meta.get("content_hash"), version),
+        data=meta,
+        **base,
+    )

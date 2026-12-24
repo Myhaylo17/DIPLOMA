@@ -20,8 +20,16 @@ test("the second profile renders every page it has, in its own words", async ({ 
   await page.getByRole("option", { name: meta.profile.label }).click();
   await expect(page).toHaveURL(new RegExp(`profile=${PROFILE}`));
 
-  for (const path of ["/", "/tree", "/quality", "/methods", "/lineage", "/what-if"]) {
-    await open(page, `${path}?profile=${PROFILE}`);
+  for (const path of [
+    "/",
+    "/tree",
+    "/tree?view=bridge",
+    "/quality",
+    "/methods",
+    "/lineage",
+    "/what-if",
+  ]) {
+    await open(page, `${path}${path.includes("?") ? "&" : "?"}profile=${PROFILE}`);
     await expect(page.locator("body")).not.toContainText(PILOT);
     await expectAccessible(page);
   }

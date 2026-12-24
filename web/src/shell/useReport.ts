@@ -14,6 +14,8 @@ export interface ReportScope {
   facts?: Report["facts"];
   /** A run stored earlier: the filters and periods on screen say nothing about it. */
   stored?: boolean;
+  /** The range of the table, where it is not the pair of periods in the link. */
+  range?: string;
   /** Filters of the answer, where they are not the ones in the link. */
   filters?: Filters;
 }
@@ -49,7 +51,7 @@ export function useReport() {
   return (
     title: string,
     name: string,
-    { facts = [], stored = false, filters }: ReportScope = {},
+    { facts = [], stored = false, filters, range }: ReportScope = {},
   ): Omit<Report, "columns" | "rows"> => {
     const now = new Date();
     const has = (filter: (typeof page.filters)[number]) => !stored && page.filters.includes(filter);
@@ -65,7 +67,8 @@ export function useReport() {
             ? page.label
             : `${page.label} · ${meta.profile.label} · ${meta.profile.data_label}`,
         ],
-        ...(has("period")
+        ...(range ? ([["Period", range]] as Report["facts"]) : []),
+        ...(has("period") && !range
           ? ([
               [
                 "Period",

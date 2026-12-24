@@ -22,6 +22,7 @@ Handler = Callable[[Ctx, Mapping[str, str], str], Explanation]
 HANDLERS: dict[str, Handler] = {
     "decomp": decomposition.explain_decomposition,
     "compare": decomposition.explain_compare,
+    "bridge": decomposition.explain_bridge,
     "whatif": whatif.explain_whatif,
     "pit": audit.explain_pit,
     "dq": quality.explain_quality,

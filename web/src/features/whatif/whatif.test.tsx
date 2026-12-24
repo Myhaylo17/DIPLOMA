@@ -182,9 +182,7 @@ describe("results", () => {
     mockApi();
     const user = userEvent.setup();
     renderApp(link(0.18));
-    const [button] = await screen.findAllByRole("button", { name: /^Show as table/ });
-    if (!button) throw new Error("no table");
-    await user.click(button);
+    await user.click(await screen.findByRole("button", { name: /^Show as table.*per month$/ }));
     const table = screen.getByRole("region", { name: /per month$/ });
     expect(within(table).getAllByRole("row")).toHaveLength(simulate.horizon.length + 1);
   });

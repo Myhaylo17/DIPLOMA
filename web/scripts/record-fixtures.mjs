@@ -36,6 +36,7 @@ const decomposition = (await call(`/decomposition?${q}`)).body;
 save("decomposition", decomposition);
 const total = meta.metrics.find((m) => m.kind === "sum").id;
 save("decomposition_sum", (await call(`/decomposition?metric_id=${total}&${q}`)).body);
+save("bridge", (await call(`/decomposition/bridge?metric_id=${total}&${q}`)).body);
 save("compare", (await call(`/decomposition/compare?${q}`)).body);
 save("pit", (await call(`/audit/pit?${q}&top=100`)).body);
 // The other two kinds of audit, over the whole history so that versions differ.

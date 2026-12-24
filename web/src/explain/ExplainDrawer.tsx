@@ -1,6 +1,6 @@
 import { Check, Copy, X } from "lucide-react";
 import { Dialog } from "radix-ui";
-import { type ReactNode, useCallback, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useContext, useMemo, useRef, useState } from "react";
 import { useExplainQuery } from "@/api/queries";
 import type { ExplainResponse } from "@/api/types";
 import { Badge } from "@/components/Badge";
@@ -8,6 +8,7 @@ import { Hint } from "@/components/Hint";
 import { QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
 import { byUnit, EMPTY, number, scientific } from "@/lib/format";
+import { AppContext } from "@/state/appContext";
 import { ExplainContext } from "./context";
 
 function shown(value: number | string | null, unit: string | null): string {
@@ -55,7 +56,7 @@ function CopyButton({ text, label }: { text: string; label: string }) {
   );
 }
 
-function Explanation({ data }: { data: ExplainResponse }) {
+function Explanation({ data, seen }: { data: ExplainResponse; seen: string | undefined }) {
   const layers = useMemo(() => {
     const groups = new Map<string, ExplainResponse["lineage"]>();
     for (const step of data.lineage) {
@@ -70,6 +71,15 @@ function Explanation({ data }: { data: ExplainResponse }) {
         <p className="font-display text-2xl leading-tight font-semibold break-words">
           {shown(data.value, data.unit)}
         </p>
+        {seen !== undefined && seen !== data.data_version && (
+          <p
+            role="status"
+            className="mt-2 rounded border border-warning/40 bg-warning-tint px-3 py-2 text-sm text-warning"
+          >
+            New data were published after this page was opened. This is the number in the new data;
+            the page behind is being updated to it.
+          </p>
+        )}
       </div>
       <Section title="Formula">
         <p className="font-mono text-xs leading-relaxed break-words">{data.formula}</p>
@@ -160,13 +170,20 @@ function Explanation({ data }: { data: ExplainResponse }) {
 /** Provides `useExplain()` and renders the "Explain this number" drawer. */
 export function ExplainProvider({ children }: { children: ReactNode }) {
   const [key, setKey] = useState<string | null>(null);
+  /** Version of the data on the page at the moment of the click. */
+  const [seen, setSeen] = useState<string>();
+  const version = useContext(AppContext)?.meta.data_version;
   const query = useExplainQuery(key);
   /** The dialog has no trigger element of its own, so the opener is remembered by hand. */
   const opener = useRef<Element | null>(null);
-  const open = useCallback((next: string) => {
-    opener.current = document.activeElement;
-    setKey(next);
-  }, []);
+  const open = useCallback(
+    (next: string) => {
+      opener.current = document.activeElement;
+      setKey(next);
+      setSeen(version);
+    },
+    [version],
+  );
 
   return (
     <ExplainContext value={open}>
@@ -201,7 +218,9 @@ export function ExplainProvider({ children }: { children: ReactNode }) {
                 </Button>
               </Dialog.Close>
             </div>
-            <QueryState query={query}>{(data) => <Explanation data={data} />}</QueryState>
+            <QueryState query={query}>
+              {(data) => <Explanation data={data} seen={seen} />}
+            </QueryState>
           </Dialog.Content>
         </Dialog.Portal>
       </Dialog.Root>

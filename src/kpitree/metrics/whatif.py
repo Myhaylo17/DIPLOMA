@@ -24,7 +24,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Any
+from typing import Any, Literal
 
 import duckdb
 import numpy as np
@@ -40,10 +40,13 @@ from kpitree.engine.elasticity import (
 from kpitree.engine.whatif import (
     QUANTILES,
     Baseline,
+    BreakEven,
     Levers,
     Model,
     Summary,
     point_delta,
+    price_break_even,
+    price_effect,
     scenario_seed,
     simulate,
     summarize,
@@ -61,6 +64,9 @@ from kpitree.metrics.sql import (
 
 Segment = tuple[str, ...]
 ALL = "*"
+Z95 = 1.96  # half-width of a 95 % interval in standard errors
+
+Verdict = Literal["holds", "fails", "undecided", "unmeasured"]
 _KINDS: tuple[LeverKind, ...] = ("price", "capacity", "demand", "cost")
 
 
@@ -228,6 +234,29 @@ class ExtrapolationCheck:
 
 
 @dataclass(frozen=True)
+class Robustness:
+    """How wrong the elasticity of one group may be before its price change stops paying off.
+
+    Attributes:
+        group: Elasticity group whose price is changed.
+        price_change: The change ``p`` as a fraction, all price levers combined.
+        effect: What the change adds at the estimate, the other levers in force (UAH of profit,
+            of revenue without costs).
+        break_even: Sign changes of the effect (``engine.whatif.price_break_even``).
+        verdict: See :func:`verdict_of`.
+        margin_se: Distance from the estimate to the nearest break-even in standard errors;
+            ``None`` where the estimate itself is not usable (``unmeasured``).
+    """
+
+    group: str
+    price_change: float
+    effect: float
+    break_even: BreakEven
+    verdict: Verdict
+    margin_se: float | None
+
+
+@dataclass(frozen=True)
 class WhatIfResult:
     """Scenario result (KB §4.3, §5 ``POST /whatif/simulate``)."""
 
@@ -246,6 +275,7 @@ class WhatIfResult:
     fan_profit: tuple[FanMonth, ...] | None
     tornado: tuple[TornadoBar, ...]
     extrapolation: tuple[ExtrapolationCheck, ...]
+    robustness: tuple[Robustness, ...]
     elasticity: ElasticityFit
     model_window: Period
     notices: tuple[Notice, ...]
@@ -484,6 +514,53 @@ def _extrapolation(
     return tuple(out)
 
 
+def verdict_of(estimate: float, se: float, be: BreakEven) -> Verdict:
+    """What the 95 % interval of an elasticity says about a price change.
+
+    ``unmeasured``: the interval contains 0, so the data do not show how demand reacts, wherever
+    the break-even is. ``undecided``: a break-even lies inside the interval. ``holds`` and
+    ``fails``: the change gains, or loses, at every elasticity of the interval.
+    """
+    low, high = estimate - Z95 * se, estimate + Z95 * se
+    if low <= 0 <= high:
+        return "unmeasured"
+    if any(low <= c <= high for c in be.crossings):
+        return "undecided"
+    flipped = sum(c < estimate for c in be.crossings) % 2 == 1
+    return "holds" if bool(be.gains_below) != flipped else "fails"
+
+
+def _robustness(
+    base: Baseline, levers: Levers, model: Model, fit: ElasticityFit
+) -> tuple[tuple[Robustness, ...], list[str]]:
+    """One entry per group with a price change, and the groups with several different ones."""
+    out, mixed = [], []
+    for j in np.unique(base.group[levers.price != 0]):
+        prices = np.unique(levers.price[base.group == j])
+        if prices.size != 1:
+            mixed.append(fit.groups[j])
+            continue
+        be = price_break_even(base, levers, model, int(j))
+        if be.gains_below is None:
+            continue  # nothing was rented: the change has no effect
+        est, se = float(fit.estimate[j]), float(fit.se[j])
+        verdict = verdict_of(est, se, be)
+        nearest = min((abs(c - est) for c in be.crossings), default=None)
+        out.append(
+            Robustness(
+                group=fit.groups[j],
+                price_change=float(prices[0]),
+                effect=price_effect(base, levers, model, int(j), est),
+                break_even=be,
+                verdict=verdict,
+                margin_se=None
+                if nearest is None or se == 0 or verdict == "unmeasured"
+                else nearest / se,
+            )
+        )
+    return tuple(out), mixed
+
+
 def simulate_scenario(
     con: duckdb.DuckDBPyConnection,
     catalog: Catalog,
@@ -549,6 +626,17 @@ def simulate_scenario(
                 {"levers": idle},
             )
         )
+    robust, mixed = (
+        _robustness(base, levers, engine_model, model.fit) if request.use_elasticity else ((), [])
+    )
+    if mixed:
+        notices.append(
+            Notice(
+                "robustness_mixed_prices",
+                "Groups whose segments get different price changes have no single break-even.",
+                {"groups": mixed},
+            )
+        )
     if not request.use_elasticity:
         notices.append(Notice("elasticity_off", "Demand does not respond to price."))
     if any(c.extrapolation for c in checks):
@@ -575,6 +663,7 @@ def simulate_scenario(
         fan_profit=fan_profit,
         tornado=_tornado(catalog, w, base, engine_model, segments, request.use_elasticity),
         extrapolation=checks,
+        robustness=robust,
         elasticity=model.fit,
         model_window=model.window,
         notices=tuple(notices),

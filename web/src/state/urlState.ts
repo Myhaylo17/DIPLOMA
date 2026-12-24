@@ -36,6 +36,8 @@ export const NO_SCOPE = {
   period_to: undefined,
   audit_from: undefined,
   audit_to: undefined,
+  bridge_from: undefined,
+  bridge_to: undefined,
   zero_mode: undefined,
   segment: undefined,
   elasticity: undefined,
@@ -123,6 +125,16 @@ export function encodeLevers(levers: Levers): string | undefined {
   return Object.keys(out).length > 0 ? JSON.stringify(out) : undefined;
 }
 
+/** Months that the bridge over time covers when the link names none. */
+export const BRIDGE_MONTHS = 12;
+
+/** The last months that have a month before them, as the API chooses them. */
+export function defaultBridgeRange(meta: MetaSchema): AuditPeriod {
+  const { first_month, months_end } = meta.data_span;
+  const from = addMonths(months_end, -BRIDGE_MONTHS);
+  return { period_from: from < first_month ? first_month : from, period_to: months_end };
+}
+
 /** The API's default pair: the last complete month against the month before it. */
 export function defaultPeriods(meta: MetaSchema): Periods {
   const last = meta.data_span.last_month;
@@ -157,6 +169,7 @@ export function useUrlState() {
   return useMemo(() => {
     const explicit = PERIOD_KEYS.map((k) => params.get(k));
     const [base_from, base_to, period_from, period_to] = explicit;
+    const [bridge_from, bridge_to] = [params.get("bridge_from"), params.get("bridge_to")];
     const [audit_from, audit_to] = [params.get("audit_from"), params.get("audit_to")];
     return {
       profile: params.get("profile") ?? undefined,
@@ -177,6 +190,11 @@ export function useUrlState() {
         if (audit_from && audit_to) return { period_from: audit_from, period_to: audit_to };
         return period_from && period_to ? { period_from, period_to } : null;
       })(),
+      /** Own dates, for the same reason: a range of months is not a P1 to compare. */
+      bridgeRange:
+        bridge_from && bridge_to ? { period_from: bridge_from, period_to: bridge_to } : null,
+      /** The tree page shows the bridge over months instead of a pair of periods. */
+      overTime: params.get("view") === "bridge",
       get: (name: string) => params.get(name) ?? undefined,
       patch,
     };

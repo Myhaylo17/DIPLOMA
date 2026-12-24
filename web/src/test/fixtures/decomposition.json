@@ -6,7 +6,7 @@
   "zero_mode": "entry_exit",
   "grain": "monthly",
   "table": "gold_kpi_agg",
-  "data_version": "18f395fd68614498-dc3000",
+  "data_version": "cc6e01ce63bbe38a",
   "base": {
     "start": "2025-11-01",
     "end": "2025-12-01",

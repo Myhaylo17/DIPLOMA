@@ -2,7 +2,7 @@
   "profile": "car_rental",
   "metric_id": "revenue",
   "metric_label": "Revenue",
-  "data_version": "18f395fd68614498-dc3000",
+  "data_version": "cc6e01ce63bbe38a",
   "base": {
     "start": "2025-11-01",
     "end": "2025-12-01",
@@ -87,7 +87,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.lmdi.spread"
       },
       "permutations": 24,
-      "elapsed_us": 86.20007429271936
+      "elapsed_us": 86.0999571159482
     },
     {
       "method": "lmdi_delta",
@@ -128,7 +128,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.lmdi_delta.spread"
       },
       "permutations": 24,
-      "elapsed_us": 85.09994950145483
+      "elapsed_us": 82.70004764199257
     },
     {
       "method": "laspeyres",
@@ -169,7 +169,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.laspeyres.spread"
       },
       "permutations": 24,
-      "elapsed_us": 35.30003596097231
+      "elapsed_us": 32.20001235604286
     },
     {
       "method": "paasche",
@@ -210,7 +210,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.paasche.spread"
       },
       "permutations": 24,
-      "elapsed_us": 26.499968953430653
+      "elapsed_us": 24.10006709396839
     },
     {
       "method": "shapley",
@@ -251,7 +251,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.shapley.spread"
       },
       "permutations": 24,
-      "elapsed_us": 114.70005847513676
+      "elapsed_us": 111.99992150068283
     },
     {
       "method": "sequential",
@@ -292,7 +292,7 @@
         "explain_key": "compare:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:n=m.sequential.spread"
       },
       "permutations": 24,
-      "elapsed_us": 25.50007775425911
+      "elapsed_us": 25.799963623285294
     }
   ],
   "notices": []

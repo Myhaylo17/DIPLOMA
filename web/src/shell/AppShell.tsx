@@ -10,6 +10,7 @@ import { date, setCurrency } from "@/lib/format";
 import { AppContext, type AppContextValue } from "@/state/appContext";
 import { defaultPeriods, useUrlState } from "@/state/urlState";
 import { CapabilityGate } from "./CapabilityGate";
+import { DataUpdated } from "./DataUpdated";
 import { FilterBar } from "./FilterBar";
 import { isAvailable, pageAt, type PageDef } from "./pages";
 import { Sidebar } from "./Sidebar";
@@ -116,6 +117,7 @@ export function AppShell() {
             <Tooltip.Provider delayDuration={150}>
               <ExplainProvider>
                 <FilterBar page={page} />
+                <DataUpdated version={app.meta.data_version} />
                 <main id="main" className="mx-auto max-w-[1680px] px-6 py-5">
                   <PageHeader page={page} evidence={evidence} />
                   <ErrorBoundary resetKey={page.path}>

@@ -39,6 +39,15 @@ const SCREEN_LIST: Screen[] = [
     },
   },
   {
+    name: "2b-factor-bridge",
+    url: "/tree?view=bridge",
+    proves: async (page) => {
+      await expect(page.getByRole("img", { name: /factor effects per month/ })).toBeVisible();
+      await expect(page.getByTestId("bridge-residual")).toContainText("0.00 ₴");
+      await expect(page.getByRole("heading", { name: "Sum over the range" })).toBeVisible();
+    },
+  },
+  {
     name: "3-what-if",
     url: "/what-if",
     proves: async (page) => {
@@ -49,6 +58,20 @@ const SCREEN_LIST: Screen[] = [
       await page.getByRole("spinbutton").nth(3).fill("18");
       await expect(page.getByText(/Extrapolation: outside/)).toBeVisible();
       await expect(page.locator("[aria-busy=true]")).toHaveCount(0);
+    },
+  },
+  {
+    name: "3b-decision-robustness",
+    url: `/what-if?levers=${encodeURIComponent('{"price":{"COMP":0.1,"ECON":0.1,"PREM":0.1,"SUV":0.1,"VAN":0.1}}')}`,
+    proves: async (page) => {
+      const panel = page.locator(".panel", {
+        has: page.getByRole("heading", { name: "Does the rate change hold up?" }),
+      });
+      // The verdicts depend on the data; the sentence and the five rates do not.
+      await expect(panel.getByRole("heading", { level: 3 })).toHaveCount(5);
+      await expect(
+        panel.getByText(/pays off only while the elasticity stays/).first(),
+      ).toBeVisible();
     },
   },
   {

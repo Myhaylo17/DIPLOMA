@@ -2,8 +2,9 @@
 
 The analytic file is opened read-only for the duration of one request and closed afterwards;
 nothing holds it between requests, so the ETL can replace it atomically (``os.replace`` fails on
-Windows while a reader has the file open). ``data_version`` is derived from the file's
-modification time and size: a replaced file always has another one.
+Windows while a reader has the file open). Two versions are kept apart: ``file_version`` (time and
+size) tells that the file was replaced while it was being opened; ``data_version`` names the
+content, so publishing the same data again changes nothing for a reader.
 """
 
 from __future__ import annotations
@@ -34,6 +35,7 @@ from kpitree.metrics.whatif import ModelCache
 
 log = logging.getLogger("kpitree.api")
 _OPEN_ATTEMPTS = 3
+VERSION_LENGTH = 16  # hex digits of the content hash that name a data version
 
 
 @dataclass
@@ -69,8 +71,8 @@ def analytic_path(settings: Settings, profile_id: str) -> Path:
     return settings.analytic_path(profile_id)
 
 
-def data_version(path: Path) -> str:
-    """Version string of the published file (changes whenever the ETL replaces it).
+def file_version(path: Path) -> str:
+    """Time and size of the published file (changes whenever the ETL replaces it).
 
     Raises:
         ApiError: 503 ``data_unavailable`` if the file does not exist.
@@ -96,7 +98,7 @@ def open_readonly(settings: Settings, path: Path) -> duckdb.DuckDBPyConnection:
     last: Exception | None = None
     for attempt in range(_OPEN_ATTEMPTS):
         try:
-            data_version(path)
+            file_version(path)
             return db.connect(path, read_only=True, settings=settings)
         except (duckdb.Error, ApiError) as exc:
             last = exc
@@ -112,14 +114,34 @@ def open_readonly(settings: Settings, path: Path) -> duckdb.DuckDBPyConnection:
     )
 
 
+def content_hash(con: duckdb.DuckDBPyConnection) -> str | None:
+    """Content hash that the ETL stored in the database, if it did."""
+    try:
+        row = db.fetch_one(con, "SELECT value FROM etl_meta WHERE key = 'content_hash'")
+    except duckdb.CatalogException:
+        return None
+    return str(row[0]) if row else None
+
+
+def data_version(digest: str | None, file: str) -> str:
+    """Name of the published data: the start of its content hash, or else the file version."""
+    return digest[:VERSION_LENGTH] if digest else file
+
+
 @dataclass
 class Ctx:
-    """What an endpoint needs: its profile's catalog, a connection and the data version."""
+    """What an endpoint needs: its profile's catalog, a connection and the data version.
+
+    Attributes:
+        file_version: Time and size of the open file.
+        content_hash: Full hash of the published content, if the database has one.
+    """
 
     state: AppState
     catalog: Catalog
     con: duckdb.DuckDBPyConnection
-    data_version: str
+    file_version: str
+    content_hash: str | None
 
     @property
     def settings(self) -> Settings:
@@ -127,10 +149,19 @@ class Ctx:
         return self.state.settings
 
     @property
+    def data_version(self) -> str:
+        """Version of the published data (see :func:`data_version`)."""
+        return data_version(self.content_hash, self.file_version)
+
+    @property
     def seed_salt(self) -> str:
         """Content hash of the published data (stable across re-publishing the same data)."""
-        row = self.con.execute("SELECT value FROM etl_meta WHERE key = 'content_hash'").fetchall()
-        return str(row[0][0]) if row else self.data_version
+        return self.content_hash or self.file_version
+
+    def is_current(self, version: str) -> bool:
+        """Whether a stored result belongs to the published data. Results saved before versions
+        named the content carry the file version; they stay valid while that file is live."""
+        return version in (self.data_version, self.file_version)
 
 
 def get_state(request: Request) -> AppState:
@@ -164,13 +195,13 @@ def open_ctx(state: AppState, profile: str | None) -> Iterator[Ctx]:
     # The version is read before the file is opened and checked again after: if the ETL replaced
     # the file in between, the connection may hold the old file under the new version.
     for attempt in range(_OPEN_ATTEMPTS):
-        version = data_version(path)
+        version = file_version(path)
         con = open_readonly(state.settings, path)
-        if data_version(path) == version or attempt == _OPEN_ATTEMPTS - 1:
+        if file_version(path) == version or attempt == _OPEN_ATTEMPTS - 1:
             break
         con.close()
     try:
-        yield Ctx(state, catalog, con, version)
+        yield Ctx(state, catalog, con, version, content_hash(con))
     finally:
         con.close()
 

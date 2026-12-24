@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 import { isStructureFactor, metricDirection, segmentLabel, useApp } from "@/state/appContext";
 import { parseSegment } from "@/state/urlState";
 import { BreakdownTable } from "./BreakdownTable";
+import { BridgeView } from "./BridgeView";
 import { DriversPanel } from "./DriversPanel";
 import { KpiTree } from "./KpiTree";
 import {
@@ -80,7 +81,8 @@ function BalanceLine({ data }: { data: DecompositionResponse }) {
   );
 }
 
-export function DecompositionPage() {
+/** The change between two periods: ledger, drivers, tree, waterfall and segments. */
+function PairView() {
   const { meta, scope, url } = useApp();
   const standard = meta.zero_modes[0]?.id;
   const zeroMode = url.zeroMode ?? standard;
@@ -211,5 +213,27 @@ export function DecompositionPage() {
         </div>
       )}
     </QueryState>
+  );
+}
+
+const VIEWS = [
+  { value: "pair", label: "Two periods" },
+  { value: "bridge", label: "Over time" },
+];
+
+export function DecompositionPage() {
+  const { url } = useApp();
+  return (
+    <div className="space-y-5">
+      <Segmented
+        label="View"
+        value={url.overTime ? "bridge" : "pair"}
+        options={VIEWS}
+        onChange={(view) => {
+          url.patch({ view: view === "bridge" ? view : undefined });
+        }}
+      />
+      {url.overTime ? <BridgeView /> : <PairView />}
+    </div>
   );
 }

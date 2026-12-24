@@ -77,6 +77,44 @@ test("a lever set with the keyboard goes into the link and changes the answer", 
   await expect(page).not.toHaveURL(/levers=/);
 });
 
+test("a month of the bridge opens its own decomposition with the same net change", async ({
+  page,
+}) => {
+  await open(page, "/tree?view=bridge&step=yoy");
+  // A short history has no month a year earlier, and the page says so.
+  await expect(page.getByText(/^No sum is shown|^No month can be compared/)).toBeVisible();
+  await expectAccessible(page);
+  await page.getByRole("radio", { name: "Month before" }).click();
+  await expect(page.getByRole("heading", { name: "Sum over the range" })).toBeVisible();
+  const row = page.getByRole("row").nth(3);
+  const change = await row
+    .getByRole("button", { name: /Explain this number/ })
+    .first()
+    .innerText();
+  await row.getByRole("button", { name: /^Open / }).click();
+  await expect(page).not.toHaveURL(/view=bridge/);
+  await expect(page.getByTestId("residual")).toHaveText("Residual: 0.00 ₴");
+  const ledger = page.getByRole("region", { name: "Reconciliation" });
+  await expect(ledger.getByRole("button", { name: /^Sum of the effects/ })).toHaveText(change);
+  await page.goBack();
+  await expect(page.getByRole("heading", { name: "Factor bridge" })).toBeVisible();
+});
+
+test("a break-even explains itself and does not rest on the estimate", async ({ page }) => {
+  await open(
+    page,
+    `/what-if?levers=${encodeURIComponent('{"price":{"COMP":0.1,"ECON":0.1,"PREM":0.1,"SUV":0.1,"VAN":0.1}}')}`,
+  );
+  await page
+    .getByRole("button", { name: /Break-even elasticity/ })
+    .first()
+    .click();
+  const drawer = page.getByTestId("explain-drawer");
+  await expect(drawer.getByText(/does not use the estimated elasticity/)).toBeVisible();
+  await expect(drawer.getByText(/sampling error, not bias/)).toBeVisible();
+  await expectAccessible(page);
+});
+
 test("the save dialog is accessible and closes without saving", async ({ page }) => {
   await open(page, "/what-if");
   // Typed, with a minus sign on the way: the field must not swallow it.

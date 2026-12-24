@@ -12,7 +12,7 @@ import yaml
 
 from _support import PROFILES, REGISTRY
 from kpitree.common.errors import ConfigError, RequestError
-from kpitree.engine.whatif import QUANTILES
+from kpitree.engine.whatif import QUANTILES, BreakEven
 from kpitree.metrics.models import Catalog, load_profile, load_registry
 from kpitree.metrics.whatif import (
     FittedModel,
@@ -21,6 +21,7 @@ from kpitree.metrics.whatif import (
     WhatIfResult,
     fit_model,
     simulate_scenario,
+    verdict_of,
 )
 
 
@@ -361,3 +362,63 @@ def test_fleet_alone_adds_no_revenue_in_the_service(
     assert r.revenue.change.quantiles[0.025] == 0.0
     fan_baseline = sum(f.baseline for f in r.fan_revenue)
     assert fan_baseline == pytest.approx(r.revenue.baseline, rel=0.01)
+
+
+# ---- decision robustness (ADR-0020, amendment) -------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("estimate", "se", "crossings", "gains_below", "expected"),
+    [
+        (-0.5, 0.1, (-1.0,), False, "holds"),
+        (-1.5, 0.1, (-1.0,), False, "fails"),
+        (-1.5, 0.1, (-1.0,), True, "holds"),
+        (-1.1, 0.1, (-1.0,), False, "undecided"),
+        (-0.1, 0.2, (-1.0,), False, "unmeasured"),
+        (-0.8, 0.5, (-1.0,), False, "unmeasured"),  # the interval has both 0 and the break-even
+        (-0.5, 0.1, (), True, "holds"),
+        (-0.5, 0.1, (), False, "fails"),
+        (-1.5, 0.1, (-2.0, -1.0), False, "holds"),
+        (-1.5, 0.3, (-2.0, -1.0), False, "undecided"),
+        (0.8, 0.1, (-1.0,), False, "holds"),
+    ],
+)
+def test_verdicts(
+    estimate: float, se: float, crossings: tuple[float, ...], gains_below: bool, expected: str
+) -> None:
+    assert verdict_of(estimate, se, BreakEven(crossings, gains_below)) == expected
+
+
+def test_robustness_covers_the_moved_groups_and_adds_up(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    levers = {"price": {"SUV": 0.1, "ECON": -0.05, "VAN": 0.0}, "fleet": {"*": 0.1}}
+    r = run(gold, catalog, model, levers=levers)
+    assert [(x.group, x.price_change) for x in r.robustness] == [
+        ("ECON", pytest.approx(-0.05)),
+        ("SUV", pytest.approx(0.1)),
+    ]
+    fleet_only = run(gold, catalog, model, levers={"fleet": {"*": 0.1}})
+    assert r.profit is not None and fleet_only.profit is not None
+    assert sum(x.effect for x in r.robustness) == pytest.approx(
+        r.profit.point - fleet_only.profit.point, rel=1e-9
+    )
+    assert fleet_only.robustness == ()
+
+
+def test_robustness_needs_the_elasticity(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    r = run(gold, catalog, model, levers={"price": {"*": 0.1}}, use_elasticity=False)
+    assert r.robustness == ()
+
+
+def test_different_price_changes_in_one_group_are_reported_not_guessed(
+    gold: duckdb.DuckDBPyConnection, model: FittedModel, tmp_path: Path
+) -> None:
+    data = _profile_dict()
+    data["whatif"]["levers"]["local"] = {**data["whatif"]["levers"]["price"], "by": "branch"}
+    catalog = _load(tmp_path, data)
+    r = run(gold, catalog, model, levers={"local": {"BR01": 0.1}})
+    assert r.robustness == () and "robustness_mixed_prices" in [n.code for n in r.notices]
+    assert run(gold, catalog, model, levers={"local": {"*": 0.1}}).robustness != ()

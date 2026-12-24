@@ -1,5 +1,6 @@
 import type {
   BenchmarksResponse,
+  BridgeResponse,
   CompareResponse,
   DecompositionResponse,
   ExplainResponse,
@@ -12,6 +13,7 @@ import type {
   WhatIfResponse,
 } from "@/api/types";
 import benchmarks from "./fixtures/benchmarks.json";
+import bridge from "./fixtures/bridge.json";
 import compare from "./fixtures/compare.json";
 import decomposition from "./fixtures/decomposition.json";
 import decompositionSum from "./fixtures/decomposition_sum.json";
@@ -33,6 +35,7 @@ export const fixtures = {
   overview: overview as unknown as OverviewResponse,
   decomposition: decomposition as unknown as DecompositionResponse,
   decompositionSum: decompositionSum as unknown as DecompositionResponse,
+  bridge: bridge as unknown as BridgeResponse,
   compare: compare as unknown as CompareResponse,
   pit: pit as unknown as PitResponse,
   pitCosts: pitCosts as unknown as PitResponse,
@@ -59,6 +62,7 @@ const DEFAULTS: Record<string, Handler> = {
     url.searchParams.get("metric_id") === fixtures.decompositionSum.metric_id
       ? fixtures.decompositionSum
       : fixtures.decomposition,
+  "/decomposition/bridge": () => fixtures.bridge,
   "/decomposition/compare": () => fixtures.compare,
   "/audit/pit": ({ url }) => {
     const id = url.searchParams.get("audit_id");

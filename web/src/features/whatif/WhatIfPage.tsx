@@ -27,6 +27,7 @@ import {
 } from "./charts";
 import { describeLevers, EVERYTHING, keyLabel, LeverPanel } from "./LeverPanel";
 import { outcomesOf, ResultCards } from "./ResultCards";
+import { elasticityDimension, RobustnessPanel } from "./RobustnessPanel";
 import { SavedScenarios, SaveScenario } from "./Scenarios";
 import { useLeverDraft } from "./useLeverDraft";
 
@@ -67,12 +68,7 @@ type Elasticity = WhatIfResponse["elasticity"][number];
 
 function ElasticityPanel({ data }: { data: WhatIfResponse }) {
   const { meta } = useApp();
-  // Elasticities are estimated per value of the dimension that rate levers use.
-  const by = meta.whatif?.levers.find((l) => data.extrapolation.some((x) => x.lever === l.id))?.by;
-  const dimension =
-    by ??
-    meta.dimensions.find((d) => data.elasticity.every((e) => d.values.includes(e.group)))?.id ??
-    "";
+  const dimension = elasticityDimension(meta, data);
   const reading = (e: Elasticity) => {
     if (e.ci95_high.value < 0) return "volume falls when the rate rises";
     return e.ci95_low.value > 0 ? "volume rises with the rate" : "CI includes 0";
@@ -323,6 +319,7 @@ function Results({ data, moved }: { data: Simulation; moved: boolean }) {
           />
         </div>
       )}
+      <RobustnessPanel data={data} exportScope={scenarioScope(meta, data)} />
       <FanPanel data={data} selected={selected} label={label} moved={moved} />
       <TornadoPanel
         data={data}

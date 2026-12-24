@@ -2,7 +2,7 @@
   "profile": "car_rental",
   "metric_id": "revenue",
   "metric_label": "Revenue",
-  "data_version": "18f395fd68614498-dc3000",
+  "data_version": "cc6e01ce63bbe38a",
   "base": {
     "start": "2025-11-01",
     "end": "2025-12-01",

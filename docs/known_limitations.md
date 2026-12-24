@@ -2,7 +2,7 @@
 
 Findings of the Phase 7 system audit (`docs/audits/phase7_full_system_audit.md`) that stay as they are. Accepted by the human on 2026-12-23. None of them changes a published number, a formula or a stored experiment on the demo data (`S-42-92bad0d5`).
 
-Of 23 `MEDIUM` findings 11 are fixed and 12 are listed here. Of 28 `LOW` findings 2 are fixed (a negative `price_total` goes to quarantine; the screenshots are current) and 26 are listed here.
+Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are listed here. Of 28 `LOW` findings 2 are fixed (a negative `price_total` goes to quarantine; the screenshots are current) and 26 are listed here.
 
 ## MEDIUM
 
@@ -12,7 +12,6 @@ Of 23 `MEDIUM` findings 11 are fixed and 12 are listed here. Of 28 `LOW` finding
 | M8 | With only `KPITREE_PROFILE=hotel_bookings` set, `/health` labels the car data "Real data" and the main endpoints answer 500 | Only when the default profile is changed without its database |
 | M9 | Lone surrogates and JSON nested 5,000 levels deep give 500 instead of 422 | Hand-crafted requests only |
 | M10 | Two ETL runs at the same time share one temporary file; one of them fails | Only when `make etl` is started twice |
-| M11 | A tab that was open while a database was published mixes two data versions until it is reloaded | Reload the page after an ETL run |
 | M12 | After a switch of the profile, `meta` and `health` are requested more often than needed | No visible effect |
 | M13 | An unreadable 200 answer in the Explain drawer shows the developer screen of the router | Only with a broken proxy or server |
 | M19 | An empty file, UTF-16 or cp1251 stops the flat loader with a raw DuckDB message; one absurd number of nights stops the load | Other CSV files; the load fails, nothing is published |
