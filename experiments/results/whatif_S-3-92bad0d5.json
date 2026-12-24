@@ -2,7 +2,7 @@
   "experiment": "phase4_whatif_check",
   "run_id": "S-3-92bad0d5",
   "data_label": "Synthetic (calibrated)",
-  "generated_at": "2026-12-23T16:34:54+00:00",
+  "generated_at": "2026-12-24T19:58:01+00:00",
   "model": {
     "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
     "window": [
@@ -170,8 +170,8 @@
       }
     },
     "seed": 2778369580783160835,
-    "sha256_run1": "fb9c621df2474601d13fc247676e7c3db4a9d40e2d432106944526155ece6fa4",
-    "sha256_run2": "fb9c621df2474601d13fc247676e7c3db4a9d40e2d432106944526155ece6fa4",
+    "sha256_run1": "04704dab0409f3b795d78aca9289070e4c49dd25c037777e990286682359c154",
+    "sha256_run2": "04704dab0409f3b795d78aca9289070e4c49dd25c037777e990286682359c154",
     "identical": true,
     "seed_changes_with_lever": true
   },
@@ -192,12 +192,12 @@
   },
   "latency": {
     "fit": {
-      "median_ms": 35.57320008985698,
-      "p95_ms": 37.71398002281785
+      "median_ms": 35.65530001651496,
+      "p95_ms": 39.622140023857355
     },
     "simulate": {
-      "median_ms": 34.4476499594748,
-      "p95_ms": 35.810314991977066,
+      "median_ms": 36.14164999453351,
+      "p95_ms": 38.27640999807045,
       "runs": 30,
       "segments": 45
     },

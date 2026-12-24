@@ -8,7 +8,7 @@ from typing import Any
 
 import numpy as np
 import pytest
-from hypothesis import given, settings
+from hypothesis import example, given, settings
 from hypothesis import strategies as st
 
 from kpitree.common.errors import EngineError
@@ -97,6 +97,16 @@ def test_the_verdict_of_tied_effects_does_not_depend_on_the_order(order: list[in
     assert a.top_size_share == pytest.approx(b.top_size_share)
 
 
+def test_a_shared_factor_has_no_indices_but_keeps_the_gross_movement() -> None:
+    e = np.array([10.0, 1.0, 1.0, 1.0, 1.0, 1.0])
+    c = concentration(e, np.ones(6), TOL, shared=True)
+    assert c.verdict == "shared_factor" and c.gross == pytest.approx(15.0)
+    assert (c.hhi, c.effective, c.top_share, c.excess, c.top) == (None, None, None, None, ())
+    assert concentration(np.zeros(6), np.ones(6), TOL, shared=True).verdict == "no_change"
+    assert concentration(e[:2], np.ones(2), TOL, shared=True).verdict == "shared_factor"
+    assert concentration(e[:1], np.ones(1), TOL, shared=True).verdict == "too_few_segments"
+
+
 def test_even_change_is_systemic() -> None:
     c = concentration(np.full(10, 2.0), np.ones(10), TOL)
     assert c.verdict == "systemic"
@@ -147,12 +157,14 @@ def effects_and_weights(draw: st.DrawFn, min_n: int = 0) -> tuple[np.ndarray, np
 
 
 @given(effects_and_weights(min_n=3))
+@example((spread(6, 5), np.ones(6)))  # one of six moved: the top is smaller than the fifth
 @settings(max_examples=200, deadline=None)
 def test_bounds_of_the_indices(data: tuple[np.ndarray, np.ndarray]) -> None:
     e, w = data
     n = len(e)
     c = concentration(e, w, TOL)
-    k = math.ceil(n / TOP_PART)
+    # Only segments that moved can be in the top (ADR-0022, F3).
+    k = min(math.ceil(n / TOP_PART), int(np.count_nonzero(np.abs(e) > TOL)))
     if c.verdict == "no_change":
         assert c.top == () and c.hhi is None
         return

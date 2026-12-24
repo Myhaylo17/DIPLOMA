@@ -21,7 +21,7 @@ same kind on one segment combine multiplicatively.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from typing import Any, Literal
@@ -622,6 +622,32 @@ def unmeasured_of(entries: Sequence[Robustness]) -> Unmeasured | None:
     return Unmeasured(groups, total > 0 and 2 * share >= total)
 
 
+def reach_notices(kinds: Collection[str], *, capped: bool) -> tuple[Notice, ...]:
+    """What the model does not check, for the kinds of lever that a request moves.
+
+    Only price levers are compared with history. Capacity has a second limit: demand does not
+    react to it, so below the cap a smaller capacity only saves its cost (ADR-0016).
+    """
+    out = []
+    if set(kinds) & {"demand", "capacity", "cost"}:
+        out.append(
+            Notice(
+                "no_observed_range",
+                "Demand, capacity and cost levers have no observed range: nothing checks how "
+                "far they can go.",
+            )
+        )
+    if "capacity" in kinds and capped:
+        out.append(
+            Notice(
+                "capacity_keeps_demand",
+                "Demand does not react to capacity here: no demand is lost until utilization "
+                "reaches its cap, so the saving of a smaller capacity is an upper limit.",
+            )
+        )
+    return tuple(out)
+
+
 @dataclass(frozen=True)
 class Prepared:
     """A request turned into engine inputs, before anything is simulated.
@@ -759,6 +785,8 @@ def simulate_scenario(
                 {"levers": [f"{c.lever}:{c.key}" for c in checks if c.extrapolation]},
             )
         )
+    moved = {w.levers[lid].kind for lid, _, v, mask in items if v != 0 and mask.any()}
+    notices.extend(reach_notices(moved, capped=p.model.u_cap is not None))
     return WhatIfResult(
         profile=catalog.profile.id,
         request=request,

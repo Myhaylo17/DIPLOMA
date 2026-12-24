@@ -4118,6 +4118,11 @@
       "code": "no_observed_range",
       "message": "Demand, capacity and cost levers have no observed range: nothing checks how far they can go.",
       "context": {}
+    },
+    {
+      "code": "capacity_keeps_demand",
+      "message": "Demand does not react to capacity here: no demand is lost until utilization reaches its cap, so the saving of a smaller capacity is an upper limit.",
+      "context": {}
     }
   ]
 }

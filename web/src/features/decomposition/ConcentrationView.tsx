@@ -35,6 +35,7 @@ import {
   FIGURE_HELP,
   indexTiles,
   isExact,
+  isRead,
   type NodeRow,
   nodeRows,
   parseDims,
@@ -93,6 +94,9 @@ export function VerdictSentence({
         ) : (
           <>This factor did not move, or only by rounding, so there is nothing to locate.</>
         );
+      break;
+    case "shared_factor":
+      text = <>One value for the whole selection. Filter by a value to see how it changed there.</>;
       break;
     case "too_few_segments":
       text = (
@@ -170,69 +174,71 @@ function FactorVerdicts({ data }: { data: ConcentrationResponse }) {
   const factors = data.scopes.filter((s) => s.id !== "total");
   if (factors.length === 0) return null;
   return (
-    <table className="mt-5 w-full max-w-3xl border-t border-line text-sm">
-      <caption className="sr-only">Where the movement of each factor sits</caption>
-      <thead>
-        <tr className="text-left text-xs text-ink-muted">
-          <th scope="col" className="py-2 pr-3 font-medium">
-            Factor
-          </th>
-          <th scope="col" className="px-3 py-2 font-medium">
-            Verdict
-          </th>
-          <th scope="col" className="px-3 py-2 text-right font-medium">
-            Top segments
-          </th>
-          <th scope="col" className="px-3 py-2 text-right font-medium">
-            Of the movement
-          </th>
-          <th scope="col" className="py-2 pl-3 text-right font-medium">
-            Of the size
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {factors.map((s) => {
-          const flat = s.verdict === "no_change" || s.verdict === "too_few_segments";
-          return (
-            <tr key={s.id} className="border-t border-line/70">
-              <th scope="row" className="py-1.5 pr-3 text-left font-medium">
-                {s.label}
-              </th>
-              <td className="px-3 py-1.5">
-                <Verdict scope={s} />
-              </td>
-              <td className="px-3 py-1.5 text-right">
-                {flat ? (
-                  "—"
-                ) : (
-                  <>
-                    <Num num={s.top_count} unit="count" label={`${s.label}, top segments`} /> of{" "}
-                    <Num num={data.segments} unit="count" label="Segments" />
-                  </>
-                )}
-              </td>
-              <td className="px-3 py-1.5 text-right">
-                <Num
-                  num={s.top_share}
-                  unit="share"
-                  digits={0}
-                  label={`${s.label}, share of the movement`}
-                />
-              </td>
-              <td className="py-1.5 pl-3 text-right">
-                <Num
-                  num={s.top_size_share}
-                  unit="share"
-                  digits={0}
-                  label={`${s.label}, share of the size`}
-                />
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className="mt-5 max-w-3xl overflow-x-auto">
+      <table className="w-full border-t border-line text-sm">
+        <caption className="sr-only">Where the movement of each factor sits</caption>
+        <thead>
+          <tr className="text-left text-xs text-ink-muted">
+            <th scope="col" className="py-2 pr-3 font-medium">
+              Factor
+            </th>
+            <th scope="col" className="px-3 py-2 font-medium">
+              Verdict
+            </th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">
+              Top segments
+            </th>
+            <th scope="col" className="px-3 py-2 text-right font-medium">
+              Of the movement
+            </th>
+            <th scope="col" className="py-2 pl-3 text-right font-medium">
+              Of the size
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {factors.map((s) => {
+            const flat = !isRead(s);
+            return (
+              <tr key={s.id} className="border-t border-line/70">
+                <th scope="row" className="py-1.5 pr-3 text-left font-medium">
+                  {s.label}
+                </th>
+                <td className="px-3 py-1.5">
+                  <Verdict scope={s} />
+                </td>
+                <td className="px-3 py-1.5 text-right">
+                  {flat ? (
+                    "—"
+                  ) : (
+                    <>
+                      <Num num={s.top_count} unit="count" label={`${s.label}, top segments`} /> of{" "}
+                      <Num num={data.segments} unit="count" label="Segments" />
+                    </>
+                  )}
+                </td>
+                <td className="px-3 py-1.5 text-right">
+                  <Num
+                    num={s.top_share}
+                    unit="share"
+                    digits={0}
+                    label={`${s.label}, share of the movement`}
+                  />
+                </td>
+                <td className="py-1.5 pl-3 text-right">
+                  <Num
+                    num={s.top_size_share}
+                    unit="share"
+                    digits={0}
+                    label={`${s.label}, share of the size`}
+                  />
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -432,7 +438,7 @@ function TreemapPanel({ data, tiles }: { data: ConcentrationResponse; tiles: Til
   return (
     <Panel
       title="Treemap of the change"
-      hint="Area is the size of the segments, colour is their effect on the metric. Every factor draws the same area: each splits the same segments. Click a tile to zoom in; the path above the chart leads back."
+      hint="Area is the size of the segments, colour is their effect on the metric. Every factor draws the same area: each splits the same segments, except those with one value for the whole selection. Click a tile to zoom in; the path above the chart leads back."
     >
       <nav aria-label="Zoom path" className="mb-2 flex flex-wrap items-center gap-1 text-sm">
         <Button
@@ -568,78 +574,84 @@ function LargestSegments({
       hint={`The segments with the largest effect in the scope: ${scope.label}. A filter keeps the page on one of them.`}
     >
       {scope.top.length === 0 ? (
-        <p className="text-ink-muted">No segment moved in this scope.</p>
+        <p className="text-ink-muted">
+          {scope.verdict === "shared_factor"
+            ? "One value for the whole selection, so no segment can be named. Filter by a value to see how it changed there."
+            : "No segment moved in this scope."}
+        </p>
       ) : (
-        <table className="w-full max-w-3xl text-sm">
-          <caption className="sr-only">Largest segments, {scope.label}</caption>
-          <thead>
-            <tr className="text-left text-xs text-ink-muted">
-              <th scope="col" className="py-1.5 pr-3 font-medium">
-                Segment
-              </th>
-              <th scope="col" className="px-3 py-1.5 text-right font-medium">
-                Effect
-              </th>
-              <th scope="col" className="px-3 py-1.5 text-right font-medium">
-                Of the movement
-              </th>
-              <th scope="col" className="py-1.5 pl-3 text-right font-medium">
-                Of the size
-              </th>
-            </tr>
-          </thead>
-          <tbody>
-            {scope.top.map((t) => {
-              const label = segmentLabel(meta, t.key);
-              return (
-                <tr key={JSON.stringify(t.key)} className="border-t border-line/70">
-                  <th scope="row" className="py-1 pr-3 text-left font-normal">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="px-1.5 text-accent"
-                      aria-label={`Filter by ${label}`}
-                      onClick={() => {
-                        url.patch({ filters: encodeFilters(withPath(url.filters, t.key)) });
-                      }}
-                    >
-                      <Filter aria-hidden className="size-3.5 shrink-0" />
-                      {label}
-                    </Button>
-                  </th>
-                  <td className="px-3 py-1 text-right">
-                    <Num
-                      num={t.effect}
-                      unit={data.unit}
-                      compact
-                      direction={toDirection(
-                        effectTone(meta, data.metric_id, factor, t.effect.value),
-                        direction,
-                      )}
-                      label={`${label}, effect`}
-                    />
-                  </td>
-                  <td className="px-3 py-1 text-right">
-                    <Num
-                      num={t.share}
-                      unit="share"
-                      digits={0}
-                      label={`${label}, share of the movement`}
-                    />
-                  </td>
-                  <td className="py-1 pl-3 text-right">
-                    <Num
-                      num={t.size_share}
-                      unit="share"
-                      digits={0}
-                      label={`${label}, share of the size`}
-                    />
-                  </td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
+        <div className="max-w-3xl overflow-x-auto">
+          <table className="w-full text-sm">
+            <caption className="sr-only">Largest segments, {scope.label}</caption>
+            <thead>
+              <tr className="text-left text-xs text-ink-muted">
+                <th scope="col" className="py-1.5 pr-3 font-medium">
+                  Segment
+                </th>
+                <th scope="col" className="px-3 py-1.5 text-right font-medium">
+                  Effect
+                </th>
+                <th scope="col" className="px-3 py-1.5 text-right font-medium">
+                  Of the movement
+                </th>
+                <th scope="col" className="py-1.5 pl-3 text-right font-medium">
+                  Of the size
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {scope.top.map((t) => {
+                const label = segmentLabel(meta, t.key);
+                return (
+                  <tr key={JSON.stringify(t.key)} className="border-t border-line/70">
+                    <th scope="row" className="py-1 pr-3 text-left font-normal">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="px-1.5 text-accent"
+                        aria-label={`Filter by ${label}`}
+                        onClick={() => {
+                          url.patch({ filters: encodeFilters(withPath(url.filters, t.key)) });
+                        }}
+                      >
+                        <Filter aria-hidden className="size-3.5 shrink-0" />
+                        {label}
+                      </Button>
+                    </th>
+                    <td className="px-3 py-1 text-right">
+                      <Num
+                        num={t.effect}
+                        unit={data.unit}
+                        compact
+                        direction={toDirection(
+                          effectTone(meta, data.metric_id, factor, t.effect.value),
+                          direction,
+                        )}
+                        label={`${label}, effect`}
+                      />
+                    </td>
+                    <td className="px-3 py-1 text-right">
+                      <Num
+                        num={t.share}
+                        unit="share"
+                        digits={0}
+                        label={`${label}, share of the movement`}
+                      />
+                    </td>
+                    <td className="py-1 pl-3 text-right">
+                      <Num
+                        num={t.size_share}
+                        unit="share"
+                        digits={0}
+                        label={`${label}, share of the size`}
+                      />
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
       )}
     </Panel>
   );
@@ -674,7 +686,7 @@ function Concentration({ data }: { data: ConcentrationResponse }) {
             <VerdictSentence scope={scope} segments={data.segments} className="text-base" />
           </div>
           <Reading scope={scope} />
-          {scope.verdict !== "no_change" && scope.verdict !== "too_few_segments" && (
+          {isRead(scope) && (
             <div className="mt-3">
               <Figures scope={scope} unit={data.unit} />
             </div>

@@ -55,6 +55,7 @@ MIN_TRAINING = 3  # months before the horizon
 MAX_HORIZON = 12  # the base must not overlap the horizon
 _SLIDER_FLOOR = -1 + 1e-9  # Levers needs values above -1
 _INTERVAL = (0.05, 0.95)
+NOMINAL_COVERAGE = 0.9  # the distance between the two percentiles of the interval
 
 TERM_LABELS = {
     "volume": "Volume and capacity",
@@ -119,6 +120,11 @@ class OutcomeRow:
     def months_inside(self) -> int:
         """Months whose actual value lies inside the interval."""
         return sum(m.inside for m in self.months)
+
+    @property
+    def months_expected(self) -> float:
+        """Months that would lie inside if the interval had its nominal coverage: ``0.9 n``."""
+        return NOMINAL_COVERAGE * len(self.months)
 
 
 @dataclass(frozen=True)
@@ -549,6 +555,15 @@ def _notices(
             "market.",
         ),
     ]
+    if detail.profit is not None:
+        out.append(
+            Notice(
+                "frozen_cost_rates",
+                "The forecast keeps the cost rates of the base: only prices and capacity are "
+                "replayed. What the rates did since then is the term "
+                f"'{TERM_LABELS['cost_drift']}' of the error.",
+            )
+        )
     if not detail.season_matched:
         out.append(
             Notice(

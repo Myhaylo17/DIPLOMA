@@ -69,6 +69,11 @@ export function metricDirection(meta: MetaSchema, id: string): "good-up" | "good
   return "neutral";
 }
 
+/** Factors of a metric that have one value for the whole selection: no segment can be named. */
+export function sharedFactors(meta: MetaSchema, ids: readonly string[]): string[] {
+  return meta.factors.filter((f) => f.shared && ids.includes(f.id)).map((f) => f.label);
+}
+
 /**
  * A structure (mix) factor is a segment's share of a total: `x / Σ x`. Its sign depends on the
  * segment and the base level, so it is shown without a verdict (KB §4.2).

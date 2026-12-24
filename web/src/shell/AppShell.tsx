@@ -1,5 +1,5 @@
 import { Tooltip } from "radix-ui";
-import { useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useHealthQuery, useMetaQuery } from "@/api/queries";
 import { Badge } from "@/components/Badge";
@@ -15,10 +15,35 @@ import { FilterBar } from "./FilterBar";
 import { isAvailable, pageAt, type PageDef } from "./pages";
 import { Sidebar } from "./Sidebar";
 
+const APP_TITLE = "KPI Tree & What-If Simulator";
+
+/**
+ * Names the page in the browser tab, and after a move to another page puts the focus on its
+ * heading: without it a screen reader says nothing and the keyboard stays in the menu.
+ */
+function usePageChange(page: PageDef) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const last = useRef(page.path);
+  useEffect(() => {
+    document.title = `${page.label} · ${APP_TITLE}`;
+    if (last.current === page.path) return;
+    last.current = page.path;
+    heading.current?.focus({ preventScroll: true });
+  }, [page]);
+  return heading;
+}
+
 function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string, string> }) {
+  const heading = usePageChange(page);
   return (
     <header className="mb-5">
-      <h1 className="font-display text-lg font-semibold">{page.label}</h1>
+      <h1
+        ref={heading}
+        tabIndex={-1}
+        className="font-display text-lg font-semibold focus:outline-none"
+      >
+        {page.label}
+      </h1>
       <p className="text-ink-muted">
         <span className="sr-only">What this screen shows: </span>
         {page.shows}

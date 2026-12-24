@@ -23,12 +23,12 @@ export function Segmented<T extends string>({
       role="radiogroup"
       aria-label={label}
       data-print="hide"
-      className="inline-flex h-8 rounded border border-line-strong/60 bg-surface p-0.5"
+      className="inline-flex min-h-8 max-w-full flex-wrap rounded border border-line-strong/60 bg-surface p-0.5"
     >
       {options.map((o) => (
         <label
           key={o.value}
-          className="relative flex items-center rounded-xs px-2.5 text-sm whitespace-nowrap text-ink-muted hover:text-ink has-checked:bg-accent has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
+          className="relative flex h-6.5 items-center rounded-xs px-2.5 text-sm whitespace-nowrap text-ink-muted hover:text-ink has-checked:bg-accent has-checked:font-medium has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-accent"
         >
           <input
             type="radio"

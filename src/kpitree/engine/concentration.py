@@ -17,7 +17,14 @@ weights ``w_i``::
     top_share = sum_{i in top K} |E_i| / gross,  top_size_share = sum_{top K} w_i / sum w_i,
     excess = top_share - top_size_share.
 
-Verdict, first match wins: ``too_few_segments`` for ``n < 3``; ``no_change`` for
+A factor with **one value for the whole selection** (``A``, ``U``: every term is a total) cannot be
+located. Its effect in segment ``i`` is ``L(V1_i, V0_i) * ln(x1 / x0)`` with the same logarithm for
+every segment, so ``s_i`` is only the size of the segment, whatever segment made the total change.
+Such a factor gets the verdict ``shared_factor`` and no indices, and its branch of the hierarchy is
+not split (A-053).
+
+Verdict, first match wins: ``shared_factor`` for a factor of the paragraph above that moved in a
+selection of two or more segments; ``too_few_segments`` for ``n < 3``; ``no_change`` for
 ``gross <= tolerance``; ``localized`` for ``top_share >= 0.50`` and ``excess >= 0.10``; else
 ``systemic``. The second condition keeps a proportional change in a business with one dominant
 segment systemic. The limits are conventions, not a test. Reference: Herfindahl (1950) and
@@ -29,7 +36,7 @@ Units: effects, bases and sizes are in the unit of the metric; shares and indice
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, replace
 from typing import Literal
 
@@ -38,7 +45,7 @@ import numpy as np
 from kpitree.common.errors import EngineError
 from kpitree.engine.lmdi import Array
 
-Verdict = Literal["localized", "systemic", "no_change", "too_few_segments"]
+Verdict = Literal["localized", "systemic", "no_change", "too_few_segments", "shared_factor"]
 Level = Literal["total", "factor", "entry_exit", "dimension"]
 
 TOP_PART, TOP_SHARE_MIN, EXCESS_MIN, MIN_SEGMENTS = 5, 0.50, 0.10, 3
@@ -50,7 +57,8 @@ class Concentration:
     """Concentration of a set of segment effects.
 
     Attributes:
-        verdict: ``localized``, ``systemic``, ``no_change`` or ``too_few_segments``.
+        verdict: ``localized``, ``systemic``, ``no_change``, ``too_few_segments`` or
+            ``shared_factor`` (then there are no indices and no top).
         gross: ``sum |E_i|`` (effects within the tolerance count as 0), in the metric's unit.
         hhi: Herfindahl index of ``s_i``, ``None`` when nothing moved.
         hhi_floor: ``1 / n``, the index of a perfectly even change; ``None`` when nothing moved.
@@ -80,13 +88,16 @@ class Concentration:
         return self.top_share - self.top_size_share
 
 
-def concentration(effects: Array, weight: Array, tolerance: float) -> Concentration:
+def concentration(
+    effects: Array, weight: Array, tolerance: float, *, shared: bool = False
+) -> Concentration:
     """Concentration of ``effects`` over segments of the given ``weight``.
 
     Args:
         effects: ``E_i`` per segment (segment change for the total, the effect for one factor).
         weight: ``w_i = sum_c (|V0_c,i| + |V1_c,i|)``, same length.
         tolerance: Effects up to this absolute size count as 0 (rounding of stored amounts).
+        shared: The effects belong to a factor with one value for the whole selection.
 
     Raises:
         EngineError: if the arrays differ in length.
@@ -101,6 +112,8 @@ def concentration(effects: Array, weight: Array, tolerance: float) -> Concentrat
     if n == 0 or gross <= tolerance:
         verdict: Verdict = "too_few_segments" if n < MIN_SEGMENTS else "no_change"
         return Concentration(verdict, gross, None, None, None, (), None, None)
+    if shared and n > 1:  # with one segment the selection is that segment
+        return Concentration("shared_factor", gross, None, None, None, (), None, None)
     s = mag / gross
     hhi = float((s * s).sum())
     k = min(math.ceil(n / TOP_PART), int(np.count_nonzero(mag)))
@@ -161,6 +174,7 @@ def hierarchy(
     v1: Array,
     size: Array,
     tolerance: float,
+    whole: Collection[str] = (),
 ) -> tuple[Node, ...]:
     """Total -> factor (and entry/exit) -> dimensions of a decomposition, parents first.
 
@@ -173,6 +187,7 @@ def hierarchy(
         v0, v1: Segment values in the base and comparison period.
         size: ``sum_c |V0_c,i|`` per segment, 0 for a segment that entered.
         tolerance: ``G`` up to this value counts as no movement (shares are then ``None``).
+        whole: Factors with one value for the whole selection; their node is not split.
 
     The entry/exit branch exists only when a segment has a non-zero term. A segment that is 0 in
     every array (no value in either period) is left out; positions ``j`` in the ids count it, so
@@ -252,6 +267,8 @@ def hierarchy(
                 share(gross),
             )
         )
+        if factor in whole:
+            continue
         groups: dict[tuple[str, ...], list[int]] = {}
         for i in rows_in:
             for depth in range(1, len(order) + 1):

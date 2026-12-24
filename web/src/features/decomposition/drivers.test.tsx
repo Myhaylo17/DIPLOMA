@@ -50,7 +50,7 @@ describe("change drivers", () => {
     mockApi();
     const user = userEvent.setup();
     const { router } = renderApp("/tree");
-    const group = d.drivers[0]?.groups[0];
+    const group = d.drivers.find((x) => x.groups.length > 0)?.groups[0];
     const value = group?.values[0]?.value ?? "";
     const text = valueLabel(meta, group?.dimension ?? "", value);
     const [button] = await within(await panel()).findAllByRole("button", {
@@ -65,6 +65,28 @@ describe("change drivers", () => {
     const link = within(await panel()).getByRole("link", { name: /Simulate/ });
     const target = new URL(link.getAttribute("href") ?? "", "http://localhost");
     expect(target.searchParams.get("filters")).toBe(filters);
+  });
+
+  it("ranks no value of a factor with one value for the whole selection", async () => {
+    const shared = d.drivers.find((x) => x.shared);
+    if (!shared) throw new Error("fixture without a shared factor");
+    expect(shared.groups).toEqual([]);
+    mockApi();
+    const user = userEvent.setup();
+    renderApp("/tree");
+    const more = within(await panel()).queryByRole("button", { name: /^Show all/ });
+    if (more) await user.click(more);
+    const heading = within(await panel()).getByRole("heading", {
+      level: 3,
+      name: new RegExp(`^${shared.label}`),
+    });
+    const item = heading.closest("li") as HTMLElement;
+    expect(item).toHaveTextContent(/One value for the whole selection\. Filter by a value/);
+    expect(within(item).queryByRole("button", { name: /^Filter by/ })).not.toBeInTheDocument();
+    // The table by segment keeps the arithmetic and says how to read it.
+    expect(screen.getByTestId("shared-factors")).toHaveTextContent(
+      new RegExp(`${shared.label}.*does not show where the value changed`),
+    );
   });
 
   it("has no way to the simulator in a profile without one", async () => {

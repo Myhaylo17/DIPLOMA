@@ -423,7 +423,7 @@ function BreakdownPanel({ data, diff }: { data: ReleaseDiffResponse; diff: Relea
   ];
   return (
     <Panel title="By dimension" hint="Where the revision sits, one table per way of splitting it.">
-      <div className="grid gap-6 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         {diff.by_dimension.map((b) => (
           <DataTable
             key={b.dimension}
@@ -535,7 +535,7 @@ function Answer({ data }: { data: ReleaseDiffResponse }) {
       <div className="flex flex-wrap items-center gap-3" data-print="hide">
         <Picker data={data} />
       </div>
-      <div className="grid gap-3 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         {data.status !== "single_release" && <ReleaseCard role={OLDER} release={older} />}
         <ReleaseCard role={LIVE} release={live} />
       </div>

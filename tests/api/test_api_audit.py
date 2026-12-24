@@ -134,3 +134,21 @@ def test_explain_new_audit_numbers(client: TestClient, audit: str) -> None:
         assert "current version" in e["formula"] or "latest version" in e["formula"]
         assert len(e["queries"]) == 2
         assert source <= {s["id"] for s in e["lineage"]}
+
+
+@pytest.mark.parametrize("audit", ["tariffs", "costs", "fleet"])
+def test_a_period_outside_the_data_is_refused_like_on_every_page(
+    client: TestClient, audit: str
+) -> None:
+    for period in (("2030-01-01", "2030-02-01"), ("2030-01-05", "2030-01-20")):
+        params = {"audit_id": audit, "period_from": period[0], "period_to": period[1]}
+        r = client.get(f"{API}/audit/pit", params=params)
+        assert r.status_code == 422, r.text
+        assert "period is outside the data" in r.json()["message"]
+
+
+def test_a_filter_that_matches_nothing_says_so(client: TestClient) -> None:
+    body = _get(client, filters=json.dumps({"branch": ["nowhere"]}))
+    assert body["totals"]["pit"]["value"] == 0
+    assert "no_data" in {n["code"] for n in body["notices"]}
+    assert "no_data" not in {n["code"] for n in _get(client)["notices"]}

@@ -21,6 +21,7 @@ import {
   cellValue,
   encodeAxis,
   groupName,
+  HATCH,
   type Hatch,
   hatchSegments,
   markerOf,
@@ -44,7 +45,7 @@ interface Row {
 }
 
 /** The legend swatch of a hatch: the same lines as in the chart. */
-function Swatch({ hatch, className }: { hatch: Hatch; className: string }) {
+function Swatch({ hatch }: { hatch: Hatch }) {
   const [w, h] = [22, 14];
   const lines = hatchSegments(w, h, hatch, 5);
   return (
@@ -53,7 +54,7 @@ function Swatch({ hatch, className }: { hatch: Hatch; className: string }) {
       <path
         d={lines.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join("")}
         strokeWidth={1}
-        className={className}
+        stroke={HATCH}
         fill="none"
       />
     </svg>
@@ -104,12 +105,12 @@ function Legend({ scale, outcome }: { scale: string; outcome: string }) {
         Break-even: no change in {outcome}
       </li>
       <li className={item}>
-        <Swatch hatch="diagonal" className="stroke-warning" />
-        Outside the changes seen, or reaction switched off: not claimed safe
+        <Swatch hatch="diagonal" />
+        Outside the changes seen, or reaction switched off: not counted
       </li>
       <li className={item}>
-        <Swatch hatch="cross" className="stroke-ink" />
-        Reaction of demand not measured: not claimed safe
+        <Swatch hatch="cross" />
+        Reaction of demand not measured: not counted
       </li>
       <li className={item}>
         <svg aria-hidden width="14" height="14" className="shrink-0">
@@ -121,7 +122,7 @@ function Legend({ scale, outcome }: { scale: string; outcome: string }) {
   );
 }
 
-/** The notice that belongs to the count of safe cells. */
+/** The notice that belongs to the count of cells without a loss. */
 const UNCHECKED = "no_observed_range";
 
 function Summary({ surface, outcome }: { surface: SurfaceResponse; outcome: OutcomeId }) {
@@ -131,20 +132,20 @@ function Summary({ surface, outcome }: { surface: SurfaceResponse; outcome: Outc
   const groups = surface.unidentified_groups.map((g) => groupName(meta, g));
   const sentences = [
     s.safe > 0
-      ? `${s.safe} of ${s.total} cells are safe: no loss in ${output}, and no price change outside what the data show.`
-      : `No cell is safe.${
+      ? `${s.safe} of ${s.total} cells show no loss in ${output} at the point estimate, with no price change outside what the data show. That is not a probability: close to the break-even line a loss is almost as likely as a gain.`
+      : `No cell can be counted as free of a loss in ${output}.${
           s.unclaimed === s.total
             ? " Every cell is hatched: its price change is outside what the data show."
             : ` All ${s.losses} cells without hatching lose ${output}.`
         }`,
     ...(s.looksFine > 0
       ? [
-          `${s.looksFine} cells with no loss in ${output} are hatched, so they are not claimed to be safe.`,
+          `${s.looksFine} more cells with no loss in ${output} are hatched, so they are not counted.`,
         ]
       : []),
     ...(groups.length > 0
       ? [
-          `The data do not show how demand of ${list.format(groups)} reacts to the price, so cells that change their price are not marked safe.`,
+          `The data do not show how demand of ${list.format(groups)} reacts to the price, so cells that change their price are not counted.`,
         ]
       : []),
     ...(s.unclaimed > 0 && groups.length === 0
@@ -155,7 +156,7 @@ function Summary({ surface, outcome }: { surface: SurfaceResponse; outcome: Outc
     ...(outcome === surface.output
       ? []
       : [
-          `The map shows the change in ${metricLabel(meta, outcome)}; "safe" and "loss" in the text refer to ${output}.`,
+          `The map shows the change in ${metricLabel(meta, outcome)}; the count in the text refers to ${output}.`,
         ]),
   ];
   return <p className="max-w-prose text-sm">{sentences.join(" ")}</p>;
@@ -264,7 +265,7 @@ function Body({ surface, outcome: wanted, draft, onMove, filters }: BodyProps) {
       <Chart
         option={option}
         height={480}
-        label={`Change in ${label} over ${names.x} and ${names.y}: green for a gain, red for a loss, hatched where it is not claimed to be safe`}
+        label={`Change in ${label} over ${names.x} and ${names.y}: green for a gain, red for a loss, hatched where it does not rest on the data`}
         onSelect={(event) => {
           const cell = cellOfEvent(event);
           if (cell) set(cell.ix, cell.iy);
@@ -277,7 +278,8 @@ function Body({ surface, outcome: wanted, draft, onMove, filters }: BodyProps) {
       <p className="max-w-prose text-xs text-ink-muted">
         A cell is a point estimate, not a forecast or a probability. Click a cell, or use{" "}
         <span className="font-medium">Set levers</span> in the table, to move both sliders there:
-        the Monte Carlo then runs for that point, and the other levers stay as they are.
+        the Monte Carlo then runs for that point, and the other levers stay as they are. The cards
+        above show the median of that simulation, so they differ a little from the cell.
         {outside && " The sliders are outside this grid, so no diamond is shown."}
       </p>
       <p role="status" className="min-h-5 text-sm font-medium text-accent">

@@ -1,11 +1,13 @@
 import { TriangleAlert } from "lucide-react";
 import { type ReactNode, useId } from "react";
+import { Link } from "react-router-dom";
 import { OUTCOMES, type OutcomeId } from "@/api/contract";
 import type { Simulation } from "@/api/queries";
 import type { Outcome, WhatIfResponse } from "@/api/types";
 import { Num } from "@/components/Num";
 import { byUnit, EMPTY, number, probability, relativeChange } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PAGES } from "@/shell/pages";
 import { metricDirection, metricLabel, useApp } from "@/state/appContext";
 import { focusRobustness, ROBUSTNESS_ID, robustnessRows } from "./RobustnessPanel";
 import { UNMEASURED_COVERAGE, unmeasuredStatement } from "./unmeasured";
@@ -119,8 +121,12 @@ interface ResultCardsProps {
 
 /** Four answers in one row: how much for each outcome, how wide, how likely. */
 export function ResultCards({ data, selected, moved }: ResultCardsProps) {
-  const { meta } = useApp();
+  const { meta, url } = useApp();
   const bannerId = useId();
+  const search = new URLSearchParams({
+    ...(url.profile ? { profile: url.profile } : {}),
+    ...(url.filtersText ? { filters: url.filtersText } : {}),
+  }).toString();
   const outcomes = outcomesOf(data);
   const main = outcomes.find((o) => o.id === selected) ?? outcomes[0];
   if (!main) return null;
@@ -178,9 +184,19 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
           risky={risky}
           flag={flag}
           note={
-            moved
-              ? `middle 95% of ${number(data.n_draws)} simulated years`
-              : "appears once a lever moves"
+            moved ? (
+              <>
+                middle 95% of {number(data.n_draws)} simulated years;{" "}
+                <Link
+                  to={{ pathname: PAGES.backtest.path, search }}
+                  className="text-accent underline underline-offset-2"
+                >
+                  how such intervals held in a past period
+                </Link>
+              </>
+            ) : (
+              "appears once a lever moves"
+            )
           }
         >
           {moved && ci ? (

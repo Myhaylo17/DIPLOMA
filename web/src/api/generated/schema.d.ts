@@ -556,6 +556,7 @@ export interface components {
             error: components["schemas"]["Num"];
             /** Months */
             months: components["schemas"]["BacktestMonthOut"][];
+            months_expected: components["schemas"]["Num"];
             months_inside: components["schemas"]["Num"];
             /**
              * Output
@@ -881,7 +882,8 @@ export interface components {
         /**
          * ConcentrationNodeOut
          * @description A node of the hierarchy. `base` and `comparison` are those of the segments under it, so
-         *     every factor repeats the totals; `effect` and `share` add up to the parent's.
+         *     every factor repeats the totals; `effect` and `share` add up to the parent's. A factor with one
+         *     value for the whole selection (`FactorOut.shared`) has no nodes below it.
          */
         ConcentrationNodeOut: {
             base: components["schemas"]["Num"];
@@ -967,7 +969,7 @@ export interface components {
              * Verdict
              * @enum {string}
              */
-            verdict: "localized" | "systemic" | "no_change" | "too_few_segments";
+            verdict: "localized" | "systemic" | "no_change" | "too_few_segments" | "shared_factor";
         };
         /**
          * CurrencyOut
@@ -1110,7 +1112,8 @@ export interface components {
          * DriverOut
          * @description A factor (or the entry/exit term) ranked by the size of its total effect.
          *
-         *     An accounting split of the change, not evidence of a cause.
+         *     An accounting split of the change, not evidence of a cause. `shared`: the factor has one value
+         *     for the whole selection, so it cannot be located and has no `groups`.
          */
         DriverOut: {
             effect: components["schemas"]["Num"];
@@ -1125,6 +1128,8 @@ export interface components {
             kind: "factor" | "entry_exit";
             /** Label */
             label: string;
+            /** Shared */
+            shared: boolean;
         };
         /**
          * DriverValueOut
@@ -1241,7 +1246,8 @@ export interface components {
         };
         /**
          * FactorOut
-         * @description A factor of the KPI tree.
+         * @description A factor of the KPI tree. `shared`: one value for the whole selection, so its effect cannot
+         *     be located in a segment.
          */
         FactorOut: {
             /** Description */
@@ -1252,6 +1258,8 @@ export interface components {
             id: string;
             /** Label */
             label: string;
+            /** Shared */
+            shared: boolean;
             /** Symbol */
             symbol: string;
         };

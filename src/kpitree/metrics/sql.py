@@ -60,6 +60,8 @@ class Period:
         """The calendar month starting at ``first``."""
         if first.day != 1:
             raise RequestError("a month starts on the 1st", start=first)
+        if (first.year, first.month) == (date.max.year, 12):
+            raise RequestError("the month is outside the calendar", start=first)
         nxt = date(first.year + first.month // 12, first.month % 12 + 1, 1)
         return cls(first, nxt)
 

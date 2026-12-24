@@ -179,3 +179,10 @@ def test_periods_are_half_open_and_non_empty() -> None:
         Period(FEB, FEB)
     with pytest.raises(RequestError):
         Period.month(date(2023, 2, 2))
+
+
+def test_the_last_month_of_the_calendar_is_a_request_error() -> None:
+    """Audit A7-01: its end, year 10000, is not a date."""
+    assert Period.month(date(9999, 11, 1)).end == date(9999, 12, 1)
+    with pytest.raises(RequestError, match="outside the calendar"):
+        Period.month(date(9999, 12, 1))

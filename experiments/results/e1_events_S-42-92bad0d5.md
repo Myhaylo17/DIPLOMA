@@ -15,8 +15,8 @@ Localisation: rank of the planted value inside the planted factor, no filter (on
 | G1 | price | branch | BR01 | 1 | 1 | 9 | 115,068 |
 | G1 | price | branch | BR02 | 3 | 3 | 9 | 66,416 |
 | G1 | price | branch | BR03 | 2 | 2 | 9 | 91,644 |
-| G2 | capacity | branch | BR01 | 1 | 1 | 9 | 849,564 |
-| G3 | utilization | branch | BR03 | 5 | 5 | 9 | -278,136 |
+| G2 | capacity | branch | BR01 | not located: one value for the whole selection | - | - | - |
+| G3 | utilization | branch | BR03 | not located: one value for the whole selection | - | - | - |
 | G4 | demand_mix | class | ECON | 5 | 2 | 5 | -158,681 |
 | G4 | demand_mix | class | SUV | 1 | 1 | 5 | 1,362,945 |
 | G6 | price | class | PREM | 1 | 1 | 5 | -280,698 |

@@ -4,6 +4,7 @@ import { echarts } from "@/components/chart/echarts";
 import type { SimulateRequest, SurfaceRequest, SurfaceResponse } from "@/api/types";
 import { type Call, fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
+import { contrast } from "../decomposition/concentration";
 import {
   axisOptions,
   cellColor,
@@ -12,6 +13,7 @@ import {
   cellValue,
   defaultAxes,
   encodeAxis,
+  HATCH,
   hatchOf,
   hatchSegments,
   identified,
@@ -186,6 +188,16 @@ describe("colours and patterns", () => {
     expect(far(rgb(cellColor(0.001, 10)))).toBeGreaterThan(0);
   });
 
+  it("keeps the hatching at 3:1 or better on every fill", () => {
+    const hex = (c: string) =>
+      `#${rgb(c)
+        .map((x) => x.toString(16).padStart(2, "0"))
+        .join("")}`;
+    for (const share of [-1, -0.75, -0.5, -0.25, -0.01, 0, 0.01, 0.25, 0.5, 0.75, 1]) {
+      expect(contrast(HATCH, hex(cellColor(share * 10, 10)))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   it("hatch every cell that is not in the observed range, in two patterns", () => {
     expect(hatchOf("in_observed_range")).toBe("none");
     expect(hatchOf("unidentified_elasticity")).toBe("cross");
@@ -295,19 +307,24 @@ describe("tooltip", () => {
     }
   });
 
-  it("says why a cell is not claimed to be safe", () => {
+  it("says why a cell is not counted", () => {
     const hatched = surface.cells.findIndex((c) => c.reliability !== "in_observed_range");
-    expect(html(hatched).body.textContent).toContain("Not claimed safe");
+    expect(html(hatched).body.textContent).toContain("Not counted");
     const safe = surface.cells.findIndex((c) => c.safe);
-    expect(html(safe).body.textContent).toContain("Safe: no loss");
+    expect(html(safe).body.textContent).toContain("No loss in");
     expect(html(-1).body.textContent).toBe("");
   });
 
   it("names the output that safety refers to when the map shows the other one", () => {
     for (const [index, cell] of surface.cells.entries()) {
       const text = html(index, "revenue").body.textContent;
-      if (cell.reliability !== "in_observed_range") expect(text).toContain("Not claimed safe");
-      else expect(text).toContain(cell.safe ? "Safe: no loss in Profit" : "Loss in Profit");
+      if (cell.reliability !== "in_observed_range") expect(text).toContain("Not counted");
+      else
+        expect(text).toContain(
+          cell.safe
+            ? "No loss in Profit at the point estimate"
+            : "Loss in Profit at the point estimate",
+        );
     }
   });
 
@@ -349,7 +366,7 @@ describe("panel", () => {
     const [x, y] = defaultAxes(options, simulate.elasticity) ?? [];
     const lever = JSON.stringify({ [x?.lever ?? ""]: { [x?.key ?? ""]: 0.05 } });
     const { calls, panel } = await openPanel(`/what-if?levers=${encodeURIComponent(lever)}`);
-    await panel.findByText(/cells are safe|No cell is safe/);
+    await panel.findByText(/cells show no loss|No cell can be counted/);
     const [call] = surfaceCalls(calls);
     const body = bodyOf(call);
     expect(body.x).toEqual({ lever: x?.lever, key: x?.key });
@@ -361,7 +378,7 @@ describe("panel", () => {
   it("writes the choice of an axis into the link and swaps when both would be equal", async () => {
     const user = userEvent.setup();
     const { panel, router, calls } = await openPanel();
-    await panel.findByText(/cells are safe|No cell is safe/);
+    await panel.findByText(/cells show no loss|No cell can be counted/);
     const [x, y] = defaultAxes(options, simulate.elasticity) ?? [];
     const target = options.find((o) => o.lever !== x?.lever && o.lever !== y?.lever);
     await user.click(panel.getByRole("combobox", { name: /^Horizontal/ }));
@@ -420,7 +437,7 @@ describe("panel", () => {
   it("sets the levers from a click on a cell of the chart", async () => {
     const axes = `map_x=${encodeURIComponent(encodeAxis(surface.x))}&map_y=${encodeURIComponent(encodeAxis(surface.y))}`;
     const { panel, router } = await openPanel(`/what-if?${axes}`);
-    await panel.findByText(/cells are safe|No cell is safe/);
+    await panel.findByText(/cells show no loss|No cell can be counted/);
     const host = document.querySelector<HTMLElement>("[data-chart][aria-label^='Change in']");
     const chart = host ? echarts.getInstanceByDom(host) : null;
     expect(chart).toBeTruthy();
@@ -443,20 +460,20 @@ describe("panel", () => {
     });
   });
 
-  it("explains in words why no cell is safe, and offers no safe claim", async () => {
+  it("explains in words why no cell is counted, and claims nothing to be safe", async () => {
     const none: SurfaceResponse = {
       ...surface,
       cells: surface.cells.map((c) => ({ ...c, safe: false })),
     };
     const { panel } = await openPanel("/what-if", { "/whatif/surface": () => none });
-    expect(await panel.findByText(/No cell is safe\./)).toBeInTheDocument();
-    expect(panel.getByText(/not claimed to be safe/)).toBeInTheDocument();
-    expect(document.body.textContent).not.toMatch(/optimal|best|recommended/i);
+    expect(await panel.findByText(/No cell can be counted as free of a loss/)).toBeInTheDocument();
+    expect(panel.getByText(/are hatched, so they are not counted/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toMatch(/optimal|best|recommended|is safe|are safe/i);
   });
 
   it("says next to the count what history does not check", async () => {
     const { panel } = await openPanel();
-    const count = await panel.findByText(/cells are safe|No cell is safe/);
+    const count = await panel.findByText(/cells show no loss|No cell can be counted/);
     const unchecked = surface.notices.find((n) => n.code === "no_observed_range");
     expect(unchecked).toBeDefined();
     expect(count).toHaveTextContent(unchecked?.message ?? "?");
@@ -468,7 +485,7 @@ describe("panel", () => {
     const unidentified: SurfaceResponse = { ...surface, unidentified_groups: [group] };
     const { panel } = await openPanel("/what-if", { "/whatif/surface": () => unidentified });
     expect(await panel.findByText(/do not show how demand of/)).toHaveTextContent(
-      /cells that change their price are not marked safe/,
+      /cells that change their price are not counted/,
     );
   });
 
@@ -481,14 +498,14 @@ describe("panel", () => {
         return calls === 1 ? surface : new Promise(() => undefined);
       },
     });
-    await panel.findByText(/cells are safe|No cell is safe/);
+    await panel.findByText(/cells show no loss|No cell can be counted/);
     const [x] = defaultAxes(options, simulate.elasticity) ?? [];
     const other = options.find((o) => o.lever !== x?.lever && o.kind !== "capacity");
     await user.click(panel.getByRole("combobox", { name: /^Horizontal/ }));
     await user.click(await screen.findByRole("option", { name: other?.label ?? "" }));
     await act(() => new Promise((r) => setTimeout(r, DEBOUNCE_MS)));
     expect(await panel.findByText("Updating…")).toBeInTheDocument();
-    expect(panel.getByText(/cells are safe|No cell is safe/)).toBeInTheDocument();
+    expect(panel.getByText(/cells show no loss|No cell can be counted/)).toBeInTheDocument();
   });
 
   it("shows an error and a retry when the map cannot be computed", async () => {

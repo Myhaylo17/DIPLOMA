@@ -1,7 +1,7 @@
 # ADR-0022: Blast radius, operating zone, concentration, scenario backtest
 
 - Status: accepted (scope approved by the human on 2026-12-24 in the request for this sprint)
-- Date: 2026-12-24
+- Date: 2026-12-24, amended the same day (last section)
 - Amends: ADR-0020 (work before Phase 8). Relates to: ADR-0015, ADR-0016, ADR-0017, ADR-0021, A-009, A-022, A-025
 
 ## Context
@@ -567,3 +567,12 @@ New backend tests: `tests/{engine,metrics}/test_<module>.py` and `tests/api/test
 - HHI alone as the verdict: a business with one dominant segment would always be "localized".
 - Attribution with the elasticity planted by the generator: ground truth the system must not use.
 - Replaying monthly prices per segment: a finer forecast than any scenario the simulator can express, so it would test another model.
+
+## Amendment (2026-12-24): what the views may claim
+The audit `docs/audits/full_system_audit_post_expansion.md` found correct numbers under words that promised more. No formula changes; where this section and the text above differ, this section holds.
+
+- **F3, shared factors (H-1, A-053).** New verdict `shared_factor`, tested after `no_change` and before `too_few_segments`: a factor whose terms are all totals of the selection has no indices, no `top` and no children in the tree, unless the selection is a single segment. Notice `shared_factors` names them. `drivers` of `/decomposition` carries `shared` and no groups for them.
+- **F3, K (H-2).** `K = min(ceil(n / 5), moved)` stands as written. The property test expected `ceil(n / 5)` and failed at random; the engine was right.
+- **F2, wording (A1-04, A4-02).** No cell is called "safe" any more; only the panel keeps the name of the feature. A cell shows "no loss at the point estimate", and the page says that this is not a probability; hatched cells are "not counted". The field `safe` of the API keeps its name and meaning. The page also says that the cards show the median of the simulation and may differ a little from the cell.
+- **What-If and F2, levers without a range (A1-03).** `/whatif/simulate` returns `no_observed_range` too, and both return `capacity_keeps_demand` when a capacity lever is in force: below the cap no demand is lost, so the saving of a smaller capacity is an upper limit. The hard cap of ADR-0016 stays.
+- **F4, coverage and cost rates (A1-05, A5-11).** `months_expected` = 0.9 · months stands next to `months_inside`. Notice `frozen_cost_rates` is shown next to the profit figures with the size of the cost-rate term. The interval of What-If links to this page.

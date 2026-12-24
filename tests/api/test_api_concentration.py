@@ -85,6 +85,26 @@ def expected_unit(path: tuple[str, ...], unit: str) -> str | None:
     return "points" if name == "excess" else unit
 
 
+def _shared(client: TestClient, profile: str) -> set[str]:
+    """Factors with one value for the whole selection, as the schema names them."""
+    meta = client.get(f"{API}/meta/schema", params={"profile": profile}).json()
+    return {f["id"] for f in meta["factors"] if f["shared"]}
+
+
+def test_a_shared_factor_is_not_located_until_a_filter_does(client: TestClient) -> None:
+    """The planted case of audit H-1: a fleet change of one branch (A-053)."""
+    whole = _get(client)
+    scope = next(s for s in whole["scopes"] if s["id"] == "capacity")
+    assert scope["verdict"] == "shared_factor" and scope["gross"]["value"] > 0
+    assert scope["hhi"] is None and scope["top_share"] is None and scope["top"] == []
+    (note,) = [n for n in whole["notices"] if n["code"] == "shared_factors"]
+    assert scope["label"] in note["message"] and "Filter by a value" in note["message"]
+    branch = whole["scopes"][0]["top"][0]["key"]["branch"]
+    part = _get(client, filters=json.dumps({"branch": [branch]}))
+    alone = next(s for s in part["scopes"] if s["id"] == "capacity")
+    assert alone["effect"]["value"] != pytest.approx(scope["effect"]["value"])
+
+
 @pytest.mark.parametrize("profile", ["car_rental", "hotel_bookings"])
 def test_shape_scopes_and_hierarchy(both: TestClient, profile: str) -> None:
     body = _get(both, profile=profile, **_window(both, profile))
@@ -100,7 +120,11 @@ def test_shape_scopes_and_hierarchy(both: TestClient, profile: str) -> None:
         seen.add(n["id"])
     leaves = [n for n in body["nodes"] if len(n["path"]) == len(body["dims"])]
     branches = [n for n in body["nodes"] if n["parent"] == "total"]
-    assert len(leaves) == len(branches) * int(body["segments"]["value"])
+    shared = _shared(both, profile)
+    split = [n for n in branches if n["factor"] not in shared]
+    assert len(split) < len(branches)  # each profile has a factor with one value for all segments
+    assert len(leaves) == len(split) * int(body["segments"]["value"])
+    assert not [n for n in leaves if n["factor"] in shared]
     total = nodes["total"]
     assert total["effect"]["value"] == pytest.approx(body["change"]["value"])
     assert total["share"]["value"] == pytest.approx(1.0)
@@ -111,9 +135,11 @@ def test_shape_scopes_and_hierarchy(both: TestClient, profile: str) -> None:
     dims = _get(both, profile=profile, **_window(both, profile))["dims"]
     assert dims == body["dims"]
     for s in body["scopes"]:
-        assert s["verdict"] in ("localized", "systemic", "no_change", "too_few_segments")
+        assert s["verdict"] in ("localized", "systemic", "no_change", "shared_factor")
         assert len(s["top"]) == s["top_count"]["value"]
-        assert (s["verdict"] == "no_change") == (not s["top"])
+        assert (s["verdict"] in ("no_change", "shared_factor")) == (not s["top"])
+        assert s["id"] not in shared or s["verdict"] in ("no_change", "shared_factor")
+        assert s["id"] in shared or s["verdict"] != "shared_factor"
         assert all(set(t["key"]) == set(body["dims"]) for t in s["top"])
 
 
@@ -154,7 +180,8 @@ def test_order_of_dimensions_changes_the_levels_and_no_scope(
     assert {n["id"]: n for n in first["nodes"] if n["parent"] == "total"} != {}
     for a, b in zip(first["nodes"][:2], second["nodes"][:2], strict=True):
         assert _values(a) == _values(b)  # the total and the first factor do not depend on it
-    fx = first["nodes"][1]["id"]
+    shared = _shared(both, profile)
+    fx = next(n["id"] for n in first["nodes"][1:] if n["factor"] not in shared)
     level_one = {n["dimension"] for n in second["nodes"] if n["parent"] == fx}
     assert level_one == {reverse[0]}
     assert {n["dimension"] for n in first["nodes"] if n["parent"] == fx} == {first["dims"][0]}

@@ -33,12 +33,22 @@ export const VERDICTS: Record<
     tone: "neutral",
     meaning: "Nothing moved, so there is nothing to locate.",
   },
+  shared_factor: {
+    label: "Not located",
+    tone: "neutral",
+    meaning:
+      "This factor has one value for the whole selection. Its effect is split by the size of the segments, which does not show where it changed.",
+  },
   too_few_segments: {
     label: "Too few segments",
     tone: "neutral",
     meaning: "With fewer than three segments the largest one always carries about half.",
   },
 };
+
+/** Whether a scope has a group of largest segments and indices to read. */
+export const isRead = (scope: ConcentrationScope): boolean =>
+  scope.verdict === "localized" || scope.verdict === "systemic";
 
 /** The figures of a concentration in plain words, for the page's reading aid. */
 export const FIGURE_HELP = [

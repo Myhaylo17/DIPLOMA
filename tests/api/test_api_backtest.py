@@ -80,7 +80,7 @@ def _expected_unit(path: tuple[str, ...]) -> str:
         return "elasticity"
     if "levers" in path or path[-1] in ("wape", "wape_cells", "bias"):
         return "share"
-    return "count" if path[-1] == "months_inside" else "money"
+    return "count" if path[-1] in ("months_inside", "months_expected") else "money"
 
 
 def _node(key: str) -> str:
@@ -138,8 +138,15 @@ def test_forecast_plus_terms_is_actual(client: TestClient, output: str) -> None:
     assert sum(m["predicted"]["value"] for m in months) == pytest.approx(v["predicted"], rel=1e-12)
     assert all(m["low"]["value"] <= m["high"]["value"] for m in months)
     assert o["months_inside"]["value"] == sum(m["inside"] for m in months)
+    assert o["months_expected"]["value"] == pytest.approx(0.9 * len(months))
     for m in months:
         assert m["inside"] == (m["low"]["value"] <= m["actual"]["value"] <= m["high"]["value"])
+
+
+def test_the_reason_of_a_profit_error_is_named(client: TestClient) -> None:
+    notices = {n["code"]: n["message"] for n in _ok(client)["notices"]}
+    assert "keeps the cost rates of the base" in notices["frozen_cost_rates"]
+    assert "Cost rates" in notices["frozen_cost_rates"]
 
 
 def test_error_measures_follow_their_definitions(client: TestClient) -> None:
@@ -276,6 +283,7 @@ def test_every_number_explains_to_its_own_value_and_unit(client: TestClient) -> 
                     "wape_cells",
                     "bias",
                     "months_inside",
+                    "months_expected",
                 ]
             )
         }

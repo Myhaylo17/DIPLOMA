@@ -29,6 +29,29 @@ const leversOf = (call: Call | undefined) =>
 const slider = () => screen.findByRole("slider", { name: `${lever.label}, ${key}` });
 const wait = (ms: number) => act(() => new Promise((r) => setTimeout(r, ms)));
 
+describe("what nothing checks", () => {
+  it("stands next to the result, above the charts, and once", async () => {
+    const message = "Demand does not react to capacity here.";
+    mockApi({
+      "/whatif/simulate": () => ({
+        ...simulate,
+        notices: [{ code: "capacity_keeps_demand", message, context: {} }, ...simulate.notices],
+      }),
+    });
+    renderApp(link(0.05));
+    const note = await screen.findByText(message);
+    const chart = screen.getByRole("heading", { name: "Forecast Fan Chart" });
+    expect(note.compareDocumentPosition(chart) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it("leads from the interval to the page that checks such intervals on a known period", async () => {
+    mockApi();
+    renderApp(link(0.05));
+    const to = await screen.findByRole("link", { name: /how such intervals held/ });
+    expect(to.getAttribute("href")).toMatch(/^\/backtest/);
+  });
+});
+
 describe("levers", () => {
   it("send one request 200 ms after the last move and keep the value in the link", async () => {
     const calls = mockApi();

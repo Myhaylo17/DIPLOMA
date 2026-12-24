@@ -189,3 +189,18 @@ def test_the_api_package_never_asks_for_a_writable_connection() -> None:
     text = "\n".join(p.read_text(encoding="utf-8") for p in root.rglob("*.py"))
     assert "read_only=False" not in text and "duckdb.connect" not in text
     assert text.count("read_only=True") >= 1
+
+
+def test_an_unusable_work_directory_is_a_503_and_not_a_500(
+    api_cfg: Settings, tmp_path: Path
+) -> None:
+    """Audit A7-02: the directory is made on every connection, also on a read-only disk."""
+    blocker = tmp_path / "a_file"
+    blocker.write_text("not a directory", encoding="utf-8")
+    broken = api_cfg.model_copy(update={"duckdb_temp_dir": blocker / "tmp"})
+    with TestClient(create_app(broken)) as c:
+        r = c.get(f"{API}/overview")
+        assert r.status_code == 503 and r.json()["code"] == "data_unavailable"
+        assert "KPITREE_DUCKDB_TEMP_DIR" in r.json()["message"]
+        health = c.get(f"{API}/health")
+        assert health.status_code == 200 and health.json()["status"] == "no_data"

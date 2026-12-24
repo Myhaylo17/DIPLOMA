@@ -82,7 +82,7 @@ def test_factors_are_ordered_by_size_and_entry_exit_is_last() -> None:
         [[1.0, -9.0], [2.0, 0.0], [0.0, 0.0]],
         [0.0, 0.0, 50.0],
     )
-    drivers = rank_drivers(res)
+    drivers = rank_drivers(res, ())
     assert [(d.id, d.effect) for d in drivers] == [("g", -9.0), ("f", 3.0), (ENTRY_EXIT, 50.0)]
     # y has one value: nothing to rank.
     assert [g.dimension for g in drivers[0].groups] == ["x"]
@@ -90,11 +90,12 @@ def test_factors_are_ordered_by_size_and_entry_exit_is_last() -> None:
 
 
 def test_no_change_has_no_drivers() -> None:
-    assert rank_drivers(_result([("a", "k"), ("b", "l")], [[0.0, 0.0]] * 2, [0.0, 0.0])) == ()
+    assert rank_drivers(_result([("a", "k"), ("b", "l")], [[0.0, 0.0]] * 2, [0.0, 0.0]), ()) == ()
 
 
 def test_offsetting_effects_are_kept_although_the_total_is_zero() -> None:
-    drivers = rank_drivers(_result([("a", "k"), ("b", "k")], [[7.0, 0.0], [-7.0, 0.0]], [0.0, 0.0]))
+    res = _result([("a", "k"), ("b", "k")], [[7.0, 0.0], [-7.0, 0.0]], [0.0, 0.0])
+    drivers = rank_drivers(res, ())
     assert [(d.id, d.effect) for d in drivers] == [("f", 0.0)]
     assert (drivers[0].groups[0].rises, drivers[0].groups[0].falls) == (7.0, -7.0)
 
@@ -114,12 +115,27 @@ def test_groups_add_up_to_the_factor_totals_of_gold(
             metric, Period.month(months[0]), Period.month(months[-1]), zero_mode=mode
         ),
     )
-    drivers = rank_drivers(res)
+    drivers = rank_drivers(res, catalog.shared_factors)
     assert drivers
     totals = dict(zip(res.result.factors, res.result.factor_totals, strict=True))
     for d in drivers:
         want = res.result.entry_exit.sum() if d.id == ENTRY_EXIT else totals[d.id]
         assert d.effect == pytest.approx(float(want))
+        assert d.shared == (d.id in {"capacity", "utilization"})
+        assert bool(d.groups) != d.shared  # a shared factor has a total and no ranking
         for g in d.groups:
             assert len(g.top) <= TOP_VALUES
             assert sum(v.effect for v in g.values) == pytest.approx(d.effect, abs=0.005)
+
+
+def test_a_shared_factor_keeps_its_total_and_names_no_value() -> None:
+    res = _result([("a", "k"), ("b", "k")], [[6.0, 5.0], [4.0, 1.0]], [0.0, 0.0])
+    capacity, local = rank_drivers(res, {"f"})
+    assert (capacity.id, capacity.effect, capacity.groups, capacity.shared) == ("f", 10.0, (), True)
+    assert [v.value for v in local.groups[0].values] == ["a", "b"] and not local.shared
+
+
+def test_shared_factors_are_read_from_the_terms_of_the_registry(catalog: Catalog) -> None:
+    assert catalog.shared_factors == {"capacity", "utilization", "volume"}
+    # a share of a total is a value of the segment, not of the selection
+    assert not catalog.registry.factors["demand_mix"].shared

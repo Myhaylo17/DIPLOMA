@@ -191,6 +191,7 @@ def test_a_request_that_cannot_be_served_is_422(client: TestClient, world: World
     bad: list[tuple[dict[str, str], str]] = [
         ({"month": world.months[1].replace(day=9).isoformat()}, "invalid_request"),
         ({"month": world.months[0].isoformat()}, "invalid_request"),
+        ({"month": "9999-12-01"}, "invalid_request"),  # its end is not a date (audit A7-01)
         ({"month": "2025-13-01"}, "validation_error"),
         ({"metric_id": "nope"}, "unknown_metric"),
         ({"filters": "[1]"}, "invalid_filters"),

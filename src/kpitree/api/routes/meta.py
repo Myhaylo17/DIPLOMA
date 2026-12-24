@@ -56,13 +56,15 @@ class DimensionOut(BaseModel):
 
 
 class FactorOut(BaseModel):
-    """A factor of the KPI tree."""
+    """A factor of the KPI tree. `shared`: one value for the whole selection, so its effect cannot
+    be located in a segment."""
 
     id: str
     label: str
     symbol: str
     description: str
     formula: str
+    shared: bool
 
 
 class TermOut(BaseModel):
@@ -260,6 +262,7 @@ def meta_schema(ctx: CtxDep) -> MetaSchema:
                 symbol=f.symbol,
                 description=f.description,
                 formula=factor_formula(cat, fid),
+                shared=f.shared,
             )
             for fid, f in reg.factors.items()
             if fid in used

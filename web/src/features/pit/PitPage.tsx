@@ -637,7 +637,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
         }
         toolbar={
           <>
-            <label className="inline-flex h-8 items-center gap-2 rounded border border-line-strong/60 bg-surface px-2.5 text-sm">
+            <label className="inline-flex h-8 max-w-full items-center gap-2 rounded border border-line-strong/60 bg-surface px-2.5 text-sm">
               <Search aria-hidden className="size-4 text-ink-muted" />
               <span className="sr-only">Search the discrepancies</span>
               <input
@@ -647,7 +647,7 @@ function DiscrepancyPanel({ data, onSelect }: { data: PitResponse; onSelect: (ke
                 onChange={(e) => {
                   setSearch(e.currentTarget.value);
                 }}
-                className="w-48 bg-transparent placeholder:text-ink-muted"
+                className="w-48 min-w-0 bg-transparent placeholder:text-ink-muted"
               />
             </label>
             <span role="status" className="text-xs text-ink-muted">

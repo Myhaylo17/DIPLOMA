@@ -13,6 +13,8 @@ Run: ``uv run python experiments/api_latency.py [--db data/gold/analytic.duckdb]
 Writes ``experiments/results/api_latency_<run id>.json`` and ``.md``. With ``--releases N`` the API
 serves a temporary copy next to N invented older releases (one month of revenue altered), and the
 files get the suffix ``_releases<N>``: Release Diff opens every archive once per request.
+Every run is also kept in ``experiments/results/history/`` under its UTC time: the main files hold
+the last run only, and a document that quotes an older one names the dated file.
 """
 
 from __future__ import annotations
@@ -40,6 +42,7 @@ from kpitree.common.settings import Settings
 from kpitree.etl.publish import archive_outgoing
 
 OUT_DIR = Path(__file__).parent / "results"
+HISTORY_DIR = OUT_DIR / "history"  # not read by /benchmarks, which lists the folder above
 TARGETS_MS = {
     "decomposition": 500.0,
     "decomposition_bridge": 500.0,
@@ -295,6 +298,11 @@ def _markdown(res: dict[str, Any], env: dict[str, Any], n: int) -> str:
     return "\n".join(lines)
 
 
+def dated(stem: str, run_at: str) -> str:
+    """File name of one run: ``<stem>_20261224T172014Z`` for an ISO time in UTC."""
+    return f"{stem}_{datetime.fromisoformat(run_at).astimezone(UTC):%Y%m%dT%H%M%SZ}"
+
+
 def main() -> int:
     """CLI entry point."""
     ap = argparse.ArgumentParser(description=__doc__)
@@ -313,24 +321,20 @@ def main() -> int:
     stem = f"api_latency_{res['run_id']}"
     if args.releases:
         stem += f"_releases{args.releases}"
-    (OUT_DIR / f"{stem}.json").write_text(
-        json.dumps(
-            {
-                "experiment": "API latency",
-                "data": res["data_label"],
-                **res,
-                "environment": env,
-                "run_at": env["run_at"],
-                "n": args.n,
-            },
-            indent=2,
-            ensure_ascii=False,
-        )
-        + "\n",
-        encoding="utf-8",
-    )
+    report = {
+        "experiment": "API latency",
+        "data": res["data_label"],
+        **res,
+        "environment": env,
+        "run_at": env["run_at"],
+        "n": args.n,
+    }
+    text = json.dumps(report, indent=2, ensure_ascii=False) + "\n"
     md = _markdown(res, env, args.n)
-    (OUT_DIR / f"{stem}.md").write_text(md, encoding="utf-8")
+    HISTORY_DIR.mkdir(exist_ok=True)
+    for path in (OUT_DIR / stem, HISTORY_DIR / dated(stem, str(env["run_at"]))):
+        path.with_name(f"{path.name}.json").write_text(text, encoding="utf-8", newline="\n")
+        path.with_name(f"{path.name}.md").write_text(md, encoding="utf-8", newline="\n")
     print(md)
     return 0
 

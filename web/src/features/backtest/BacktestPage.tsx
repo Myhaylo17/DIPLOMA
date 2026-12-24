@@ -37,6 +37,8 @@ import { HorizonPicker, MAX_MONTHS } from "./HorizonPicker";
 /** A residual below a cent is float error, not something to warn about. */
 const RESIDUAL_TOLERANCE = 0.005;
 const WHOLE = "*";
+/** The notice that stands next to the cards of an outcome with costs. */
+const FROZEN = "frozen_cost_rates";
 
 type Lever = Backtest["levers"][number];
 type Elasticity = Backtest["elasticity"][number];
@@ -153,6 +155,7 @@ function Cards({ outcome, label }: { outcome: BacktestOutcome; label: string }) 
     wape_cells: cells,
     bias,
     months_inside: inside,
+    months_expected: expected,
   } = outcome;
   return (
     <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6">
@@ -197,12 +200,50 @@ function Cards({ outcome, label }: { outcome: BacktestOutcome; label: string }) 
       </Card>
       <Card
         title="Months inside the 90 % interval"
-        note="Months where the actual fell between the 5th and the 95th percentile."
+        note={
+          <>
+            Months where the actual fell between the 5th and the 95th percentile. An interval that
+            holds what it promises has about{" "}
+            <Num num={expected} unit="count" digits={0} label="Months expected inside" /> of them.
+          </>
+        }
       >
         <Num num={inside} unit="count" label="Months inside the interval" />
         <span className="text-base font-normal text-ink-muted"> of {outcome.months.length}</span>
       </Card>
     </div>
+  );
+}
+
+/** Why the profit of a replay can miss by far although nothing is broken: next to the error. */
+function FrozenRates({ outcome, message }: { outcome: BacktestOutcome; message: string }) {
+  const rates = outcome.terms.find((t) => t.id === "cost_drift");
+  if (!rates) return null;
+  return (
+    <p
+      role="note"
+      className="max-w-prose rounded-card border border-line bg-surface px-4 py-3 text-sm"
+    >
+      {message} It is worth{" "}
+      <Num
+        num={rates.value}
+        unit="money"
+        compact
+        signed
+        direction="neutral"
+        label={`${rates.label}, term of the error`}
+      />
+      ; all terms together are{" "}
+      <Num
+        num={outcome.error}
+        unit="money"
+        compact
+        signed
+        direction="neutral"
+        label="Error, all terms"
+      />
+      .
+    </p>
   );
 }
 
@@ -568,6 +609,7 @@ function Results({ data, result }: { data: BacktestResponse; result: Backtest })
   const selected = outcomes.find((o) => o.output === picked) ?? outcomes[0];
   if (!selected) return null;
   const label = metricLabel(meta, selected.output);
+  const frozen = data.notices.find((n) => n.code === FROZEN);
   return (
     <div className="space-y-4">
       {outcomes.length > 1 && (
@@ -582,12 +624,15 @@ function Results({ data, result }: { data: BacktestResponse; result: Backtest })
         </div>
       )}
       <Cards outcome={selected} label={label} />
+      {frozen && <FrozenRates outcome={selected} message={frozen.message} />}
       <MonthsPanel outcome={selected} label={label} scope={scope} />
       <AttributionPanel outcome={selected} label={label} scope={scope} />
       <LeversPanel result={result} scope={scope} />
       <ElasticityPanel result={result} scope={scope} />
       <GroupsPanel result={result} scope={scope} />
-      <Notices notices={data.notices.filter((n) => n.code !== "season_not_matched")} />
+      <Notices
+        notices={data.notices.filter((n) => !["season_not_matched", FROZEN].includes(n.code))}
+      />
     </div>
   );
 }

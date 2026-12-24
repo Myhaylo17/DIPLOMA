@@ -25,6 +25,7 @@ import {
   shownTiles,
   tileColors,
   tilePath,
+  type Tile,
   tileTooltip,
   treemapOption,
   VERDICTS,
@@ -109,6 +110,10 @@ function oneLevel(): { data: ConcentrationResponse; meta: MetaSchema } {
     meta: { ...meta, segment_by: ["class"] },
   };
 }
+
+/** The first factor with segments below it; a shared factor has none. */
+const splitFactor = (root: Tile | null | undefined) =>
+  root?.children?.find((c) => c.children?.length);
 
 const hexOf = (c: string) => /^#[0-9a-f]{6}$/.test(c);
 
@@ -265,7 +270,7 @@ describe("the hierarchy as tiles", () => {
       return kids.length === 0 ? 0 : 1 + Math.max(...kids.map(depth));
     };
     expect(shownTiles(root).every((t) => depth(t) <= 1)).toBe(true);
-    const factor = root.children?.[0];
+    const factor = splitFactor(root);
     if (!factor) throw new Error("fixture without a factor tile");
     expect(shownTiles(factor).every((t) => depth(t) <= 1)).toBe(true);
     expect(visibleTiles(factor).length).toBe(
@@ -279,7 +284,7 @@ describe("the hierarchy as tiles", () => {
     const tiles = buildTiles(three.data, three.meta);
     if (!tiles) throw new Error("no tiles");
     const all = indexTiles(tiles);
-    const factor = tiles.children?.[0];
+    const factor = splitFactor(tiles);
     const klass = factor?.children?.[0];
     const branch = klass?.children?.[0];
     expect(branch?.children).toHaveLength(2);
@@ -404,10 +409,10 @@ describe("the switch and the link", () => {
 });
 
 describe("the verdict", () => {
-  it.each(["localized", "systemic", "no_change", "too_few_segments"] as const)(
+  it.each(["localized", "systemic", "no_change", "too_few_segments", "shared_factor"] as const)(
     "shows %s with its name, its meaning and no figures it does not have",
     async (verdict) => {
-      const flat = verdict === "no_change" || verdict === "too_few_segments";
+      const flat = verdict !== "localized" && verdict !== "systemic";
       mockApi({
         "/decomposition/concentration": () =>
           withScope("total", {
@@ -484,7 +489,7 @@ describe("the verdict", () => {
 describe("the scope", () => {
   it("offers the total and every factor and follows the choice in the verdict and the list", async () => {
     const { user } = await open();
-    const factor = data.scopes.find((s) => s.id !== "total");
+    const factor = data.scopes.find((s) => s.id !== "total" && s.top.length > 0);
     if (!factor) throw new Error("fixture without a factor scope");
     await choose(user, "Scope", factor.label);
     const headline = panel("Concentration of the change");
@@ -527,6 +532,29 @@ describe("the scope", () => {
     expect(screen.getByRole("heading", { name: "Treemap of the change" })).toBeInTheDocument();
   });
 
+  it("names no segment for a factor with one value for the whole selection", async () => {
+    const shared = data.scopes.find((s) => s.verdict === "shared_factor");
+    if (!shared) throw new Error("fixture without a shared factor");
+    expect(meta.factors.find((f) => f.id === shared.id)?.shared).toBe(true);
+    const { user } = await open();
+    await choose(user, "Scope", shared.label);
+    const headline = panel("Concentration of the change");
+    expect(
+      headline.getByText(/^One value for the whole selection\. Filter by a value/),
+    ).toBeVisible();
+    expect(headline.queryByText("HHI of the movement")).not.toBeInTheDocument();
+    const row = headline.getByRole("row", { name: new RegExp(`^${shared.label}`) });
+    expect(row).toHaveTextContent("Not located");
+    expect(row).not.toHaveTextContent(/Localized|Systemic|%/);
+    const largest = panel("Largest segments");
+    expect(largest.queryByRole("table")).not.toBeInTheDocument();
+    expect(largest.getByText(/no segment can be named/)).toBeVisible();
+    // Its tile is drawn with its total, and holds no segments.
+    const tile = buildTiles(data, meta)?.children?.find((c) => c.factor === shared.id);
+    expect(tile?.effect).toBe(shared.effect.value);
+    expect(tile?.children).toBeUndefined();
+  });
+
   it("lists the factors with their own verdicts", async () => {
     await open();
     const headline = panel("Concentration of the change");
@@ -551,7 +579,7 @@ describe("the treemap", () => {
     });
   };
   const root = buildTiles(data, meta);
-  const factor = root?.children?.[0];
+  const factor = splitFactor(root);
   const klass = factor?.children?.[0];
   if (!root || !factor || !klass) throw new Error("fixture without three levels");
 
@@ -600,7 +628,7 @@ describe("the treemap", () => {
       "/decomposition/concentration": () => three.data,
     });
     const tiles = buildTiles(three.data, three.meta);
-    const leaf = tiles?.children?.[0]?.children?.[0]?.children?.[0]?.children?.[0];
+    const leaf = splitFactor(tiles)?.children?.[0]?.children?.[0]?.children?.[0];
     if (!leaf) throw new Error("no leaf");
     click(leaf.id);
     // Nothing to zoom into: the view stays where it was and the tile is only selected.
@@ -755,7 +783,7 @@ describe("the number of dimensions", () => {
       "/meta/schema": () => three.meta,
       "/decomposition/concentration": () => three.data,
     });
-    const factorTile = buildTiles(three.data, three.meta)?.children?.[0];
+    const factorTile = splitFactor(buildTiles(three.data, three.meta));
     const klass = factorTile?.children?.[0];
     if (!factorTile || !klass) throw new Error("no class tile");
     await choose(user, "Tile", new RegExp(`^${factorTile.name} › ${klass.name}$`));
@@ -776,7 +804,9 @@ describe("the number of dimensions", () => {
       expect(calls(api).at(-1)?.url.searchParams.getAll("dims")).toEqual(["class"]);
     });
     const tiles = buildTiles(one.data, one.meta);
-    expect(tiles?.children?.every((f) => f.children?.every((c) => !c.children))).toBe(true);
+    const split = tiles?.children?.filter((f) => f.children) ?? [];
+    expect(split.length).toBeGreaterThan(0);
+    expect(split.every((f) => f.children?.every((c) => !c.children))).toBe(true);
     expect(screen.getByRole("heading", { name: "Treemap of the change" })).toBeInTheDocument();
   });
 });

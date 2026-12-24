@@ -134,6 +134,13 @@ def _factor_label(catalog: Catalog, factor: str) -> str:
     return "Entry/Exit" if factor == "entry_exit" else catalog.registry.factors[factor].label
 
 
+def _cause_label(catalog: Catalog, factor: str) -> str:
+    """Name of the main part of a segment's drop. A shared factor is named as what it is: its
+    effect in a segment comes from the whole selection, not from the segment (A-053)."""
+    label = _factor_label(catalog, factor)
+    return f"{label} of the whole selection" if factor in catalog.shared_factors else label
+
+
 def _headline_text(catalog: Catalog, res: OverviewResult, direction: str) -> str:
     label = catalog.registry.metrics[res.metric].label
     if direction == "flat":
@@ -152,7 +159,7 @@ def _headline_text(catalog: Catalog, res: OverviewResult, direction: str) -> str
         )
     d = res.top_drop
     if d is not None:
-        factor = _factor_label(catalog, d.factor)
+        factor = _cause_label(catalog, d.factor)
         seg = _segment_text(catalog, res.dimensions, d.segment)
         text += (
             f" Largest drop: {seg} ({d.change:+,.0f}), mostly {factor} ({d.factor_effect:+,.0f})."
@@ -229,7 +236,7 @@ def build_overview(ctx: Ctx, res: OverviewResult, keys: KeyMaker) -> OverviewRes
             segment=seg,
             change=keys.num(top.change, "headline.top_change"),
             factor=top.factor,
-            factor_label=_factor_label(cat, top.factor),
+            factor_label=_cause_label(cat, top.factor),
             factor_effect=keys.num(top.factor_effect, "headline.top_effect"),
             filters={d: [v] for d, v in seg.items()},
         )
