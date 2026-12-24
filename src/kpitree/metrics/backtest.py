@@ -30,6 +30,7 @@ import numpy as np
 from kpitree.common.errors import EngineError, RequestError
 from kpitree.engine.backtest import attribute, bias, predict, term_values, wape
 from kpitree.engine.composite import CompositeDecomposition
+from kpitree.engine.elasticity import TimeEffects
 from kpitree.engine.lmdi import Array
 from kpitree.engine.whatif import Baseline, Levers, scenario_seed, simulate
 from kpitree.metrics.decomposition import Notice
@@ -389,10 +390,12 @@ def run_backtest(
     filters: Mapping[str, Sequence[str]],
     *,
     salt: str = "",
+    time_effects: TimeEffects = "period",
 ) -> BacktestResult:
     """Forecast ``horizon`` from what was known before it and split the error (module doc).
 
-    ``salt`` (e.g. the content hash) enters the seed of the interval.
+    ``salt`` (e.g. the content hash) enters the seed of the interval. ``time_effects`` other than
+    the KB's ``"period"`` is for experiment E4 only, which compares the two models (A-025).
 
     Raises:
         RequestError: for a profile without What-If, a horizon outside the data, or a bad filter
@@ -413,8 +416,8 @@ def run_backtest(
         return _insufficient(horizon, "No base period: the data do not reach back far enough.")
     base_period, matched = placed
     try:
-        fit = fit_model(con, catalog, until=horizon.start)
-        hind = fit_model(con, catalog, until=horizon.end)
+        fit = fit_model(con, catalog, time_effects, until=horizon.start)
+        hind = fit_model(con, catalog, time_effects, until=horizon.end)
     except EngineError:
         return _insufficient(horizon, "The elasticities are not identified on these months.")
     groups = fit.fit.groups

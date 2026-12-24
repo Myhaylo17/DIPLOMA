@@ -54,15 +54,15 @@ EXPERIMENTS: Final[tuple[ExperimentDef, ...]] = (
         "Must",
         "e1_events_*.json",
         "make experiments",
-        "Preliminary on tier S; the final E1 runs in Phase 8.",
+        "Noisy data against the noise-free expectation, tiers S and M.",
     ),
     ExperimentDef(
         "e2",
         "E2: PIT against naive valuation",
         "Must",
-        None,
-        "",
-        "No script yet; the audit endpoint computes it live (Phase 8 stores it).",
+        "e2_pit_*.json",
+        "make experiments",
+        "The past valued at today's versions; also live on the audit page.",
     ),
     ExperimentDef(
         "e3",
@@ -81,8 +81,22 @@ EXPERIMENTS: Final[tuple[ExperimentDef, ...]] = (
         "make experiments",
         "Gate check of Phase 4 (4 of 5 classes inside the 95 % CI).",
     ),
-    ExperimentDef("e4", "E4: WAPE backtest", "Should", None, "", "Phase 8."),
-    ExperimentDef("e5", "E5: scale benchmark S / M / L", "Should", None, "", "Phase 8."),
+    ExperimentDef(
+        "e4",
+        "E4: WAPE backtest",
+        "Should",
+        "e4_backtest_*.json",
+        "make experiments",
+        "Trained on 24 months, tested on the next 12. Synthetic data: a test of the method.",
+    ),
+    ExperimentDef(
+        "e5",
+        "E5: scale benchmark S / M / L",
+        "Should",
+        "e5_scale_*.json",
+        "make e5",
+        "ETL and API on one machine; memory is that of the whole process.",
+    ),
     ExperimentDef(
         "e6",
         "E6: real data",
@@ -200,12 +214,67 @@ def _read_headlines(exp: str, p: dict[str, Any]) -> list[Headline]:
                     f"elasticity[{i}].estimate",
                 )
             )
+    elif exp == "e2":
+        for audit, periods in p.get("audits", {}).items():
+            at = f"audits.{audit}.whole_history"
+            whole = periods["whole_history"]
+            if "moved" in whole:  # the total stays, only the split between segments changes
+                value, path = whole["moved"]["value"], f"{at}.moved.value"
+                out.append(Headline(f"{audit}: value in another segment", value, "money", path))
+                continue
+            total = whole["total"]
+            for key, unit in (("difference", "money"), ("relative", "share")):
+                out.append(
+                    Headline(f"{audit}: naive minus PIT", total[key], unit, f"{at}.total.{key}")
+                )
+    elif exp == "e4":
+        for label, unit, path in _E4_HEADLINES:
+            out.append(Headline(label, _at(p, path), unit, path))
+    elif exp == "e5":
+        for label, path in _E5_HEADLINES:
+            out.append(Headline(label, _at(p, path), "count", path))
+        for i, e in enumerate(p["api"]["endpoints"]):
+            if e["name"] in _E5_ENDPOINTS:
+                path = f"api.endpoints[{i}].warm_ms.p95"
+                label = f"{_E5_ENDPOINTS[e['name']]}, p95 in ms"
+                out.append(Headline(label, e["warm_ms"]["p95"], "count", path))
     elif exp == "e6":
         for label, unit, section, key in _E6_HEADLINES:
             out.append(Headline(label, p[section][key], unit, f"{section}.{key}"))
     return out
 
 
+def _at(payload: dict[str, Any], path: str) -> float:
+    """The number at a dotted path."""
+    value: Any = payload
+    for key in path.split("."):
+        value = value[key]
+    if not isinstance(value, int | float):
+        raise TypeError(path)
+    return float(value)
+
+
+_E4_HEADLINES: Final[tuple[tuple[str, str, str], ...]] = (
+    ("Revenue: WAPE", "share", "models.kb.revenue.wape"),
+    ("Profit: WAPE", "share", "models.kb.profit.wape"),
+    (
+        "Profit: WAPE with known cost rates",
+        "share",
+        "models.kb.profit.with_known_cost_rates.wape",
+    ),
+    ("Revenue: months inside the 90 % interval", "count", "models.kb.revenue.months_inside_90"),
+    ("Profit: months inside the 90 % interval", "count", "models.kb.profit.months_inside_90"),
+)
+_E5_HEADLINES: Final[tuple[tuple[str, str], ...]] = (
+    ("Raw bookings", "raw_bookings"),
+    ("ETL time, seconds", "etl.median_seconds"),
+    ("ETL peak memory, MiB", "etl.peak_rss_mib"),
+    ("ETL spill to disk, MiB", "etl.peak_spill_mib"),
+)
+_E5_ENDPOINTS: Final[dict[str, str]] = {
+    "decomposition": "Decomposition request",
+    "whatif_simulate": "Simulation request",
+}
 _E6_HEADLINES: Final[tuple[tuple[str, str, str, str], ...]] = (
     ("Rows in the source file", "count", "dataset", "rows"),
     ("Share of rows quarantined", "share", "dq", "quarantine_share"),

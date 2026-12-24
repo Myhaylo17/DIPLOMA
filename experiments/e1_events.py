@@ -1,4 +1,4 @@
-"""E1 (preliminary): does the decomposition recover the planted events? (KB §3.6, §4.4)
+"""E1: does the decomposition recover the planted events? (KB §3.6, §4.4)
 
 For each planted event of ``ground_truth.json`` the script decomposes the same metric, scope and
 pair of months twice with the same code: once on gold (generated with noise and defects, then
@@ -25,7 +25,9 @@ cannot be located (A-053): G2 and G3 get no rank here, and their effect is found
 
 DQ recall comes from the ETL verification (check E1 there).
 
-Run: ``uv run python experiments/e1_events.py [--tier S --seed 42]`` after ``make etl``.
+Run: ``uv run python experiments/e1_events.py [--tier S --seed 42] [--db PATH]`` after ``make etl``;
+``--db`` names the published database of the run when it is not the live one. The result is written
+by :mod:`_store`: the last run per data set, and a dated copy of every run.
 """
 
 from __future__ import annotations
@@ -34,9 +36,11 @@ import argparse
 import json
 import sys
 from dataclasses import dataclass, field, replace
-from datetime import UTC, date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
+
+from _store import provenance, source_line, store
 
 from kpitree.common import db
 from kpitree.common.settings import Settings
@@ -47,7 +51,6 @@ from kpitree.metrics.drivers import rank_drivers
 from kpitree.metrics.models import Catalog
 from kpitree.metrics.sql import Period
 
-OUT_DIR = Path(__file__).parent / "results"
 TARGET = 0.02  # KB §4.4: <= 1-2 %
 
 
@@ -174,9 +177,12 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--tier", default="S")
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--db", type=Path, default=None, help="published database of the run")
     args = parser.parse_args()
     settings = Settings()
-    paths = resolve_run(settings.data_dir, settings.analytic_db, tier=args.tier, seed=args.seed)
+    paths = resolve_run(
+        settings.data_dir, args.db or settings.analytic_db, tier=args.tier, seed=args.seed
+    )
     truth = json.loads((paths.truth / "ground_truth.json").read_text(encoding="utf-8"))
     catalog = Catalog.load(
         settings.registry_path, settings.profiles_dir / f"{settings.profile}.yaml"
@@ -187,7 +193,7 @@ def main() -> None:
         meta = dict(gold.execute("SELECT key, value FROM etl_meta").fetchall())
         if meta.get("run_id") != paths.run_id:
             sys.exit(
-                f"analytic.duckdb holds {meta.get('run_id')}, not {paths.run_id}: run make etl first"
+                f"{paths.analytic_db} holds {meta.get('run_id')}, not {paths.run_id}: run make etl first"
             )
         expected.read_parquet((paths.truth / "expected_gold.parquet").as_posix()).create_view(
             "gold_kpi_agg"
@@ -202,20 +208,29 @@ def main() -> None:
         gold.close()
         expected.close()
     dq = next(c for c in verify_etl(paths).checks if c.code == "E1")
+    within = [r["event"] for r in rows if r["within_target"]]
     report = {
-        "experiment": "E1 (preliminary)",
+        "experiment": "E1",
         "data": "Synthetic (calibrated)",
         "run_id": paths.run_id,
+        "content_hash": meta["content_hash"],
         "target_error": TARGET,
+        "within_target": {"events": within, "count": len(within), "of": len(rows)},
+        "within_target_vs_effect": sum(r["error_vs_effect"] <= TARGET for r in rows),
         "events": rows,
         "not_evaluated": {"G5": "seasonality is the shared background of every comparison"},
         "dq": {"passed": dq.passed, "detail": dq.detail, "numbers": dq.numbers},
-        "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        **provenance(),
     }
-    out = OUT_DIR / f"e1_events_{paths.run_id}.json"
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps(report, indent=2, default=str) + "\n", encoding="utf-8", newline="\n")
     lines = [
+        f"# E1: planted events, {paths.run_id} (Synthetic, calibrated)",
+        "",
+        source_line(report),
+        "",
+        f"Target of KB §4.4: error of at most 1 to 2 % of |dV|. Met by {len(within)} of {len(rows)} "
+        f"events ({', '.join(within) or 'none'}); relative to the planted effect "
+        f"{report['within_target_vs_effect']} of {len(rows)} are within 2 %.",
+        "",
         "| Event | Metric | Factor | Months | dV planted | effect planted | effect found | error (/|dV|) | error (/|effect|) | sign |",
         "|---|---|---|---|---|---|---|---|---|---|",
     ]
@@ -247,9 +262,8 @@ def main() -> None:
                 f"| {a['rank'] or '-'} | {b['rank'] or '-'} | {a['of']} | {a['effect']:,.0f} |"
             )
     text = "\n".join(lines) + f"\n\nDQ: {dq.detail}\n"
-    out.with_suffix(".md").write_text(text, encoding="utf-8", newline="\n")
     print(text)
-    print(f"-> {out}")
+    print(f"-> {store(f'e1_events_{paths.run_id}', report, text)}")
 
 
 if __name__ == "__main__":

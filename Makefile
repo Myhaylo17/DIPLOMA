@@ -1,4 +1,4 @@
-.PHONY: e2e screens e6 setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
+.PHONY: e2e screens e5 e6 setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -78,9 +78,16 @@ e6:
 bench:
 	uv run python experiments/api_latency.py
 
-experiments:  ## E3 (methods, synthetic scenarios), preliminary E1 and the What-If check on the published tier
+# E5: generate, ETL, verify and API of one tier in data/bench (idle machine; tier L takes long).
+REPEATS ?= 1
+e5:
+	uv run python experiments/e5_scale.py run --tier $(TIER) --seed $(SEED) --repeats $(REPEATS)
+
+experiments:  ## E1 to E4 and the What-If check on the published tier (E5: make e5, E6: make e6)
 	uv run python experiments/e3_methods.py
 	uv run python experiments/e1_events.py --tier $(TIER) --seed $(SEED)
+	uv run python experiments/e2_pit_audit.py
+	uv run python experiments/e4_backtest.py
 	uv run python experiments/whatif_check.py
 
 # API on :8000 and web on :5173 (Ctrl+C stops both).

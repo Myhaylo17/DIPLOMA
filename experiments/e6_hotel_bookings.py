@@ -7,31 +7,32 @@ by TidyTuesday at a pinned commit. It is downloaded by hand and is not part of t
 The script asks a running API (started here, on a free localhost port) about the published
 database of the ``hotel_bookings`` profile and records what it answers: the profile of the data,
 the findings of the quality gate, the LMDI residual over every pair of months (previous month and
-same month a year earlier, the whole file and each hotel, both zero modes), the time of one
-decomposition request over real HTTP, and what the unavailable functions answer.
+same month a year earlier, the whole file and each hotel, both zero modes) and over the chain of
+all months, the time of one decomposition request over real HTTP, the lineage graph and the blast
+radius of all error rules, what the unavailable functions answer, and whether the code of the
+platform names anything of the hotel domain (:func:`domain_words`).
 
 Run, after ``kpitree-etl flat --profile hotel_bookings --source <csv>``::
 
     uv run python experiments/e6_hotel_bookings.py
 
-``KPITREE_ANALYTIC_DB`` chooses the database directory, as for the API.
-Writes ``experiments/results/e6_hotel_bookings.{json,md}``. Real data.
+``KPITREE_ANALYTIC_DB`` chooses the database directory, as for the API. The result
+``e6_hotel_bookings`` is written by :mod:`_store` (last run and dated copy). Real data.
 """
 
 from __future__ import annotations
 
-import argparse
 import json
-import platform
+import re
 import statistics
-import sys
 import time
-from datetime import UTC, date, datetime
+from datetime import date
 from pathlib import Path
 from typing import Any
 
 import duckdb
 import httpx
+from _store import ROOT, provenance, source_line, store
 from api_latency import _free_port, _start, _wait
 
 from kpitree.common.settings import Settings
@@ -41,8 +42,15 @@ SOURCE_URL = (
     "https://raw.githubusercontent.com/rfordatascience/tidytuesday/"
     "d75aaa0d31596ad6487ae0db20138067d301e031/data/2020/2020-02-11/hotels.csv"
 )
-OUT = Path(__file__).parent / "results" / "e6_hotel_bookings.json"
+STEM = "e6_hotel_bookings"
+#: Words of the hotel domain that the platform must take from the profile. The generator is left
+#: out: it can fit its demand shapes to this very data set (KB §3.8) and is no part of the profile.
+DOMAIN = re.compile(r"hotel|room_type|is_canceled|stays_in|arrival_date", re.IGNORECASE)
+CODE = ("src/kpitree", "web/src")
+NOT_PLATFORM = ("src/kpitree/generator/", "web/src/test/", "web/src/api/generated/")
 ZERO_MODES = ("entry_exit", "delta")
+#: A well-formed request of another profile: only the capability can refuse it.
+SURFACE = {"x": {"lever": "price", "key": "*"}, "y": {"lever": "demand", "key": "*"}}
 
 
 def add_months(day: date, n: int) -> date:
@@ -126,9 +134,78 @@ def decompose(client: httpx.Client, meta: dict[str, Any]) -> tuple[dict[str, Any
     return lmdi, latency
 
 
-def refused(client: httpx.Client, method: str, path: str) -> dict[str, Any]:
+def chain(client: httpx.Client, meta: dict[str, Any]) -> dict[str, Any]:
+    """The effects of every month against the one before, summed over all complete months."""
+    span = meta["data_span"]
+    period = {"period_from": span["first_month"], "period_to": span["months_end"]}
+    body = get(client, "/decomposition/bridge", metric_id="revenue", **period)
+    totals = body["totals"]
+    scale = abs(totals["base_value"]["value"]) + abs(totals["comparison_value"]["value"])
+    return {
+        "steps": len(body["steps"]),
+        "change": totals["change"]["value"],
+        "relative_error": abs(totals["residual"]["value"]) / scale,
+    }
+
+
+def lineage(client: httpx.Client, quality: dict[str, Any]) -> dict[str, Any]:
+    """The lineage graph and what all error rules of the profile hold back."""
+    graph = get(client, "/lineage")
+    rules = [r["code"] for r in quality["rules"] if r["severity"] == "error"]
+    response = client.get(
+        "/api/v1/lineage/blast-radius", params={"profile": PROFILE, "rules": rules}
+    )
+    response.raise_for_status()
+    blast = response.json()["blast"]
+    return {
+        "nodes": len(graph["nodes"]),
+        "edges": len(graph["edges"]),
+        "layers": graph["layers"],
+        "blast_radius": {
+            "rules": rules,
+            "totals": {k: v and v["value"] for k, v in blast["totals"].items()},
+            "nodes_by_status": {
+                status: sum(n["status"] == status for n in blast["nodes"])
+                for status in sorted({n["status"] for n in blast["nodes"]})
+            },
+            "edges_affected": sum(e["affected"] for e in blast["edges"]),
+            "metrics": {
+                m["id"]: {
+                    "effect": m["effect"],
+                    "base": m["base"]["value"],
+                    "phantom": m["value"] and m["value"]["value"],
+                    "share": m["share"] and m["share"]["value"],
+                }
+                for m in blast["metrics"]
+            },
+        },
+    }
+
+
+def domain_words() -> dict[str, Any]:
+    """Lines of the platform's code that name something of the hotel domain."""
+    files, hits = 0, []
+    for root in CODE:
+        for path in sorted((ROOT / root).rglob("*")):
+            name = path.relative_to(ROOT).as_posix()
+            if path.suffix not in {".py", ".sql", ".ts", ".tsx"} or ".test." in name:
+                continue
+            if name.startswith(NOT_PLATFORM):
+                continue
+            files += 1
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if DOMAIN.search(line):
+                    hits.append(f"{name}:{number}: {line.strip()}")
+    return {"pattern": DOMAIN.pattern, "files": files, "hits": hits}
+
+
+def refused(
+    client: httpx.Client, method: str, path: str, body: dict[str, Any] | None = None
+) -> dict[str, Any]:
     """What a function the profile does not have answers."""
-    response = client.request(method, f"/api/v1{path}", params={"profile": PROFILE}, json={})
+    response = client.request(
+        method, f"/api/v1{path}", params={"profile": PROFILE}, json=body or {}
+    )
     return {"status": response.status_code, "code": response.json().get("code")}
 
 
@@ -196,8 +273,11 @@ def measure(client: httpx.Client, database: Path) -> dict[str, Any]:
                 for r in quality["rules"]
             },
         },
-        "lmdi": lmdi,
+        "lmdi": lmdi | {"chain": chain(client, meta)},
         "latency": latency,
+        "lineage": lineage(client, quality),
+        "capabilities": {k: v for k, v in meta["capabilities"].items() if isinstance(v, bool)},
+        "domain_words_in_code": domain_words(),
         "latest_year_on_year": {
             **months,
             "base_value": latest["base_value"]["value"],
@@ -217,14 +297,11 @@ def measure(client: httpx.Client, database: Path) -> dict[str, Any]:
         },
         "unavailable": {
             "whatif_simulate": refused(client, "POST", "/whatif/simulate"),
+            "whatif_surface": refused(client, "POST", "/whatif/surface", SURFACE),
+            "whatif_backtest": refused(client, "GET", "/whatif/backtest"),
             "audit_pit": refused(client, "GET", "/audit/pit"),
         },
-        "environment": {
-            "python": sys.version.split()[0],
-            "platform": platform.platform(),
-            "processor": platform.processor(),
-        },
-        "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
+        **provenance(),
     }
 
 
@@ -232,11 +309,15 @@ def markdown(report: dict[str, Any]) -> str:
     """The report for a reader."""
     data, dq, lmdi, latency = (report[k] for k in ("dataset", "dq", "lmdi", "latency"))
     latest = report["latest_year_on_year"]
+    graph, words = report["lineage"], report["domain_words_in_code"]
+    blast = graph["blast_radius"]
     lines = [
         "# E6: universality on real data (hotel bookings)",
         "",
         f"Real data. Run `{report['run_id']}` at {report['run_at']} on "
         f"{report['environment']['platform']}, Python {report['environment']['python']}.",
+        "",
+        source_line(report),
         "",
         "## Data set",
         "",
@@ -269,6 +350,24 @@ def markdown(report: dict[str, Any]) -> str:
         f"non-zero entry/exit term: {lmdi['comparisons_with_entry_exit']}.",
         f"One request over HTTP: median {latency['median_us'] / 1000:.1f} ms, p95 "
         f"{latency['p95_us'] / 1000:.1f} ms, max {latency['max_us'] / 1000:.1f} ms.",
+        f"Chain over {lmdi['chain']['steps']} months: the effects add up to the change with a "
+        f"relative error of {lmdi['chain']['relative_error']:.2e}.",
+        "",
+        "## Lineage and blast radius",
+        "",
+        f"Lineage graph: {graph['nodes']} nodes, {graph['edges']} edges, layers "
+        f"{', '.join(graph['layers'])}.",
+        f"All error rules off ({', '.join(blast['rules'])}): {blast['totals']['rows']:,.0f} rows "
+        f"would pass, {blast['totals']['rows_counted']:,.0f} of them would count, "
+        f"{blast['totals']['rows_unvalued']:,.0f} without a usable amount, "
+        f"{blast['edges_affected']} edges affected, nodes by status {blast['nodes_by_status']}.",
+        "Effect on the metrics: "
+        + "; ".join(
+            f"{k} {m['effect']}, phantom "
+            + ("not valued" if m["phantom"] is None else f"{m['phantom']:,.2f} {data['currency']}")
+            for k, m in blast["metrics"].items()
+        )
+        + ".",
         "",
         f"## Latest year on year ({latest['base_from']} to {latest['period_from']})",
         "",
@@ -285,10 +384,18 @@ def markdown(report: dict[str, Any]) -> str:
         "",
         "## Functions the profile does not have",
         "",
+        f"Capabilities: {report['capabilities']}.",
+        "",
         *(
             f"- {name}: HTTP {r['status']} `{r['code']}`"
             for name, r in report["unavailable"].items()
         ),
+        "",
+        "## Domain words in the code of the platform",
+        "",
+        f"`{words['pattern']}` in {words['files']} files of {', '.join(CODE)} (tests, generated types and "
+        f"the data generator left out): {len(words['hits'])} lines.",
+        *(f"- `{h}`" for h in words["hits"]),
         "",
     ]
     return "\n".join(lines)
@@ -296,9 +403,6 @@ def markdown(report: dict[str, Any]) -> str:
 
 def main() -> None:
     """CLI entry point."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--out", type=Path, default=OUT)
-    args = parser.parse_args()
     settings = Settings()
     database = settings.analytic_path(PROFILE)
     if not database.is_file():
@@ -312,10 +416,9 @@ def main() -> None:
     finally:
         proc.terminate()
         proc.wait(timeout=15)
-    args.out.parent.mkdir(parents=True, exist_ok=True)
-    args.out.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8", newline="\n")
-    args.out.with_suffix(".md").write_text(markdown(report), encoding="utf-8", newline="\n")
-    print(json.dumps({k: report[k] for k in ("dq", "lmdi", "latency", "unavailable")}))
+    text = markdown(report)
+    print(text)
+    print(f"-> {store(STEM, report, text)}")
 
 
 if __name__ == "__main__":
