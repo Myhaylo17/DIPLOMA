@@ -27,6 +27,7 @@ from kpitree.api.errors import ApiError
 from kpitree.api.scenarios import ScenarioStore
 from kpitree.common import db
 from kpitree.common.errors import ConfigError
+from kpitree.common.releases import VERSION_LENGTH
 from kpitree.common.settings import Settings
 from kpitree.metrics.meta import latest_complete_month
 from kpitree.metrics.models import Catalog
@@ -35,7 +36,6 @@ from kpitree.metrics.whatif import ModelCache
 
 log = logging.getLogger("kpitree.api")
 _OPEN_ATTEMPTS = 3
-VERSION_LENGTH = 16  # hex digits of the content hash that name a data version
 
 
 @dataclass

@@ -6,6 +6,7 @@ import { MethodsPage } from "@/features/methods/MethodsPage";
 import { OverviewPage } from "@/features/overview/OverviewPage";
 import { PitPage } from "@/features/pit/PitPage";
 import { QualityPage } from "@/features/quality/QualityPage";
+import { ReleasesPage } from "@/features/releases/ReleasesPage";
 import { ScenarioComparisonPage } from "@/features/scenarios/ScenarioComparisonPage";
 import { WhatIfPage } from "@/features/whatif/WhatIfPage";
 import { AppShell } from "@/shell/AppShell";
@@ -17,6 +18,7 @@ const ELEMENTS: Record<keyof typeof PAGES, ReactNode> = {
   whatif: <WhatIfPage />,
   compare: <ScenarioComparisonPage />,
   pit: <PitPage />,
+  releases: <ReleasesPage />,
   quality: <QualityPage />,
   lineage: <LineagePage />,
   methods: <MethodsPage />,

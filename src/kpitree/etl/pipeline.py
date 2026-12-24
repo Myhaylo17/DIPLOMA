@@ -42,7 +42,7 @@ from kpitree.etl.io import (
     write_stream,
 )
 from kpitree.etl.paths import RunPaths
-from kpitree.etl.publish import publish, validate
+from kpitree.etl.publish import archive_outgoing, publish, validate
 from kpitree.quality import gate
 from kpitree.quality.contracts import validate_batch
 
@@ -480,6 +480,12 @@ def _run(
     finally:
         con.close()
     validate(next_db, expected)
+    archive_outgoing(
+        settings.analytic_db,
+        content_hash,
+        monthly_table=pc.GOLD_KPI_AGG.name,
+        settings=settings,
+    )
     retries = publish(
         next_db,
         settings.analytic_db,
