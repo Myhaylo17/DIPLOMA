@@ -5,11 +5,13 @@ published analytic database, calls each endpoint once cold (the first call after
 file, fits the elasticity model, warms caches) and then N times warm, and reports the median,
 95th percentile and maximum in milliseconds. Requests are sequential, on one keep-alive
 connection, so the numbers are service time, not throughput. KB §5 targets: decomposition on
-tier S < 500 ms, What-If simulation < 300 ms (the targets are compared with the measurement and
+tier S < 500 ms, What-If simulation < 300 ms; ADR-0021: release diff < 500 ms (the targets are compared with the measurement and
 never quoted as a result).
 
 Run: ``uv run python experiments/api_latency.py [--db data/gold/analytic.duckdb] [--n 30]``.
-Writes ``experiments/results/api_latency_<run id>.json`` and ``.md``.
+Writes ``experiments/results/api_latency_<run id>.json`` and ``.md``. With ``--releases N`` the API
+serves a temporary copy next to N invented older releases (one month of revenue altered), and the
+files get the suffix ``_releases<N>``: Release Diff opens every archive once per request.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import argparse
 import json
 import os
 import platform
+import shutil
 import socket
 import statistics
 import subprocess
@@ -31,8 +34,17 @@ from typing import Any
 
 import httpx
 
+from kpitree.common import db as kpitree_db
+from kpitree.common.settings import Settings
+from kpitree.etl.publish import archive_outgoing
+
 OUT_DIR = Path(__file__).parent / "results"
-TARGETS_MS = {"decomposition": 500.0, "decomposition_bridge": 500.0, "whatif_simulate": 300.0}
+TARGETS_MS = {
+    "decomposition": 500.0,
+    "decomposition_bridge": 500.0,
+    "release_diff": 500.0,
+    "whatif_simulate": 300.0,
+}
 SCENARIOS: list[dict[str, Any]] = [
     {"levers": {}},
     {"levers": {"price": {"SUV": 0.08}}},
@@ -52,6 +64,33 @@ class Call:
     path: str
     params: dict[str, Any] | None = None
     bodies: list[dict[str, Any]] | None = None
+
+
+def _with_releases(db: Path, directory: Path, count: int) -> Path:
+    """A copy of ``db`` in ``directory`` with ``count`` altered releases archived next to it."""
+    settings = Settings()
+    live = directory / db.name
+    shutil.copyfile(db, live)
+    for i in range(count):
+        con = kpitree_db.connect(live, settings=settings)
+        try:
+            con.execute(
+                "UPDATE etl_meta SET value = $h WHERE key = 'content_hash'",
+                {"h": f"{i + 1:064x}"[::-1]},
+            )
+            con.execute(
+                "UPDATE gold_kpi_agg SET revenue = revenue + 1 "
+                "WHERE period = (SELECT max(period) FROM gold_kpi_agg)"
+            )
+        finally:
+            con.close()
+        if (
+            archive_outgoing(live, "f" * 64, monthly_table="gold_kpi_agg", settings=settings)
+            is None
+        ):
+            raise RuntimeError("a release could not be archived")
+    shutil.copyfile(db, live)
+    return live
 
 
 def _free_port() -> int:
@@ -126,6 +165,7 @@ def _calls(client: httpx.Client) -> list[Call]:
         Call("whatif_simulate", "POST", "/api/v1/whatif/simulate", None, SCENARIOS),
         Call("scenarios_list", "GET", "/api/v1/whatif/scenarios"),
         Call("audit_pit", "GET", "/api/v1/audit/pit"),
+        Call("release_diff", "GET", "/api/v1/audit/release-diff", {"metric_id": "profit"}),
         Call("quality_summary", "GET", "/api/v1/quality/summary"),
         Call("quality_quarantine", "GET", "/api/v1/quality/quarantine", {"limit": 50}),
         Call("lineage", "GET", "/api/v1/lineage"),
@@ -153,11 +193,12 @@ def _stats(values: list[float]) -> dict[str, float]:
     return {"median": statistics.median(values), "p95": p95, "max": ordered[-1], "min": ordered[0]}
 
 
-def measure(db: Path, n: int) -> dict[str, Any]:
-    """Start the API on ``db`` and time every endpoint."""
+def measure(db: Path, n: int, releases: int = 0) -> dict[str, Any]:
+    """Start the API on ``db`` (or a copy with ``releases`` archives) and time every endpoint."""
     port = _free_port()
     with tempfile.TemporaryDirectory() as tmp:
-        proc = _start(db, Path(tmp) / "state.sqlite", port)
+        served = _with_releases(db, Path(tmp), releases) if releases else db
+        proc = _start(served, Path(tmp) / "state.sqlite", port)
         try:
             with httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=60) as client:
                 _wait(client, proc)
@@ -185,6 +226,7 @@ def measure(db: Path, n: int) -> dict[str, Any]:
         "run_id": health["data"].get("run_id"),
         "tier": health["data"].get("tier"),
         "data_label": health["data_label"],
+        "archived_releases": releases,
         "endpoints": rows,
     }
 
@@ -201,9 +243,10 @@ def _markdown(res: dict[str, Any], env: dict[str, Any], n: int) -> str:
         "",
         f"Tier {res['tier']}; {n} warm requests per endpoint after one cold request, sequential, one "
         f"keep-alive connection, real HTTP to uvicorn on localhost. Run at {env['run_at']} on "
-        f"{env['platform']}, Python {env['python']}, {env['cpus']} CPUs.",
+        f"{env['platform']}, Python {env['python']}, {env['cpus']} CPUs. "
+        f"Invented older releases next to the database: {res['archived_releases']}.",
         "",
-        "| Endpoint | Cold ms | Median ms | p95 ms | Max ms | Bytes | KB target |",
+        "| Endpoint | Cold ms | Median ms | p95 ms | Max ms | Bytes | Target |",
         "|---|---|---|---|---|---|---|",
     ]
     for r in res["endpoints"]:
@@ -231,8 +274,9 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--db", type=Path, default=Path("data/gold/analytic.duckdb"))
     ap.add_argument("--n", type=int, default=30)
+    ap.add_argument("--releases", type=int, default=0)
     args = ap.parse_args()
-    res = measure(args.db, args.n)
+    res = measure(args.db, args.n, args.releases)
     env = {
         "run_at": datetime.now(UTC).isoformat(timespec="seconds"),
         "platform": platform.platform(),
@@ -241,6 +285,8 @@ def main() -> int:
     }
     OUT_DIR.mkdir(exist_ok=True)
     stem = f"api_latency_{res['run_id']}"
+    if args.releases:
+        stem += f"_releases{args.releases}"
     (OUT_DIR / f"{stem}.json").write_text(
         json.dumps(
             {
