@@ -1,5 +1,5 @@
 import ExcelJS, { type Workbook } from "exceljs";
-import { buildWorkbook, type Report, sheetTitle } from "./excel";
+import { buildWorkbook, buildWorkbookOf, type Report, sheetNames, sheetTitle } from "./excel";
 import { setCurrency } from "./format";
 
 const report: Report = {
@@ -77,5 +77,83 @@ describe("Excel report", () => {
     expect(sheetTitle("Page: one/two")).toBe("Page one two");
     expect(sheetTitle("x".repeat(40))).toHaveLength(31);
     expect(sheetTitle("::")).toBe("Report");
+  });
+});
+
+describe("workbook of several sheets", () => {
+  const second: Report = {
+    ...report,
+    title: "Second",
+    sheetName: "Page: one/two",
+    facts: [["Report", "Other"]],
+    columns: [
+      { header: "Name", format: "text" },
+      { header: "Value", format: "number" },
+    ],
+    rows: [
+      ["share", { value: 0.25, format: "share" }],
+      ["money", { value: 12.5, format: "money" }],
+      ["empty", { value: null, format: "count" }],
+    ],
+    more: [
+      {
+        heading: "Below",
+        columns: [
+          { header: "Kind", format: "text" },
+          { header: "Residual", format: "scientific" },
+        ],
+        rows: [["check", 1.5e-16]],
+      },
+    ],
+  };
+
+  async function load(sheets: Report[]): Promise<Workbook> {
+    const buffer = await (await buildWorkbookOf("Both", sheets)).xlsx.writeBuffer();
+    const book = new ExcelJS.Workbook();
+    await book.xlsx.load(buffer);
+    return book;
+  }
+
+  it("writes every sheet as a single export would, under names that do not clash", async () => {
+    const book = await load([report, second]);
+    expect(book.worksheets.map((w) => w.name)).toEqual(["Page one two", "Page one two (2)"]);
+    const [single] = (await roundTrip(report)).worksheets;
+    const [first] = book.worksheets;
+    expect(first?.getCell("A1").value).toBe(single?.getCell("A1").value);
+    expect(first?.getCell("C6")).toMatchObject({ value: 1234567890.12, numFmt: '#,##0.00 "₴"' });
+    expect(first?.autoFilter).toBe(single?.autoFilter);
+  });
+
+  it("gives a cell the format of its own where the column has another", async () => {
+    const sheet = (await load([second])).worksheets[0];
+    // One fact, one empty row, header in row 4.
+    expect(sheet?.getCell("B5")).toMatchObject({ value: 0.25, numFmt: "0.0%" });
+    expect(sheet?.getCell("B6")).toMatchObject({ value: 12.5, numFmt: '#,##0.00 "₴"' });
+    expect(sheet?.getCell("B7").value).toBeNull();
+    expect(sheet?.getCell("B7").numFmt).toBe("#,##0");
+  });
+
+  it("puts a second table under the first, with its own header, and filters only the first", async () => {
+    const sheet = (await load([second])).worksheets[0];
+    expect(sheet?.autoFilter).toBe("A4:B7");
+    expect(sheet?.getCell("A9").value).toBe("Below");
+    expect(sheet?.getCell("A10").value).toBe("Kind");
+    expect(sheet?.getCell("B10").font.bold).toBe(true);
+    expect(sheet?.getCell("B11")).toMatchObject({ value: 1.5e-16, numFmt: "0.0E+00" });
+    expect(sheet?.views[0]).toMatchObject({ state: "frozen", ySplit: 4 });
+  });
+
+  it("keeps the names legal and unique, whatever the case and the length", () => {
+    expect(sheetNames(["Summary", "summary", "SUMMARY"])).toEqual([
+      "Summary",
+      "summary (2)",
+      "SUMMARY (3)",
+    ]);
+    const long = "x".repeat(31);
+    const names = sheetNames([long, long, `${long}y`]);
+    expect(names).toEqual([long, `${"x".repeat(27)} (2)`, `${"x".repeat(27)} (3)`]);
+    expect(names.every((n) => n.length <= 31)).toBe(true);
+    expect(sheetNames(["a/b", "a:b", "'quoted'"])).toEqual(["a b", "a b (2)", "quoted"]);
+    expect(sheetNames(["::", "[]"])).toEqual(["Report", "Report (2)"]);
   });
 });

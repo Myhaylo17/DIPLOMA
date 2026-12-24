@@ -1,5 +1,5 @@
 import { ArrowRight, TriangleAlert } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { OUTCOMES, type OutcomeId } from "@/api/contract";
 import { useScenariosQuery } from "@/api/queries";
@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { PAGES } from "@/shell/pages";
 import { filterText, type ReportScope } from "@/shell/useReport";
 import { metricDirection, metricLabel, useApp } from "@/state/appContext";
+import { ExecutiveReportButton } from "@/features/report/ExecutiveReportButton";
 import { describeLevers, keyLabel } from "@/features/whatif/LeverPanel";
 import {
   byAge,
@@ -29,6 +30,7 @@ import {
   spreadOf,
 } from "./compare";
 import { DUMBBELL_ROW, dumbbellOption, type DumbbellRow } from "./dumbbell";
+import { RerunButton } from "./RerunButton";
 
 interface Picked {
   letter: string;
@@ -159,7 +161,15 @@ function useStoredScope(picked: Picked[]): ReportScope {
   };
 }
 
-function Card({ picked, outcome }: { picked: Picked; outcome: OutcomeId }) {
+function Card({
+  picked,
+  outcome,
+  onRerun,
+}: {
+  picked: Picked;
+  outcome: OutcomeId;
+  onRerun: (saved: Scenario) => void;
+}) {
   const { meta } = useApp();
   const { scenario: s, spread, letter } = picked;
   const label = metricLabel(meta, outcome);
@@ -212,6 +222,7 @@ function Card({ picked, outcome }: { picked: Picked; outcome: OutcomeId }) {
         <span>Saved {timestamp(s.created_at)}</span>
       </p>
       <p className="mt-1 font-mono text-xs break-all text-ink-muted">data {s.data_version}</p>
+      {s.stale && <RerunButton scenario={s} onSaved={onRerun} />}
     </section>
   );
 }
@@ -415,6 +426,14 @@ function Comparison({ all }: { all: Scenario[] }) {
     return { outcomes, outcome, picked };
   }, [all, fromLink, named]);
   const letters = picked.map((p) => p.letter).join(" vs ");
+  const [rerun, setRerun] = useState<string | null>(null);
+  // The new run stands where the old one was; the old one stays in the list above, unticked.
+  const replace = (old: Scenario, saved: Scenario) => {
+    url.patch({
+      compare: picked.map((p) => (p.scenario.id === old.id ? saved.id : p.scenario.id)).join(","),
+    });
+    setRerun(`${old.name} was run again on current data and saved as ${saved.name}.`);
+  };
 
   return (
     <div className="space-y-4">
@@ -454,9 +473,19 @@ function Comparison({ all }: { all: Scenario[] }) {
           changes, not the levels.
         </p>
       )}
+      <p role="status" className="text-sm empty:hidden">
+        {rerun}
+      </p>
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {picked.map((p) => (
-          <Card key={p.scenario.id} picked={p} outcome={outcome} />
+          <Card
+            key={p.scenario.id}
+            picked={p}
+            outcome={outcome}
+            onRerun={(saved) => {
+              replace(p.scenario, saved);
+            }}
+          />
         ))}
       </div>
       <Dumbbell picked={picked} outcome={outcome} />
@@ -474,25 +503,30 @@ export function ScenarioComparisonPage() {
   const { search } = useLocation();
   const query = useScenariosQuery(url.profile);
   return (
-    <QueryState
-      query={query}
-      height={480}
-      empty={(d) =>
-        d.scenarios.length === 0 && (
-          <EmptyState title="No saved scenarios yet">
-            Move a lever on the{" "}
-            <Link
-              to={{ pathname: PAGES.whatif.path, search }}
-              className="rounded-xs font-medium text-accent hover:underline"
-            >
-              {PAGES.whatif.label}
-            </Link>{" "}
-            and use “Save Scenario As...”. Two or three saved scenarios can be compared here.
-          </EmptyState>
-        )
-      }
-    >
-      {(d) => <Comparison all={d.scenarios} />}
-    </QueryState>
+    <div className="space-y-4">
+      <div className="flex justify-end">
+        <ExecutiveReportButton />
+      </div>
+      <QueryState
+        query={query}
+        height={480}
+        empty={(d) =>
+          d.scenarios.length === 0 && (
+            <EmptyState title="No saved scenarios yet">
+              Move a lever on the{" "}
+              <Link
+                to={{ pathname: PAGES.whatif.path, search }}
+                className="rounded-xs font-medium text-accent hover:underline"
+              >
+                {PAGES.whatif.label}
+              </Link>{" "}
+              and use “Save Scenario As...”. Two or three saved scenarios can be compared here.
+            </EmptyState>
+          )
+        }
+      >
+        {(d) => <Comparison all={d.scenarios} />}
+      </QueryState>
+    </div>
   );
 }
