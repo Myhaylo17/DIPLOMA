@@ -9,12 +9,11 @@ cause.
 Size of a segment is ``sum_c |V0_c|`` over the components of the metric (revenue plus costs for a
 profit, ``|V0|`` for a product metric); its weight in the concentration is ``sum_c (|V0_c| +
 |V1_c|)``. A segment with no value in either period is not a segment of the selection; one with
-size 0 (it entered) counts in the concentration but is not drawn in the hierarchy.
+size 0 (it entered) counts in the concentration and in the tree but has no area to draw.
 """
 
 from __future__ import annotations
 
-import math
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -23,7 +22,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from kpitree.common.errors import RequestError
-from kpitree.engine.concentration import TOP_PART, Concentration, Level, concentration, hierarchy
+from kpitree.engine.concentration import Concentration, Level, concentration, hierarchy
 from kpitree.engine.lmdi import Array
 from kpitree.metrics.decomposition import (
     DecompositionRequest,
@@ -79,7 +78,7 @@ class Scope:
     Attributes:
         id: ``total`` or a factor id.
         effect: ``sum E_i`` over the segments of the selection.
-        top_count: ``K = ceil(n / 5)``, the number of segments in the top part.
+        top_count: ``K``, the number of segments in the top part (0 when nothing moved).
         concentration: Verdict and indices (``top`` indexes the selected segments).
         top: The ``K`` largest segments by ``|E_i|``.
     """
@@ -160,12 +159,12 @@ def _scope(
         SegmentShare(
             key=dict(zip(res.dimensions, res.segments[int(positions[i])], strict=True)),
             effect=float(e[i]),
-            share=0.0 if abs(e[i]) <= tolerance else abs(float(e[i])) / found.gross,
+            share=abs(float(e[i])) / found.gross,
             size_share=float(w[i]) / total_weight,
         )
         for i in found.top
     )
-    return Scope(scope_id, label, float(e.sum()), math.ceil(len(e) / TOP_PART), found, top)
+    return Scope(scope_id, label, float(e.sum()), len(top), found, top)
 
 
 def concentrate(
@@ -256,8 +255,8 @@ def concentrate(
         notices.append(
             Notice(
                 "segments_not_drawn",
-                f"{not_drawn} segment(s) with no value in the base period are not drawn in the "
-                "hierarchy; they count in the concentration and stay in the segment table.",
+                f"Segments with no value in the base period: {not_drawn}. They have no size, so "
+                "they have no area in the chart; the table and all sums include them.",
                 {"not_drawn": not_drawn},
             )
         )

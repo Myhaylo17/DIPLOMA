@@ -72,12 +72,29 @@ def test_effects_within_the_tolerance_count_as_zero() -> None:
 def test_one_moved_segment_is_localized() -> None:
     c = concentration(spread(10, 3, -7.0), np.ones(10), TOL)
     assert c.verdict == "localized"
-    assert c.top == (3, 0)  # K = ceil(10 / 5) = 2; the tie of zeros goes by position
+    assert c.top == (3,)  # K would be 2, but only one segment moved
     assert c.top_share == pytest.approx(1.0)
-    assert c.top_size_share == pytest.approx(0.2)
+    assert c.top_size_share == pytest.approx(0.1)
     assert c.hhi == pytest.approx(1.0) and c.effective == pytest.approx(1.0)
     assert c.hhi_floor == pytest.approx(0.1)
-    assert c.excess == pytest.approx(0.8)
+    assert c.excess == pytest.approx(0.9)
+
+
+@pytest.mark.parametrize("moved", range(12))
+def test_segments_that_did_not_move_never_fill_the_top(moved: int) -> None:
+    weight = np.full(12, 10.0)
+    weight[[(moved + 1) % 12, (moved + 2) % 12]] = 450.0  # two heavy segments that stay still
+    c = concentration(spread(12, moved, 5.0), weight, TOL)
+    assert c.top == (moved,) and c.verdict == "localized"
+
+
+@given(st.permutations(range(8)))
+def test_the_verdict_of_tied_effects_does_not_depend_on_the_order(order: list[int]) -> None:
+    e = np.array([3.0, 3.0, 3.0, 1.0, 1.0, 0.0, 0.0, 0.0])
+    w = np.array([1.0, 50.0, 20.0, 5.0, 5.0, 90.0, 2.0, 2.0])
+    a, b = concentration(e, w, TOL), concentration(e[order], w[order], TOL)
+    assert (a.verdict, a.top_share) == (b.verdict, b.top_share)
+    assert a.top_size_share == pytest.approx(b.top_size_share)
 
 
 def test_even_change_is_systemic() -> None:
@@ -241,12 +258,10 @@ def test_children_add_up_to_the_parent(n_dims: int, seed: int) -> None:
     total = nodes[0]
     assert total.id == "total" and total.parent is None and total.level == "total"
     assert total.share == pytest.approx(1.0)
-    drawn = data["size"] > 0
-    assert total.size == pytest.approx(data["size"][drawn].sum())
-    assert total.base == pytest.approx(data["v0"][drawn].sum())
-    assert total.comparison == pytest.approx(data["v1"][drawn].sum())
-    expect = data["effects"][drawn].sum() + data["entry_exit"][drawn].sum()
-    assert total.effect == pytest.approx(expect)
+    assert total.size == pytest.approx(data["size"].sum())
+    assert total.base == pytest.approx(data["v0"].sum())
+    assert total.comparison == pytest.approx(data["v1"].sum())
+    assert total.effect == pytest.approx(data["effects"].sum() + data["entry_exit"].sum())
 
 
 @given(st.integers(0, 10_000), st.integers(1, 3), st.integers(1, 5), st.integers(0, 3))
@@ -292,24 +307,24 @@ def test_levels_ids_and_values_follow_the_order_of_dimensions() -> None:
     assert len([x for x in nodes if x.depth == 2 and x.factor == "g"]) == n
 
 
-def test_value_positions_count_every_segment_not_only_the_drawn() -> None:
+def test_a_segment_without_any_value_is_left_out_but_keeps_its_position() -> None:
     segments = [("a",), ("b",), ("c",)]
     nodes = hierarchy(
         segments=segments,
         order=(0,),
         factors=("f",),
-        effects=np.array([[1.0], [2.0], [3.0]]),
+        effects=np.array([[1.0], [0.0], [3.0]]),
         entry_exit=np.zeros(3),
         v0=np.array([1.0, 0.0, 1.0]),
-        v1=np.ones(3),
-        size=np.array([1.0, 0.0, 1.0]),  # b entered: not drawn
+        v1=np.array([1.0, 0.0, 1.0]),
+        size=np.array([1.0, 0.0, 1.0]),  # b has no value in either period
         tolerance=1e-12,
     )
     ids = {x.id for x in nodes}
     assert ids == {"total", "fx.f", "fx.f.0", "fx.f.2"}  # c keeps its position 2
 
 
-def test_entry_exit_branch_exists_only_when_a_drawn_segment_entered_or_left() -> None:
+def test_entry_exit_branch_exists_only_when_a_segment_entered_or_left() -> None:
     data = panel(np.random.default_rng(1), 2, 2)
     data["entry_exit"] = np.zeros(len(data["segments"]))
     assert "fx.entry_exit" not in {x.id for x in hierarchy(order=(0, 1), **data)}
@@ -319,11 +334,13 @@ def test_entry_exit_branch_exists_only_when_a_drawn_segment_entered_or_left() ->
     assert branch.level == "entry_exit" and branch.effect == pytest.approx(-4.0)
     assert branch.factor == ENTRY_EXIT
     assert all(x.factor == ENTRY_EXIT for x in nodes if x.id.startswith("fx.entry_exit."))
-    # an entrant is not drawn: its entry/exit term does not make a branch
+    # an entrant has no size, but the tree has to hold the whole change
     data["entry_exit"] = np.zeros(len(data["segments"]))
     data["entry_exit"][1] = 9.0
     data["size"][1] = 0.0
-    assert "fx.entry_exit" not in {x.id for x in hierarchy(order=(0, 1), **data)}
+    entered = {x.id: x for x in hierarchy(order=(0, 1), **data)}
+    assert entered["fx.entry_exit"].effect == pytest.approx(9.0)
+    assert entered["total"].effect == pytest.approx(data["effects"].sum() + 9.0)
 
 
 def test_shares_are_gross_and_add_up_to_one() -> None:
@@ -362,15 +379,15 @@ def test_nothing_moved_gives_no_share() -> None:
     assert all(x.share is None for x in nodes)
 
 
-def test_nothing_drawn_leaves_the_factors_empty() -> None:
+def test_a_selection_without_values_leaves_the_factors_empty() -> None:
     nodes = hierarchy(
         segments=[("a",)],
         order=(0,),
         factors=("f",),
-        effects=np.ones((1, 1)),
+        effects=np.zeros((1, 1)),
         entry_exit=np.zeros(1),
         v0=np.zeros(1),
-        v1=np.ones(1),
+        v1=np.zeros(1),
         size=np.zeros(1),
         tolerance=1e-12,
     )

@@ -304,13 +304,40 @@ def _check(base: Baseline, levers: Levers | LeverGrid, model: Model) -> None:
         raise EngineError("segment group outside the model's groups")
 
 
+def scenario_volume(
+    base: Baseline, levers: LeverGrid, eps: Array, u_cap: float | None
+) -> tuple[Array, Array]:
+    """``(A1, R1)``: available and rented days of the scenario, without noise.
+
+    ``R1 = min(R0 (1 + p)^eps (1 + d), max(u_cap, R0 / A0) A1)``, ``A1 = A0 (1 + f)``, both of
+    shape (n, segments, months); ``eps`` is the elasticity per segment, ``u_cap=None`` no cap.
+    """
+    mult = ((1 + levers.price) ** eps * (1 + levers.demand))[:, :, None]
+    demand: Array = base.rented[None] * mult
+    a1: Array = base.available[None] * (1 + levers.capacity)[:, :, None]
+    if u_cap is None:
+        return a1, demand
+    cap = np.maximum(u_cap, base.cap_utilization)[None]
+    return a1, np.minimum(demand, cap * a1)
+
+
+def scenario_profit(
+    base: Baseline, rented: Array, revenue: Array, available: Array, k: Array | float = 1.0
+) -> Array:
+    """``Rev - (c R + m Rev + o) k - r A k``: money after costs at the base rates times ``k``."""
+    assert base.unit_cost is not None and base.revenue_share is not None
+    assert base.fixed_rate is not None and base.other_cost is not None
+    c, m, o, r = base.unit_cost, base.revenue_share, base.other_cost, base.fixed_rate
+    out: Array = revenue - (c * rented + m * revenue + o) * k - r * available * k
+    return out
+
+
 def _evaluate(
     base: Baseline,
     levers: LeverGrid,
     eps: Array,
     noise: Array | None,
-    cap_on: bool,
-    u_cap: float,
+    u_cap: float | None,
 ) -> tuple[Outcome, Outcome | None, Array]:
     """Baseline and scenario totals, shape (n, months) with ``n = max(cells, draws)``.
 
@@ -318,30 +345,17 @@ def _evaluate(
     two is 1 (draws of one scenario, or cells at the point estimate). ``noise`` has shape
     (draws, segments, months) or is ``None`` (point estimate, n = 1).
     """
-    a0, r0 = base.available[None], base.rented[None]
-    mult = ((1 + levers.price) ** eps * (1 + levers.demand))[:, :, None]
-    demand = r0 * mult
-    a1 = a0 * (1 + levers.capacity)[:, :, None]
-    if cap_on:
-        cap = np.maximum(u_cap, base.cap_utilization)[None]
-        expected = np.minimum(demand, cap * a1)
-    else:
-        expected = demand
+    a1, expected = scenario_volume(base, levers, eps, u_cap)
     n = np.ones_like(expected) if noise is None else noise
-    r_b, r_s = r0 * n, expected * n
+    r_b, r_s = base.rented[None] * n, expected * n
     price0 = base.price[None]
     rev_b = r_b * price0
     rev_s = r_s * price0 * (1 + levers.price)[:, :, None]
     revenue = Outcome(rev_b.sum(axis=1), rev_s.sum(axis=1), (rev_s - rev_b).sum(axis=1))
     profit = None
     if base.has_costs:
-        assert base.unit_cost is not None and base.revenue_share is not None
-        assert base.fixed_rate is not None and base.other_cost is not None
-        k = (1 + levers.cost)[:, :, None]
-        c, m = base.unit_cost[None], base.revenue_share[None]
-        o, r = base.other_cost[None], base.fixed_rate[None]
-        pr_b = rev_b - (c * r_b + m * rev_b + o) - r * a0
-        pr_s = rev_s - (c * r_s + m * rev_s + o) * k - r * a1 * k
+        pr_b = scenario_profit(base, r_b, rev_b, base.available[None])
+        pr_s = scenario_profit(base, r_s, rev_s, a1, (1 + levers.cost)[:, :, None])
         profit = Outcome(pr_b.sum(axis=1), pr_s.sum(axis=1), (pr_s - pr_b).sum(axis=1))
     return revenue, profit, r_s.sum(axis=1)
 
@@ -376,10 +390,7 @@ def simulate(
     eps = eps_g[:, base.group]
     z = np.random.Generator(np.random.PCG64(s_noise)).standard_normal((n_draws, n_seg, n_month))
     noise = np.exp(model.sigma * z - model.sigma**2 / 2)
-    u_cap = model.u_cap if model.u_cap is not None else 1.0
-    revenue, profit, rented = _evaluate(
-        base, LeverGrid.of(levers), eps, noise, model.u_cap is not None, u_cap
-    )
+    revenue, profit, rented = _evaluate(base, LeverGrid.of(levers), eps, noise, model.u_cap)
     return Simulation(seed, n_draws, revenue, profit, rented, eps_g)
 
 
@@ -394,10 +405,7 @@ def point_delta(
     _check(base, levers, model)
     eps_g = model.elasticity if use_elasticity else np.zeros_like(model.elasticity)
     eps = eps_g[base.group][None, :]
-    u_cap = model.u_cap if model.u_cap is not None else 1.0
-    revenue, profit, _ = _evaluate(
-        base, LeverGrid.of(levers), eps, None, model.u_cap is not None, u_cap
-    )
+    revenue, profit, _ = _evaluate(base, LeverGrid.of(levers), eps, None, model.u_cap)
     d_profit = None if profit is None else float(profit.delta.sum())
     return float(revenue.delta.sum()), d_profit
 
@@ -405,7 +413,7 @@ def point_delta(
 def surface_deltas(
     base: Baseline, grid: LeverGrid, model: Model, *, use_elasticity: bool = True
 ) -> tuple[Array, Array | None]:
-    """Change in revenue and profit over the horizon of every cell of a grid (UAH, shape (cells,)).
+    """Change in revenue and profit over the horizon per cell of a grid (money, shape (cells,)).
 
     Each cell is the point estimate of :func:`point_delta` for its levers (same formulas, same
     code, no noise); ``None`` for profit without costs.
@@ -416,13 +424,12 @@ def surface_deltas(
     _check(base, grid, model)
     eps_g = model.elasticity if use_elasticity else np.zeros_like(model.elasticity)
     eps = eps_g[base.group][None, :]
-    u_cap = model.u_cap if model.u_cap is not None else 1.0
-    revenue, profit, _ = _evaluate(base, grid, eps, None, model.u_cap is not None, u_cap)
+    revenue, profit, _ = _evaluate(base, grid, eps, None, model.u_cap)
     return revenue.delta.sum(axis=1), None if profit is None else profit.delta.sum(axis=1)
 
 
 def sign_tolerance(base: Baseline) -> float:
-    """Size below which a change counts as 0 when only its sign matters (UAH).
+    """Size below which a change counts as 0 when only its sign matters (money).
 
     ``1e-12 x (revenue + costs of the baseline)``: in a month above the utilisation cap the
     scenario equals the baseline up to a rounding error of either sign.

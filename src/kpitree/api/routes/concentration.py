@@ -108,11 +108,11 @@ COUNTS = frozenset({"segments", "not_drawn", "top_count"})
 PLAIN = frozenset({"hhi", "hhi_floor", "effective"})
 SCOPE_FORMULAS = {
     "effect": "Σ E_i over the segments of the selection",
-    "gross": "Σ |E_i|; effects up to the float noise of the decomposition count as 0",
+    "gross": "Σ |E_i|; effects within the rounding of stored money (1e-7 of the scale) are 0",
     "hhi": "HHI = Σ s_i², s_i = |E_i| / Σ |E_i|; between 1/n (even) and 1 (one segment)",
     "hhi_floor": "1 / n: the index of a perfectly even change",
     "effective": "1 / HHI: the number of equally large segments that would give the same index",
-    "top_count": "K = ceil(n / 5): the top fifth of the segments",
+    "top_count": "K = min(ceil(n / 5), segments that moved): the top fifth of the segments",
     "top_share": "Σ |E_i| of the K largest segments / Σ |E_i|",
     "top_size_share": "Σ w_i of the same K segments / Σ w_i, w_i = Σ_c (|V0_c,i| + |V1_c,i|)",
     "excess": "top share - size share of the top: how much more than its size the top carries",
@@ -309,7 +309,7 @@ def _describe(
     if node == "not_drawn":
         return (
             "Segments not drawn",
-            "segments of the selection with size 0 (no value in the base period)",
+            "segments of the selection with size 0 (no value in the base period): no area to draw",
             [],
         )
     parts = node.split(".")
@@ -349,8 +349,8 @@ def _describe(
         "size": "size",
     }[parts[-1]]
     formula = {
-        "base": "Σ V_i(P0) over the drawn segments under the node",
-        "comparison": "Σ V_i(P1) over the drawn segments under the node",
+        "base": "Σ V_i(P0) over the segments under the node",
+        "comparison": "Σ V_i(P1) over the segments under the node",
         "effect": "Σ of the leaf effects; a leaf is the effect of one factor in one segment "
         f"({LMDI_FORMULA})",
         "share": "Σ |E| of the leaves under the node / Σ |E| of all leaves",
@@ -375,7 +375,7 @@ def explain_concentration(ctx: Ctx, params: Mapping[str, str], node: str) -> Exp
     metric, periods, filters, zero_mode = parse_params(params)
     if "d" not in params:
         raise ApiError(422, "invalid_explain_key", "The explain key is not valid.")
-    check_metric(ctx.catalog, metric)
+    metric = check_metric(ctx.catalog, metric)
     order = _dims(ctx, params["d"].split(","), "invalid_explain_key")
     res = run_concentration(ctx, metric, periods, filters, zero_mode, order)
     keys = concentration_maker(ctx.catalog.profile.id, metric, periods, filters, zero_mode, order)

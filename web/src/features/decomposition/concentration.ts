@@ -26,7 +26,7 @@ export const VERDICTS: Record<
   systemic: {
     label: "Systemic",
     tone: "neutral",
-    meaning: "The movement is spread over the segments, about as their sizes are.",
+    meaning: "No small group carries at least half of the movement and clearly more than its size.",
   },
   no_change: {
     label: "No change",
@@ -199,7 +199,7 @@ export function effectText(value: number, unit: string): string {
 
 /**
  * The hierarchy of the response as a treemap: total, factor, then the dimensions in the order of
- * the request. Segments of size 0 (entrants) have no area and no tile; the table keeps them.
+ * the request. Segments of size 0 (entrants) have no area and no tile; the table and all sums keep them.
  */
 export function buildTiles(data: ConcentrationResponse, meta: MetaSchema): Tile | null {
   const drawn = data.nodes.filter((n) => n.size.value > 0);

@@ -79,10 +79,10 @@ export function VerdictSentence({
     case "systemic":
       text = (
         <>
-          The movement is spread out:{" "}
-          {single ? "the largest segment" : <>the {k} largest segments</>} of {n}{" "}
-          {single ? "carries" : "carry"} {carried} of it and {single ? "holds" : "hold"} {held} of
-          the size.
+          No small group stands out:{" "}
+          {single ? "the segment that moved most" : <>the {k} segments that moved most</>} of {n}{" "}
+          {single ? "carries" : "carry"} {carried} of the movement and {single ? "holds" : "hold"}{" "}
+          {held} of the size.
         </>
       );
       break;
@@ -97,7 +97,7 @@ export function VerdictSentence({
     case "too_few_segments":
       text = (
         <>
-          Only {n} segments here: too few to say whether the change is concentrated, because the
+          Segments here: {n}. That is too few to say whether the change is concentrated, because the
           largest one always carries about half.
         </>
       );
@@ -184,10 +184,10 @@ function FactorVerdicts({ data }: { data: ConcentrationResponse }) {
             Top segments
           </th>
           <th scope="col" className="px-3 py-2 text-right font-medium">
-            Carry
+            Of the movement
           </th>
           <th scope="col" className="py-2 pl-3 text-right font-medium">
-            Hold
+            Of the size
           </th>
         </tr>
       </thead>

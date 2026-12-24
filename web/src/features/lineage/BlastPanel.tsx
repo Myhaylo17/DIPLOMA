@@ -34,8 +34,13 @@ function Figures({ rule, measure }: { rule: BlastRule; measure: string | null })
   let tail: React.ReactNode;
   if (measure === null) tail = " · rows only, no amount in this profile";
   else if (rule.phantom === null) tail = " · no usable amount";
-  else if (rule.phantom.value === 0) tail = ` · phantom 0: its records do not count in ${kpi}`;
-  else {
+  else if (rule.phantom.value === 0) {
+    // Rows can also count and be worth 0; then the amount is 0 and the reason is not the status.
+    tail =
+      (rule.rows_counted?.value ?? 0) > 0
+        ? " · phantom 0: the amounts written are 0"
+        : ` · phantom 0: its records do not count in ${kpi}`;
+  } else {
     tail = (
       <>
         {" "}

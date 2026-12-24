@@ -290,13 +290,8 @@ function Lineage({ data }: { data: LineageResponse }) {
             )}
           </div>
         )}
-        {blast && (
-          <BlastTables
-            blast={blast}
-            className="lg:max-[1399px]:col-span-2 min-[1400px]:col-start-1"
-          />
-        )}
       </div>
+      {blast && <BlastTables blast={blast} />}
       {node && !answer && related.isError && (
         <ErrorState error={related.error} onRetry={() => void related.refetch()} />
       )}

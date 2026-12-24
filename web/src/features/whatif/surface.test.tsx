@@ -291,7 +291,7 @@ describe("tooltip", () => {
       const shown = doc.querySelector("dd")?.textContent ?? "";
       const value = cell ? (cellValue(cell, "profit") ?? 0) : 0;
       expect(shown).toContain(value < 0 ? "▼" : value > 0 ? "▲" : "•");
-      expect(doc.body.textContent).toContain(cell ? reading(cell) : "?");
+      expect(doc.body.textContent).toContain(cell ? reading(cell, "Profit") : "?");
     }
   });
 
@@ -301,6 +301,14 @@ describe("tooltip", () => {
     const safe = surface.cells.findIndex((c) => c.safe);
     expect(html(safe).body.textContent).toContain("Safe: no loss");
     expect(html(-1).body.textContent).toBe("");
+  });
+
+  it("names the output that safety refers to when the map shows the other one", () => {
+    for (const [index, cell] of surface.cells.entries()) {
+      const text = html(index, "revenue").body.textContent;
+      if (cell.reliability !== "in_observed_range") expect(text).toContain("Not claimed safe");
+      else expect(text).toContain(cell.safe ? "Safe: no loss in Profit" : "Loss in Profit");
+    }
   });
 
   it("gives only revenue where the profile has no costs", () => {
@@ -313,11 +321,16 @@ describe("tooltip", () => {
 
 describe("summary", () => {
   it("counts safe cells, and the cells that are hatched but look fine", () => {
-    const s = summarize(surface, "profit");
+    const s = summarize(surface);
     expect(s.safe).toBe(surface.cells.filter((c) => c.safe).length);
     expect(s.total).toBe(surface.cells.length);
     expect(s.unclaimed).toBe(
       surface.cells.filter((c) => c.reliability !== "in_observed_range").length,
+    );
+    expect(s.looksFine).toBe(
+      surface.cells.filter(
+        (c) => c.reliability !== "in_observed_range" && (c.profit?.value ?? 0) >= 0,
+      ).length,
     );
   });
 });
@@ -441,12 +454,21 @@ describe("panel", () => {
     expect(document.body.textContent).not.toMatch(/optimal|best|recommended/i);
   });
 
+  it("says next to the count what history does not check", async () => {
+    const { panel } = await openPanel();
+    const count = await panel.findByText(/cells are safe|No cell is safe/);
+    const unchecked = surface.notices.find((n) => n.code === "no_observed_range");
+    expect(unchecked).toBeDefined();
+    expect(count).toHaveTextContent(unchecked?.message ?? "?");
+    expect(count).not.toHaveTextContent(/inside the observed data/);
+  });
+
   it("names the groups whose reaction is not measured", async () => {
     const group = surface.x.values.length > 0 ? (groups[0] ?? "x") : "x";
     const unidentified: SurfaceResponse = { ...surface, unidentified_groups: [group] };
     const { panel } = await openPanel("/what-if", { "/whatif/surface": () => unidentified });
     expect(await panel.findByText(/do not show how demand of/)).toHaveTextContent(
-      /cells that change their rate are not marked safe/,
+      /cells that change their price are not marked safe/,
     );
   });
 

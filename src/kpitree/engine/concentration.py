@@ -6,13 +6,14 @@ effects are an accounting split of the change, not evidence of a cause.
 **Hierarchy.** Leaves are ``E[i, k]`` (factor ``k``, segment ``i``) and ``entry_exit[i]``; a node
 is the sum of its leaves, so children add up to their parent exactly (up to float64 addition).
 The gross movement ``G = sum_leaves |E|`` and the share of a node is ``sum_leaves(node) |E| / G``;
-shares of the children add up to the parent's. Segments of size 0 are not drawn.
+shares of the children add up to the parent's. Segments that entered have size 0: they are in the
+tree, so that the total is the whole change, but have no area to draw.
 
 **Concentration** of ``n`` segments with effects ``E_i`` (``|E_i| <= tolerance`` counts as 0) and
 weights ``w_i``::
 
     gross = sum |E_i|,  s_i = |E_i| / gross,  HHI = sum s_i^2  (1/n <= HHI <= 1),
-    effective = 1 / HHI,  K = ceil(n / 5),
+    effective = 1 / HHI,  K = min(ceil(n / 5), number of segments with E_i != 0),
     top_share = sum_{i in top K} |E_i| / gross,  top_size_share = sum_{top K} w_i / sum w_i,
     excess = top_share - top_size_share.
 
@@ -54,8 +55,9 @@ class Concentration:
         hhi: Herfindahl index of ``s_i``, ``None`` when nothing moved.
         hhi_floor: ``1 / n``, the index of a perfectly even change; ``None`` when nothing moved.
         effective: ``1 / hhi``, the number of equally large segments that would give the index.
-        top: Positions of the ``K = ceil(n / 5)`` segments with the largest ``|E_i|``, ties by
-            position; empty when nothing moved.
+        top: Positions of the ``K`` segments with the largest ``|E_i|``: at most ``ceil(n / 5)``
+            and only segments that moved. Of equal effects the larger weight comes first, so the
+            verdict does not depend on the order of the segments. Empty when nothing moved.
         top_share: Share of those segments in ``gross``.
         top_size_share: Share of the same segments in ``sum w_i``.
     """
@@ -101,7 +103,8 @@ def concentration(effects: Array, weight: Array, tolerance: float) -> Concentrat
         return Concentration(verdict, gross, None, None, None, (), None, None)
     s = mag / gross
     hhi = float((s * s).sum())
-    top = tuple(int(i) for i in np.argsort(-mag, kind="stable")[: math.ceil(n / TOP_PART)])
+    k = min(math.ceil(n / TOP_PART), int(np.count_nonzero(mag)))
+    top = tuple(int(i) for i in np.lexsort((-w, -mag))[:k])
     top_share = float(mag[list(top)].sum() / gross)
     total_weight = float(w.sum())
     top_size = float(w[list(top)].sum() / total_weight) if total_weight > 0 else None
@@ -125,7 +128,7 @@ class Node:
         factor: Factor id of the branch, ``entry_exit`` for that branch, ``None`` for the total.
         depth: Number of dimensions fixed (0 above the dimensions).
         values: The values of the first ``depth`` dimensions of the order.
-        base: ``sum V0`` of the drawn segments under the node (every branch repeats the total's).
+        base: ``sum V0`` of the segments under the node (every branch repeats the total's).
         comparison: ``sum V1`` of the same segments.
         effect: Sum of the leaf effects.
         gross: ``sum |E|`` of the leaves.
@@ -168,11 +171,12 @@ def hierarchy(
         effects: ``E[i, k]``, shape ``(segments, factors)``.
         entry_exit: Entry/exit term per segment.
         v0, v1: Segment values in the base and comparison period.
-        size: ``sum_c |V0_c,i|`` per segment; segments with size 0 are not drawn.
+        size: ``sum_c |V0_c,i|`` per segment, 0 for a segment that entered.
         tolerance: ``G`` up to this value counts as no movement (shares are then ``None``).
 
-    The entry/exit branch exists only when a drawn segment has a non-zero term. Positions ``j`` in
-    the ids count the values of every segment, drawn or not, so ids do not depend on what is drawn.
+    The entry/exit branch exists only when a segment has a non-zero term. A segment that is 0 in
+    every array (no value in either period) is left out; positions ``j`` in the ids count it, so
+    ids do not depend on what is left out.
 
     Raises:
         EngineError: if the shapes disagree or ``order`` is not made of distinct key positions.
@@ -190,23 +194,24 @@ def hierarchy(
         or any(not 0 <= o < len(seg) for seg in segments for o in order)
     ):
         raise EngineError("inconsistent hierarchy input", n=n, order=tuple(order))
-    drawn = [i for i in range(n) if sz[i] > 0]
+    present = (sz > 0) | (a != 0) | (b != 0) | (ee != 0) | (fx != 0).any(axis=1)
+    rows_in = [int(i) for i in np.flatnonzero(present)]
     position = [{v: j for j, v in enumerate(sorted({seg[o] for seg in segments}))} for o in order]
     branches: list[tuple[str, Level, Array]] = [
         (f, "factor", fx[:, k]) for k, f in enumerate(factors)
     ]
-    if any(ee[i] != 0.0 for i in drawn):
+    if np.any(ee != 0.0):
         branches.append((ENTRY_EXIT, "entry_exit", ee))
 
     def prefix(i: int, depth: int) -> tuple[str, ...]:
         return tuple(segments[i][o] for o in order[:depth])
 
     base, comparison, size_all = (
-        float(a[drawn].sum()),
-        float(b[drawn].sum()),
-        float(sz[drawn].sum()),
+        float(a[rows_in].sum()),
+        float(b[rows_in].sum()),
+        float(sz[rows_in].sum()),
     )
-    gross_all = float(sum(np.abs(leaf[drawn]).sum() for _, _, leaf in branches))
+    gross_all = float(sum(np.abs(leaf[rows_in]).sum() for _, _, leaf in branches))
     moved = gross_all > tolerance
 
     def share(gross: float) -> float | None:
@@ -222,7 +227,7 @@ def hierarchy(
             (),
             base,
             comparison,
-            float(sum(leaf[drawn].sum() for _, _, leaf in branches)),
+            float(sum(leaf[rows_in].sum() for _, _, leaf in branches)),
             gross_all,
             size_all,
             share(gross_all),
@@ -230,7 +235,7 @@ def hierarchy(
     ]
     for factor, level, leaf in branches:
         branch_id = f"fx.{factor}"
-        gross = float(np.abs(leaf[drawn]).sum())
+        gross = float(np.abs(leaf[rows_in]).sum())
         nodes.append(
             Node(
                 branch_id,
@@ -241,14 +246,14 @@ def hierarchy(
                 (),
                 base,
                 comparison,
-                float(leaf[drawn].sum()),
+                float(leaf[rows_in].sum()),
                 gross,
                 size_all,
                 share(gross),
             )
         )
         groups: dict[tuple[str, ...], list[int]] = {}
-        for i in drawn:
+        for i in rows_in:
             for depth in range(1, len(order) + 1):
                 groups.setdefault(prefix(i, depth), []).append(i)
         # Sorting by value positions puts a node right before its descendants.

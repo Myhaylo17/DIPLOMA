@@ -19,7 +19,7 @@ from kpitree.contracts.pipeline import QUARANTINE_RECORDS, DqRule
 from kpitree.metrics.lineage import GATE, LineageGraph
 from kpitree.metrics.meta import data_span
 from kpitree.metrics.models import Catalog, ImpactDef, ProductMetric, SumMetric
-from kpitree.metrics.quality import QualitySummary, _quantity_term, quality_summary
+from kpitree.metrics.quality import QualitySummary, quality_summary, quantity_term
 from kpitree.metrics.sql import Period, Query, segment_measures_query
 
 _FILE = "blast.sql"
@@ -126,7 +126,7 @@ def read_rules(con: duckdb.DuckDBPyConnection, catalog: Catalog) -> BlastRules:
         }
     else:
         counted = impact.counted if impact is not None else None
-        terms = [_quantity_term(i) for i in range(len(quality.quantity_fields))]
+        terms = [quantity_term(i) for i in range(len(quality.quantity_fields))]
         text = statement("kpitree.metrics", _FILE, "blast_by_rule", folder="queries")
         params: dict[str, object] = {
             "amount_path": f"$.{quality.amount_field}",

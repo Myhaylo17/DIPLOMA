@@ -332,6 +332,11 @@ _ERRORS = {
     "months_inside": "Months whose actual value lies in the 90 % interval [P5, P95] of the "
     "forecast.",
 }
+INTERVAL = (
+    "percentile of the monthly total over the Monte Carlo draws. A draw takes ε from a normal "
+    "distribution around the estimate, with the covariance of the fit, and multiplies the "
+    "quantity of every segment-month by log-normal noise with mean 1; the rest is the forecast. "
+)
 _SHARE_TAILS = ("wape", "wape_cells", "bias")
 
 
@@ -350,7 +355,7 @@ def _formula(node: str) -> str:
         return "ε of the log-log fit with segment and month effects; 95 % interval ε ± 1.96 · se."
     if parts[0] == "lever":
         return (
-            "Price: Σ price1 · rented0 / Σ price0 · rented0 - 1 over cells with rentals in both "
+            "Price: Σ price1 · rented0 / Σ price0 · rented0 - 1 over cells with a quantity in both "
             "periods. Capacity: Σ A1 / Σ A0 - 1. Both for the key of the lever."
         )
     if "fx" in parts:
@@ -364,6 +369,8 @@ def _formula(node: str) -> str:
         return "actual - forecast."
     if tail == "residual":
         return "error - Σ terms; rounding only."
+    if tail in ("low", "high"):
+        return f"{'5th' if tail == 'low' else '95th'} {INTERVAL}{FORECAST}"
     if tail in ("actual", "base"):
         return "Sum over the segment-months of the period, from the monthly table."
     return FORECAST
@@ -372,8 +379,9 @@ def _formula(node: str) -> str:
 def explain_backtest(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/whatif/backtest`` by recomputing it."""
     try:
-        horizon = parse_period(params["h"])
-    except KeyError as exc:
+        asked = parse_period(params["h"])
+        horizon = _requested(asked.start, asked.end)
+    except (KeyError, ApiError, RequestError) as exc:
         raise ApiError(422, "invalid_explain_key", "The explain key is not valid.") from exc
     filters = decode_filters(params.get("f", ""))
     res = run(ctx, horizon, filters)

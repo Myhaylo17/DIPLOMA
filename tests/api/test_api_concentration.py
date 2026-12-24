@@ -99,9 +99,10 @@ def test_shape_scopes_and_hierarchy(both: TestClient, profile: str) -> None:
         assert n["parent"] is None or n["parent"] in seen  # parents first
         seen.add(n["id"])
     leaves = [n for n in body["nodes"] if len(n["path"]) == len(body["dims"])]
-    drawn = int(body["segments"]["value"] - body["not_drawn"]["value"])
-    assert len(leaves) == len(factors) * drawn
+    branches = [n for n in body["nodes"] if n["parent"] == "total"]
+    assert len(leaves) == len(branches) * int(body["segments"]["value"])
     total = nodes["total"]
+    assert total["effect"]["value"] == pytest.approx(body["change"]["value"])
     assert total["share"]["value"] == pytest.approx(1.0)
     first = [n for n in body["nodes"] if n["parent"] == "total"]
     assert [n["factor"] for n in first][: len(factors)] == factors
@@ -111,7 +112,8 @@ def test_shape_scopes_and_hierarchy(both: TestClient, profile: str) -> None:
     assert dims == body["dims"]
     for s in body["scopes"]:
         assert s["verdict"] in ("localized", "systemic", "no_change", "too_few_segments")
-        assert s["top_count"]["value"] >= 1 and len(s["top"]) <= s["top_count"]["value"]
+        assert len(s["top"]) == s["top_count"]["value"]
+        assert (s["verdict"] == "no_change") == (not s["top"])
         assert all(set(t["key"]) == set(body["dims"]) for t in s["top"])
 
 
@@ -285,3 +287,30 @@ def test_notices_carry_the_conventions(client: TestClient) -> None:
         codes["accounting_split"] == "An accounting split of the change, not evidence of a cause."
     )
     assert codes["conventions"].startswith("Localized means: the top fifth")
+
+
+@pytest.mark.parametrize("maker", ["conc", "decomp", "compare", "overview"])
+def test_an_explain_key_without_a_metric_means_the_default_one(
+    client: TestClient, maker: str
+) -> None:
+    key = _get(client)["change"]["explain_key"]
+    params = [p for p in key.split(":")[1:] if not p.startswith(("m=", "n="))]
+    if maker != "conc":
+        params = [p for p in params if not p.startswith("d=")]
+    if maker in ("compare", "overview"):
+        params = [p for p in params if not p.startswith("zm=")]
+    r = client.get(
+        f"{API}/lineage/explain/{':'.join([maker, *sorted([*params, 'm=']), 'n=nothing.here'])}"
+    )
+    assert (r.status_code, r.json()["code"]) == (404, "unknown_node"), r.text
+
+
+@pytest.mark.parametrize("text", ["[" * 10_000 + "]" * 10_000, '{"a":' * 3_000 + "1" + "}" * 3_000])
+@pytest.mark.parametrize(
+    "path", ["/decomposition/concentration", "/whatif/backtest", "/decomposition", "/overview"]
+)
+def test_filters_nested_too_deeply_are_invalid_filters(
+    client: TestClient, path: str, text: str
+) -> None:
+    r = client.get(f"{API}{path}", params={"filters": text})
+    assert (r.status_code, r.json()["code"]) == (422, "invalid_filters")

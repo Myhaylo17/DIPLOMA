@@ -228,9 +228,14 @@ export function hatchSegments(w: number, h: number, hatch: Hatch, gap = 7): Segm
 const pathOf = (segments: Segment[], x: number, y: number) =>
   segments.map(([x0, y0, x1, y1]) => `M${x + x0} ${y + y0}L${x + x1} ${y + y1}`).join("");
 
-/** What the page says about a cell, in words; the sign alone is in the figures. */
-export function reading(cell: SurfaceCell): string {
-  if (cell.reliability === "in_observed_range") return cell.safe ? "Safe: no loss" : "Loss";
+/**
+ * What the page says about a cell, in words. Safety always refers to one output of the profile
+ * (`surface.output`), whichever outcome the map shows, so the sentence names it.
+ */
+export function reading(cell: SurfaceCell, output: string): string {
+  if (cell.reliability === "in_observed_range") {
+    return cell.safe ? `Safe: no loss in ${output}` : `Loss in ${output}`;
+  }
   return {
     unidentified_elasticity: "Not claimed safe: reaction not measured",
     extrapolated: "Not claimed safe: outside the changes seen",
@@ -243,13 +248,13 @@ export interface Summary {
   total: number;
   /** Cells that are hatched: not claimed to be safe whatever they show. */
   unclaimed: number;
-  /** Cells inside the observed data that lose. */
+  /** Cells without hatching that lose. */
   losses: number;
-  /** Hatched cells that do not lose: they look fine and are not claimed. */
+  /** Hatched cells that do not lose the output that safety refers to. */
   looksFine: number;
 }
 
-export function summarize(surface: SurfaceResponse, outcome: OutcomeId): Summary {
+export function summarize(surface: SurfaceResponse): Summary {
   const cells = surface.cells;
   const unclaimed = cells.filter((c) => c.reliability !== "in_observed_range");
   return {
@@ -257,7 +262,7 @@ export function summarize(surface: SurfaceResponse, outcome: OutcomeId): Summary
     total: cells.length,
     unclaimed: unclaimed.length,
     losses: cells.filter((c) => c.reliability === "in_observed_range" && !c.safe).length,
-    looksFine: unclaimed.filter((c) => (cellValue(c, outcome) ?? 0) >= 0).length,
+    looksFine: unclaimed.filter((c) => (cellValue(c, surface.output) ?? 0) >= 0).length,
   };
 }
 
@@ -311,7 +316,7 @@ export function cellTooltip(view: SurfaceView, index: number): string {
       ...(otherValue === null
         ? []
         : [{ label: names.outcome[other], value: money(otherValue), tone: tone(otherValue) }]),
-      { label: "Reading", value: reading(cell) },
+      { label: "Reading", value: reading(cell, names.outcome[surface.output]) },
     ],
   });
 }
@@ -342,7 +347,7 @@ export function surfaceOption(view: SurfaceView): ChartOption {
     type: "category" as const,
     data: axisLabels(values),
     boundaryGap: true,
-    axisLabel: { ...axisLabel, fontSize: 11, interval: 0 },
+    axisLabel: { ...axisLabel, fontSize: 11, interval: 0, hideOverlap: true },
     axisLine,
     axisTick: { show: false },
     splitLine: { show: false },

@@ -40,7 +40,14 @@ import numpy as np
 from kpitree.common.errors import EngineError
 from kpitree.engine.composite import Component, CompositeDecomposition, combine
 from kpitree.engine.lmdi import Array, decompose
-from kpitree.engine.whatif import Baseline, Levers, Model
+from kpitree.engine.whatif import (
+    Baseline,
+    LeverGrid,
+    Levers,
+    Model,
+    scenario_profit,
+    scenario_volume,
+)
 
 # Component of the error that each LMDI factor belongs to (ADR-0022 F4). ``entry_exit`` has no
 # factor of its own: it is what LMDI could not split.
@@ -98,17 +105,14 @@ def predict(base: Baseline, levers: Levers, model: Model) -> Prediction:
         raise EngineError("levers must have one value per baseline segment")
     if base.group.size and (base.group.min() < 0 or base.group.max() >= model.elasticity.size):
         raise EngineError("segment group outside the model's groups")
-    x = (1 + levers.price) ** model.elasticity[base.group]
-    a1 = base.available * (1 + levers.capacity)[:, None]
-    expected = base.rented * x[:, None]
-    if model.u_cap is not None:
-        expected = np.minimum(expected, np.maximum(model.u_cap, base.cap_utilization) * a1)
+    eps = model.elasticity[base.group]
+    x = (1 + levers.price) ** eps
+    a1, expected = (
+        v[0] for v in scenario_volume(base, LeverGrid.of(levers), eps[None], model.u_cap)
+    )
     price = base.price * (1 + levers.price)[:, None]
     revenue = expected * price
-    profit = None
-    if base.has_costs:
-        c, m, r, o = _costs(base)
-        profit = revenue - c * expected - m * revenue - o - r * a1
+    profit = scenario_profit(base, expected, revenue, a1) if base.has_costs else None
     return Prediction(a1, expected, expected / x[:, None], x, price, revenue, profit)
 
 

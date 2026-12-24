@@ -260,9 +260,10 @@ export const useConcentrationQuery = (query: ConcentrationQuery) =>
     placeholderData: keepPreviousData,
   });
 
-export const useBacktestQuery = (query: BacktestQuery) =>
+export const useBacktestQuery = (query: BacktestQuery, enabled = true) =>
   useQuery({
     queryKey: ["backtest", query],
+    enabled,
     queryFn: ({ signal }) => apiGet<BacktestResponse>("/whatif/backtest", query, signal),
     placeholderData: keepPreviousData,
   });

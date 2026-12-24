@@ -424,6 +424,9 @@ def test_a_node_of_a_replay_that_could_not_run_is_404(client: TestClient) -> Non
         "backtest:h=soon:p=car_rental:n=revenue.actual",
         "backtest:h=2023-05-01..:p=car_rental:n=revenue.actual",
         f"backtest:h={DEFAULT[0]}..{DEFAULT[1]}:p=car_rental:f=class:n=revenue.actual",
+        "backtest:h=2023-05-15..2023-07-01:p=car_rental:n=revenue.actual",  # not whole months
+        "backtest:h=2023-07-01..2023-05-01:p=car_rental:n=revenue.actual",  # reversed
+        "backtest:h=2022-01-01..2023-07-01:p=car_rental:n=revenue.actual",  # over 12 months
     ],
 )
 def test_a_bad_explain_key_is_invalid_explain_key(client: TestClient, key: str) -> None:
@@ -446,3 +449,11 @@ def test_a_profile_without_what_if_has_no_backtest(hotel: TestClient) -> None:
 
 def test_the_default_profile_still_answers_next_to_the_flat_one(hotel: TestClient) -> None:
     assert _ok(hotel)["profile"] == "car_rental"
+
+
+def test_the_ends_of_the_interval_explain_the_percentiles(client: TestClient) -> None:
+    month = _ok(client)["result"]["revenue"]["months"][0]
+    for end, text in (("low", "5th percentile"), ("high", "95th percentile")):
+        formula = _explain(client, month[end]["explain_key"])["formula"]
+        assert formula.startswith(text) and "Monte Carlo" in formula
+    assert "percentile" not in _explain(client, month["predicted"]["explain_key"])["formula"]

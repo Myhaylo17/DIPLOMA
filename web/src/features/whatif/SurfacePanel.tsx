@@ -101,7 +101,7 @@ function Legend({ scale, outcome }: { scale: string; outcome: string }) {
             strokeDasharray="6 4"
           />
         </svg>
-        Break-even: no change
+        Break-even: no change in {outcome}
       </li>
       <li className={item}>
         <Swatch hatch="diagonal" className="stroke-warning" />
@@ -121,30 +121,42 @@ function Legend({ scale, outcome }: { scale: string; outcome: string }) {
   );
 }
 
+/** The notice that belongs to the count of safe cells. */
+const UNCHECKED = "no_observed_range";
+
 function Summary({ surface, outcome }: { surface: SurfaceResponse; outcome: OutcomeId }) {
   const { meta } = useApp();
-  const s = summarize(surface, outcome);
+  const s = summarize(surface);
   const output = metricLabel(meta, surface.output);
   const groups = surface.unidentified_groups.map((g) => groupName(meta, g));
   const sentences = [
     s.safe > 0
-      ? `${s.safe} of ${s.total} cells are safe: no loss in ${output}, inside the observed data.`
+      ? `${s.safe} of ${s.total} cells are safe: no loss in ${output}, and no price change outside what the data show.`
       : `No cell is safe.${
           s.unclaimed === s.total
-            ? " No cell lies inside the observed data."
-            : ` All ${s.losses} cells inside the observed data lose ${output}.`
+            ? " Every cell is hatched: its price change is outside what the data show."
+            : ` All ${s.losses} cells without hatching lose ${output}.`
         }`,
     ...(s.looksFine > 0
-      ? [`${s.looksFine} cells that do not lose are hatched, so they are not claimed to be safe.`]
+      ? [
+          `${s.looksFine} cells with no loss in ${output} are hatched, so they are not claimed to be safe.`,
+        ]
       : []),
     ...(groups.length > 0
       ? [
-          `The data do not show how demand of ${list.format(groups)} reacts to the rate, so cells that change their rate are not marked safe.`,
+          `The data do not show how demand of ${list.format(groups)} reacts to the price, so cells that change their price are not marked safe.`,
         ]
       : []),
     ...(s.unclaimed > 0 && groups.length === 0
       ? [`${s.unclaimed} hatched cells lie outside what the data show.`]
       : []),
+    // Capacity, demand and cost are never checked against history: said next to the count.
+    ...surface.notices.filter((n) => n.code === UNCHECKED).map((n) => n.message),
+    ...(outcome === surface.output
+      ? []
+      : [
+          `The map shows the change in ${metricLabel(meta, outcome)}; "safe" and "loss" in the text refer to ${output}.`,
+        ]),
   ];
   return <p className="max-w-prose text-sm">{sentences.join(" ")}</p>;
 }
@@ -225,9 +237,9 @@ function Body({ surface, outcome: wanted, draft, onMove, filters }: BodyProps) {
     {
       id: "reading",
       header: "Reading",
-      sort: (r) => reading(r.cell),
-      value: (r) => reading(r.cell),
-      render: (r) => reading(r.cell),
+      sort: (r) => reading(r.cell, names.outcome[surface.output]),
+      value: (r) => reading(r.cell, names.outcome[surface.output]),
+      render: (r) => reading(r.cell, names.outcome[surface.output]),
     },
     {
       id: "set",
@@ -287,7 +299,7 @@ function Body({ surface, outcome: wanted, draft, onMove, filters }: BodyProps) {
       />
       <Notices
         notices={surface.notices.filter(
-          (n) => n.code !== "point_estimate" && n.code !== "unidentified_elasticity",
+          (n) => !["point_estimate", "unidentified_elasticity", UNCHECKED].includes(n.code),
         )}
       />
     </div>

@@ -380,7 +380,7 @@
         "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.residual"
       },
       "wape": {
-        "value": 0.7193905769602575,
+        "value": 0.7193905769602574,
         "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.wape"
       },
       "wape_cells": {
@@ -421,7 +421,7 @@
           "month": "2025-02-01",
           "base_month": "2024-02-01",
           "predicted": {
-            "value": -289267.38098672,
+            "value": -289267.3809867202,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-02.predicted"
           },
           "actual": {
@@ -442,7 +442,7 @@
           "month": "2025-03-01",
           "base_month": "2024-03-01",
           "predicted": {
-            "value": 2593817.3758630175,
+            "value": 2593817.3758630166,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-03.predicted"
           },
           "actual": {
@@ -484,7 +484,7 @@
           "month": "2025-05-01",
           "base_month": "2024-05-01",
           "predicted": {
-            "value": 7177668.740594165,
+            "value": 7177668.740594167,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-05.predicted"
           },
           "actual": {
@@ -526,7 +526,7 @@
           "month": "2025-07-01",
           "base_month": "2024-07-01",
           "predicted": {
-            "value": 10391614.15687684,
+            "value": 10391614.156876843,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-07.predicted"
           },
           "actual": {
@@ -547,7 +547,7 @@
           "month": "2025-08-01",
           "base_month": "2024-08-01",
           "predicted": {
-            "value": 5334803.159244401,
+            "value": 5334803.159244403,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-08.predicted"
           },
           "actual": {
@@ -568,7 +568,7 @@
           "month": "2025-09-01",
           "base_month": "2024-09-01",
           "predicted": {
-            "value": 3455983.250193173,
+            "value": 3455983.2501931726,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-09.predicted"
           },
           "actual": {
@@ -589,7 +589,7 @@
           "month": "2025-10-01",
           "base_month": "2024-10-01",
           "predicted": {
-            "value": 1379690.7660077526,
+            "value": 1379690.7660077536,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-10.predicted"
           },
           "actual": {
@@ -610,7 +610,7 @@
           "month": "2025-11-01",
           "base_month": "2024-11-01",
           "predicted": {
-            "value": -524512.346015395,
+            "value": -524512.3460153954,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-11.predicted"
           },
           "actual": {
@@ -631,7 +631,7 @@
           "month": "2025-12-01",
           "base_month": "2024-12-01",
           "predicted": {
-            "value": 843615.5817902447,
+            "value": 843615.5817902457,
             "explain_key": "backtest:h=2025-01-01..2026-01-01:p=car_rental:n=profit.month.2025-12.predicted"
           },
           "actual": {

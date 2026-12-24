@@ -287,7 +287,7 @@ def get_overview(
 def explain_overview(ctx: Ctx, params: Mapping[str, str], node: str) -> Explanation:
     """Explain a number of ``/overview`` by recomputing it."""
     metric, periods, flt, _ = parse_params(params)
-    check_metric(ctx.catalog, metric)
+    metric = check_metric(ctx.catalog, metric)
     res = run_overview(ctx, metric, periods, flt)
     keys = decomposition_maker("overview", ctx.catalog.profile.id, metric, periods, flt, None)
     body = build_overview(ctx, res, keys)

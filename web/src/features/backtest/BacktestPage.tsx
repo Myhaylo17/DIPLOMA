@@ -613,14 +613,16 @@ function Failure({
   error,
   custom,
   onReset,
+  onRetry,
 }: {
   error: unknown;
   custom: boolean;
+  onRetry: () => void;
   onReset: () => void;
 }) {
   return (
     <div className="space-y-3">
-      <ErrorState error={error} />
+      <ErrorState error={error} onRetry={onRetry} />
       {custom && (
         <Button onClick={onReset} variant="default">
           Back to the default horizon
@@ -649,7 +651,7 @@ export function BacktestPage() {
     ...(url.filtersText ? { filters: url.filtersText } : {}),
     ...(url.profile ? { profile: url.profile } : {}),
   };
-  const query = useBacktestQuery(request);
+  const query = useBacktestQuery(request, !brokenFilter);
   const data = query.data;
   const reset = () => {
     url.patch({ backtest_from: undefined, backtest_to: undefined });
@@ -675,7 +677,12 @@ export function BacktestPage() {
           error={new Error("The filter in this link cannot be read. Reset the filters.")}
         />
       ) : query.isError ? (
-        <Failure error={query.error} custom={custom} onReset={reset} />
+        <Failure
+          error={query.error}
+          custom={custom}
+          onReset={reset}
+          onRetry={() => void query.refetch()}
+        />
       ) : (
         <QueryState query={query} height={640}>
           {(d) =>

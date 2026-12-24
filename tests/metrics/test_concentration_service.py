@@ -249,7 +249,7 @@ def test_proportional_change_with_a_dominant_segment_is_systemic(catalog: Catalo
     assert total.concentration.excess == pytest.approx(0.0, abs=1e-9)
 
 
-def test_entrants_are_counted_but_not_drawn(catalog: Catalog) -> None:
+def test_entrants_are_in_the_tree_but_have_no_area(catalog: Catalog) -> None:
     x0 = factors(6)
     x1 = x0 * np.array([1.0, 1.0, 1.0, 1.1])
     x0[5] = 0.0  # the last segment did not exist in the base period
@@ -257,15 +257,18 @@ def test_entrants_are_counted_but_not_drawn(catalog: Catalog) -> None:
     assert (res.segments, res.not_drawn) == (6, 1)
     assert "segments_not_drawn" in [n.code for n in res.notices]
     assert {"accounting_split", "conventions"} <= {n.code for n in res.notices}
-    drawn = res.nodes[0]
-    assert drawn.comparison == pytest.approx(res.decomposition.result.v1[:5].sum())
-    assert not any(n.path == {"class": "C2", "branch": "B1"} for n in res.nodes)
-    assert not any(n.level == "entry_exit" for n in res.nodes)  # the entrant is not drawn
+    total = res.nodes[0]
+    assert total.comparison == pytest.approx(res.decomposition.result.v1.sum())
+    leaves = [n for n in res.nodes if n.path == {"class": "C2", "branch": "B1"}]
+    assert leaves and all(n.size == 0.0 for n in leaves)  # in the table, without area
+    assert any(n.level == "entry_exit" for n in res.nodes)
     entered = res.decomposition.result.entry_exit[5]
     assert entered == pytest.approx(x1[5].prod())
     assert res.scopes[0].effect == pytest.approx(res.change)  # the total scope still has it
-    # the tree misses exactly the entrant's change
-    assert drawn.effect == pytest.approx(res.change - res.residual - entered)
+    # the tree holds the whole change, the entrant's too
+    assert total.effect == pytest.approx(res.change - res.residual)
+    branch = next(n for n in res.nodes if n.id == "fx.entry_exit")
+    assert branch.effect == pytest.approx(entered)
     check_adds_up(res)
 
 
