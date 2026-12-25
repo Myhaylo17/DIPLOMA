@@ -203,6 +203,7 @@ def _etl(tier: str, seed: int, root: Path) -> dict[str, Any]:
         "seconds_by_step": r.seconds,
         "rows": {k: v["rows"] for k, v in r.tables.items()},
         "rejected": sum(r.gate.values()),
+        "gold_batches": r.gold_batches,
     }
 
 
@@ -430,6 +431,7 @@ def run_tier(args: argparse.Namespace) -> None:
         "content_hash": runs[0]["content_hash"],
         "rows": runs[0]["rows"],
         "rejected": runs[0]["rejected"],
+        "gold_batches": runs[0]["gold_batches"],
         "runs": [
             {k: r[k] for k in ("seconds", "peak_rss_mib", "peak_spill_mib", "seconds_by_step")}
             for r in runs
@@ -504,7 +506,7 @@ def markdown(r: dict[str, Any]) -> str:
         "",
         "ETL seconds by step (first run): "
         + ", ".join(f"{k} {s:,.1f}" for k, s in etl["runs"][0]["seconds_by_step"].items())
-        + ".",
+        + f". Gold in {etl['gold_batches']} batches of vehicles.",
         f"Raw bookings {etl['rows']['bronze.bronze_bookings']:,}, rejected {etl['rejected']:,}, "
         f"silver {etl['rows']['silver.silver_bookings']:,}, gold cells "
         f"{etl['rows']['gold.gold_kpi_agg']:,}. Same content hash in all runs: "

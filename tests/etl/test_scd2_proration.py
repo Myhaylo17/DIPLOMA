@@ -182,9 +182,10 @@ def _prorate(
         statement("kpitree.etl", "gold.sql", "dim_date"),
         {"first": date(2023, 1, 1), "last": date(2025, 12, 31), "tz": BUSINESS_TZ},
     )
+    con.execute(statement("kpitree.etl", "gold.sql", "completed_rentals"))
     for name in ("fleet_days", "rental_pieces"):
         body = statement("kpitree.etl", "gold.sql", name + "_body")
-        con.execute(f"CREATE OR REPLACE TEMP TABLE {name} AS {body}")
+        con.execute(f"CREATE OR REPLACE TEMP TABLE {name} AS {body}", {"lo": 1, "hi": 1})
     return con.execute(
         "SELECT booking_id, date, us / 3600e6 AS hours, revenue_cents, is_pickup, fleet_version "
         "FROM rental_pieces ORDER BY booking_id, date"

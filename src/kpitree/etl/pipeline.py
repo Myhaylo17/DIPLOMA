@@ -66,7 +66,14 @@ SILVER_EXPORT: tuple[TableSpec, ...] = (
     pc.SILVER_MAINTENANCE,
     *pc.DQ_TABLES,
 )
-TEMP_CHAIN = ("fleet_days", "maint_days", "rental_pieces", "vehicle_days")
+# Tables of one batch of vehicles, in order of dependency: name -> statement in gold.sql.
+BATCH_CHAIN = {
+    "fleet_days": "fleet_days_body",
+    "maint_days": "maint_days_body",
+    "rental_pieces": "rental_pieces_body",
+    "vehicle_days_batch": "vehicle_days_body",
+    "batch_day_sums": "vehicle_day_sums_body",
+}
 
 
 @dataclass
@@ -84,6 +91,7 @@ class EtlResult:
         as_of: Last snapshot date (data as-of, local).
         seconds: Wall time per step.
         publish_retries: Failed replace attempts before the publish went through.
+        gold_batches: Batches of vehicles gold was built in (ADR-0023).
     """
 
     run_id: str
@@ -96,6 +104,7 @@ class EtlResult:
     as_of: str
     seconds: dict[str, float] = field(default_factory=dict)
     publish_retries: int = 0
+    gold_batches: int = 0
 
 
 def _sql(file: str, name: str) -> str:
@@ -223,14 +232,31 @@ def _build_dq(
 def _build_silver(con: duckdb.DuckDBPyConnection) -> None:
     con.execute(_sql("silver.sql", "silver_bookings"))
     con.execute(_sql("silver.sql", "fact_bookings"))
+    for name in ("dq_accepted", "dq_candidates"):  # bronze-sized and not read again
+        con.execute(f"DROP TABLE {ident(name)}")
     con.execute(_sql("silver.sql", "silver_maintenance"))
     con.execute(_sql("silver.sql", "gold_dims"))
     _fail_on(con, _sql("silver.sql", "dims_conflicts"), "dimension keys")
 
 
+def _append(con: duckdb.DuckDBPyConnection, table: str, sql: str, *, create: bool) -> None:
+    head = (
+        f"CREATE OR REPLACE TEMP TABLE {ident(table)} AS"
+        if create
+        else f"INSERT INTO {ident(table)}"
+    )
+    con.execute(f"{head} {sql}")
+
+
 def _build_gold(
-    con: duckdb.DuckDBPyConnection, *, materialize: bool, first: date, as_of: date
-) -> None:
+    con: duckdb.DuckDBPyConnection, *, materialize: bool, batch_rows: int, first: date, as_of: date
+) -> int:
+    """Build ``dim_date``, the gold tables and ``dq_alerts``; returns the number of batches.
+
+    Vehicle-days are computed for one range of ``vehicle_id`` at a time and kept only as sums per
+    cell (ADR-0023), so the memory needed does not grow with the size of the fleet. With
+    ``materialize`` the rows also go to ``vehicle_days`` for the silver export.
+    """
     last = _scalar(
         con,
         "SELECT CAST(timezone($tz, max(end_ts) - INTERVAL 1 MICROSECOND) AS DATE) "
@@ -239,14 +265,26 @@ def _build_gold(
     )
     last = max(as_of, last) if last is not None else as_of
     con.execute(_sql("gold.sql", "dim_date"), {"first": first, "last": last, "tz": BUSINESS_TZ})
-    kind = "TEMP TABLE" if materialize else "TEMP VIEW"
-    for name in TEMP_CHAIN:
-        con.execute(f"CREATE OR REPLACE {kind} {ident(name)} AS {_sql('gold.sql', name + '_body')}")
+    con.execute(_sql("gold.sql", "completed_rentals"))
+    ranges = con.execute(_sql("gold.sql", "vehicle_batches"), {"target": batch_rows}).fetchall()
+    for i, (lo, hi) in enumerate(ranges):
+        for name, body in BATCH_CHAIN.items():
+            sql = _sql("gold.sql", body)
+            bounds = {"lo": lo, "hi": hi} if "$lo" in sql else None
+            con.execute(f"CREATE OR REPLACE TEMP TABLE {ident(name)} AS {sql}", bounds)
+        _append(con, "gold_batch_checks", _sql("gold.sql", "batch_checks_body"), create=i == 0)
+        if materialize:
+            _append(con, "vehicle_days", "SELECT * FROM vehicle_days_batch", create=i == 0)
+        source = _sql("gold.sql", "merge_day_sums_body") if i else "SELECT * FROM batch_day_sums"
+        con.execute(f"CREATE OR REPLACE TEMP TABLE vehicle_day_sums AS {source}")
+    for name in (*BATCH_CHAIN, "completed_rentals"):
+        con.execute(f"DROP TABLE {ident(name)}")
     params = {"first": first, "as_of": as_of}
     con.execute(_sql("gold.sql", "gold_kpi_daily"), params)
     con.execute(_sql("gold.sql", "gold_kpi_agg"), params)
     con.execute(_sql("gold.sql", "dq_alerts"))
     _fail_on(con, _sql("gold.sql", "integrity"), "gold integrity", **params)
+    return len(ranges)
 
 
 def _as_of(con: duckdb.DuckDBPyConnection) -> date:
@@ -447,7 +485,9 @@ def _run(
             "SELECT CAST(timezone($tz, min(valid_from)) AS DATE) FROM dim_fleet",
             {"tz": BUSINESS_TZ},
         )
-        _build_gold(con, materialize=materialize, first=first, as_of=as_of)
+        gold_batches = _build_gold(
+            con, materialize=materialize, batch_rows=cfg.gold_batch_rows, first=first, as_of=as_of
+        )
         step("gold")
         _export_silver(con, paths, cfg, materialize=materialize)
         step("silver_export")
@@ -507,6 +547,7 @@ def _run(
         as_of=as_of.isoformat(),
         seconds=seconds,
         publish_retries=retries,
+        gold_batches=gold_batches,
     )
     _write_manifest(paths, out, ledger)
     return out

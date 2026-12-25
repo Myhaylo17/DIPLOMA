@@ -14,11 +14,11 @@ import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
-from kpitree.common.errors import ContractError
+from kpitree.common.errors import ContractError, DataQualityError
 from kpitree.common.settings import Settings
 from kpitree.contracts import pipeline as pc
 from kpitree.contracts.schemas import TableSpec, fields_of, make_spec
-from kpitree.etl import batches, bronze
+from kpitree.etl import batches, bronze, pipeline
 from kpitree.etl import publish as publish_module
 from kpitree.etl.config import EtlConfig
 from kpitree.etl.io import hash_query, select_ordered
@@ -156,7 +156,7 @@ def test_replay_in_batches_gives_the_same_silver_and_gold_as_one_batch(
 def test_gold_is_the_same_with_and_without_materialized_vehicle_days(
     fresh: Run, tmp_path: Path
 ) -> None:
-    """ADR-0009: the tier-L path (views, no vehicle_days) must agree with the T/S/M path."""
+    """ADR-0009: gold does not depend on whether the rows of vehicle_days are kept (not at L)."""
     other = _copy_run(fresh, tmp_path / "views")
     a = _run(fresh, mode="full", cfg=EtlConfig(materialize_vehicle_days=True))
     b = _run(other, mode="full", cfg=EtlConfig(materialize_vehicle_days=False))
@@ -164,6 +164,42 @@ def test_gold_is_the_same_with_and_without_materialized_vehicle_days(
     assert served and {k: a.tables[k] for k in served} == {k: b.tables[k] for k in served}
     assert "silver.vehicle_days" in a.tables and "silver.vehicle_days" not in b.tables
     assert not (other[0].silver / "vehicle_days.parquet").exists()
+
+
+@pytest.mark.parametrize("materialize", [True, False])
+def test_batches_of_vehicles_do_not_change_any_table(
+    fresh: Run, tmp_path: Path, materialize: bool
+) -> None:
+    """ADR-0023: one batch, some batches and one batch per vehicle give the same content."""
+    results = []
+    for i, rows in enumerate((10**9, 2_000, 1)):
+        run = _copy_run(fresh, tmp_path / str(i))
+        cfg = EtlConfig(materialize_vehicle_days=materialize, gold_batch_rows=rows)
+        results.append(_run(run, mode="full", cfg=cfg))
+    one, some, each = results
+    assert one.gold_batches == 1 < some.gold_batches < each.gold_batches
+    assert one.tables == some.tables == each.tables
+    assert one.content_hash == some.content_hash == each.content_hash
+
+
+def test_an_integrity_error_in_any_batch_stops_the_publication(
+    fresh: Run, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The checks are summed over the batches: a vehicle of a late batch counts as well."""
+    build = pipeline._build_silver
+
+    def drop_last_vehicle(con: duckdb.DuckDBPyConnection) -> None:
+        build(con)
+        con.execute(
+            "DELETE FROM dim_fleet WHERE vehicle_id = "
+            "(SELECT max(vehicle_id) FROM silver_bookings WHERE status = 'completed')"
+        )
+
+    monkeypatch.setattr(pipeline, "_build_silver", drop_last_vehicle)
+    with pytest.raises(DataQualityError) as error:
+        _run(fresh, mode="full", cfg=EtlConfig(gold_batch_rows=2_000))
+    assert "pieces_outside_fleet" in str(error.value.context)
+    assert not fresh[0].analytic_db.exists()
 
 
 def test_publish_waits_for_a_reader_to_let_go(tmp_path: Path) -> None:

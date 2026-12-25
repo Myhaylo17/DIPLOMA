@@ -1,6 +1,6 @@
--- Proration and gold (KB §3.9, §3.10, §4.1). Statements named *_body are SELECTs that the
--- ETL wraps as TEMP TABLE (tiers T, S, M) or TEMP VIEW (tier L, ADR-0009); the SQL is the same
--- in both paths, so they can only differ in where rows are held.
+-- Proration and gold (KB §3.9, §3.10, §4.1), in batches of vehicles (ADR-0023). The statements
+-- named *_body are SELECTs over the vehicles $lo to $hi; the ETL wraps each as a TEMP TABLE, adds
+-- its sums to vehicle_day_sums and goes on with the next batch. All tiers use the same path.
 -- Day boundaries are local midnights in Europe/Kyiv expressed in UTC; days last 23, 24 or 25 h.
 
 -- name: dim_date
@@ -28,6 +28,32 @@ SELECT date,
        (epoch_us(day_end_utc) - epoch_us(day_start_utc)) / 3600000000.0 AS day_hours
 FROM b;
 
+-- name: completed_rentals
+-- Sorted by vehicle, so that a batch reads only its own part of the table.
+CREATE OR REPLACE TEMP TABLE completed_rentals AS
+SELECT booking_id, vehicle_id, class_id, branch_id, start_ts, end_ts, price_total
+FROM silver_bookings
+WHERE status = 'completed'
+ORDER BY vehicle_id, booking_id;
+
+-- name: vehicle_batches
+-- Contiguous ranges of vehicle_id with about $target rows each: vehicle-days plus rental-days.
+-- Vehicles are weighted because their time in the fleet differs. A vehicle is never split, so
+-- no rental, fleet version or vehicle-day is either.
+WITH w AS (
+  SELECT vehicle_id,
+         date_diff('day', valid_from,
+                   least(valid_to, (SELECT max(day_end_utc) FROM dim_date))) + 1 AS n
+  FROM dim_fleet
+  UNION ALL
+  SELECT vehicle_id, date_diff('day', start_ts, end_ts) + 1 FROM completed_rentals
+), v AS (
+  SELECT vehicle_id, sum(greatest(n, 1)) AS n FROM w GROUP BY vehicle_id
+), c AS (
+  SELECT vehicle_id, (sum(n) OVER (ORDER BY vehicle_id) - n) // $target AS batch FROM v
+)
+SELECT min(vehicle_id) AS lo, max(vehicle_id) AS hi FROM c GROUP BY batch ORDER BY lo;
+
 -- name: fleet_days_body
 -- Each fleet version cut at local day boundaries: [lo, hi) is the part of the day it covers.
 SELECT f.vehicle_id, f.version AS fleet_version, f.class_id, f.branch_id,
@@ -35,7 +61,8 @@ SELECT f.vehicle_id, f.version AS fleet_version, f.class_id, f.branch_id,
        greatest(f.valid_from, d.day_start_utc) AS lo,
        least(f.valid_to, d.day_end_utc) AS hi
 FROM dim_fleet f
-JOIN dim_date d ON d.day_start_utc < f.valid_to AND d.day_end_utc > f.valid_from;
+JOIN dim_date d ON d.day_start_utc < f.valid_to AND d.day_end_utc > f.valid_from
+WHERE f.vehicle_id BETWEEN $lo AND $hi;
 
 -- name: maint_days_body
 SELECT fd.vehicle_id, fd.date, fd.fleet_version,
@@ -43,6 +70,7 @@ SELECT fd.vehicle_id, fd.date, fd.fleet_version,
 FROM fleet_days fd
 JOIN silver_maintenance m
   ON m.vehicle_id = fd.vehicle_id AND m.start_ts < fd.hi AND m.end_ts > fd.lo
+WHERE m.vehicle_id BETWEEN $lo AND $hi
 GROUP BY ALL;
 
 -- name: rental_pieces_body
@@ -58,9 +86,9 @@ WITH p AS (
          CAST(b.price_total * 100 AS HUGEINT) AS cents,
          epoch_us(b.end_ts) - epoch_us(b.start_ts) AS total_us,
          b.start_ts >= d.day_start_utc AND b.start_ts < d.day_end_utc AS is_pickup
-  FROM silver_bookings b
+  FROM completed_rentals b
   JOIN dim_date d ON d.day_start_utc < b.end_ts AND d.day_end_utc > b.start_ts
-  WHERE b.status = 'completed'
+  WHERE b.vehicle_id BETWEEN $lo AND $hi
 ), a AS (
   -- Split the absolute amount and restore the sign: integer // and % truncate toward zero,
   -- which would break the remainder step for a negative price.
@@ -133,22 +161,53 @@ SELECT j.vehicle_id,
          AS prorated_revenue
 FROM j JOIN dim_date d USING (date);
 
--- name: gold_kpi_daily
+-- name: vehicle_day_sums_body
 -- Float measures are summed as DECIMAL(38, 12): a parallel sum of doubles depends on the order
--- of the rows, and gold must have the same content hash on every rebuild (ADR-0006).
+-- of the rows, and gold must have the same content hash on every rebuild (ADR-0006). Decimal
+-- sums are exact, so the split into batches cannot change them either.
+SELECT date, class_id, branch_id,
+       sum(CAST(fleet_hours / day_hours AS DECIMAL(38, 12))) AS fleet_count,
+       sum(CAST(available_days AS DECIMAL(38, 12))) AS available_days,
+       sum(CAST(rented_days AS DECIMAL(38, 12))) AS rented_days,
+       sum(prorated_revenue) AS revenue
+FROM vehicle_days_batch
+GROUP BY ALL;
+
+-- name: merge_day_sums_body
+-- Folded after every batch, so the running sums stay as small as gold itself.
+SELECT date, class_id, branch_id,
+       sum(fleet_count) AS fleet_count,
+       sum(available_days) AS available_days,
+       sum(rented_days) AS rented_days,
+       sum(revenue) AS revenue
+FROM (SELECT * FROM vehicle_day_sums UNION ALL SELECT * FROM batch_day_sums)
+GROUP BY ALL;
+
+-- name: batch_checks_body
+-- The part of the integrity checks that needs the rows of a batch.
+SELECT (SELECT count(DISTINCT booking_id) FROM rental_pieces) AS prorated_bookings,
+       (SELECT count(*) FROM (
+          SELECT booking_id FROM rental_pieces
+          GROUP BY booking_id HAVING sum(us) <> min(total_us))) AS not_fully_prorated,
+       (SELECT count(*) FROM rental_pieces WHERE fleet_version = 0) AS outside_fleet,
+       (SELECT count(*) FROM rental_pieces
+        WHERE class_id <> booked_class_id OR branch_id <> booked_branch_id) AS other_segment,
+       (SELECT count(*) FROM vehicle_days_batch
+        WHERE rented_hours > fleet_hours + 1e-9) AS exceeds_fleet_hours;
+
+-- name: gold_kpi_daily
 -- Costs use the cost-rule version valid on the day the cost occurs (A-003): the per-rental
 -- cost on the pickup day, maintenance % on the day the revenue falls, fixed costs per
 -- available vehicle-day. Rounded to cents per cell.
 CREATE OR REPLACE TABLE gold_kpi_daily AS
 WITH vd AS (
   SELECT date, class_id, branch_id,
-         CAST(sum(CAST(fleet_hours / day_hours AS DECIMAL(38, 12))) AS DOUBLE) AS fleet_count,
-         CAST(sum(CAST(available_days AS DECIMAL(38, 12))) AS DOUBLE) AS available_days,
-         CAST(sum(CAST(rented_days AS DECIMAL(38, 12))) AS DOUBLE) AS rented_days,
-         sum(prorated_revenue) AS revenue
-  FROM vehicle_days
+         CAST(fleet_count AS DOUBLE) AS fleet_count,
+         CAST(available_days AS DOUBLE) AS available_days,
+         CAST(rented_days AS DOUBLE) AS rented_days,
+         revenue
+  FROM vehicle_day_sums
   WHERE date >= $first AND date <= $as_of
-  GROUP BY ALL
 ), bk AS (
   SELECT pickup_date AS date, class_id, branch_id,
          count(*) FILTER (WHERE status = 'completed') AS bookings_count,
@@ -222,32 +281,30 @@ FROM gold_kpi_agg
 WHERE profit < 0;
 
 -- name: integrity
--- Checks that must all be zero before the database is published.
+-- Checks that must all be zero before the database is published. gold_batch_checks has one row
+-- per batch of vehicles.
 SELECT 'revenue_not_reconciled_cents' AS check_name,
-       CAST(abs((SELECT coalesce(sum(prorated_revenue), 0) FROM vehicle_days)
+       CAST(abs((SELECT coalesce(sum(revenue), 0) FROM vehicle_day_sums)
                 - (SELECT coalesce(sum(price_total), 0) FROM silver_bookings
                    WHERE status = 'completed')) * 100 AS BIGINT) AS n
 UNION ALL
-SELECT 'bookings_not_fully_prorated', count(*) FROM (
-  SELECT booking_id FROM rental_pieces GROUP BY booking_id HAVING sum(us) <> min(total_us))
+SELECT 'bookings_not_fully_prorated', sum(not_fully_prorated) FROM gold_batch_checks
 UNION ALL
-SELECT 'completed_without_pieces', count(*) FROM silver_bookings b
-WHERE b.status = 'completed'
-  AND NOT EXISTS (SELECT 1 FROM rental_pieces p WHERE p.booking_id = b.booking_id)
+SELECT 'completed_without_pieces',
+       (SELECT count(*) FROM silver_bookings WHERE status = 'completed')
+       - (SELECT sum(prorated_bookings) FROM gold_batch_checks)
 UNION ALL
-SELECT 'pieces_outside_fleet', count(*) FROM rental_pieces WHERE fleet_version = 0
+SELECT 'pieces_outside_fleet', sum(outside_fleet) FROM gold_batch_checks
 UNION ALL
-SELECT 'booked_segment_differs_from_fleet', count(*) FROM rental_pieces
-WHERE class_id <> booked_class_id OR branch_id <> booked_branch_id
+SELECT 'booked_segment_differs_from_fleet', sum(other_segment) FROM gold_batch_checks
 UNION ALL
 SELECT 'cells_without_cost_rule', count(*) FROM gold_kpi_daily WHERE variable_costs IS NULL
 UNION ALL
-SELECT 'rented_exceeds_fleet_hours', count(*) FROM vehicle_days
-WHERE rented_hours > fleet_hours + 1e-9
+SELECT 'rented_exceeds_fleet_hours', sum(exceeds_fleet_hours) FROM gold_batch_checks
 UNION ALL
 SELECT 'duplicate_silver_booking_id', count(*) - count(DISTINCT booking_id) FROM silver_bookings
 UNION ALL
 SELECT 'gold_daily_revenue_differs_cents',
        CAST(abs((SELECT coalesce(sum(revenue), 0) FROM gold_kpi_daily)
-                - (SELECT coalesce(sum(prorated_revenue), 0) FROM vehicle_days
+                - (SELECT coalesce(sum(revenue), 0) FROM vehicle_day_sums
                    WHERE date >= $first AND date <= $as_of)) * 100 AS BIGINT);
