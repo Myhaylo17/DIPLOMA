@@ -117,6 +117,9 @@ def simulate(model: Model, seed: int) -> Iterator[MonthChunk]:
     v_seg = np.full(n_vehicles + 1, -1, dtype=np.int64)  # current segment, -1 = not in fleet
     v_active = np.zeros(n_vehicles + 1, dtype=np.bool_)
     busy_until = np.zeros(n_vehicles + 1, dtype=np.int64)
+    # Events take effect at 00:01, so a pickup at 00:00 of that day would come before them.
+    added_ts = np.zeros(n_vehicles + 1, dtype=np.int64)  # when the vehicle joined the fleet
+    segment_ts = np.zeros(n_vehicles + 1, dtype=np.int64)  # start of its current fleet version
     pending: list[int] = []
     ev_ptr = 0
     event_id = 0
@@ -151,6 +154,7 @@ def simulate(model: Model, seed: int) -> Iterator[MonthChunk]:
                     if kind == ADDED:
                         v_seg[v] = int(plan.br[e] * world.n_classes + plan.cls[e])
                         v_active[v] = True
+                        added_ts[v] = day_start + EVENT_OFFSET_US
                     elif v in blocked or busy_until[v] > day_start:
                         blocked.add(v)
                         still.append(e)
@@ -160,6 +164,7 @@ def simulate(model: Model, seed: int) -> Iterator[MonthChunk]:
                     else:
                         v_seg[v] = int(plan.br[e] * world.n_classes + plan.cls[e])
                     touched.add(v)
+                    segment_ts[v] = day_start + EVENT_OFFSET_US
                     event_id += 1
                     ev_rows.append(
                         (
@@ -253,7 +258,10 @@ def simulate(model: Model, seed: int) -> Iterator[MonthChunk]:
             vehicle[act_served] = cand[free_start[seg_a[served]] + rank[served]]
             keep[act_served] = True
             start_ts[act_served] = np.maximum(
-                start_ts[act_served], busy_until[vehicle[act_served]] + turnaround
+                start_ts[act_served],
+                np.maximum(
+                    busy_until[vehicle[act_served]] + turnaround, segment_ts[vehicle[act_served]]
+                ),
             )
 
             # cancelled / no-show rows: any vehicle of the segment, nothing is occupied
@@ -270,6 +278,7 @@ def simulate(model: Model, seed: int) -> Iterator[MonthChunk]:
             )
             vehicle[other[ok]] = order[pick[ok]]
             keep[other[ok]] = True
+            start_ts[other[ok]] = np.maximum(start_ts[other[ok]], added_ts[vehicle[other[ok]]])
 
             # times ----------------------------------------------------------------------
             wall0 = clock.utc_to_wall(start_ts)
