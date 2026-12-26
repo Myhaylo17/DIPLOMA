@@ -26,6 +26,7 @@ from kpitree.metrics.blast import (
     metric_bases,
     metric_effects,
     read_rules,
+    rule_impacts,
 )
 from kpitree.metrics.lineage import build_graph
 from kpitree.metrics.models import Catalog
@@ -338,7 +339,13 @@ def _metrics(
 def _compute(ctx: Ctx, selected: tuple[str, ...]) -> _Computed:
     """The response for the selected codes (checked, in rule order)."""
     catalog = ctx.catalog
-    read = read_rules(ctx.con, catalog)
+    read = read_rules(
+        ctx.con,
+        catalog,
+        held_back=lambda: ctx.state.held_back.get(
+            catalog.profile.id, ctx.data_version, None, lambda: rule_impacts(ctx.con, catalog)
+        ),
+    )
     catalogue = KeyMaker("blast", p=catalog.profile.id)
     impact = read.impact
     label = catalog.registry.measures[impact.measure].label if impact is not None else None

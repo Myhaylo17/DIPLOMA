@@ -7,7 +7,7 @@ payload that the quarantine keeps, as in :mod:`kpitree.metrics.quality`.
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Literal
@@ -112,36 +112,66 @@ class BlastRules:
         return combine([i for r, i in self.rules if r.code in chosen])
 
 
-def read_rules(con: duckdb.DuckDBPyConnection, catalog: Catalog) -> BlastRules:
-    """Rows, amounts and the quality summary of every error rule over all batches."""
+RuleImpacts = tuple[tuple[str, Impact], ...]  # rule code and what it holds back
+
+
+def impact_query(catalog: Catalog) -> Query | None:
+    """Query ``blast_by_rule`` of the profile; ``None`` without a ``quality`` block.
+
+    It reads the payload of every quarantined row, which makes it the slow part of the view. Its
+    result depends on the published data and the profile only, not on a request.
+    """
+    quality = catalog.profile.quality
+    if quality is None:
+        return None
+    counted = quality.impact.counted if quality.impact is not None else None
+    terms = [quantity_term(i) for i in range(len(quality.quantity_fields))]
+    text = statement("kpitree.metrics", _FILE, "blast_by_rule", folder="queries")
+    params: dict[str, object] = {
+        "amount_path": f"$.{quality.amount_field}",
+        "currency_path": f"$.{quality.currency_field}" if quality.currency_field else None,
+        "currency": catalog.profile.currency.code,
+        "counted_path": f"$.{counted.field}" if counted else None,
+        "counted_values": counted.values if counted else None,
+        **{f"quantity_path_{i}": f"$.{f}" for i, f in enumerate(quality.quantity_fields)},
+    }
+    return Query(text.replace("{quantity}", " + ".join(terms) or "1"), params)
+
+
+def rule_impacts(con: duckdb.DuckDBPyConnection, catalog: Catalog) -> RuleImpacts:
+    """What each rule with quarantined rows holds back, from :func:`impact_query`."""
+    query = impact_query(catalog)
+    if query is None:
+        return ()
+    assert catalog.profile.quality is not None
+    has_impact = catalog.profile.quality.impact is not None
+    rows = con.execute(query.sql, dict(query.params)).fetchall()
+    return tuple((str(r[0]), _impact(r, has_impact)) for r in rows)
+
+
+def read_rules(
+    con: duckdb.DuckDBPyConnection,
+    catalog: Catalog,
+    held_back: Callable[[], RuleImpacts] | None = None,
+) -> BlastRules:
+    """Rows, amounts and the quality summary of every error rule over all batches.
+
+    ``held_back`` supplies the result of :func:`rule_impacts`, e.g. from a cache.
+    """
     summary = quality_summary(con, None, catalog.dq_rules)
     by_code = {r.code: r for r in catalog.dq_rules}
     rules = [by_code[c] for c in catalog.error_rule_order]
     quality = catalog.profile.quality
     impact = quality.impact if quality is not None else None
     queries = list(summary.queries)
-    if quality is None:
+    query = impact_query(catalog)
+    if query is None:
         impacts = {
             c: Impact(n, None, None, None, None) for c, n in summary.quarantined_by_rule.items()
         }
     else:
-        counted = impact.counted if impact is not None else None
-        terms = [quantity_term(i) for i in range(len(quality.quantity_fields))]
-        text = statement("kpitree.metrics", _FILE, "blast_by_rule", folder="queries")
-        params: dict[str, object] = {
-            "amount_path": f"$.{quality.amount_field}",
-            "currency_path": f"$.{quality.currency_field}" if quality.currency_field else None,
-            "currency": catalog.profile.currency.code,
-            "counted_path": f"$.{counted.field}" if counted else None,
-            "counted_values": counted.values if counted else None,
-            **{f"quantity_path_{i}": f"$.{f}" for i, f in enumerate(quality.quantity_fields)},
-        }
-        query = Query(text.replace("{quantity}", " + ".join(terms) or "1"), params)
         queries.append(("blast_by_rule", query))
-        impacts = {
-            str(r[0]): _impact(r, impact is not None)
-            for r in con.execute(query.sql, dict(query.params)).fetchall()
-        }
+        impacts = dict(rule_impacts(con, catalog) if held_back is None else held_back())
     nothing = (
         Impact(0, None, None, None, None) if impact is None else Impact(0, 0, 0, None, Decimal(0))
     )

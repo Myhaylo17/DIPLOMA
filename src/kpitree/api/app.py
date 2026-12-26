@@ -19,6 +19,7 @@ from kpitree.api.routes import (
     blast,
     concentration,
     decomposition,
+    goal_seek,
     health,
     lineage,
     meta,
@@ -89,6 +90,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(whatif.router, prefix=API_PREFIX)
     app.include_router(scenarios.router, prefix=API_PREFIX)
     app.include_router(surface.router, prefix=API_PREFIX)
+    app.include_router(goal_seek.router, prefix=API_PREFIX)
     app.include_router(backtest.router, prefix=API_PREFIX)
     app.include_router(overview.router, prefix=API_PREFIX)
     app.include_router(audit.router, prefix=API_PREFIX)

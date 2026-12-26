@@ -10,7 +10,7 @@ import numpy as np
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, ValidationError
 
-from kpitree.api.context import Ctx, CtxDep
+from kpitree.api.context import Ctx, CtxDep, fitted_model
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num, collect_nums, decode_json, encode_json, finite
@@ -256,10 +256,7 @@ def request_from_params(params: Mapping[str, str]) -> SimulateRequest:
 
 def run_whatif(ctx: Ctx, req: SimulateRequest) -> WhatIfResult:
     """Fit (cached per data version) and simulate on this request's connection."""
-    if not ctx.catalog.profile.capabilities.whatif:
-        raise ApiError(422, "capability_disabled", "This profile has no What-If.")
-    with ctx.state.fit_lock:
-        model = ctx.state.cache.get(ctx.con, ctx.catalog, ctx.data_version)
+    model = fitted_model(ctx)
     request = WhatIfRequest(
         levers=req.levers, use_elasticity=req.use_elasticity, filters=req.filters
     )
