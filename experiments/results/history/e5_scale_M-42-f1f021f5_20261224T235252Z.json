@@ -1,0 +1,595 @@
+{
+  "experiment": "E5",
+  "data": "Synthetic (calibrated)",
+  "run_id": "M-42-f1f021f5",
+  "tier": "M",
+  "raw_bookings": 6159103,
+  "duckdb_limits": {
+    "memory_limit": "4GB",
+    "threads": 4
+  },
+  "machine": {
+    "ram_total_mib": 31904,
+    "ram_free_mib": 19657,
+    "cpu_busy_before": 0.089
+  },
+  "generate": {
+    "seconds": 11.091,
+    "peak_rss_mib": 532.9,
+    "peak_committed_mib": 1464.0,
+    "peak_spill_mib": 0.0,
+    "run_id": "M-42-f1f021f5",
+    "summary": {
+      "clean_rows": 5979712,
+      "completed": 5113728,
+      "cancelled": 813467,
+      "no_show": 52517,
+      "defect_rows": 179391,
+      "seconds": 10.46
+    },
+    "content_hash_raw": "a9c8a82e75bd8eb967ab7be2266ed8025857b84305291fd6b845f91c7f051440",
+    "content_hash_truth": "c3c938ec4ad39a665057897d4aad7f18ba2ac763e42e4a73154cdc51bf798456"
+  },
+  "verify_raw": {
+    "seconds": 4.943,
+    "peak_rss_mib": 1297.5,
+    "peak_committed_mib": 1827.4,
+    "peak_spill_mib": 0.0,
+    "ok": true,
+    "report": [
+      "Verification of M-42-f1f021f5",
+      "  [PASS] V1 schema conformance: 129 files checked, 0 differ []",
+      "  [PASS] V2 no overlapping completed bookings per vehicle: 0 overlaps in 5113728 rentals",
+      "  [PASS] V3 exactly one tariff version on the booking date: 0 bookings without exactly one",
+      "  [PASS] V4 versions contiguous, one current: tariffs: 0 gaps, 0 segments without exactly one open current version, 0 empty versions; costs: 0 gaps, 0 segments without exactly one open current version, 0 empty versions; fleet: 0 gaps, 0 empty versions",
+      "  [PASS] V5 vehicle in fleet and in service for the whole rental: 0 rentals outside the fleet window, 0 during maintenance",
+      "  [PASS] V6 booking_ts <= start_ts < end_ts; cancellation timestamps consistent: 0 ordering violations, 0 cancellation inconsistencies",
+      "  [PASS] V7 bookings and utilisation within tier targets: completed 5113728 vs target 5000000 (+2.3%, tolerance 5%); all clean rows 5979712; utilisation 0.643 vs 0.65 (tolerance 0.03); maintenance 3.7% of in-fleet days; lost demand 61529",
+      "  [PASS] V8 defects: counts per rule, absent from clean, raw minus defects equals clean: 179391 defects on 5979712 clean rows (3.00%); R01=35878, R02=17939, R03=44848, R04=17939, R05=17939, R06=17939, R07=26909; 0 defect rows inside clean; raw-minus-defects differs from clean by 0 extra and 0 missing rows; counts within tolerance",
+      "  [PASS] V9 planted events visible in expected_gold: G1 tariff x1.095, expected revenue per rented day x1.092 (price factor 1.08); G2 fleet 1206->4200 (+3000 planned), relative utilisation x0.294; G3 relative utilisation x0.767 vs baseline; G4 SUV booking share 0.222->0.252; G6 2 negative-margin segment-months, relative utilisation x1.334 (price factor 0.7); G7 variable cost share of revenue 0.087->0.127 (+0.04 planned)",
+      "  [PASS] V10 manifest hashes match files: 131 files and 13 tables re-hashed, 0 mismatches []",
+      "  [PASS] V11 money is decimal128(12,2), never float: 0 non-positive prices; money columns with a different type: none",
+      "Result: all checks passed"
+    ]
+  },
+  "etl": {
+    "repeats": 3,
+    "median_seconds": 117.409,
+    "peak_rss_mib": 4728.6,
+    "peak_committed_mib": 5288.5,
+    "peak_spill_mib": 8513.2,
+    "same_content_hash": true,
+    "content_hash": "73f35bb19ae00a500a2c4c6b4ae37a5a7016a7947d066040b43df604518a1914",
+    "rows": {
+      "bronze.bronze_bookings": 6159103,
+      "bronze.bronze_tariff_snapshots": 152375,
+      "bronze.bronze_cost_rule_snapshots": 152375,
+      "bronze.bronze_fleet_events": 31769,
+      "bronze.bronze_maintenance": 358379,
+      "bronze.bronze_dim_class": 5,
+      "bronze.bronze_dim_branch": 25,
+      "silver.silver_bookings": 5979712,
+      "silver.silver_maintenance": 358379,
+      "silver.vehicle_days": 29329299,
+      "silver.dim_tariffs": 1182,
+      "silver.dim_cost_rules": 500,
+      "silver.dim_fleet": 30590,
+      "gold.dim_date": 1113,
+      "gold.dim_class": 5,
+      "gold.dim_branch": 25,
+      "gold.fact_bookings": 5979712,
+      "gold.gold_kpi_daily": 137000,
+      "gold.gold_kpi_agg": 4500,
+      "dq.quarantine_records": 179391,
+      "dq.dq_warnings": 29619,
+      "dq.dq_alerts": 634,
+      "dq.dq_batch_summary": 1
+    },
+    "rejected": 179391,
+    "runs": [
+      {
+        "seconds": 117.409,
+        "peak_rss_mib": 4594.0,
+        "peak_spill_mib": 8471.4,
+        "seconds_by_step": {
+          "bronze": 8.857,
+          "scd2": 0.12,
+          "dq_silver": 14.571,
+          "gold": 51.321,
+          "silver_export": 19.314,
+          "hash": 21.665,
+          "publish": 1.198
+        }
+      },
+      {
+        "seconds": 119.765,
+        "peak_rss_mib": 4714.3,
+        "peak_spill_mib": 8513.2,
+        "seconds_by_step": {
+          "bronze": 7.888,
+          "scd2": 0.113,
+          "dq_silver": 15.112,
+          "gold": 52.513,
+          "silver_export": 19.825,
+          "hash": 22.735,
+          "publish": 1.202
+        }
+      },
+      {
+        "seconds": 113.761,
+        "peak_rss_mib": 4728.6,
+        "peak_spill_mib": 8460.2,
+        "seconds_by_step": {
+          "bronze": 7.87,
+          "scd2": 0.118,
+          "dq_silver": 14.505,
+          "gold": 49.571,
+          "silver_export": 18.357,
+          "hash": 21.582,
+          "publish": 1.377
+        }
+      }
+    ]
+  },
+  "verify": {
+    "seconds": 16.008,
+    "peak_rss_mib": 2257.4,
+    "peak_committed_mib": 2767.5,
+    "peak_spill_mib": 0.0,
+    "run_id": "M-42-f1f021f5",
+    "ok": true,
+    "checks": [
+      {
+        "code": "E1",
+        "title": "DQ recall and precision against defects.parquet (rule must match)",
+        "passed": true,
+        "detail": "recall 1.0000 (179391/179391), precision 1.0000 (179391/179391); R01: tp=35878 fn=0 fp=0, R02: tp=17939 fn=0 fp=0, R03: tp=44848 fn=0 fp=0, R04: tp=17939 fn=0 fp=0, R05: tp=17939 fn=0 fp=0, R06: tp=17939 fn=0 fp=0, R07: tp=26909 fn=0 fp=0",
+        "numbers": {
+          "recall": 1.0,
+          "precision": 1.0,
+          "per_rule": {
+            "R01": {
+              "tp": 35878,
+              "fn": 0,
+              "fp": 0,
+              "wrong_rule": 0
+            },
+            "R02": {
+              "tp": 17939,
+              "fn": 0,
+              "fp": 0,
+              "wrong_rule": 0
+            },
+            "R03": {
+              "tp": 44848,
+              "fn": 0,
+              "fp": 0,
+              "wrong_rule": 0
+            },
+            "R04": {
+              "tp": 17939,
+              "fn": 0,
+              "fp": 0,
+              "wrong_rule": 0
+            },
+            "R05": {
+              "tp": 17939,
+              "fn": 0,
+              "fp": 0,
+              "wrong_rule": 0
+            },
+            "R06": {
+              "tp": 17939,
+              "fn": 0,
+              "fp": 0,
+              "wrong_rule": 0
+            },
+            "R07": {
+              "tp": 26909,
+              "fn": 0,
+              "fp": 0,
+              "wrong_rule": 0
+            }
+          },
+          "defects": 179391,
+          "quarantined": 179391
+        }
+      },
+      {
+        "code": "E2",
+        "title": "silver bookings equal bookings_clean",
+        "passed": true,
+        "detail": "5979712 silver vs 5979712 clean rows; 0 extra, 0 missing; content hash 24030421938f vs 24030421938f",
+        "numbers": {
+          "silver_rows": 5979712,
+          "clean_rows": 5979712,
+          "extra": 0,
+          "missing": 0
+        }
+      },
+      {
+        "code": "E3",
+        "title": "dim_tariffs equals tariff_versions_true",
+        "passed": true,
+        "detail": "1182 vs 1182 versions; 0 extra, 0 missing",
+        "numbers": {
+          "rows": 1182,
+          "truth_rows": 1182,
+          "extra": 0,
+          "missing": 0
+        }
+      },
+      {
+        "code": "E3",
+        "title": "dim_cost_rules equals cost_versions_true",
+        "passed": true,
+        "detail": "500 vs 500 versions; 0 extra, 0 missing",
+        "numbers": {
+          "rows": 500,
+          "truth_rows": 500,
+          "extra": 0,
+          "missing": 0
+        }
+      },
+      {
+        "code": "E3",
+        "title": "dim_fleet equals fleet_versions_true",
+        "passed": true,
+        "detail": "30590 vs 30590 versions; 0 extra, 0 missing",
+        "numbers": {
+          "rows": 30590,
+          "truth_rows": 30590,
+          "extra": 0,
+          "missing": 0
+        }
+      },
+      {
+        "code": "E4",
+        "title": "R08 warnings against planted price overrides",
+        "passed": true,
+        "detail": "recall 1.0000 (29619/29619), precision 1.0000 (29619/29619)",
+        "numbers": {
+          "recall": 1.0,
+          "precision": 1.0,
+          "warnings": 29619,
+          "overrides": 29619
+        }
+      },
+      {
+        "code": "E5",
+        "title": "sum(prorated_revenue) equals completed-booking revenue within 0.01",
+        "passed": true,
+        "detail": "prorated 35268354233.27 vs completed 35268354233.27, difference 0.00",
+        "numbers": {
+          "prorated": "35268354233.27",
+          "completed": "35268354233.27",
+          "difference": "0.00"
+        }
+      },
+      {
+        "code": "E6",
+        "title": "gold vs noise-free expected_gold (reported)",
+        "passed": true,
+        "detail": "4500 matching cells (4500 gold, 4500 expected); revenue 35174315009.40 vs 35514964843.37 (-0.96%); utilisation 0.6434 vs 0.6500; R09 alerts 634, of which 408 on the 541 expected negative-margin cells",
+        "numbers": {
+          "cells": 4500,
+          "revenue_rel_diff": -0.00959172662770058,
+          "utilisation": 0.6434447400321804,
+          "utilisation_expected": 0.6499562787696893,
+          "alerts": 634,
+          "alerts_on_expected": 408,
+          "expected_negative": 541
+        }
+      }
+    ]
+  },
+  "bytes": {
+    "raw": 125236344,
+    "bronze": 383160891,
+    "silver": 283158700,
+    "gold": 235679744
+  },
+  "decompose": {
+    "seconds": 1.268,
+    "peak_rss_mib": 237.8,
+    "peak_committed_mib": 1163.8,
+    "peak_spill_mib": 0.0,
+    "segments": 125,
+    "relative_residual": 2.2879835466357937e-17,
+    "first_ms": 13.15499993506819,
+    "warm_ms": {
+      "median": 11.811650008894503,
+      "p95": 12.770400033332407,
+      "max": 12.879200046882033,
+      "min": 10.964400018565357
+    }
+  },
+  "api": {
+    "requests_per_endpoint": 100,
+    "endpoints": [
+      {
+        "name": "whatif_simulate",
+        "cold_ms": 224.20830000191927,
+        "warm_ms": {
+          "median": 110.63609994016588,
+          "p95": 114.03270007576793,
+          "max": 119.52909990213811,
+          "min": 106.14349995739758
+        },
+        "response_bytes": 80406,
+        "target_ms": 300.0
+      },
+      {
+        "name": "health",
+        "cold_ms": 22.940399940125644,
+        "warm_ms": {
+          "median": 17.138199997134507,
+          "p95": 23.122899932786822,
+          "max": 24.69099999871105,
+          "min": 16.20439998805523
+        },
+        "response_bytes": 400,
+        "target_ms": null
+      },
+      {
+        "name": "meta_schema",
+        "cold_ms": 17.141700023785233,
+        "warm_ms": {
+          "median": 19.308049988467246,
+          "p95": 20.41050000116229,
+          "max": 21.62860007956624,
+          "min": 16.219899989664555
+        },
+        "response_bytes": 7041,
+        "target_ms": null
+      },
+      {
+        "name": "overview",
+        "cold_ms": 39.40479992888868,
+        "warm_ms": {
+          "median": 36.78755002329126,
+          "p95": 39.174299919977784,
+          "max": 42.21230000257492,
+          "min": 34.52570002991706
+        },
+        "response_bytes": 111075,
+        "target_ms": null
+      },
+      {
+        "name": "decomposition",
+        "cold_ms": 34.68609997071326,
+        "warm_ms": {
+          "median": 33.32175000105053,
+          "p95": 36.54369991272688,
+          "max": 67.21989996731281,
+          "min": 31.39379993081093
+        },
+        "response_bytes": 338498,
+        "target_ms": 500.0
+      },
+      {
+        "name": "decomposition_daily_range",
+        "cold_ms": 34.67419999651611,
+        "warm_ms": {
+          "median": 35.23839998524636,
+          "p95": 65.83929993212223,
+          "max": 70.73319994378835,
+          "min": 33.071700017899275
+        },
+        "response_bytes": 338604,
+        "target_ms": null
+      },
+      {
+        "name": "decomposition_compare",
+        "cold_ms": 51.039000041782856,
+        "warm_ms": {
+          "median": 50.357499974779785,
+          "p95": 52.17859998811036,
+          "max": 53.075000061653554,
+          "min": 48.378000035881996
+        },
+        "response_bytes": 13278,
+        "target_ms": null
+      },
+      {
+        "name": "decomposition_bridge",
+        "cold_ms": 305.8831999078393,
+        "warm_ms": {
+          "median": 298.05635003140196,
+          "p95": 305.4511999944225,
+          "max": 328.1477000564337,
+          "min": 288.7551999883726
+        },
+        "response_bytes": 76858,
+        "target_ms": 500.0
+      },
+      {
+        "name": "decomposition_concentration",
+        "cold_ms": 46.68140003923327,
+        "warm_ms": {
+          "median": 43.23010001098737,
+          "p95": 75.58439997956157,
+          "max": 111.63179995492101,
+          "min": 39.91109994240105
+        },
+        "response_bytes": 832471,
+        "target_ms": 500.0
+      },
+      {
+        "name": "whatif_surface",
+        "cold_ms": 54.221499944105744,
+        "warm_ms": {
+          "median": 64.10799996228889,
+          "p95": 68.12029995489866,
+          "max": 97.09850000217557,
+          "min": 53.27920010313392
+        },
+        "response_bytes": 113067,
+        "target_ms": 300.0
+      },
+      {
+        "name": "whatif_backtest",
+        "cold_ms": 347.1042000455782,
+        "warm_ms": {
+          "median": 352.8343500220217,
+          "p95": 360.22190004587173,
+          "max": 388.5951000265777,
+          "min": 345.61069996561855
+        },
+        "response_bytes": 31867,
+        "target_ms": 500.0
+      },
+      {
+        "name": "scenarios_list",
+        "cold_ms": 25.94709990080446,
+        "warm_ms": {
+          "median": 17.954250040929765,
+          "p95": 20.80759999807924,
+          "max": 22.417900036089122,
+          "min": 16.522200079634786
+        },
+        "response_bytes": 16,
+        "target_ms": null
+      },
+      {
+        "name": "audit_pit",
+        "cold_ms": 208.4432999836281,
+        "warm_ms": {
+          "median": 210.19304991932586,
+          "p95": 246.04439991526306,
+          "max": 249.31340001057833,
+          "min": 187.7781000221148
+        },
+        "response_bytes": 673536,
+        "target_ms": null
+      },
+      {
+        "name": "release_diff",
+        "cold_ms": 24.031899985857308,
+        "warm_ms": {
+          "median": 18.18285003537312,
+          "p95": 21.4018999831751,
+          "max": 24.71139992121607,
+          "min": 16.595000051893294
+        },
+        "response_bytes": 442,
+        "target_ms": 500.0
+      },
+      {
+        "name": "quality_summary",
+        "cold_ms": 87.95090008061379,
+        "warm_ms": {
+          "median": 100.75654997490346,
+          "p95": 104.37030007597059,
+          "max": 106.18360002990812,
+          "min": 83.47640000283718
+        },
+        "response_bytes": 12115,
+        "target_ms": null
+      },
+      {
+        "name": "quality_quarantine",
+        "cold_ms": 27.906499919481575,
+        "warm_ms": {
+          "median": 21.785849996376783,
+          "p95": 25.115699972957373,
+          "max": 28.100900002755225,
+          "min": 20.33199998550117
+        },
+        "response_bytes": 31911,
+        "target_ms": null
+      },
+      {
+        "name": "lineage",
+        "cold_ms": 30.072499997913837,
+        "warm_ms": {
+          "median": 18.068600038532168,
+          "p95": 18.94949993584305,
+          "max": 19.49630002491176,
+          "min": 16.53759996406734
+        },
+        "response_bytes": 45801,
+        "target_ms": null
+      },
+      {
+        "name": "lineage_blast_radius",
+        "cold_ms": 121.72599998302758,
+        "warm_ms": {
+          "median": 131.84284995077178,
+          "p95": 135.55639993865043,
+          "max": 138.05169996339828,
+          "min": 106.50870006065816
+        },
+        "response_bytes": 19861,
+        "target_ms": 500.0
+      },
+      {
+        "name": "lineage_explain",
+        "cold_ms": 76.96520001627505,
+        "warm_ms": {
+          "median": 34.1748000937514,
+          "p95": 41.190700023435056,
+          "max": 68.11800005380064,
+          "min": 32.340000034309924
+        },
+        "response_bytes": 5160,
+        "target_ms": null
+      },
+      {
+        "name": "benchmarks",
+        "cold_ms": 6.165299913845956,
+        "warm_ms": {
+          "median": 4.787349957041442,
+          "p95": 5.2516000578179955,
+          "max": 6.006699986755848,
+          "min": 4.662199993617833
+        },
+        "response_bytes": 220407,
+        "target_ms": null
+      }
+    ],
+    "memory": {
+      "idle_rss_mib": 238.00390625,
+      "peak_rss_mib": 451.3515625,
+      "rss_mib_after_round": [
+        291.9375,
+        293.04296875,
+        320.03515625,
+        321.40234375,
+        321.59765625,
+        320.5078125,
+        323.0625,
+        293.765625,
+        288.22265625,
+        291.76953125
+      ],
+      "committed_mib_after_round": [
+        1239.72265625,
+        1238.16796875,
+        1259.89453125,
+        1260.10546875,
+        1260.2734375,
+        1261.06640625,
+        1261.69921875,
+        1238.7578125,
+        1228.5625,
+        1237.33203125
+      ],
+      "requests_per_round": 200,
+      "rss_growth_mib_per_round": -9.231640625,
+      "committed_growth_mib_per_round": -8.060546875
+    }
+  },
+  "run_at": "2026-12-24T23:52:52+00:00",
+  "command": "uv run python experiments/e5_scale.py run --tier M --repeats 3",
+  "git_commit": "8adf956985711db1a6fe03fc545707bf4447b9bc",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "duckdb": "2.0.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cpus": 16
+  }
+}

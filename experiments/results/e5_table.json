@@ -1,0 +1,160 @@
+{
+  "experiment": "E5 table",
+  "data": "Synthetic (calibrated)",
+  "tiers": [
+    {
+      "tier": "S",
+      "run_id": "S-42-92bad0d5",
+      "run_at": "2026-12-26T12:22:40+00:00",
+      "raw_bookings": 249849,
+      "etl_seconds": 3.591,
+      "etl_peak_rss_mib": 714.1,
+      "etl_peak_spill_mib": 0.0,
+      "verified": true,
+      "endpoints": {
+        "decomposition": {
+          "median": 24.148850061465055,
+          "p95": 27.820799965411425,
+          "max": 30.333500006236136,
+          "min": 22.80520007479936
+        },
+        "decomposition_bridge": {
+          "median": 127.09055002778769,
+          "p95": 135.71839989162982,
+          "max": 157.7505999011919,
+          "min": 122.49229999724776
+        },
+        "whatif_simulate": {
+          "median": 55.65029999706894,
+          "p95": 60.386900091543794,
+          "max": 62.030999921262264,
+          "min": 52.93759994674474
+        },
+        "whatif_backtest": {
+          "median": 113.46890003187582,
+          "p95": 120.99740002304316,
+          "max": 129.84970002435148,
+          "min": 109.75479998160154
+        }
+      },
+      "slowest_endpoint": {
+        "name": "decomposition_bridge",
+        "median": 127.09055002778769,
+        "p95": 135.71839989162982,
+        "max": 157.7505999011919,
+        "min": 122.49229999724776
+      },
+      "targets_missed": [],
+      "api_peak_rss_mib": 339.16796875,
+      "api_rss_growth_mib_per_round": 1.0421875
+    },
+    {
+      "tier": "M",
+      "run_id": "M-42-f1f021f5",
+      "run_at": "2026-12-26T12:31:40+00:00",
+      "raw_bookings": 6159103,
+      "etl_seconds": 110.396,
+      "etl_peak_rss_mib": 4192.2,
+      "etl_peak_spill_mib": 3245.0,
+      "verified": true,
+      "endpoints": {
+        "decomposition": {
+          "median": 33.80409994861111,
+          "p95": 42.430699919350445,
+          "max": 71.30279997363687,
+          "min": 30.536800040863454
+        },
+        "decomposition_bridge": {
+          "median": 303.21669997647405,
+          "p95": 322.28860002942383,
+          "max": 378.24139988515526,
+          "min": 293.4669000096619
+        },
+        "whatif_simulate": {
+          "median": 110.91169994324446,
+          "p95": 114.78950001765043,
+          "max": 140.18940005917102,
+          "min": 106.21299990452826
+        },
+        "whatif_backtest": {
+          "median": 358.2660499960184,
+          "p95": 385.71339996997267,
+          "max": 423.7159000476822,
+          "min": 344.67419993598014
+        }
+      },
+      "slowest_endpoint": {
+        "name": "whatif_backtest",
+        "median": 358.2660499960184,
+        "p95": 385.71339996997267,
+        "max": 423.7159000476822,
+        "min": 344.67419993598014
+      },
+      "targets_missed": [],
+      "api_peak_rss_mib": 453.5703125,
+      "api_rss_growth_mib_per_round": -1.22890625
+    },
+    {
+      "tier": "L",
+      "run_id": "L-42-a4634ac0",
+      "run_at": "2026-12-26T13:20:12+00:00",
+      "raw_bookings": 61554738,
+      "etl_seconds": 1795.608,
+      "etl_peak_rss_mib": 4689.8,
+      "etl_peak_spill_mib": 32150.1,
+      "verified": true,
+      "endpoints": {
+        "decomposition": {
+          "median": 52.73814999964088,
+          "p95": 87.40359998773783,
+          "max": 93.16859999671578,
+          "min": 47.93579992838204
+        },
+        "decomposition_bridge": {
+          "median": 717.1673000557348,
+          "p95": 741.921899956651,
+          "max": 766.6246000444517,
+          "min": 683.5938000585884
+        },
+        "whatif_simulate": {
+          "median": 245.4228499555029,
+          "p95": 271.55179996043444,
+          "max": 283.96119992248714,
+          "min": 229.12060003727674
+        },
+        "whatif_backtest": {
+          "median": 1052.854200010188,
+          "p95": 1100.1517999684438,
+          "max": 1321.2454000022262,
+          "min": 1015.4550999868661
+        }
+      },
+      "slowest_endpoint": {
+        "name": "audit_pit",
+        "median": 1463.35400006501,
+        "p95": 1522.8530999738723,
+        "max": 1569.6500000776723,
+        "min": 1324.561099987477
+      },
+      "targets_missed": [
+        "decomposition_bridge",
+        "whatif_backtest",
+        "lineage_blast_radius"
+      ],
+      "api_peak_rss_mib": 849.375,
+      "api_rss_growth_mib_per_round": -1.63515625
+    }
+  ],
+  "run_at": "2026-12-26T13:20:13+00:00",
+  "command": "uv run python experiments/e5_scale.py table",
+  "git_commit": "ec7380875972766316abc4fd2a84fdfff4aeac94",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "duckdb": "2.0.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cpus": 16
+  }
+}
