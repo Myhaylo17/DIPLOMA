@@ -2,9 +2,15 @@ import { FAN_FIELD, type OutcomeId, TORNADO_FIELDS } from "@/api/contract";
 import type { FanPoint, Num, TornadoRow, WhatIfResponse } from "@/api/types";
 import { axisLabel, axisLine, crosshair, splitLine } from "@/components/chart/axis";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
-import type { BarSeriesOption, ChartOption, LineSeriesOption } from "@/components/chart/echarts";
+import type {
+  BarSeriesOption,
+  ChartOption,
+  CustomSeriesOption,
+  LineSeriesOption,
+} from "@/components/chart/echarts";
 import { byUnit, month, percent, probability, tick } from "@/lib/format";
 import { color } from "@/theme/tokens";
+import { hatchSegments, pathOf } from "./surface";
 
 const money = (v: number) => byUnit(v, "money", { compact: true });
 const signed = (v: number) => byUnit(v, "money", { compact: true, signed: true });
@@ -170,6 +176,49 @@ export function tornadoBars(
 }
 
 export const TORNADO_ROW = 30;
+const BAR = 14;
+
+/** Stands after the name of a bar whose size the data do not support; explained under the chart. */
+export const MARK = "†";
+/** Opacity (hex) of the fill of such a bar, inside an outline of the full colour. */
+const PALE = "26";
+/** Direction of the lever, not a verdict: a rise of one lever can be good and of another bad. */
+const SIDES = { low: color.basePeriod, high: color.accent };
+
+/**
+ * The hatching of the map (a cross: reaction not measured) over the bars that the API marks, in the
+ * colour of the bar, so that it stays paler than the measured ones. A bar is a box from 0 to its
+ * value.
+ */
+function hatching(bars: TornadoBar[]): CustomSeriesOption {
+  const boxes = bars.flatMap((b, i) =>
+    b.row.unmeasured
+      ? (["low", "high"] as const).map((side) => ({ value: [b[side].value, i], side }))
+      : [],
+  );
+  return {
+    type: "custom",
+    name: "Not measured",
+    silent: true,
+    z: 3,
+    data: boxes.map(({ value }) => value),
+    encode: { x: 0, y: 1 },
+    renderItem: (params, api) => {
+      const [end = 0, y = 0] = api.coord([api.value(0), api.value(1)]);
+      const [zero = 0] = api.coord([0, api.value(1)]);
+      const width = Math.abs(end - zero);
+      const box = boxes[params.dataIndex];
+      if (!box || width < 1) return null;
+      const lines = hatchSegments(width, BAR, "cross", 5);
+      return {
+        type: "path",
+        silent: true,
+        shape: { pathData: pathOf(lines, Math.min(end, zero), y - BAR / 2) },
+        style: { fill: "none", stroke: SIDES[box.side], lineWidth: 1 },
+      };
+    },
+  };
+}
 
 /** `total` counts all ranked levers, also those that are not drawn. */
 export function tornadoOption(
@@ -182,15 +231,17 @@ export function tornadoOption(
     low: percent(-step, { digits: 0, signed: true }),
     high: percent(step, { digits: 0, signed: true }),
   };
-  // Direction of the lever, not a verdict: a rise of one lever can be good and of another bad.
-  const side = (id: "low" | "high", fill: string): BarSeriesOption => ({
+  const side = (id: "low" | "high"): BarSeriesOption => ({
     type: "bar",
     name: `Lever ${names[id]}`,
-    barWidth: 14,
+    barWidth: BAR,
     barGap: "-100%",
-    itemStyle: { color: fill },
+    itemStyle: { color: SIDES[id] },
     data: bars.map((b) => ({
       ...item(b[id]),
+      ...(b.row.unmeasured
+        ? { itemStyle: { color: `${SIDES[id]}${PALE}`, borderColor: SIDES[id], borderWidth: 1 } }
+        : {}),
       label: {
         show: true,
         position: b[id].value < 0 ? ("left" as const) : ("right" as const),
@@ -207,11 +258,20 @@ export function tornadoOption(
 
   return {
     grid: { left: 168, right: 12, top: 32, bottom: 8 },
-    legend: { top: 0, left: 0, icon: "rect", itemWidth: 12, itemHeight: 8, selectedMode: false },
+    legend: {
+      top: 0,
+      left: 0,
+      icon: "rect",
+      itemWidth: 12,
+      itemHeight: 8,
+      selectedMode: false,
+      // The hatching has its own line under the chart.
+      data: [`Lever ${names.low}`, `Lever ${names.high}`],
+    },
     yAxis: {
       type: "category",
       inverse: true,
-      data: bars.map((b) => b.name),
+      data: bars.map((b) => (b.row.unmeasured ? `${b.name} ${MARK}` : b.name)),
       axisLabel: { ...axisLabel, color: color.ink, interval: 0 },
       axisLine: { show: false },
       axisTick: { show: false },
@@ -239,9 +299,10 @@ export function tornadoOption(
             { label: `Δ ${label} at ${names.high}`, value: signed(b.high.value) },
             { label: "Rank by effect", value: `${at + 1} of ${total}` },
           ],
+          warning: b.row.notice ?? undefined,
         });
       },
     },
-    series: [side("low", color.basePeriod), side("high", color.accent)],
+    series: [side("low"), side("high"), hatching(bars)],
   };
 }

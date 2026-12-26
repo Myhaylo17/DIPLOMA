@@ -1,4 +1,3 @@
-import { TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { type Simulation, useSimulateQuery } from "@/api/queries";
 import { FAN_FIELD, OUTCOMES, type OutcomeId } from "@/api/contract";
@@ -12,28 +11,20 @@ import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
 import { ErrorState, QueryState } from "@/components/QueryState";
 import { Segmented } from "@/components/Segmented";
-import { Button } from "@/components/ui/button";
 import { month, number, percent, period } from "@/lib/format";
 import type { ReportScope } from "@/shell/useReport";
 import { dimensionLabel, metricLabel, useApp, valueLabel, valueWithId } from "@/state/appContext";
 import { encodeLevers, type Levers, parseLevers } from "@/state/urlState";
-import {
-  fanOption,
-  TORNADO_ROW,
-  type TornadoBar,
-  leverName,
-  tornadoBars,
-  tornadoOption,
-} from "./charts";
+import { fanOption } from "./charts";
+import { Extrapolated } from "./Extrapolated";
 import { describeLevers, EVERYTHING, keyLabel, LeverPanel } from "./LeverPanel";
 import { outcomesOf, ResultCards } from "./ResultCards";
 import { elasticityDimension, RobustnessPanel } from "./RobustnessPanel";
 import { SavedScenarios, SaveScenario } from "./Scenarios";
 import { SurfacePanel } from "./SurfacePanel";
+import { TornadoPanel } from "./TornadoPanel";
 import { UNMEASURED_COVERAGE, unmeasuredStatement } from "./unmeasured";
 import { useLeverDraft } from "./useLeverDraft";
-
-const TOP = 10;
 
 function ExtrapolationBanner({ data }: { data: WhatIfResponse }) {
   const { meta } = useApp();
@@ -41,15 +32,7 @@ function ExtrapolationBanner({ data }: { data: WhatIfResponse }) {
   if (!data.extrapolation_risk) return null;
   const range = (v: number) => percent(v, { signed: true });
   return (
-    <section
-      role="status"
-      className="relative overflow-hidden rounded-card border border-warning/40 bg-warning-tint py-3 pr-4 pl-7"
-    >
-      <span aria-hidden className="extrapolated absolute inset-y-0 left-0 w-3 opacity-70" />
-      <p className="flex items-center gap-2 font-medium text-warning">
-        <TriangleAlert aria-hidden className="size-4" /> Extrapolation: outside the changes the
-        model has seen
-      </p>
+    <Extrapolated announce>
       <ul className="mt-1 text-sm">
         {risky.map((x) => (
           <li key={`${x.lever}:${x.key}`}>
@@ -62,7 +45,7 @@ function ExtrapolationBanner({ data }: { data: WhatIfResponse }) {
           </li>
         ))}
       </ul>
-    </section>
+    </Extrapolated>
   );
 }
 
@@ -226,75 +209,6 @@ function FanPanel({ data, selected, label, moved }: OutcomePanelProps & { moved:
   );
 }
 
-function TornadoPanel({ data, selected, label, step }: OutcomePanelProps & { step: number }) {
-  const [all, setAll] = useState(false);
-  const { meta } = useApp();
-  const bars = useMemo(
-    () => tornadoBars(data, selected, (lever, key) => keyLabel(meta, lever, key)),
-    [data, selected, meta],
-  );
-  const shown = useMemo(() => (all ? bars : bars.slice(0, TOP)), [all, bars]);
-  const option = useMemo(
-    () => tornadoOption(shown, step, label, bars.length),
-    [shown, step, label, bars.length],
-  );
-  const stepText = percent(step, { digits: 0 });
-  const side = (id: "low" | "high", header: string): Column<TornadoBar> => ({
-    id,
-    header,
-    align: "right",
-    sort: (b) => b[id].value,
-    format: "money",
-    render: (b) => <Num num={b[id]} unit="money" compact direction="neutral" />,
-  });
-  const columns: Column<TornadoBar>[] = [
-    {
-      id: "lever",
-      header: "Lever",
-      sort: (b) => b.name,
-      value: (b) => leverName(b.row, keyLabel(meta, b.row.lever, b.row.key, valueWithId)),
-      render: (b) => b.name,
-    },
-    side("low", `Lever −${stepText}`),
-    side("high", `Lever +${stepText}`),
-  ];
-  return (
-    <Panel
-      title={`Tornado Chart (±${stepText})`}
-      hint={`Δ ${label} when one lever moves by ${stepText} from the baseline and the others stay. Colours show the direction of the lever, not good or bad.`}
-      actions={
-        bars.length > TOP && (
-          <Button
-            aria-expanded={all}
-            onClick={() => {
-              setAll(!all);
-            }}
-          >
-            {all ? `Show top ${TOP}` : `Show all ${bars.length}`}
-          </Button>
-        )
-      }
-    >
-      <Chart
-        option={option}
-        height={shown.length * TORNADO_ROW + 44}
-        label={`Effect of each lever on ${label}, the strongest first`}
-      />
-      <ChartTable
-        columns={columns}
-        rows={bars}
-        rowKey={(b) => b.name}
-        caption={`Effect of each lever on ${label}`}
-        exportName={`tornado ${label}`}
-        exportScope={{
-          filters: data.request.filters ?? {},
-          facts: [["Starting point", "Baseline, one lever at a time"], reaction(data)],
-        }}
-      />
-    </Panel>
-  );
-}
-
 /** What nothing checks about the levers of the scenario: said next to the result, not below it. */
 const UNCHECKED = ["no_observed_range", "capacity_keeps_demand"];
 
@@ -344,6 +258,7 @@ function Results({ data, moved, draft, onMove }: ResultsProps) {
         selected={selected}
         label={label}
         step={meta.whatif?.tornado_step ?? 0}
+        reaction={reaction(data)}
       />
       <SurfacePanel data={data} outcome={selected} draft={draft} onMove={onMove} />
       {data.use_elasticity && <ElasticityPanel data={data} />}

@@ -1963,7 +1963,9 @@
       "profit_high": {
         "value": -46059133.569000036,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.0.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 2,
@@ -1985,7 +1987,9 @@
       "profit_high": {
         "value": 13001638.452909606,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.1.profit_high"
-      }
+      },
+      "unmeasured": true,
+      "notice": "Class SUV: the bar is a point estimate, because the data do not show how demand reacts to the price."
     },
     {
       "rank": 3,
@@ -2007,7 +2011,9 @@
       "profit_high": {
         "value": 12191597.375545233,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.2.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 4,
@@ -2029,7 +2035,9 @@
       "profit_high": {
         "value": -10858049.136000011,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.3.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 5,
@@ -2051,7 +2059,9 @@
       "profit_high": {
         "value": 8210993.29231418,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.4.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 6,
@@ -2073,7 +2083,9 @@
       "profit_high": {
         "value": 7194742.671781667,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.5.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 7,
@@ -2095,7 +2107,9 @@
       "profit_high": {
         "value": 7001007.106456262,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.6.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 8,
@@ -2117,7 +2131,9 @@
       "profit_high": {
         "value": 6920512.604839427,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.7.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 9,
@@ -2139,7 +2155,9 @@
       "profit_high": {
         "value": -5911325.369000004,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.8.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 10,
@@ -2161,7 +2179,9 @@
       "profit_high": {
         "value": -4116905.5580000035,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.9.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 11,
@@ -2183,7 +2203,9 @@
       "profit_high": {
         "value": -4080324.7140000034,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.10.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 12,
@@ -2205,7 +2227,9 @@
       "profit_high": {
         "value": -4042504.9480000027,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.11.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 13,
@@ -2227,7 +2251,9 @@
       "profit_high": {
         "value": -3350165.3320000027,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.12.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 14,
@@ -2249,7 +2275,9 @@
       "profit_high": {
         "value": -3252176.899000003,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.13.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 15,
@@ -2271,7 +2299,9 @@
       "profit_high": {
         "value": -2961992.9134951746,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.14.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 16,
@@ -2293,7 +2323,9 @@
       "profit_high": {
         "value": 2519353.7641393677,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.15.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 17,
@@ -2315,7 +2347,9 @@
       "profit_high": {
         "value": -2349536.910000002,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.16.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 18,
@@ -2337,7 +2371,9 @@
       "profit_high": {
         "value": -2261878.815000002,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.17.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 19,
@@ -2359,7 +2395,9 @@
       "profit_high": {
         "value": 1635737.043768687,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.18.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     },
     {
       "rank": 20,
@@ -2381,7 +2419,9 @@
       "profit_high": {
         "value": -2047916.193974387,
         "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=tornado.19.profit_high"
-      }
+      },
+      "unmeasured": false,
+      "notice": null
     }
   ],
   "extrapolation_risk": true,
