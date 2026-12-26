@@ -120,7 +120,8 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Measured (preliminary, `S-42-92bad0d5`): KB ratio G1 1.20%, G2 38.47%, G3 11.23%, G4 1.73%, G6 14.81%, G7 28.77%; relative to the effect 2.99%, 7.74%, 13.83%, 21.81%, 7.57%, 1.78%; sign right for all six. G2: the planted fleet matches (256.26 vehicles in August in both), but `expected_gold` subtracts the expected maintenance share while gold subtracts realised maintenance (BR01 available days July 4,191 vs 4,082, August 7,526 vs 7,626), so part of the gap is maintenance noise (A-016).
 - Measured on tier M (Phase 8, `experiments/results/e1_events_M-42-f1f021f5.md`): KB ratio G1 0.39%, G2 152.19%, G3 7.48%, G4 2.55%, G6 19.48%, G7 13.08%; relative to the effect 1.05%, 4.88%, 8.95%, 26.78%, 6.14%, 1.06%; sign right for all six. More data do not bring the KB ratio to its target.
 - Date: 2026-12-22
-- Status: open, for the human: which normalisation the thesis uses, and whether E1 should use YoY months or several months per event.
+- Decision of the human (2026-12-26): the thesis reports both errors side by side, relative to the change of the metric (KB) and relative to the planted effect, as in `experiments/results/figures/e1_planted_events.png`. The months stay as they are.
+- Status: closed 2026-12-26
 
 ## A-019: PIT audit scope in Phase 3
 - Decision: the engine and the metrics layer implement the PIT audit for "quantity x versioned rate" (tariffs: billing days x price per day, completed bookings, by booking date). Audits of `dim_fleet` (segment attribution) and `dim_cost_rules` come with the `/audit/pit` endpoint in Phase 5.

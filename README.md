@@ -65,7 +65,7 @@ One machine, one or a few seeds. Each row links to the stored run, which names i
 
 | | Question | Result | Target | Data |
 |---|---|---|---|---|
-| E1 | Are planted events and defects recovered? | Defects: recall and precision 1.0000. Events: the sign is right for all 6, the error is within 2 % for 2 of 6 on [S](experiments/results/e1_events_S-42-92bad0d5.md) and 1 of 6 on [M](experiments/results/e1_events_M-42-f1f021f5.md) | Defects met, **events missed** | Synthetic |
+| E1 | Are planted events and defects recovered? | Defects: recall and precision 1.0000. Events: the sign is right for all 6, the error is within 2 % of the change of the metric for 2 of 6 on [S](experiments/results/e1_events_S-42-92bad0d5.md) and 1 of 6 on [M](experiments/results/e1_events_M-42-f1f021f5.md), and within 2 % of the planted effect for 1 of 6 and 2 of 6 | Defects met, **events missed** | Synthetic |
 | E2 | What do today's versions do to the past? | On [S](experiments/results/e2_pit_S-42-92bad0d5.md), 36 months: revenue at tariff +6.80 %, profit -48.73 % | None set | Synthetic |
 | E3 | Does LMDI leave a residual? | [10,000 random scenarios](experiments/results/e3_methods.md): largest relative residual 1.51e-15; Laspeyres and Paasche have a median of about 3 % | 1e-9, met | Random |
 | E4 | How good is the What-If forecast? | [Six data sets](experiments/results/e4_summary.md), 12 held-out months: WAPE 2.8 to 4.9 % for revenue, 65 to 94 % for profit. Repeating last year without a model gives 3.8 to 5.3 % and 90 to 121 % | 15 %: revenue met, **profit missed** | Synthetic |

@@ -1,7 +1,7 @@
 # Progress
 
 ## Phase 8: Experiments and docs (branch `phase/8-experiments`)
-Status: done locally, waiting for the gate decision of the human. Not pushed, so CI has not run on this branch.
+Status: gate accepted by the human (2026-12-26); merged into `main` through a pull request once CI was green.
 
 Done:
 - **Scripts.** E1 to E6 write JSON and Markdown with command, commit and environment, and a dated copy of every run (`experiments/_store.py`). `experiments/figures.py` draws seven figures from the stored JSON.
@@ -27,11 +27,10 @@ Evidence (2026-12-26, local, Windows):
 
 Open:
 - A memory test of this computer (`docs/known_limitations.md`, Phase 8). If the memory has to run slower, repeat E5.
-- E5 on the large real file (Evo) is not done: the licence is not confirmed.
-- A-018: which normalisation of the E1 error the thesis uses.
-- `data/bench` holds the tier data of E5 and can be deleted.
+- E5 on the large real file (Evo) and a calibration with real data are not done, by decision of the human (2026-12-26); `docs/modelled_vs_real.md` says so.
+- Closed: the thesis reports both errors of E1 (A-018). `data/bench` (9.9 GB) was deleted; `make e5` builds it again.
 
-Next: Phase 9 (hardening: Docker, clean clone, DoD checklist) after the human's "go".
+Next: the human tests the memory and installs Docker, then Phase 9 (hardening: Docker, clean clone, DoD checklist) after the "go".
 
 ## Fixes after the full audit (branch `fix/post-expansion-audit`)
 Status: merged into `main` with the human's "ok" (PR #8, merge commit `946b381`, 2026-12-24); CI was green in all three jobs. The audit (`docs/audits/full_system_audit_post_expansion.md`) found 0 CRITICAL, 2 HIGH, 11 MEDIUM and 54 LOW. After the fixes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (the Docker image, Phase 9). No ETL, table or `content_hash` change, no new feature.
