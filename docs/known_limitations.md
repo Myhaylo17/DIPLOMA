@@ -4,7 +4,7 @@ Findings of the Phase 7 system audit (`docs/audits/phase7_full_system_audit.md`)
 
 The findings of the second audit (`docs/audits/full_system_audit_post_expansion.md`, 2026-12-24) that stay are in the section "Post-expansion audit" below.
 
-Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are listed here. Of 28 `LOW` findings 2 are fixed (a negative `price_total` goes to quarantine; the screenshots are current) and 26 are listed here.
+Of 23 `MEDIUM` findings 13 are fixed (M11 on 2026-12-24, ADR-0017; M20 on 2026-12-26, ADR-0019) and 10 are listed here. Of 28 `LOW` findings 2 are fixed (a negative `price_total` goes to quarantine; the screenshots are current) and 26 are listed here, one of them in part: scenarios can be deleted since 2026-12-26.
 
 ## MEDIUM
 
@@ -16,8 +16,7 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 | M10 | Two ETL runs at the same time share one temporary file; one of them fails | Only when `make etl` is started twice |
 | M12 | After a switch of the profile, `meta` and `health` are requested more often than needed | No visible effect |
 | M13 | An unreadable 200 answer in the Explain drawer shows the developer screen of the router | Only with a broken proxy or server |
-| M19 | An empty file, UTF-16 or cp1251 stops the flat loader with a raw DuckDB message; one absurd number of nights stops the load | Other CSV files; the load fails, nothing is published |
-| M20 | The headers of a source file must be lower-case snake_case, and a column with a name the loader uses itself (`units`, `date`, `revenue`) collides with it | Other CSV files; fails loudly. "A YAML file and no code" (ADR-0019) holds only for files with such headers and without such names; others must be renamed first (A3-05) |
+| M19 | One absurd number of nights stops the load of a flat file. Bytes that are not UTF-8 give a raw DuckDB message when they come after the header; an empty file, UTF-16 and a header in another encoding give a clear error since 2026-12-26 | Other CSV files; the load fails, nothing is published |
 | M21 | The incomplete first month can be reached through a daily range without a notice | Hotel profile, July 2015 |
 | M22 | With less than 12 months of data, What-If treats the missing months as zero without a notice | Tier T only; tiers S and M have 36 months |
 | M23 | A filter on a dimension that is not text fails | No profile has one |
@@ -30,11 +29,11 @@ Of 23 `MEDIUM` findings 12 are fixed (M11 on 2026-12-24, ADR-0017) and 11 are li
 - Some latency and carry-over figures in the Phase 7 summary and in A-043 have no stored run.
 
 **API (6)**
-- One corrupt scenario row hides the whole list; errors of the state file are a generic 500; saved scenarios have no limit and cannot be deleted.
-- 409 and 500 are missing in OpenAPI.
+- One corrupt scenario row hides the whole list; errors of the state file are a generic 500; saved scenarios have no limit.
+- 500 is missing in OpenAPI.
 - Publishing gives up under constant load without a pause; the old file stays valid.
 - There is no check of the `Host` header (the application is local only).
-- `GET /whatif/scenarios` is not gated by capability, and scenario names accept control characters.
+- `GET /whatif/scenarios` is not gated by capability, and names saved before 2026-12-26 may hold control characters.
 - "Run the ETL" is the wrong advice for an unpublished hotel profile, which needs `make e6`.
 
 **ETL (3)**
@@ -71,7 +70,7 @@ IDs are those of `docs/audits/full_system_audit_post_expansion.md`. None changes
 - A1-05: the intervals are too narrow. In the backtest of 2025 on `S-42` the 90 % interval holds 3 of 12 months for revenue and 4 of 12 for profit; about 11 are expected. It covers the elasticity and monthly noise, not a change of the market. E4 repeats it on six data sets: 32 of 72 months for revenue and 22 of 72 for profit, 64.8 expected (`experiments/results/e4_summary.md`). The cause was not studied further.
 
 **Math (1)**
-- A1-08: the tornado ranks a price lever by its point estimate even when the reaction of that group is not measured (SUV on `S-42`); the API sends no notice with it.
+- A1-08, closed on 2026-12-26: the tornado still ranks a price lever by its point estimate when the reaction of that group is not measured (SUV on `S-42`), but the API marks the bar (`unmeasured`, `notice`) and the page mutes it. A scenario saved before that has no marks, which does not mean that everything was measured.
 
 **API (8)**
 - A2-01: 405 answers have no `Allow` header.
@@ -101,7 +100,7 @@ IDs are those of `docs/audits/full_system_audit_post_expansion.md`. None changes
 - A5-10: in print the table under Blast Radius is empty and the profile definition is cut.
 
 **Performance (2)**
-- A6-02: a backtest fits two models per request without a cache, and Explain repeats them. The target is met.
+- A6-02, closed on 2026-12-26 (ADR-0024): each model is fitted once per data version. The first request after a start or a publication still pays for it.
 - A6-04: the API finishes the computation of an aborted request.
 
 **Suggested for this branch, not done (4).** The audit listed them as "if time allows".
@@ -116,7 +115,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **`make data` ignores `KPITREE_DATA_DIR`.** The generator is a separate command (`kpitree-gen generate`). Its `--out` option, the data root, defaults to the relative path `data`, and `make data` does not pass it. So the run always goes to `data/raw/<run_id>` and `data/ground_truth/<run_id>` under the directory where `make` runs, which is the repository. `KPITREE_DATA_DIR` is read only by the ETL and the API (`Settings.data_dir`). If it points elsewhere, `make etl` looks for the raw data there and does not find the run that `make data` wrote. With `--force`, as `make data` uses it, an existing run with the same id is deleted and written again. What to do: leave `KPITREE_DATA_DIR` unset, or call the generator yourself with the same root, for example `uv run kpitree-gen generate --tier S --seed 42 --out <root> --force --verify`.
 
-**A scenario saved before 2026-12-24 is current only while its exact file is live.** Such a scenario (the demo's `test`) carries the version of the file (time and size), not of its content (ADR-0017, amendment). It is current while that very file is live. The next publication makes it "older", even when the data are equal, because its content hash was never stored and the API cannot prove that the data are the same. This happens once, and the scenario stays "older" from then on. Nothing is migrated. "Run again on current data" on Scenario Comparison saves a fresh copy under a new name (the old name plus ` (run N)`) with the content version. The old scenario stays, because scenarios cannot be deleted (A-030). Scenarios saved after 2026-12-24 keep their status through a publication of the same data.
+**A scenario saved before 2026-12-24 is current only while its exact file is live.** Such a scenario (the demo's `test`) carries the version of the file (time and size), not of its content (ADR-0017, amendment). It is current while that very file is live. The next publication makes it "older", even when the data are equal, because its content hash was never stored and the API cannot prove that the data are the same. This happens once, and the scenario stays "older" from then on. Nothing is migrated. "Run again on current data" on Scenario Comparison saves a fresh copy under a new name (the old name plus ` (run N)`) with the content version. The old scenario stays until you delete it (A-030). Scenarios saved after 2026-12-24 keep their status through a publication of the same data.
 
 **Release Diff sees only what was archived.** History starts with the first publication of different data after 2026-12-24; until then the page shows one release, as on the demo. An archive holds the monthly table only, so days, bookings and tariffs are not compared. The 12 newest archives per database are kept. An archive that lacks a column the profile reads today is reported as incompatible. Publishing another tier or seed over the same file makes the old one a release of a different run, and the page says so in a notice.
 
@@ -130,7 +129,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **"No loss" in the operating zone is a point estimate and checks price changes only.** Close to the break-even line a loss is almost as likely as a gain. Capacity, demand and cost levers have no observed range, so no cell is ever marked as outside the data because of them. The page says so next to the count. A lever that changes the price of a group with an unmeasured reaction (SUV on `S-42`) leaves no counted cell.
 
-**Capacity and Utilization have no place (A-053).** Both are one value for the whole selection, so the application does not say in which branch or class they changed. Filter by a value to see it there.
+**Capacity and Utilization have no place (A-053).** Both are one value for the whole selection, so the application does not say in which branch or class they changed. Filter by a value to see it there. Since 2026-12-26 the concentration view shows next to it how the measures behind these factors changed per value (`shared_factor_breakdown`). That is the change of a measure, not a split of the effect, and between months of different length it includes the difference in days.
 
 **Localized and systemic are conventions (A-050).** The limits were not derived from the data. The rounding tolerance was measured on tiers S and T only.
 
@@ -152,3 +151,13 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 ## Found while fixing
 - The KPI tree fades the nodes outside the highlighted branch while the pointer rests on a factor (45 % opacity). This is the effect of M16, but it lasts only as long as the pointer stays.
+
+## Behaviours to know (goal seek, source headers and saved scenarios, 2026-12-26)
+
+**Goal seek answers for revenue only, and its answer is a point estimate.** The value it finds gives the wanted change at the estimated elasticity, without an interval. E4 found 32 of 72 months of revenue inside the 90 % interval where 64.8 are expected, so the simulator's interval after "Apply to sliders" is too narrow as well (A1-05). Profit is refused, because its forecast misses by 65 to 94 % (WAPE, E4). A price whose reaction is not measured is refused, also with the elasticity switched off. The capacity lever inherits A1-03: demand does not react to capacity.
+
+**The first request after a publication is slower.** Fitted models and the totals of the rejected rows are kept in memory per data version (ADR-0024). A start of the API or a new release empties them.
+
+**A deleted scenario is gone.** There is no undo and no archive. The page asks before it deletes.
+
+**Text in a flat file is read as it is.** Since 2026-12-26 the loader states every option of the CSV reader and lets DuckDB detect nothing (ADR-0019, amendment). Before, a row that starts with `#` could be taken for a comment and left out. The test fixture gives the same `content_hash` as before; the real hotel file is no longer on this computer, so E6 was not repeated with the new reader.
