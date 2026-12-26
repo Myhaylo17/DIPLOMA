@@ -1,14 +1,15 @@
 -- ETL of one flat booking file (profiles with an `ingest` section, ADR-0019).
 -- {placeholders} are identifiers from the validated profile, quoted by ident(); every value is a
--- bound parameter.
+-- bound parameter. Working names start with an underscore: no source column and no segment can have
+-- such a name (contracts/ingest.py), so they never collide.
 
 -- name: src_rows
 CREATE OR REPLACE TABLE src_rows AS
 SELECT row_number() OVER () AS extract_seq,
-       sha256(CAST(to_json(s) AS VARCHAR)) AS _row_hash,
-       CAST(to_json(s) AS VARCHAR) AS _payload,
-       s.*
-FROM src AS s;
+       sha256(CAST(to_json(_source_row) AS VARCHAR)) AS _row_hash,
+       CAST(to_json(_source_row) AS VARCHAR) AS _payload,
+       _source_row.*
+FROM src AS _source_row;
 
 -- name: bronze
 CREATE OR REPLACE TABLE {bronze} AS
@@ -30,34 +31,34 @@ SELECT extract_seq, _payload, {columns},
        CASE WHEN list_contains($cancelled_values, trim({cancel})) THEN TRUE
             WHEN list_contains($kept_values, trim({cancel})) THEN FALSE
        END AS cancelled,  -- NULL: neither, for a rule to reject
-       row_number() OVER (PARTITION BY _row_hash ORDER BY extract_seq) > 1 AS is_copy
+       row_number() OVER (PARTITION BY _row_hash ORDER BY extract_seq) > 1 AS _is_copy
 FROM src_rows;
 
 -- name: dq_hits
 CREATE OR REPLACE TABLE dq_hits AS
-SELECT extract_seq, hit
-FROM (SELECT extract_seq, {hit} AS hit FROM typed)
-WHERE hit IS NOT NULL;
+SELECT extract_seq, _hit
+FROM (SELECT extract_seq, {hit} AS _hit FROM typed)
+WHERE _hit IS NOT NULL;
 
 -- name: quarantine_records
 CREATE OR REPLACE TABLE quarantine_records AS
 SELECT $batch_id AS batch_id,
        $batch_id AS detected_batch_id,
        $source_table AS source_table,
-       t.extract_seq,
-       t.extract_seq AS booking_id,
-       h.hit.code AS rule_code,
-       h.hit.name AS rule_name,
+       _t.extract_seq,
+       _t.extract_seq AS booking_id,
+       _h._hit.code AS rule_code,
+       _h._hit.name AS rule_name,
        'error' AS severity,
-       h.hit.reason AS reason,
-       t._payload AS raw_payload,
+       _h._hit.reason AS reason,
+       _t._payload AS raw_payload,
        CAST($detected_at AS TIMESTAMPTZ) AS detected_at
-FROM dq_hits AS h
-JOIN typed AS t USING (extract_seq)
-ORDER BY t.extract_seq;
+FROM dq_hits AS _h
+JOIN typed AS _t USING (extract_seq)
+ORDER BY _t.extract_seq;
 
 -- name: warning
-SELECT extract_seq, {code} AS rule_code, {reason} AS reason
+SELECT extract_seq, {code} AS _rule_code, {reason} AS _reason
 FROM typed
 WHERE ({condition}) AND extract_seq NOT IN (SELECT extract_seq FROM dq_hits)
 
@@ -67,9 +68,9 @@ SELECT $batch_id AS batch_id,
        $source_table AS source_table,
        extract_seq,
        extract_seq AS booking_id,
-       rule_code,
+       _rule_code AS rule_code,
        'warning' AS severity,
-       reason
+       _reason AS reason
 FROM ({union})
 ORDER BY extract_seq, rule_code;
 
@@ -113,11 +114,11 @@ SELECT min(start_date), max(start_date) FROM silver_bookings;
 -- name: gold_kpi_daily
 CREATE OR REPLACE TABLE gold_kpi_daily AS
 WITH stays AS (
-    SELECT {dims}, start_date, unit_price, unnest(range(units)) AS day_index
+    SELECT {dims}, start_date, unit_price, unnest(range(units)) AS _day_index
     FROM silver_bookings
     WHERE NOT cancelled
 ), nights AS (
-    SELECT start_date + CAST(day_index AS INTEGER) AS "date", {dims},
+    SELECT start_date + CAST(_day_index AS INTEGER) AS "date", {dims},
            count(*) AS units_sold,
            sum(unit_price) AS revenue
     FROM stays
