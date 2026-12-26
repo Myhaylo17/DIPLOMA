@@ -348,6 +348,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/whatif/goal-seek": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Post Goal Seek
+         * @description The value of one lever that gives a wanted change of revenue, the other levers in force.
+         *
+         *     The same request always gives the same answer; nothing is random. A target for another metric
+         *     than revenue, a price lever whose effect the data do not show and a lever that cannot move
+         *     revenue are refused with a reason, not with an error.
+         */
+        post: operations["whatif_goal_seek"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/whatif/scenarios": {
         parameters: {
             query?: never;
@@ -370,6 +394,31 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/whatif/scenarios/{scenario_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Scenario
+         * @description Delete a saved scenario for good (404 for an unknown id, also on a second delete).
+         */
+        delete: operations["scenarios_delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Rename Scenario
+         * @description Rename a saved scenario; its stored result, data version and place in the list stay
+         *     (404 for an unknown id, 409 if another scenario has the name).
+         */
+        patch: operations["scenarios_rename"];
         trace?: never;
     };
     "/api/v1/whatif/simulate": {
@@ -938,6 +987,8 @@ export interface components {
             /** Scopes */
             scopes: components["schemas"]["ConcentrationScopeOut"][];
             segments: components["schemas"]["Num"];
+            /** Shared Factor Breakdown */
+            shared_factor_breakdown: components["schemas"]["SharedBreakdownOut"][];
             /** Table */
             table: string;
             /** Unit */
@@ -1294,6 +1345,126 @@ export interface components {
             /** Month */
             month: string;
             probability_positive: components["schemas"]["Num"];
+        };
+        /**
+         * GoalSeekRequest
+         * @description A scenario, the lever value to search and exactly one target.
+         *
+         *     `key` is a value of the lever's dimension or "*". A value of the same lever and key in `levers`
+         *     is replaced by the search; "*" moves only the values without a key of their own in `levers`.
+         *     `target_delta` is money; `target_delta_pct` is a fraction of the baseline revenue (0.05 = +5 %).
+         */
+        GoalSeekRequest: {
+            /** Filters */
+            filters?: {
+                [key: string]: string[];
+            };
+            /** Key */
+            key: string;
+            /** Lever */
+            lever: string;
+            /** Levers */
+            levers?: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /**
+             * Metric
+             * @default revenue
+             */
+            metric: string;
+            /** Target Delta */
+            target_delta?: number | null;
+            /** Target Delta Pct */
+            target_delta_pct?: number | null;
+            /**
+             * Use Elasticity
+             * @default true
+             */
+            use_elasticity: boolean;
+        };
+        /**
+         * GoalSeekResponse
+         * @description The lever value nearest to 0 that gives the wanted change of revenue, or why there is none.
+         *
+         *     Lever values are fractions; `target`, `baseline`, `achieved` and `reachable_*` are money. Every
+         *     change is the `revenue.point` that `/whatif/simulate` gives for the same levers.
+         *
+         *     * `solved`: `value`, `achieved` and `levers` are exact; `value_on_step`, `achieved_on_step` and
+         *       `levers_on_step` are the same for the nearest position of the slider.
+         *     * `unreachable`: `reachable_low` and `reachable_high` are the smallest and the largest change
+         *       inside the slider limits, `reachable_low_at` and `reachable_high_at` the values giving them.
+         *     * `refused`: see `reason`.
+         *
+         *     `capped` tells that the utilization cap cuts demand in `cells_capped` of the `cells`
+         *     segment-months the lever applies to. `observed_low` and `observed_high` are the price changes
+         *     the model was estimated on; `extrapolation` tells that `value` lies outside them.
+         */
+        GoalSeekResponse: {
+            achieved: components["schemas"]["Num"] | null;
+            achieved_on_step: components["schemas"]["Num"] | null;
+            baseline: components["schemas"]["Num"];
+            /** Capped */
+            capped: boolean;
+            cells: components["schemas"]["Num"] | null;
+            cells_capped: components["schemas"]["Num"] | null;
+            /** Data Version */
+            data_version: string;
+            /** Extrapolation */
+            extrapolation: boolean;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "price" | "capacity" | "demand" | "cost";
+            /** Lever */
+            lever: string;
+            /** Lever Label */
+            lever_label: string;
+            /** Levers */
+            levers: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            } | null;
+            /** Levers On Step */
+            levers_on_step: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            } | null;
+            /** Message */
+            message: string;
+            /** Metric */
+            metric: string;
+            /** Notices */
+            notices: components["schemas"]["NoticeOut"][];
+            observed_high: components["schemas"]["Num"] | null;
+            observed_low: components["schemas"]["Num"] | null;
+            /** Profile */
+            profile: string;
+            range_high: components["schemas"]["Num"];
+            range_low: components["schemas"]["Num"];
+            reachable_high: components["schemas"]["Num"] | null;
+            reachable_high_at: components["schemas"]["Num"] | null;
+            reachable_low: components["schemas"]["Num"] | null;
+            reachable_low_at: components["schemas"]["Num"] | null;
+            /** Reason */
+            reason: ("metric_unsupported" | "reaction_not_measured" | "lever_no_effect") | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "solved" | "unreachable" | "refused";
+            target: components["schemas"]["Num"];
+            u_cap: components["schemas"]["Num"] | null;
+            /** Use Elasticity */
+            use_elasticity: boolean;
+            value: components["schemas"]["Num"] | null;
+            value_on_step: components["schemas"]["Num"] | null;
         };
         /**
          * HealthOut
@@ -2358,6 +2529,14 @@ export interface components {
             use_elasticity: boolean;
         };
         /**
+         * ScenarioRename
+         * @description The new name of a saved scenario (unique within the profile).
+         */
+        ScenarioRename: {
+            /** Name */
+            name: string;
+        };
+        /**
          * SegmentRow
          * @description Effects of one segment.
          */
@@ -2374,6 +2553,52 @@ export interface components {
             key: {
                 [key: string]: string;
             };
+        };
+        /**
+         * SharedBreakdownOut
+         * @description A measure that shared factors use, per value of one dimension (A-053). It shows where the
+         *     measure changed; it does not split the effect of the factor.
+         */
+        SharedBreakdownOut: {
+            /** Dimension */
+            dimension: string;
+            /** Dimension Label */
+            dimension_label: string;
+            /** Factors */
+            factors: string[];
+            /** Measure */
+            measure: string;
+            /** Measure Label */
+            measure_label: string;
+            /** Rows */
+            rows: components["schemas"]["SharedBreakdownRowOut"][];
+            total: components["schemas"]["SharedBreakdownTotalOut"];
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * SharedBreakdownRowOut
+         * @description The measure of one value of the dimension; a value missing in a period counts as 0.
+         */
+        SharedBreakdownRowOut: {
+            delta: components["schemas"]["Num"];
+            delta_pct: components["schemas"]["Num"] | null;
+            /** Label */
+            label: string;
+            p0: components["schemas"]["Num"];
+            p1: components["schemas"]["Num"];
+            /** Value */
+            value: string;
+        };
+        /**
+         * SharedBreakdownTotalOut
+         * @description The measure of the whole selection: the sum of the rows.
+         */
+        SharedBreakdownTotalOut: {
+            delta: components["schemas"]["Num"];
+            delta_pct: components["schemas"]["Num"] | null;
+            p0: components["schemas"]["Num"];
+            p1: components["schemas"]["Num"];
         };
         /**
          * SimulateRequest
@@ -2612,6 +2837,10 @@ export interface components {
         /**
          * TornadoOut
          * @description Effect of one lever value at -step and +step, others at baseline (A-024).
+         *
+         *     ``unmeasured`` marks a price bar whose size rests on a reaction the data do not show;
+         *     ``notice`` then says so and names the groups. A result saved before these fields has the
+         *     defaults, which do not mean "measured".
          */
         TornadoOut: {
             /** Key */
@@ -2620,12 +2849,19 @@ export interface components {
             lever: string;
             /** Lever Label */
             lever_label: string;
+            /** Notice */
+            notice?: string | null;
             profit_high: components["schemas"]["Num"] | null;
             profit_low: components["schemas"]["Num"] | null;
             /** Rank */
             rank: number;
             revenue_high: components["schemas"]["Num"];
             revenue_low: components["schemas"]["Num"];
+            /**
+             * Unmeasured
+             * @default false
+             */
+            unmeasured: boolean;
         };
         /**
          * TreeNodeOut
@@ -3727,6 +3963,60 @@ export interface operations {
             };
         };
     };
+    whatif_goal_seek: {
+        parameters: {
+            query?: {
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalSeekRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GoalSeekResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
     scenarios_list: {
         parameters: {
             query?: {
@@ -3804,6 +4094,130 @@ export interface operations {
             };
             /** @description Unknown profile, scenario or explain key */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The profile has a scenario with this name */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    scenarios_delete: {
+        parameters: {
+            query?: {
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    scenarios_rename: {
+        parameters: {
+            query?: {
+                /** @description Profile id; the default profile when omitted. */
+                profile?: string | null;
+            };
+            header?: never;
+            path: {
+                scenario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ScenarioRename"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ScenarioOut"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The profile has a scenario with this name */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
