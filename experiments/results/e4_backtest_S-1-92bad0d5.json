@@ -615,9 +615,9 @@
       }
     }
   },
-  "run_at": "2026-12-24T23:41:28+00:00",
+  "run_at": "2026-12-26T13:37:38+00:00",
   "command": "uv run python experiments/e4_backtest.py --db data/gold/analytic.duckdb data/gold/analytic_M.duckdb data/tmp/whatif/S-1.duckdb data/tmp/whatif/S-2.duckdb data/tmp/whatif/S-3.duckdb data/tmp/whatif/S-4.duckdb",
-  "git_commit": "8adf956985711db1a6fe03fc545707bf4447b9bc",
+  "git_commit": "9dff3016ae198c39f062fa860fdafb7293edb565",
   "git_dirty": false,
   "environment": {
     "python": "3.12.10",

@@ -1,0 +1,187 @@
+{
+  "experiment": "E4 summary",
+  "data": "Synthetic (calibrated)",
+  "target_wape": 0.15,
+  "runs": [
+    {
+      "run_id": "S-42-92bad0d5",
+      "revenue_kb": {
+        "wape": 0.0486104501112294,
+        "wape_worst_class": 0.09900112268930258,
+        "months_inside_90": 3
+      },
+      "profit_kb": {
+        "wape": 0.7193905769602574,
+        "wape_worst_class": 1.274750663537037,
+        "months_inside_90": 4
+      },
+      "revenue_class_month": {
+        "wape": 0.046327430862723444,
+        "wape_worst_class": 0.09953107890627515,
+        "months_inside_90": 3
+      },
+      "profit_class_month": {
+        "wape": 0.7379441148781807,
+        "wape_worst_class": 1.3157328368859185,
+        "months_inside_90": 4
+      },
+      "profit_known_costs": {
+        "wape": 0.7108192550863798,
+        "months_inside_90": 7
+      }
+    },
+    {
+      "run_id": "M-42-f1f021f5",
+      "revenue_kb": {
+        "wape": 0.02808950254398835,
+        "wape_worst_class": 0.05026414443240796,
+        "months_inside_90": 1
+      },
+      "profit_kb": {
+        "wape": 0.941395059372327,
+        "wape_worst_class": 1.457762491783034,
+        "months_inside_90": 1
+      },
+      "revenue_class_month": {
+        "wape": 0.035682222907100825,
+        "wape_worst_class": 0.0709250500186964,
+        "months_inside_90": 1
+      },
+      "profit_class_month": {
+        "wape": 0.933648172612729,
+        "wape_worst_class": 1.4650548929860299,
+        "months_inside_90": 0
+      },
+      "profit_known_costs": {
+        "wape": 0.9497349592695495,
+        "months_inside_90": 0
+      }
+    },
+    {
+      "run_id": "S-1-92bad0d5",
+      "revenue_kb": {
+        "wape": 0.03176128687477087,
+        "wape_worst_class": 0.07755270736597045,
+        "months_inside_90": 9
+      },
+      "profit_kb": {
+        "wape": 0.8069215992657677,
+        "wape_worst_class": 1.3667377864927122,
+        "months_inside_90": 5
+      },
+      "revenue_class_month": {
+        "wape": 0.03548275805523652,
+        "wape_worst_class": 0.07402345706669008,
+        "months_inside_90": 6
+      },
+      "profit_class_month": {
+        "wape": 0.7592215209268116,
+        "wape_worst_class": 1.4616266288502735,
+        "months_inside_90": 5
+      },
+      "profit_known_costs": {
+        "wape": 0.7065454413932268,
+        "months_inside_90": 4
+      }
+    },
+    {
+      "run_id": "S-2-92bad0d5",
+      "revenue_kb": {
+        "wape": 0.03690315490476493,
+        "wape_worst_class": 0.08716260193623497,
+        "months_inside_90": 5
+      },
+      "profit_kb": {
+        "wape": 0.6876803834808426,
+        "wape_worst_class": 1.1716087696039548,
+        "months_inside_90": 3
+      },
+      "revenue_class_month": {
+        "wape": 0.0362420661493047,
+        "wape_worst_class": 0.08159388083787561,
+        "months_inside_90": 5
+      },
+      "profit_class_month": {
+        "wape": 0.698342452627599,
+        "wape_worst_class": 1.1719967774938405,
+        "months_inside_90": 3
+      },
+      "profit_known_costs": {
+        "wape": 0.5658858756911842,
+        "months_inside_90": 5
+      }
+    },
+    {
+      "run_id": "S-3-92bad0d5",
+      "revenue_kb": {
+        "wape": 0.03664235702876758,
+        "wape_worst_class": 0.06810908201718244,
+        "months_inside_90": 7
+      },
+      "profit_kb": {
+        "wape": 0.6498244057224117,
+        "wape_worst_class": 1.4340166251190236,
+        "months_inside_90": 5
+      },
+      "revenue_class_month": {
+        "wape": 0.04029459606261065,
+        "wape_worst_class": 0.07591780253477719,
+        "months_inside_90": 6
+      },
+      "profit_class_month": {
+        "wape": 0.621689395696076,
+        "wape_worst_class": 1.407435343470662,
+        "months_inside_90": 5
+      },
+      "profit_known_costs": {
+        "wape": 0.5941516221665125,
+        "months_inside_90": 5
+      }
+    },
+    {
+      "run_id": "S-4-92bad0d5",
+      "revenue_kb": {
+        "wape": 0.028282931621616478,
+        "wape_worst_class": 0.07939118503495257,
+        "months_inside_90": 7
+      },
+      "profit_kb": {
+        "wape": 0.7881831982373151,
+        "wape_worst_class": 1.0815289232879555,
+        "months_inside_90": 4
+      },
+      "revenue_class_month": {
+        "wape": 0.030857563919467854,
+        "wape_worst_class": 0.08081116334142639,
+        "months_inside_90": 7
+      },
+      "profit_class_month": {
+        "wape": 0.7701565726159778,
+        "wape_worst_class": 1.1538159700321744,
+        "months_inside_90": 4
+      },
+      "profit_known_costs": {
+        "wape": 0.6740996459354353,
+        "months_inside_90": 4
+      }
+    }
+  ],
+  "months": 72,
+  "months_expected_90": 64.8,
+  "months_inside_90": {
+    "revenue": 32,
+    "profit": 22
+  },
+  "run_at": "2026-12-26T13:27:33+00:00",
+  "command": "uv run python experiments/e4_backtest.py --db data/gold/analytic.duckdb data/gold/analytic_M.duckdb data/tmp/whatif/S-1.duckdb data/tmp/whatif/S-2.duckdb data/tmp/whatif/S-3.duckdb data/tmp/whatif/S-4.duckdb",
+  "git_commit": "01a364ab5da240851fbf0b3149cc0ecde014c916",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "duckdb": "2.0.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cpus": 16
+  }
+}

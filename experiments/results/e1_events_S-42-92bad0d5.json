@@ -533,9 +533,9 @@
       "quarantined": 7278
     }
   },
-  "run_at": "2026-12-24T23:39:30+00:00",
+  "run_at": "2026-12-26T13:37:14+00:00",
   "command": "uv run python experiments/e1_events.py --tier S --seed 42",
-  "git_commit": "8adf956985711db1a6fe03fc545707bf4447b9bc",
+  "git_commit": "9dff3016ae198c39f062fa860fdafb7293edb565",
   "git_dirty": false,
   "environment": {
     "python": "3.12.10",

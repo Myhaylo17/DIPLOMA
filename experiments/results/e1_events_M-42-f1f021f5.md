@@ -1,6 +1,6 @@
 # E1: planted events, M-42-f1f021f5 (Synthetic, calibrated)
 
-Run at 2026-12-24T23:39:45+00:00, commit `8adf956`: `uv run python experiments/e1_events.py --tier M --seed 42 --db data/gold/analytic_M.duckdb`.
+Run at 2026-12-26T13:37:32+00:00, commit `9dff301`: `uv run python experiments/e1_events.py --tier M --seed 42 --db data/gold/analytic_M.duckdb`.
 
 Target of KB §4.4: error of at most 1 to 2 % of |dV|. Met by 1 of 6 events (G1); relative to the planted effect 2 of 6 are within 2 %.
 

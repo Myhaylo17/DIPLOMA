@@ -1,14 +1,14 @@
 # E3: methods on random scenarios
 
-Run at 2026-12-24T23:41:19+00:00, commit `8adf956`: `uv run python experiments/e3_methods.py --db data/gold/analytic.duckdb data/gold/analytic_M.duckdb`.
+Run at 2026-12-26T13:37:06+00:00, commit `9dff301`: `uv run python experiments/e3_methods.py --db data/gold/analytic.duckdb data/gold/analytic_M.duckdb`.
 
 | Method | max rel. residual | median rel. residual | share <= 1e-9 | share <= 1e-12 | max 24-order spread | median us/call | entry/exit share (zeros, median) |
 |---|---|---|---|---|---|---|---|
-| lmdi | 1.51e-15 | 8.28e-17 | 1.0000 | 1.0000 | 2.49e-15 | 53 | 77.90% |
-| lmdi_delta | 1.51e-15 | 8.66e-17 | 1.0000 | 1.0000 | 2.49e-15 | 73 | 0.00% |
+| lmdi | 1.51e-15 | 8.28e-17 | 1.0000 | 1.0000 | 2.49e-15 | 52 | 77.90% |
+| lmdi_delta | 1.51e-15 | 8.66e-17 | 1.0000 | 1.0000 | 2.49e-15 | 72 | 0.00% |
 | laspeyres | 1.19e+03 | 3.04e-02 | 0.0006 | 0.0006 | 2.38e-13 | 24 | 0.00% |
-| paasche | 7.88e+03 | 3.12e-02 | 0.0006 | 0.0006 | 1.18e-12 | 24 | 0.00% |
-| shapley | 2.96e-13 | 5.44e-17 | 1.0000 | 1.0000 | 5.91e-13 | 105 | 0.00% |
+| paasche | 7.88e+03 | 3.12e-02 | 0.0006 | 0.0006 | 1.18e-12 | 23 | 0.00% |
+| shapley | 2.96e-13 | 5.44e-17 | 1.0000 | 1.0000 | 5.91e-13 | 106 | 0.00% |
 | sequential | 6.48e-14 | 5.10e-17 | 1.0000 | 1.0000 | 7.88e+03 | 23 | 0.00% |
 
 Agreement with exact Shapley on scenarios without zeros: largest difference of a factor total, relative to the scale.

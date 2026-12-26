@@ -28,6 +28,12 @@
       "profit_known_costs": {
         "wape": 0.7108192550863798,
         "months_inside_90": 7
+      },
+      "revenue_last_year": {
+        "wape": 0.0532933288731477
+      },
+      "profit_last_year": {
+        "wape": 1.0459943080810565
       }
     },
     {
@@ -55,6 +61,12 @@
       "profit_known_costs": {
         "wape": 0.9497349592695495,
         "months_inside_90": 0
+      },
+      "revenue_last_year": {
+        "wape": 0.03820196968378262
+      },
+      "profit_last_year": {
+        "wape": 1.208873930764813
       }
     },
     {
@@ -82,6 +94,12 @@
       "profit_known_costs": {
         "wape": 0.7065454413932268,
         "months_inside_90": 4
+      },
+      "revenue_last_year": {
+        "wape": 0.04200453696727748
+      },
+      "profit_last_year": {
+        "wape": 1.1280035345222252
       }
     },
     {
@@ -109,6 +127,12 @@
       "profit_known_costs": {
         "wape": 0.5658858756911842,
         "months_inside_90": 5
+      },
+      "revenue_last_year": {
+        "wape": 0.04527864767611372
+      },
+      "profit_last_year": {
+        "wape": 1.0048507300330443
       }
     },
     {
@@ -136,6 +160,12 @@
       "profit_known_costs": {
         "wape": 0.5941516221665125,
         "months_inside_90": 5
+      },
+      "revenue_last_year": {
+        "wape": 0.05134537346776259
+      },
+      "profit_last_year": {
+        "wape": 0.8982321118899338
       }
     },
     {
@@ -163,6 +193,12 @@
       "profit_known_costs": {
         "wape": 0.6740996459354353,
         "months_inside_90": 4
+      },
+      "revenue_last_year": {
+        "wape": 0.04316664392100988
+      },
+      "profit_last_year": {
+        "wape": 1.2027109178476154
       }
     }
   ],
@@ -172,9 +208,9 @@
     "revenue": 32,
     "profit": 22
   },
-  "run_at": "2026-12-24T23:41:30+00:00",
+  "run_at": "2026-12-26T13:37:40+00:00",
   "command": "uv run python experiments/e4_backtest.py --db data/gold/analytic.duckdb data/gold/analytic_M.duckdb data/tmp/whatif/S-1.duckdb data/tmp/whatif/S-2.duckdb data/tmp/whatif/S-3.duckdb data/tmp/whatif/S-4.duckdb",
-  "git_commit": "8adf956985711db1a6fe03fc545707bf4447b9bc",
+  "git_commit": "9dff3016ae198c39f062fa860fdafb7293edb565",
   "git_dirty": false,
   "environment": {
     "python": "3.12.10",

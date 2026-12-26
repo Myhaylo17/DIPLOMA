@@ -600,9 +600,9 @@
       "quarantined": 179391
     }
   },
-  "run_at": "2026-12-24T23:39:45+00:00",
+  "run_at": "2026-12-26T13:37:32+00:00",
   "command": "uv run python experiments/e1_events.py --tier M --seed 42 --db data/gold/analytic_M.duckdb",
-  "git_commit": "8adf956985711db1a6fe03fc545707bf4447b9bc",
+  "git_commit": "9dff3016ae198c39f062fa860fdafb7293edb565",
   "git_dirty": false,
   "environment": {
     "python": "3.12.10",

@@ -1,6 +1,6 @@
 # E1: planted events, S-42-92bad0d5 (Synthetic, calibrated)
 
-Run at 2026-12-24T23:39:30+00:00, commit `8adf956`: `uv run python experiments/e1_events.py --tier S --seed 42`.
+Run at 2026-12-26T13:37:14+00:00, commit `9dff301`: `uv run python experiments/e1_events.py --tier S --seed 42`.
 
 Target of KB §4.4: error of at most 1 to 2 % of |dV|. Met by 2 of 6 events (G1, G4); relative to the planted effect 1 of 6 are within 2 %.
 

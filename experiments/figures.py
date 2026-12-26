@@ -36,6 +36,7 @@ SYNTHETIC = "Synthetic (calibrated)"
 # Two series at most per plot, always in this order; the pair is safe for colour-blind readers.
 FIRST, SECOND = "#257de0", "#f47230"
 TIER_COLORS = {"S": "#84b9f3", "M": "#257de0", "L": "#0e3d7e"}  # ordered: one hue, light to dark
+NEUTRAL = "#b0b0b0"  # a reference next to them, not a series of its own
 INK, MUTED, GRID = "#191919", "#666666", "#e4e4e4"
 
 STYLE: dict[str, Any] = {
@@ -91,7 +92,7 @@ def reference(ax: Axes, value: float, label: str) -> None:
 def pairs_of_bars(
     ax: Axes, names: list[str], series: list[tuple[str, str, list[float]]], fmt: str
 ) -> None:
-    """Horizontal bars, one or two per name, with the value at the end of each."""
+    """Horizontal bars, up to three per name, with the value at the end of each."""
     height = min(0.8 / len(series), 0.5)
     for i, (label, color, values) in enumerate(series):
         at = [y + (i - (len(series) - 1) / 2) * height for y in range(len(names))]
@@ -193,26 +194,22 @@ def e4_wape(results: Path) -> Figure:
     """Forecast error of 12 held-out months on every data set."""
     report = read("e4_summary", results)
     names = [r["run_id"].rsplit("-", 1)[0] for r in report["runs"]]
-    fig, axes = plt.subplots(1, 2, figsize=(9, 4), layout="constrained", sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(9, 5), layout="constrained", sharey=True)
     for ax, metric in ((axes[0], "revenue"), (axes[1], "profit")):
         series = [
             (label, color, [r[f"{metric}_{model}"]["wape"] * 100 for r in report["runs"]])
             for label, color, model in (
                 ("Model of the KB", FIRST, "kb"),
                 ("Class x month effects", SECOND, "class_month"),
+                ("Last year repeated, no model", NEUTRAL, "last_year"),
             )
         ]
         pairs_of_bars(ax, names, series, "{:.1f}")
-        repeated = [r[f"{metric}_last_year"]["wape"] * 100 for r in report["runs"]]
-        ax.vlines(
-            repeated, [y - 0.4 for y in range(len(names))], [y + 0.4 for y in range(len(names))],
-            color=INK, linewidth=2, label="Last year repeated, no model",
-        )  # fmt: skip
         ax.set_title(metric.capitalize(), pad=16)
         ax.set_xlabel("WAPE, %")
         reference(ax, report["target_wape"] * 100, "target 15 %")
     fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper right", ncols=3)
-    title = "E4: error of the What-If forecast for 2025"
+    title = "E4: forecast error for 2025"
     return finish(fig, title, SYNTHETIC, ["e4_summary"])
 
 
