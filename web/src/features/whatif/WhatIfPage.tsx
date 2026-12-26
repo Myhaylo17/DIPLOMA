@@ -17,6 +17,7 @@ import { dimensionLabel, metricLabel, useApp, valueLabel, valueWithId } from "@/
 import { encodeLevers, type Levers, parseLevers } from "@/state/urlState";
 import { fanOption } from "./charts";
 import { Extrapolated } from "./Extrapolated";
+import { GoalSeekPanel } from "./GoalSeekPanel";
 import { describeLevers, EVERYTHING, keyLabel, LeverPanel } from "./LeverPanel";
 import { outcomesOf, ResultCards } from "./ResultCards";
 import { elasticityDimension, RobustnessPanel } from "./RobustnessPanel";
@@ -217,9 +218,10 @@ interface ResultsProps {
   moved: boolean;
   draft: Levers;
   onMove: (lever: string, key: string, value: number) => void;
+  onSet: (levers: Levers) => void;
 }
 
-function Results({ data, moved, draft, onMove }: ResultsProps) {
+function Results({ data, moved, draft, onMove, onSet }: ResultsProps) {
   const { meta } = useApp();
   const outcomes = outcomesOf(data);
   const [picked, setPicked] = useState<OutcomeId | null>(null);
@@ -260,6 +262,7 @@ function Results({ data, moved, draft, onMove }: ResultsProps) {
         step={meta.whatif?.tornado_step ?? 0}
         reaction={reaction(data)}
       />
+      <GoalSeekPanel data={data} draft={draft} onApply={onSet} />
       <SurfacePanel data={data} outcome={selected} draft={draft} onMove={onMove} />
       {data.use_elasticity && <ElasticityPanel data={data} />}
       <section className="rounded-card border border-line bg-surface px-4 py-3 text-sm">
@@ -282,7 +285,7 @@ function Results({ data, moved, draft, onMove }: ResultsProps) {
 
 export function WhatIfPage() {
   const { url } = useApp();
-  const { draft, applied, move, reset, pending } = useLeverDraft();
+  const { draft, applied, move, reset, set, pending } = useLeverDraft();
   const useElasticity = url.get("elasticity") !== "0";
   const levers = useMemo(() => parseLevers(applied), [applied]);
   const request = { filters: url.filters ?? {}, levers, use_elasticity: useElasticity };
@@ -322,6 +325,7 @@ export function WhatIfPage() {
                 moved={encodeLevers(d.request.levers ?? {}) !== undefined}
                 draft={draft}
                 onMove={move}
+                onSet={set}
               />
             )}
           </QueryState>

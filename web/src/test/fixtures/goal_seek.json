@@ -1,0 +1,537 @@
+{
+  "solved": {
+    "request": {
+      "lever": "price",
+      "key": "ECON",
+      "target_delta_pct": 0.005
+    },
+    "response": {
+      "status": "solved",
+      "reason": null,
+      "message": "This value of 'Price Δ' of ECON gives the wanted change of revenue.",
+      "profile": "car_rental",
+      "data_version": "cc6e01ce63bbe38a",
+      "metric": "revenue",
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "kind": "price",
+      "key": "ECON",
+      "use_elasticity": true,
+      "target": {
+        "value": 2464209.8125,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=target"
+      },
+      "baseline": {
+        "value": 492841962.5,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=baseline"
+      },
+      "value": {
+        "value": -0.05801585182984475,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=value"
+      },
+      "achieved": {
+        "value": 2464209.8124999963,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=achieved"
+      },
+      "levers": {
+        "price": {
+          "ECON": -0.05801585182984475
+        }
+      },
+      "value_on_step": {
+        "value": -0.06,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=value_on_step"
+      },
+      "achieved_on_step": {
+        "value": 2549786.6460828385,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=achieved_on_step"
+      },
+      "levers_on_step": {
+        "price": {
+          "ECON": -0.06
+        }
+      },
+      "range_low": {
+        "value": -0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=range_low"
+      },
+      "range_high": {
+        "value": 0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=range_high"
+      },
+      "observed_low": {
+        "value": -0.06694103133897925,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=observed_low"
+      },
+      "observed_high": {
+        "value": 0.11466234970182354,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=observed_high"
+      },
+      "extrapolation": false,
+      "capped": true,
+      "cells_capped": {
+        "value": 1,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=cells_capped"
+      },
+      "cells": {
+        "value": 108,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=cells"
+      },
+      "u_cap": {
+        "value": 0.92,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=u_cap"
+      },
+      "reachable_low": null,
+      "reachable_low_at": null,
+      "reachable_high": null,
+      "reachable_high_at": null,
+      "notices": []
+    }
+  },
+  "extrapolated": {
+    "request": {
+      "lever": "price",
+      "key": "ECON",
+      "target_delta_pct": 0.01
+    },
+    "response": {
+      "status": "solved",
+      "reason": null,
+      "message": "This value of 'Price Δ' of ECON gives the wanted change of revenue.",
+      "profile": "car_rental",
+      "data_version": "cc6e01ce63bbe38a",
+      "metric": "revenue",
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "kind": "price",
+      "key": "ECON",
+      "use_elasticity": true,
+      "target": {
+        "value": 4928419.625,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=target"
+      },
+      "baseline": {
+        "value": 492841962.5,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=baseline"
+      },
+      "value": {
+        "value": -0.11714852389940383,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=value"
+      },
+      "achieved": {
+        "value": 4928419.625000009,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=achieved"
+      },
+      "levers": {
+        "price": {
+          "ECON": -0.11714852389940383
+        }
+      },
+      "value_on_step": {
+        "value": -0.12,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=value_on_step"
+      },
+      "achieved_on_step": {
+        "value": 5035963.99362979,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=achieved_on_step"
+      },
+      "levers_on_step": {
+        "price": {
+          "ECON": -0.12
+        }
+      },
+      "range_low": {
+        "value": -0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=range_low"
+      },
+      "range_high": {
+        "value": 0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=range_high"
+      },
+      "observed_low": {
+        "value": -0.06694103133897925,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=observed_low"
+      },
+      "observed_high": {
+        "value": 0.11466234970182354,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=observed_high"
+      },
+      "extrapolation": true,
+      "capped": true,
+      "cells_capped": {
+        "value": 7,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=cells_capped"
+      },
+      "cells": {
+        "value": 108,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=cells"
+      },
+      "u_cap": {
+        "value": 0.92,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.01:x=price@ECON:n=u_cap"
+      },
+      "reachable_low": null,
+      "reachable_low_at": null,
+      "reachable_high": null,
+      "reachable_high_at": null,
+      "notices": [
+        {
+          "code": "extrapolation_risk",
+          "message": "The price change is outside the price changes the model was estimated on.",
+          "context": {
+            "levers": ["price:ECON"]
+          }
+        }
+      ]
+    }
+  },
+  "unreachable": {
+    "request": {
+      "lever": "price",
+      "key": "ECON",
+      "target_delta_pct": 0.5
+    },
+    "response": {
+      "status": "unreachable",
+      "reason": null,
+      "message": "No value of 'Price Δ' of ECON within its limits gives this change of revenue.",
+      "profile": "car_rental",
+      "data_version": "cc6e01ce63bbe38a",
+      "metric": "revenue",
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "kind": "price",
+      "key": "ECON",
+      "use_elasticity": true,
+      "target": {
+        "value": 246420981.25,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=target"
+      },
+      "baseline": {
+        "value": 492841962.5,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=baseline"
+      },
+      "value": null,
+      "achieved": null,
+      "levers": null,
+      "value_on_step": null,
+      "achieved_on_step": null,
+      "levers_on_step": null,
+      "range_low": {
+        "value": -0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=range_low"
+      },
+      "range_high": {
+        "value": 0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=range_high"
+      },
+      "observed_low": {
+        "value": -0.06694103133897925,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=observed_low"
+      },
+      "observed_high": {
+        "value": 0.11466234970182354,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=observed_high"
+      },
+      "extrapolation": false,
+      "capped": false,
+      "cells_capped": null,
+      "cells": null,
+      "u_cap": {
+        "value": 0.92,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=u_cap"
+      },
+      "reachable_low": {
+        "value": -10044750.385374151,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=reachable_low"
+      },
+      "reachable_low_at": {
+        "value": 0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=reachable_low_at"
+      },
+      "reachable_high": {
+        "value": 6893370.232760748,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=reachable_high"
+      },
+      "reachable_high_at": {
+        "value": -0.20229338121846066,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.5:x=price@ECON:n=reachable_high_at"
+      },
+      "notices": []
+    }
+  },
+  "unmeasured": {
+    "request": {
+      "lever": "price",
+      "key": "SUV",
+      "target_delta_pct": 0.005
+    },
+    "response": {
+      "status": "refused",
+      "reason": "reaction_not_measured",
+      "message": "The data do not show how demand of SUV reacts to price, so no value of 'Price Δ' of SUV can be recommended.",
+      "profile": "car_rental",
+      "data_version": "cc6e01ce63bbe38a",
+      "metric": "revenue",
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "kind": "price",
+      "key": "SUV",
+      "use_elasticity": true,
+      "target": {
+        "value": 2464209.8125,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@SUV:n=target"
+      },
+      "baseline": {
+        "value": 492841962.5,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@SUV:n=baseline"
+      },
+      "value": null,
+      "achieved": null,
+      "levers": null,
+      "value_on_step": null,
+      "achieved_on_step": null,
+      "levers_on_step": null,
+      "range_low": {
+        "value": -0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@SUV:n=range_low"
+      },
+      "range_high": {
+        "value": 0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@SUV:n=range_high"
+      },
+      "observed_low": {
+        "value": -0.09470449939539932,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@SUV:n=observed_low"
+      },
+      "observed_high": {
+        "value": 0.10717302546371392,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@SUV:n=observed_high"
+      },
+      "extrapolation": false,
+      "capped": false,
+      "cells_capped": null,
+      "cells": null,
+      "u_cap": {
+        "value": 0.92,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@SUV:n=u_cap"
+      },
+      "reachable_low": null,
+      "reachable_low_at": null,
+      "reachable_high": null,
+      "reachable_high_at": null,
+      "notices": []
+    }
+  },
+  "unsupported": {
+    "request": {
+      "lever": "price",
+      "key": "ECON",
+      "target_delta_pct": 0.005,
+      "metric": "profit"
+    },
+    "response": {
+      "status": "refused",
+      "reason": "metric_unsupported",
+      "message": "A target can be set for revenue only: the forecast of 'Profit' is too inaccurate to search for a lever value with it (experiment E4).",
+      "profile": "car_rental",
+      "data_version": "cc6e01ce63bbe38a",
+      "metric": "profit",
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "kind": "price",
+      "key": "ECON",
+      "use_elasticity": true,
+      "target": null,
+      "baseline": null,
+      "value": null,
+      "achieved": null,
+      "levers": null,
+      "value_on_step": null,
+      "achieved_on_step": null,
+      "levers_on_step": null,
+      "range_low": {
+        "value": -0.3,
+        "explain_key": "goal:m=profit:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=range_low"
+      },
+      "range_high": {
+        "value": 0.3,
+        "explain_key": "goal:m=profit:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=range_high"
+      },
+      "observed_low": {
+        "value": -0.06694103133897925,
+        "explain_key": "goal:m=profit:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=observed_low"
+      },
+      "observed_high": {
+        "value": 0.11466234970182354,
+        "explain_key": "goal:m=profit:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=observed_high"
+      },
+      "extrapolation": false,
+      "capped": false,
+      "cells_capped": null,
+      "cells": null,
+      "u_cap": {
+        "value": 0.92,
+        "explain_key": "goal:m=profit:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=price@ECON:n=u_cap"
+      },
+      "reachable_low": null,
+      "reachable_low_at": null,
+      "reachable_high": null,
+      "reachable_high_at": null,
+      "notices": []
+    }
+  },
+  "elasticity_off": {
+    "request": {
+      "lever": "price",
+      "key": "ECON",
+      "target_delta_pct": 0.01,
+      "use_elasticity": false
+    },
+    "response": {
+      "status": "solved",
+      "reason": null,
+      "message": "This value of 'Price Δ' of ECON gives the wanted change of revenue.",
+      "profile": "car_rental",
+      "data_version": "cc6e01ce63bbe38a",
+      "metric": "revenue",
+      "lever": "price",
+      "lever_label": "Price Δ",
+      "kind": "price",
+      "key": "ECON",
+      "use_elasticity": false,
+      "target": {
+        "value": 4928419.625,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=target"
+      },
+      "baseline": {
+        "value": 492841962.5,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=baseline"
+      },
+      "value": {
+        "value": 0.06125715218838967,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=value"
+      },
+      "achieved": {
+        "value": 4928419.624999999,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=achieved"
+      },
+      "levers": {
+        "price": {
+          "ECON": 0.06125715218838967
+        }
+      },
+      "value_on_step": {
+        "value": 0.06,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=value_on_step"
+      },
+      "achieved_on_step": {
+        "value": 4827275.949600004,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=achieved_on_step"
+      },
+      "levers_on_step": {
+        "price": {
+          "ECON": 0.06
+        }
+      },
+      "range_low": {
+        "value": -0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=range_low"
+      },
+      "range_high": {
+        "value": 0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=range_high"
+      },
+      "observed_low": null,
+      "observed_high": null,
+      "extrapolation": false,
+      "capped": false,
+      "cells_capped": {
+        "value": 0,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=cells_capped"
+      },
+      "cells": {
+        "value": 108,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=cells"
+      },
+      "u_cap": {
+        "value": 0.92,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjpmYWxzZSwiZiI6e30sImwiOnt9fQ:t=pct@0.01:x=price@ECON:n=u_cap"
+      },
+      "reachable_low": null,
+      "reachable_low_at": null,
+      "reachable_high": null,
+      "reachable_high_at": null,
+      "notices": [
+        {
+          "code": "elasticity_off",
+          "message": "Demand does not respond to price.",
+          "context": {}
+        }
+      ]
+    }
+  },
+  "no_effect": {
+    "request": {
+      "lever": "costs",
+      "key": "*",
+      "target_delta_pct": 0.005
+    },
+    "response": {
+      "status": "refused",
+      "reason": "lever_no_effect",
+      "message": "'Operating Costs Δ' changes costs only, so it cannot change revenue.",
+      "profile": "car_rental",
+      "data_version": "cc6e01ce63bbe38a",
+      "metric": "revenue",
+      "lever": "costs",
+      "lever_label": "Operating Costs Δ",
+      "kind": "cost",
+      "key": "*",
+      "use_elasticity": true,
+      "target": {
+        "value": 2464209.8125,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=costs@%2A:n=target"
+      },
+      "baseline": {
+        "value": 492841962.5,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=costs@%2A:n=baseline"
+      },
+      "value": null,
+      "achieved": null,
+      "levers": null,
+      "value_on_step": null,
+      "achieved_on_step": null,
+      "levers_on_step": null,
+      "range_low": {
+        "value": -0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=costs@%2A:n=range_low"
+      },
+      "range_high": {
+        "value": 0.3,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=costs@%2A:n=range_high"
+      },
+      "observed_low": null,
+      "observed_high": null,
+      "extrapolation": false,
+      "capped": false,
+      "cells_capped": null,
+      "cells": null,
+      "u_cap": {
+        "value": 0.92,
+        "explain_key": "goal:m=revenue:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6e319:t=pct@0.005:x=costs@%2A:n=u_cap"
+      },
+      "reachable_low": null,
+      "reachable_low_at": null,
+      "reachable_high": null,
+      "reachable_high_at": null,
+      "notices": [
+        {
+          "code": "no_observed_range",
+          "message": "Demand, capacity and cost levers have no observed range: nothing checks how far they can go.",
+          "context": {}
+        }
+      ]
+    }
+  }
+}
