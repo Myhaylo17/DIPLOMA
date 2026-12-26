@@ -1,4 +1,4 @@
-.PHONY: e2e screens e5 e6 setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
+.PHONY: e2e screens e5 e5-table e6 figures experiment-data experiments-all setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -83,12 +83,47 @@ REPEATS ?= 1
 e5:
 	uv run python experiments/e5_scale.py run --tier $(TIER) --seed $(SEED) --repeats $(REPEATS)
 
+e5-table:  ## E5: the last run of each tier side by side
+	uv run python experiments/e5_scale.py table
+
+figures:  ## Draw the figures of E1 to E6 from the stored results
+	uv run python experiments/figures.py
+
 experiments:  ## E1 to E4 and the What-If check on the published tier (E5: make e5, E6: make e6)
 	uv run python experiments/e3_methods.py
 	uv run python experiments/e1_events.py --tier $(TIER) --seed $(SEED)
 	uv run python experiments/e2_pit_audit.py
 	uv run python experiments/e4_backtest.py
 	uv run python experiments/whatif_check.py
+
+# The other five data sets of E1 to E4: M-42 and S-1 to S-4, each with its own database. The
+# published demo is not touched. EXP_ROOT is the data root (another one is good for a trial).
+EXP_ROOT ?= data
+EXP_SEEDS := 1 2 3 4
+EXP_M := $(EXP_ROOT)/gold/analytic_M.duckdb
+EXP_S := $(foreach s,$(EXP_SEEDS),$(EXP_ROOT)/tmp/whatif/S-$(s).duckdb)
+experiment-data: export KPITREE_DATA_DIR := $(EXP_ROOT)
+experiment-data: export KPITREE_APP_STATE_DB := $(EXP_ROOT)/tmp/whatif/app_state.sqlite
+experiment-data:
+	mkdir -p "$(EXP_ROOT)/gold" "$(EXP_ROOT)/tmp/whatif"
+	set -e; for s in $(EXP_SEEDS); do \
+	  uv run kpitree-gen generate --tier S --seed $$s --out "$(EXP_ROOT)" --force --verify; \
+	  KPITREE_ANALYTIC_DB="$(EXP_ROOT)/tmp/whatif/S-$$s.duckdb" \
+	    uv run kpitree-etl run --tier S --seed $$s --mode full --verify; \
+	done
+	uv run kpitree-gen generate --tier M --seed 42 --out "$(EXP_ROOT)" --force --verify
+	KPITREE_ANALYTIC_DB="$(EXP_M)" uv run kpitree-etl run --tier M --seed 42 --mode full --verify
+
+# E1 to E4 as stored: the published S-42 and the five data sets of `make experiment-data`.
+EXP_DEMO := data/gold/analytic.duckdb
+experiments-all:
+	uv run python experiments/e3_methods.py --db $(EXP_DEMO) $(EXP_M)
+	uv run python experiments/e1_events.py --tier S --seed 42
+	uv run python experiments/e1_events.py --tier M --seed 42 --db $(EXP_M)
+	uv run python experiments/e2_pit_audit.py --db $(EXP_DEMO) $(EXP_M)
+	uv run python experiments/e4_backtest.py --db $(EXP_DEMO) $(EXP_M) $(EXP_S)
+	uv run python experiments/whatif_check.py
+	uv run python experiments/figures.py
 
 # API on :8000 and web on :5173 (Ctrl+C stops both).
 run:

@@ -179,3 +179,13 @@ def test_headlines_of_the_stored_experiments_are_the_numbers_of_the_files() -> N
                         assert isinstance(value, dict)
                         value = value[part]
                 assert value == h.value, (run.file, h.path)
+
+
+def test_every_figure_is_drawn_from_the_stored_results_and_repeats(tmp_path: Path) -> None:
+    figures = load("figures")
+    first = figures.draw(EXPERIMENTS / "results", tmp_path / "a")
+    second = figures.draw(EXPERIMENTS / "results", tmp_path / "b")
+    assert {p.suffix for p in first} == {".png", ".svg"}
+    assert {p.stem[:2] for p in first} == {"e1", "e2", "e3", "e4", "e5", "e6"}
+    for a, b in zip(first, second, strict=True):
+        assert a.read_bytes() == b.read_bytes(), a.name
