@@ -128,11 +128,13 @@ class Dimension(_Strict):
     """A segment / filter dimension.
 
     ``value_labels`` gives values a display name. Data, filters and links keep the value itself,
-    so a value without a name is shown as it is.
+    so a value without a name is shown as it is. ``kind`` tells units of the organization (who
+    answers for a result) from categories of what is sold.
     """
 
     column: Identifier
     label: str
+    kind: Literal["organizational", "category"] = "category"
     value_labels: dict[str, Annotated[str, StringConstraints(min_length=1, max_length=60)]] = {}
 
     @model_validator(mode="after")

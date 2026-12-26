@@ -35,6 +35,8 @@ from kpitree.metrics.sql import (
 )
 
 Segment = tuple[str, ...]
+#: Measure id to its value per segment, in the order of the segments.
+SegmentMeasures = Mapping[str, Sequence[Decimal]]
 
 
 @dataclass(frozen=True)
@@ -71,6 +73,8 @@ class DecompositionResult:
         result: Signed decomposition (a product metric has one component).
         notices: Warnings such as ``period_length_mismatch``.
         queries: Executed queries, printable for the Explain drawer.
+        measures: What was read for the base and the comparison period (empty when the
+            decomposition was not made from a table).
     """
 
     profile: str
@@ -82,6 +86,7 @@ class DecompositionResult:
     result: CompositeDecomposition
     notices: tuple[Notice, ...]
     queries: tuple[Query, ...]
+    measures: tuple[SegmentMeasures, SegmentMeasures] = field(default=({}, {}), repr=False)
 
     def by_dimension(self, dimension: str) -> dict[str, dict[str, float]]:
         """Effects summed by one dimension's values (additivity of LMDI over segments).
@@ -178,4 +183,5 @@ def decompose(
         result=combine(request.metric, components),
         notices=tuple(notices),
         queries=(cov, query),
+        measures=(m0, m1),
     )
