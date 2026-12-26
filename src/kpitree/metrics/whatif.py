@@ -226,7 +226,11 @@ class FanMonth:
 
 @dataclass(frozen=True)
 class TornadoBar:
-    """Effect of one lever value at -step and +step, others at baseline (point estimate)."""
+    """Effect of one lever value at -step and +step, others at baseline (point estimate).
+
+    ``notice`` names the groups whose reaction to the price the data do not show, if the bar rests
+    on any of them.
+    """
 
     lever: str
     key: str
@@ -237,6 +241,12 @@ class TornadoBar:
     profit_low: float | None
     profit_high: float | None
     rank: int
+    notice: str | None = None
+
+    @property
+    def unmeasured(self) -> bool:
+        """Whether the size of the bar rests on a reaction to the price that is not measured."""
+        return self.notice is not None
 
 
 @dataclass(frozen=True)
@@ -481,11 +491,32 @@ def _fan(
     return tuple(out)
 
 
+def _price_bar_notice(
+    catalog: Catalog, w: WhatIf, base: Baseline, fit: ElasticityFit, mask: np.ndarray
+) -> str | None:
+    """What to say about a price bar that moves the segments of ``mask``, if anything.
+
+    Groups without rentals in the baseline do not count: the bar has no effect there.
+    """
+    rented = base.rented.sum(axis=1) > 0
+    moved = {fit.groups[g] for g in np.unique(base.group[mask & rented])}
+    unknown = sorted(moved & unmeasured_groups(fit))
+    if not unknown:
+        return None
+    dimension = catalog.profile.dimensions[w.elasticity.group_by]
+    names = ", ".join(dimension.value_text(g) for g in unknown)
+    return (
+        f"{dimension.label} {names}: the bar is a point estimate, because the data do not show how "
+        "demand reacts to the price."
+    )
+
+
 def _tornado(
     catalog: Catalog,
     w: WhatIf,
     base: Baseline,
     model: Model,
+    fit: ElasticityFit,
     segments: Sequence[Segment],
     use_elasticity: bool,
 ) -> tuple[TornadoBar, ...]:
@@ -507,12 +538,17 @@ def _tornado(
                 arrays[lever.kind][mask] = sign * step
                 lev = Levers(*(arrays[k] for k in _KINDS))
                 effects.append(point_delta(base, lev, model, use_elasticity=use_elasticity))
-            raw.append((lid, key, effects[0], effects[1]))
+            notice = (
+                _price_bar_notice(catalog, w, base, fit, mask)
+                if lever.kind == "price" and use_elasticity
+                else None
+            )
+            raw.append((lid, key, effects[0], effects[1], notice))
 
     def spread(
-        item: tuple[str, str, tuple[float, float | None], tuple[float, float | None]],
+        item: tuple[str, str, tuple[float, float | None], tuple[float, float | None], str | None],
     ) -> float:
-        _, _, lo, hi = item
+        _, _, lo, hi, _ = item
         if lo[1] is not None and hi[1] is not None:
             return abs(hi[1] - lo[1])
         return abs(hi[0] - lo[0])
@@ -529,8 +565,9 @@ def _tornado(
             profit_low=lo[1],
             profit_high=hi[1],
             rank=r + 1,
+            notice=notice,
         )
-        for r, (lid, key, lo, hi) in enumerate(ranked)
+        for r, (lid, key, lo, hi, notice) in enumerate(ranked)
     )
 
 
@@ -818,7 +855,7 @@ def simulate_scenario(
         profit=profit,
         fan_revenue=_fan(months, horizon, sim.revenue, base.revenue.sum(axis=0)),
         fan_profit=fan_profit,
-        tornado=_tornado(catalog, w, base, p.model, segments, request.use_elasticity),
+        tornado=_tornado(catalog, w, base, p.model, model.fit, segments, request.use_elasticity),
         extrapolation=checks,
         robustness=robust,
         unmeasured=unmeasured_of(robust),

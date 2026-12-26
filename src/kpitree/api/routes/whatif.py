@@ -115,7 +115,12 @@ class FanOut(BaseModel):
 
 
 class TornadoOut(BaseModel):
-    """Effect of one lever value at -step and +step, others at baseline (A-024)."""
+    """Effect of one lever value at -step and +step, others at baseline (A-024).
+
+    ``unmeasured`` marks a price bar whose size rests on a reaction the data do not show;
+    ``notice`` then says so and names the groups. A result saved before these fields has the
+    defaults, which do not mean "measured".
+    """
 
     rank: int
     lever: str
@@ -125,6 +130,8 @@ class TornadoOut(BaseModel):
     revenue_high: Num
     profit_low: Num | None
     profit_high: Num | None
+    unmeasured: bool = False
+    notice: str | None = None
 
 
 class ExtrapolationOut(BaseModel):
@@ -378,6 +385,8 @@ def build_whatif(ctx: Ctx, res: WhatIfResult, keys: KeyMaker) -> WhatIfResponse:
                 revenue_high=keys.num(t.revenue_high, f"tornado.{i}.revenue_high"),
                 profit_low=keys.opt(t.profit_low, f"tornado.{i}.profit_low"),
                 profit_high=keys.opt(t.profit_high, f"tornado.{i}.profit_high"),
+                unmeasured=t.unmeasured,
+                notice=t.notice,
             )
             for i, t in enumerate(res.tornado)
         ],
