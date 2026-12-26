@@ -4,6 +4,10 @@ A profile with an ``ingest`` section is loaded by :mod:`kpitree.etl.flat`: one C
 per booking (start date, number of units, price per unit, cancellation flag). No domain name is
 known here; columns, segments and rules all come from the profile YAML (ADR-0019).
 
+The profile refers to a source column by its normalized header (:mod:`kpitree.etl.headers`) or by
+a name of its own from ``column_mapping``. A name of :data:`INTERNAL_NAMES` always means the
+loader's own column: a source column with such a header is called ``<name>_src``.
+
 Like the other contracts this module only declares types and never touches storage (ADR-0010).
 """
 
@@ -24,12 +28,53 @@ from kpitree.contracts.pipeline import (
     DqRule,
 )
 from kpitree.contracts.schemas import DATE, MONEY, TableSpec, make_spec
+from kpitree.contracts.schemas import Field as TableField
 
 Column = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=63)]
 # Fields the adapter derives from the source columns; rules may test them by these names.
 DERIVED_FIELDS: Final[tuple[str, ...]] = ("event_date", "units", "unit_price", "cancelled")
+# A header as the file has it; spaces around it do not matter.
+Header = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
+# Ending of a source column whose own name is an internal one.
+SOURCE_SUFFIX: Final = "_src"
 Operator = Literal["is_null", "lt", "le", "eq", "ge", "gt", "outside"]
 SYMBOLS: Final[dict[str, str]] = {"lt": "<", "le": "<=", "eq": "=", "ge": ">=", "gt": ">"}
+
+
+# Columns the loader adds to the source columns and segments of its tables.
+_SEQ: Final[TableField] = (
+    "extract_seq",
+    pa.int64(),
+    False,
+    "Position of the row in the source file (from 1).",
+)
+_BOOKING: Final[list[TableField]] = [
+    ("start_date", DATE, False, "First day of the booking."),
+    ("booked_date", DATE, True, "Start date minus the lead time, if the file has it."),
+    ("units", pa.int64(), False, "Number of units (sum of the unit columns)."),
+    ("unit_price", MONEY, False, "Price of one unit."),
+    ("price_total", MONEY, False, "units x unit_price."),
+    ("cancelled", pa.bool_(), False, "Cancelled bookings earn nothing."),
+]
+_DAY: Final[TableField] = ("date", DATE, False, "Calendar day.")
+_MONTH: Final[TableField] = ("period", DATE, False, "First day of the month.")
+_MEASURES: Final[list[TableField]] = [
+    ("units_sold", pa.int64(), False, "Units of kept bookings on the day."),
+    ("bookings_count", pa.int64(), False, "Kept bookings starting on the day."),
+    ("cancelled_count", pa.int64(), False, "Cancelled bookings starting on the day."),
+    ("revenue", MONEY, False, "units x unit price of kept bookings, spread by day."),
+]
+_ALERT: Final[TableField] = ("rule_code", pa.string(), False, "Alert rule.")
+# Every name the loader uses itself next to source columns or segments. The working names of
+# etl/sql/flat.sql and the lineage columns start with an underscore, which no `Column` can.
+INTERNAL_NAMES: Final[frozenset[str]] = frozenset(DERIVED_FIELDS) | {
+    f[0] for f in [_SEQ, *_BOOKING, _DAY, _MONTH, *_MEASURES, _ALERT]
+}
+
+
+def source_name(name: str) -> str:
+    """Name of the source column ``name``: ``units`` of the file is ``units_src`` here."""
+    return f"{name}{SOURCE_SUFFIX}" if name in INTERNAL_NAMES else name
 
 
 class _Strict(BaseModel):
@@ -141,11 +186,15 @@ class FlatIngest(_Strict):
 
     Value of a kept booking = ``units x unit_price``, spread evenly over its units (one unit per
     day from the start date), so the daily values add up to the booking exactly.
+
+    ``column_mapping`` gives a header a name of the profile's choice (``{name: header}``). Every
+    other header is normalized (:func:`kpitree.etl.headers.normalize`).
     """
 
     kind: Literal["flat_bookings"]
     source_table: Column
     delimiter: Literal[",", ";", "\t", "|"] = ","
+    column_mapping: dict[Column, Header] = {}
     arrival: ArrivalDate
     units: list[Column] = Field(min_length=1)
     unit_price: Column
@@ -159,6 +208,30 @@ class FlatIngest(_Strict):
         codes = [r.code for r in self.rules]
         if len(set(codes)) != len(codes):
             raise ValueError("rule codes must be distinct")
+        return self
+
+    @model_validator(mode="after")
+    def _no_internal_names(self) -> FlatIngest:
+        taken = sorted(INTERNAL_NAMES & {*self.source_columns, *self.column_mapping})
+        if taken:
+            raise ValueError(
+                f"{taken} are names the loader uses itself. A source column with such a header is "
+                f"called {[source_name(n) for n in taken]}; or give it a name in `column_mapping`"
+            )
+        segments = sorted(INTERNAL_NAMES & set(self.dimensions))
+        if segments:
+            raise ValueError(f"dimensions {segments} are names the loader uses itself; rename them")
+        return self
+
+    @model_validator(mode="after")
+    def _mapping(self) -> FlatIngest:
+        unused = sorted(set(self.column_mapping) - set(self.source_columns))
+        if unused:
+            raise ValueError(f"column_mapping: nothing in the ingest section uses {unused}")
+        headers = list(self.column_mapping.values())
+        shared = sorted({h for h in headers if headers.count(h) > 1})
+        if shared:
+            raise ValueError(f"column_mapping: two names for the same header {shared}")
         return self
 
     @property
@@ -234,32 +307,25 @@ def flat_tables(ingest: FlatIngest) -> FlatTables:
         (c, pa.string(), True, "As in the source file (empty, NULL and NA are null).")
         for c in ingest.source_columns
     ]
-    seq = ("extract_seq", pa.int64(), False, "Position of the row in the source file (from 1).")
     dims = [
         (gold, pa.string(), False, f"Segment dimension, source column {column}.")
         for gold, column in ingest.dimensions.items()
     ]
     dim_names = tuple(ingest.dimensions)
-    measures = [
-        ("units_sold", pa.int64(), False, "Units of kept bookings on the day."),
-        ("bookings_count", pa.int64(), False, "Kept bookings starting on the day."),
-        ("cancelled_count", pa.int64(), False, "Cancelled bookings starting on the day."),
-        ("revenue", MONEY, False, "units x unit price of kept bookings, spread by day."),
-    ]
     name = ingest.source_table
     return FlatTables(
         raw=make_spec(
             name,
             "raw",
             "one row per booking in the source file (the columns the pipeline reads)",
-            [seq, *source],
+            [_SEQ, *source],
             ("extract_seq",),
         ),
         bronze=make_spec(
             f"bronze_{name}",
             "bronze",
             "the columns the pipeline reads plus lineage; _row_hash covers the whole row",
-            [seq, *source, *LINEAGE_FIELDS],
+            [_SEQ, *source, *LINEAGE_FIELDS],
             ("extract_seq",),
             volatile=("_ingested_at",),
         ),
@@ -267,30 +333,21 @@ def flat_tables(ingest: FlatIngest) -> FlatTables:
             "silver_bookings",
             "silver",
             "one accepted booking",
-            [
-                seq,
-                *dims,
-                ("start_date", DATE, False, "First day of the booking."),
-                ("booked_date", DATE, True, "Start date minus the lead time, if the file has it."),
-                ("units", pa.int64(), False, "Number of units (sum of the unit columns)."),
-                ("unit_price", MONEY, False, "Price of one unit."),
-                ("price_total", MONEY, False, "units x unit_price."),
-                ("cancelled", pa.bool_(), False, "Cancelled bookings earn nothing."),
-            ],
+            [_SEQ, *dims, *_BOOKING],
             ("extract_seq",),
         ),
         daily=make_spec(
             "gold_kpi_daily",
             "gold",
             "one (day, segment) with units or starting bookings",
-            [("date", DATE, False, "Calendar day."), *dims, *measures],
+            [_DAY, *dims, *_MEASURES],
             ("date", *dim_names),
         ),
         monthly=make_spec(
             "gold_kpi_agg",
             "gold",
             "one (month, segment); complete months only",
-            [("period", DATE, False, "First day of the month."), *dims, *measures],
+            [_MONTH, *dims, *_MEASURES],
             ("period", *dim_names),
         ),
         warnings=_WARNINGS,
@@ -301,7 +358,7 @@ def flat_tables(ingest: FlatIngest) -> FlatTables:
             [
                 ("period", DATE, False, "Month."),
                 *dims,
-                ("rule_code", pa.string(), False, "Alert rule."),
+                _ALERT,
             ],
             ("period", *dim_names, "rule_code"),
         ),

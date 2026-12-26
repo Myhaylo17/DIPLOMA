@@ -11,7 +11,8 @@ months are complete only up to it, and only from the month after the first arriv
 does not hold the stays that began before it (assumption A-043).
 
 SQL is assembled from identifiers of the validated profile (quoted by :func:`ident`); every
-value, including thresholds and texts, is a bound parameter.
+value, including thresholds and texts, is a bound parameter. The headers of the file are turned
+into such names first (:mod:`kpitree.etl.headers`).
 """
 
 from __future__ import annotations
@@ -32,7 +33,7 @@ import pyarrow as pa
 import yaml
 
 from kpitree.common.db import connect, fetch_one, scalar
-from kpitree.common.errors import ConfigError, ContractError, DataQualityError
+from kpitree.common.errors import ConfigError, DataQualityError
 from kpitree.common.hashing import file_sha256
 from kpitree.common.settings import Settings
 from kpitree.common.sql import ident, statement
@@ -44,10 +45,12 @@ from kpitree.contracts.ingest import (
     FlatRule,
     FlatTables,
     flat_tables,
+    source_name,
 )
 from kpitree.contracts.schemas import TableSpec
 from kpitree.etl import batches
 from kpitree.etl.config import EtlConfig
+from kpitree.etl.headers import column_names, read_headers
 from kpitree.etl.io import bind_table, hash_query, reader, select_ordered, write_stream
 from kpitree.etl.publish import archive_outgoing, prune_releases, publish, validate
 from kpitree.quality.contracts import validate_batch
@@ -114,13 +117,17 @@ def _sql(name: str, **parts: str) -> str:
 
 def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Path) -> None:
     """``src_rows``: the file as text, numbered in file order, with a hash of the whole row."""
+    names = column_names(read_headers(source, ingest.delimiter), ingest)
+    _warn_shadowed(names, ingest)
     # The dialect is stated (RFC 4180), never guessed: a guess comes from the start of the file, so
-    # a value quoted later would keep its quotes and become a segment of its own.
+    # a value quoted later would keep its quotes and become a segment of its own. Detection also
+    # fails on a BOM before a quoted header, and takes `#` for a comment (DuckDB 2.0).
     # Not parallel: the row number must be the position in the file.
     relation = con.read_csv(
         source.as_posix(),
         header=True,
-        all_varchar=True,
+        auto_detect=False,
+        columns=dict.fromkeys(names, "VARCHAR"),
         na_values=NULL_TEXTS,
         parallel=False,
         delimiter=ingest.delimiter,
@@ -128,16 +135,21 @@ def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Pat
         escapechar='"',
         skiprows=0,
     )
-    missing = sorted(set(ingest.source_columns) - set(relation.columns))
-    if missing:
-        raise ContractError(
-            "source file lacks columns",
-            file=source.name,
-            missing=missing,
-            delimiter=ingest.delimiter,
-        )
     relation.create_view("src", replace=True)
     con.execute(_sql("src_rows"))
+
+
+def _warn_shadowed(names: list[str], ingest: FlatIngest) -> None:
+    """Say so when a rule tests a derived field and the file has an unread column of that name."""
+    tested = {f for r in ingest.rules if r.when is not None for f in r.when.fields}
+    unread = set(names) - set(ingest.source_columns)
+    for field in DERIVED_FIELDS:
+        if field in tested and source_name(field) in unread:
+            LOG.warning(
+                "rules on %s test the derived field; the source column is %s",
+                field,
+                source_name(field),
+            )
 
 
 def _build_bronze(
@@ -254,7 +266,7 @@ def _build_dq(
     for r in warnings:
         params[f"c_{r.code}"] = r.code
         if r.duplicate:
-            cond = "is_copy" if r.include_cancelled else "is_copy AND NOT cancelled"
+            cond = "_is_copy" if r.include_cancelled else "_is_copy AND NOT cancelled"
         else:
             cond = _condition(r, params)
         parts.append(
@@ -361,7 +373,8 @@ def run_flat(
     """Load ``source`` with the rules of ``profile`` and publish the profile's database.
 
     Raises:
-        ConfigError: unknown profile, or the target database belongs to another data set.
+        ConfigError: unknown profile, two headers for one column, or the target database belongs
+            to another data set.
         ContractError: the file lacks a column or a result violates its contract.
         DataQualityError: nothing is left to publish.
         PublishError: the live database could not be replaced.
