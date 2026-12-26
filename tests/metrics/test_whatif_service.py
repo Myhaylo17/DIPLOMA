@@ -23,6 +23,7 @@ from kpitree.metrics.whatif import (
     WhatIfRequest,
     WhatIfResult,
     fit_model,
+    reaction_unmeasured,
     simulate_scenario,
     unmeasured_of,
     verdict_of,
@@ -499,3 +500,19 @@ def test_unmeasured_is_absent_without_a_price_reaction_to_report(
         run(gold, catalog, model, levers={"fleet": {"*": 0.1}, "costs": {"*": 0.05}}).unmeasured
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("estimate", "se", "expected"),
+    [
+        (-1.0, 0.5, False),
+        (-0.98, 0.5, True),
+        (0.0, 0.0, True),
+        (0.3, 0.1, False),
+        (-0.06, 0.17, True),
+    ],
+)
+def test_a_reaction_is_unmeasured_when_its_interval_contains_zero(
+    estimate: float, se: float, expected: bool
+) -> None:
+    assert reaction_unmeasured(estimate, se) is expected

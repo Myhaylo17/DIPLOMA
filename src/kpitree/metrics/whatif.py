@@ -560,6 +560,23 @@ def _extrapolation(
     return tuple(out)
 
 
+def reaction_unmeasured(estimate: float, se: float) -> bool:
+    """Whether the 95 % interval ``estimate -/+ 1.96 se`` contains 0 (bounds included).
+
+    The data then do not show how demand reacts to the price.
+    """
+    return estimate - Z95 * se <= 0 <= estimate + Z95 * se
+
+
+def unmeasured_groups(fit: ElasticityFit) -> frozenset[str]:
+    """Elasticity groups whose reaction to the price the data do not show."""
+    return frozenset(
+        g
+        for g, est, se in zip(fit.groups, fit.estimate, fit.se, strict=True)
+        if reaction_unmeasured(float(est), float(se))
+    )
+
+
 def verdict_of(estimate: float, se: float, be: BreakEven) -> Verdict:
     """What the 95 % interval of an elasticity says about a price change.
 
@@ -567,9 +584,9 @@ def verdict_of(estimate: float, se: float, be: BreakEven) -> Verdict:
     the break-even is. ``undecided``: a break-even lies inside the interval. ``holds`` and
     ``fails``: the change gains, or loses, at every elasticity of the interval.
     """
-    low, high = estimate - Z95 * se, estimate + Z95 * se
-    if low <= 0 <= high:
+    if reaction_unmeasured(estimate, se):
         return "unmeasured"
+    low, high = estimate - Z95 * se, estimate + Z95 * se
     if any(low <= c <= high for c in be.crossings):
         return "undecided"
     flipped = sum(c < estimate for c in be.crossings) % 2 == 1
