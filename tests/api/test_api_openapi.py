@@ -108,7 +108,7 @@ def test_every_operation_documents_the_error_model_and_has_a_unique_id(api_cfg: 
             assert "422" in op["responses"], (method, path)
             body = op["responses"]["422"]["content"]["application/json"]["schema"]
             assert body["$ref"].endswith("/ErrorResponse"), (method, path)
-    assert len(ids) == len(set(ids)) == 20
+    assert len(ids) == len(set(ids)) == 22
 
 
 def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:

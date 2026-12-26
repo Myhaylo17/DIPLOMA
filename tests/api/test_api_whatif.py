@@ -106,7 +106,7 @@ def test_scenarios_save_list_and_duplicate(
     dup = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
     assert dup.status_code == 409 and dup.json()["code"] == "scenario_name_exists"
     with monkeypatch.context() as patch:  # a taken name costs no simulation
-        patch.setattr("kpitree.api.routes.whatif.run_whatif", None)
+        patch.setattr("kpitree.api.routes.scenarios.run_whatif", None)
         again = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
         assert again.status_code == 409
     with monkeypatch.context() as patch:  # two at once: the unique key decides

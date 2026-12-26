@@ -225,6 +225,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: KB §5 lists read and save only; a stored result must stay the one the user saw. A scenario whose data version differs from the live one is returned with `stale: true`.
 - Date: 2026-12-22
 - Change (2026-12-24): the version names the content, so publishing the same data again keeps scenarios current (ADR-0017, amendment).
+- Change (2026-12-26, human decision): a saved scenario can be renamed (`PATCH /whatif/scenarios/{scenario_id}`) and deleted (`DELETE`). The stored result still cannot change: a rename touches only the name, and the result, data version, creation time and place in the list stay as saved. A deleted scenario is gone for good and its name is free again. Both work within one profile. A name has 1 to 80 characters, no control characters, and spaces around it are dropped; the same rule holds for saving. The file schema is unchanged.
 - Status: open
 
 ## A-031: data version and the Monte Carlo seed

@@ -1,10 +1,9 @@
-"""What-If: ``POST /whatif/simulate`` and ``GET|POST /whatif/scenarios`` (KB §4.3, §5)."""
+"""What-If: ``POST /whatif/simulate`` (KB §4.3, §5)."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from datetime import datetime
 from typing import Any, Literal
 
 import numpy as np
@@ -15,7 +14,6 @@ from kpitree.api.context import Ctx, CtxDep
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num, collect_nums, decode_json, encode_json, finite
-from kpitree.api.scenarios import DuplicateScenarioError, StoredScenario
 from kpitree.api.schemas import NoticeOut, notices_out
 from kpitree.metrics.models import WhatIf
 from kpitree.metrics.sql import Query
@@ -217,36 +215,6 @@ class WhatIfResponse(BaseModel):
     notices: list[NoticeOut]
 
 
-class ScenarioIn(SimulateRequest):
-    """A scenario to save: the request plus a name (unique within the profile)."""
-
-    name: str = Field(min_length=1, max_length=80)
-
-
-class ScenarioOut(BaseModel):
-    """A saved scenario with the result stored at the time of saving.
-
-    ``stale`` is true when other data were published since; the stored result is then the old one.
-    """
-
-    id: str
-    name: str
-    profile: str
-    created_at: datetime
-    data_version: str
-    stale: bool
-    levers: dict[str, dict[str, float]]
-    use_elasticity: bool
-    filters: dict[str, list[str]]
-    result: WhatIfResponse | None
-
-
-class ScenarioList(BaseModel):
-    """Saved scenarios of a profile, oldest first."""
-
-    scenarios: list[ScenarioOut]
-
-
 # ---- keys and the service --------------------------------------------------------------------
 
 
@@ -436,74 +404,6 @@ def simulate(ctx: CtxDep, body: SimulateRequest) -> WhatIfResponse:
     """
     res = run_whatif(ctx, body)
     return build_whatif(ctx, res, whatif_maker(ctx.catalog.profile.id, body))
-
-
-# ---- scenarios -------------------------------------------------------------------------------
-
-
-def _scenario_out(ctx: Ctx, s: StoredScenario) -> ScenarioOut:
-    try:
-        # Results saved before robustness existed stay readable; nothing is computed for them.
-        stored = {"robustness": [], **json.loads(s.results_json)}
-        result: WhatIfResponse | None = WhatIfResponse.model_validate(stored)
-    except ValidationError:
-        result = None  # written by an older version of the API
-    return ScenarioOut(
-        id=s.scenario_id,
-        name=s.name,
-        profile=s.profile,
-        created_at=s.created_at,
-        data_version=s.data_version,
-        stale=not ctx.is_current(s.data_version),
-        levers=json.loads(s.levers_json),
-        use_elasticity=s.use_elasticity,
-        filters=json.loads(s.filters_json),
-        result=result,
-    )
-
-
-@router.get("/whatif/scenarios", operation_id="scenarios_list", response_model=ScenarioList)
-def list_scenarios(ctx: CtxDep) -> ScenarioList:
-    """Saved scenarios of the profile with their stored results."""
-    rows = ctx.state.scenarios.list(ctx.catalog.profile.id)
-    return ScenarioList(scenarios=[_scenario_out(ctx, s) for s in rows])
-
-
-@router.post(
-    "/whatif/scenarios", operation_id="scenarios_save", response_model=ScenarioOut, status_code=201
-)
-def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
-    """Simulate the levers and save the scenario under a name (409 if the name is taken)."""
-    name = body.name.strip()
-    if not name:
-        raise ApiError(422, "invalid_request", "A scenario needs a name.")
-    taken = ApiError(
-        409,
-        "scenario_name_exists",
-        "A scenario with this name already exists.",
-        details={"name": name},
-    )
-    # Asked before the simulation, which is slow; the unique key decides between two at once.
-    if ctx.state.scenarios.exists(ctx.catalog.profile.id, name):
-        raise taken
-    req = SimulateRequest(
-        levers=body.levers, use_elasticity=body.use_elasticity, filters=body.filters
-    )
-    res = run_whatif(ctx, req)
-    out = build_whatif(ctx, res, whatif_maker(ctx.catalog.profile.id, req))
-    try:
-        stored = ctx.state.scenarios.add(
-            name=name,
-            profile=ctx.catalog.profile.id,
-            data_version=ctx.data_version,
-            levers_json=json.dumps(req.levers, sort_keys=True),
-            use_elasticity=req.use_elasticity,
-            filters_json=json.dumps(req.filters, sort_keys=True),
-            results_json=out.model_dump_json(),
-        )
-    except DuplicateScenarioError as exc:
-        raise taken from exc
-    return _scenario_out(ctx, stored)
 
 
 # ---- explain ---------------------------------------------------------------------------------
