@@ -9,7 +9,8 @@ target. The key ``"*"`` moves the values that have no key of their own in the re
 The service refuses instead of guessing:
 
 * ``metric_unsupported``: only the revenue measure of the What-If section can be a target;
-  experiment E4 shows that the forecast of profit is too inaccurate to search with it;
+  experiment E4 shows that the forecast of profit is too inaccurate to search with it, and no
+  experiment tested the forecast of a single cost;
 * ``reaction_not_measured``: a price lever that moves a group whose 95 % interval of the elasticity
   contains 0 (``reaction_unmeasured``), also with the elasticity off;
 * ``lever_no_effect``: a cost lever, a lever that applies to no segment of the selection, or one
@@ -32,7 +33,7 @@ from kpitree.common.errors import RequestError
 from kpitree.engine.goal_seek import Reach, Search, capped_cells, goal_seek
 from kpitree.engine.whatif import Levers, point_delta
 from kpitree.metrics.decomposition import Notice
-from kpitree.metrics.models import Catalog, Lever, WhatIf
+from kpitree.metrics.models import Catalog, Lever, SumMetric, WhatIf
 from kpitree.metrics.sql import Query
 from kpitree.metrics.whatif import (
     ALL,
@@ -115,11 +116,11 @@ class GoalResult:
         message: One plain sentence.
         request: The request without the replaced value.
         lever: Definition of the lever.
-        target: Wanted change of revenue (money).
-        baseline: Revenue of the baseline months (money).
+        target: Wanted change of revenue (money); ``None`` for another metric.
+        baseline: Revenue of the baseline months (money); ``None`` for another metric.
         u_cap: Utilisation cap of the model, ``None`` without one.
-        observed: Price lever: the range of price changes the model was estimated on, and
-            whether the solution lies outside it.
+        observed: Price lever with the elasticity on: the range of price changes the model was
+            estimated on, and whether the solution lies outside it.
         solution: The value nearest to 0 that reaches the target.
         on_step: The solution moved to the nearest slider position.
         cells_capped: Segment-months of the lever in which the cap cuts demand at the solution.
@@ -134,8 +135,8 @@ class GoalResult:
     message: str
     request: GoalRequest
     lever: Lever
-    target: float
-    baseline: float
+    target: float | None
+    baseline: float | None
     u_cap: float | None
     observed: ExtrapolationCheck | None
     notices: tuple[Notice, ...]
@@ -211,7 +212,12 @@ class _Seeker:
         return Setting(value, change, levers)
 
     def observed(self, value: float) -> ExtrapolationCheck | None:
-        """``value`` against the price range the model knows (price levers only)."""
+        """``value`` against the price range the model knows (price levers only).
+
+        ``None`` with the elasticity off, as in the simulator: the model is not used then.
+        """
+        if not self.use_elasticity:
+            return None
         item: LeverItem = (self.request.lever, self.request.key, value, self.mask)
         checks = extrapolation_checks(self.w, self.prepared.base, self.model.fit, [item])
         return checks[0] if checks else None
@@ -267,14 +273,24 @@ def _prepare(
     return _Seeker(catalog, w, clean, model, p, mask)
 
 
-def _refusal(s: _Seeker) -> tuple[Reason, str] | None:
-    """The reason not to search, when it is known before the search."""
-    metric = s.catalog.registry.metrics[s.request.metric]
-    if metric.measure != s.w.elasticity.revenue:
-        return "metric_unsupported", (
+def _unsupported_metric(catalog: Catalog, w: WhatIf, metric_id: str) -> str | None:
+    """Why the metric cannot be a target; ``None`` for the revenue of the What-If section."""
+    metric = catalog.registry.metrics[metric_id]
+    if metric.measure == w.elasticity.revenue:
+        return None
+    if isinstance(catalog.metric(metric_id), SumMetric):  # revenue minus costs
+        return (
             f"A target can be set for revenue only: the forecast of '{metric.label}' is too "
             "inaccurate to search for a lever value with it (experiment E4)."
         )
+    return (
+        f"A target can be set for revenue only: no experiment has tested a forecast of "
+        f"'{metric.label}'."
+    )
+
+
+def _refusal(s: _Seeker) -> tuple[Reason, str] | None:
+    """The reason not to search, when it is known before the search."""
     if s.lever.kind == "cost":
         return "lever_no_effect", f"{s.name} changes costs only, so it cannot change revenue."
     if not s.mask.any():
@@ -304,26 +320,33 @@ def seek(
     catalog.metric(request.metric)
     s = _prepare(con, catalog, request, model)
     baseline = float(s.prepared.base.revenue.sum())
+    amount = request.amount(baseline)
     refused = GoalResult(
         status="refused",
         reason=None,
         message="",
         request=s.request,
         lever=s.lever,
-        target=request.amount(baseline),
+        target=amount,
         baseline=baseline,
         u_cap=s.prepared.model.u_cap,
         observed=s.observed(0.0),
         notices=_notices(s, 0.0),
         queries=(model.query, *s.prepared.queries),
     )
+    unsupported = _unsupported_metric(catalog, s.w, request.metric)
+    if unsupported is not None:
+        # An amount of revenue next to the name of another metric would mislead.
+        return replace(
+            refused, reason="metric_unsupported", message=unsupported, target=None, baseline=None
+        )
     refusal = _refusal(s)
     if refusal is not None:
         return replace(refused, reason=refusal[0], message=refusal[1])
-    return _search(s, refused)
+    return _search(s, refused, amount)
 
 
-def _search(s: _Seeker, refused: GoalResult) -> GoalResult:
+def _search(s: _Seeker, refused: GoalResult, target: float) -> GoalResult:
     p, lever = s.prepared, s.lever
     assert lever.kind != "cost"  # refused before
     found = goal_seek(
@@ -331,7 +354,7 @@ def _search(s: _Seeker, refused: GoalResult) -> GoalResult:
         p.levers,
         p.model,
         Search(lever.kind, s.mask, lever.min, lever.max),
-        refused.target,
+        target,
         use_elasticity=s.use_elasticity,
     )
     if not found.moves:

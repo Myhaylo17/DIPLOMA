@@ -2595,7 +2595,7 @@
         "type": "object"
       },
       "GoalSeekResponse": {
-        "description": "The lever value nearest to 0 that gives the wanted change of revenue, or why there is none.\n\nLever values are fractions; `target`, `baseline`, `achieved` and `reachable_*` are money. Every\nchange is the `revenue.point` that `/whatif/simulate` gives for the same levers.\n\n* `solved`: `value`, `achieved` and `levers` are exact; `value_on_step`, `achieved_on_step` and\n  `levers_on_step` are the same for the nearest position of the slider.\n* `unreachable`: `reachable_low` and `reachable_high` are the smallest and the largest change\n  inside the slider limits, `reachable_low_at` and `reachable_high_at` the values giving them.\n* `refused`: see `reason`.\n\n`capped` tells that the utilization cap cuts demand in `cells_capped` of the `cells`\nsegment-months the lever applies to. `observed_low` and `observed_high` are the price changes\nthe model was estimated on; `extrapolation` tells that `value` lies outside them.",
+        "description": "The lever value nearest to 0 that gives the wanted change of revenue, or why there is none.\n\nLever values are fractions; `target`, `baseline`, `achieved` and `reachable_*` are money. Every\nchange is the `revenue.point` that `/whatif/simulate` gives for the same levers.\n\n* `solved`: `value`, `achieved` and `levers` are exact; `value_on_step`, `achieved_on_step` and\n  `levers_on_step` are the same for the nearest position of the slider.\n* `unreachable`: `reachable_low` and `reachable_high` are the smallest and the largest change\n  inside the slider limits, `reachable_low_at` and `reachable_high_at` the values giving them.\n* `refused`: see `reason`. For a metric other than revenue `target` and `baseline` are null.\n\n`capped` tells that the utilization cap cuts demand in `cells_capped` of the `cells`\nsegment-months the lever applies to. `observed_low` and `observed_high` are the price changes\nthe model was estimated on; `extrapolation` tells that `value` lies outside them. Neither is\nchecked with the elasticity off.",
         "properties": {
           "achieved": {
             "anyOf": [
@@ -2618,7 +2618,14 @@
             ]
           },
           "baseline": {
-            "$ref": "#/components/schemas/Num"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "capped": {
             "title": "Capped",
@@ -2819,7 +2826,14 @@
             "type": "string"
           },
           "target": {
-            "$ref": "#/components/schemas/Num"
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "u_cap": {
             "anyOf": [

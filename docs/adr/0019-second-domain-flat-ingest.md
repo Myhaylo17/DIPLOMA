@@ -24,7 +24,8 @@ A real booking file has one row per stay: arrival date in three columns, nights,
 - **Working names** in `flat.sql` start with an underscore, which no source column or segment can. A test loads a file whose headers are all the words of `flat.sql`.
 - **Errors.** Two headers for one column the profile reads stop the load and are both named; a missing column lists the real headers and points to `column_mapping`. A column the profile does not read never stops a load: without a usable name of its own it is `_column_<position>` in the raw payload.
 - **No text of a header reaches SQL.** The file is read with the resolved names. Detection by DuckDB is now off entirely: it failed on a BOM before a quoted header with a delimiter and took `#` for a comment, which dropped rows silently.
-- `hotel_bookings` did not change: same profile file, same `content_hash` on the test fixture (golden test).
+- **Every row is counted twice.** Without detection DuckDB ends the file silently at a quote that nothing closes. The rows are therefore counted with Python's `csv` as well, and a difference stops the load (found in the review of this change). The file is read twice.
+- `hotel_bookings` did not change: same `ingest` section, same `content_hash` on the test fixture (golden test); the real file is no longer on the computer of this change.
 
 ## Consequences
 - Positive: another file of the same shape needs a YAML file and no code, whatever its headers are (amendment above). `engine/` did not change.

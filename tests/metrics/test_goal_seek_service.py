@@ -214,6 +214,9 @@ def test_extrapolation_follows_the_observed_range(
         assert res.observed is not None
         assert res.observed.range_low == pytest.approx(-0.1)
         assert res.observed.range_high == pytest.approx(0.1)
+    off = _seek(con, catalog, fitted, "price", "*", share=0.2, use_elasticity=False)
+    assert off.solution is not None and off.solution.value > 0.1
+    assert off.observed is None and not off.extrapolation, "the simulator does not check it either"
     demand = _seek(con, catalog, fitted, "demand", "*")
     assert demand.observed is None and not demand.extrapolation
     assert "no_observed_range" in _codes(demand)
@@ -230,7 +233,11 @@ def test_profit_is_refused_without_a_number(
         assert (res.reason == "metric_unsupported") == (metric != "revenue"), metric
         if metric != "revenue":
             assert res.status == "refused" and res.solution is None
-            assert "E4" in res.message and "%" not in res.message
+            assert "%" not in res.message
+            # E4 tested the forecast of revenue and of the signed sum, not of a single cost.
+            assert ("E4" in res.message) == (metric == "profit"), metric
+            # A target of this metric must not be shown as an amount of revenue.
+            assert res.target is None and res.baseline is None
     with pytest.raises(ConfigError):
         _seek(con, catalog, fitted, "price", "ECON", metric="nope")
 

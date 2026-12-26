@@ -58,11 +58,12 @@ class GoalSeekResponse(BaseModel):
       `levers_on_step` are the same for the nearest position of the slider.
     * `unreachable`: `reachable_low` and `reachable_high` are the smallest and the largest change
       inside the slider limits, `reachable_low_at` and `reachable_high_at` the values giving them.
-    * `refused`: see `reason`.
+    * `refused`: see `reason`. For a metric other than revenue `target` and `baseline` are null.
 
     `capped` tells that the utilization cap cuts demand in `cells_capped` of the `cells`
     segment-months the lever applies to. `observed_low` and `observed_high` are the price changes
-    the model was estimated on; `extrapolation` tells that `value` lies outside them.
+    the model was estimated on; `extrapolation` tells that `value` lies outside them. Neither is
+    checked with the elasticity off.
     """
 
     status: Status
@@ -76,8 +77,8 @@ class GoalSeekResponse(BaseModel):
     kind: Literal["price", "capacity", "demand", "cost"]
     key: str
     use_elasticity: bool
-    target: Num
-    baseline: Num
+    target: Num | None
+    baseline: Num | None
     value: Num | None
     achieved: Num | None
     levers: dict[str, dict[str, float]] | None
@@ -197,8 +198,8 @@ def build_goal_seek(ctx: Ctx, res: GoalResult, keys: KeyMaker) -> GoalSeekRespon
         kind=res.lever.kind,
         key=res.request.key,
         use_elasticity=res.request.scenario.use_elasticity,
-        target=keys.num(res.target, "target"),
-        baseline=keys.num(res.baseline, "baseline"),
+        target=keys.opt(res.target, "target"),
+        baseline=keys.opt(res.baseline, "baseline"),
         value=value,
         achieved=achieved,
         levers=None if res.solution is None else res.solution.levers,

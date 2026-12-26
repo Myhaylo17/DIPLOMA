@@ -125,6 +125,9 @@ def test_refusals_have_a_reason_and_a_sentence(
     out = _post(client, body)
     assert (out["status"], out["reason"]) == ("refused", reason)
     assert out["message"].endswith(".") and out["value"] is None and out["levers"] is None
+    if reason == "metric_unsupported":
+        assert out["target"] is None and out["baseline"] is None  # both would be amounts of revenue
+        return
     assert out["target"]["value"] == pytest.approx(
         body.get("target_delta", out["baseline"]["value"] * 0.004)
     )
@@ -205,6 +208,32 @@ def test_bad_keys(client: TestClient) -> None:
 def test_invalid_requests_are_422(client: TestClient, change: dict[str, Any], code: str) -> None:
     err = _post(client, {**SOLVED, **change}, 422)
     assert err["code"] == code and set(err) == {"code", "message", "trace_id", "details"}
+
+
+@pytest.mark.parametrize(
+    "part",
+    [
+        '"key": "\\ud800"',
+        '"key": "ECON", "levers": {"price": {"\\ud800": 0.1}}',
+        '"key": "ECON", "filters": {"class": ["\\ud800"]}',
+    ],
+)
+@pytest.mark.parametrize("path", ["goal-seek", "simulate", "surface", "scenarios"])
+def test_text_that_is_not_unicode_is_422(client: TestClient, path: str, part: str) -> None:
+    axes = '"x": {"lever": "price", "key": "ECON"}, "y": {"lever": "fleet", "key": "*"}'
+    text = f'{{"name": "n", "lever": "price", "target_delta": 1, {axes}, {part}}}'
+    r = client.post(
+        f"{API}/whatif/{path}", content=text, headers={"Content-Type": "application/json"}
+    )
+    unread = path != "goal-seek" and '"levers"' not in part and '"filters"' not in part
+    assert r.status_code == (201 if path == "scenarios" else 200) if unread else 422, r.text
+    if not unread:
+        assert r.json()["code"] == "validation_error"
+
+
+def test_filters_of_a_query_that_are_not_unicode_are_422(client: TestClient) -> None:
+    r = client.get(f"{API}/overview", params={"filters": '{"class": ["\\ud800"]}'})
+    assert r.status_code == 422 and r.json()["code"] == "invalid_filters", r.text
 
 
 @pytest.mark.parametrize("number", ["NaN", "Infinity", "-Infinity", "1e999"])

@@ -33,7 +33,7 @@ import pyarrow as pa
 import yaml
 
 from kpitree.common.db import connect, fetch_one, scalar
-from kpitree.common.errors import ConfigError, DataQualityError
+from kpitree.common.errors import ConfigError, ContractError, DataQualityError
 from kpitree.common.hashing import file_sha256
 from kpitree.common.settings import Settings
 from kpitree.common.sql import ident, statement
@@ -50,7 +50,7 @@ from kpitree.contracts.ingest import (
 from kpitree.contracts.schemas import TableSpec
 from kpitree.etl import batches
 from kpitree.etl.config import EtlConfig
-from kpitree.etl.headers import column_names, read_headers
+from kpitree.etl.headers import column_names, count_rows, read_headers
 from kpitree.etl.io import bind_table, hash_query, reader, select_ordered, write_stream
 from kpitree.etl.publish import archive_outgoing, prune_releases, publish, validate
 from kpitree.quality.contracts import validate_batch
@@ -116,9 +116,14 @@ def _sql(name: str, **parts: str) -> str:
 
 
 def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Path) -> None:
-    """``src_rows``: the file as text, numbered in file order, with a hash of the whole row."""
+    """``src_rows``: the file as text, numbered in file order, with a hash of the whole row.
+
+    Raises:
+        ContractError: if the headers do not fit the profile or DuckDB did not read every row.
+    """
     names = column_names(read_headers(source, ingest.delimiter), ingest)
     _warn_shadowed(names, ingest)
+    expected = count_rows(source, ingest.delimiter)
     # The dialect is stated (RFC 4180), never guessed: a guess comes from the start of the file, so
     # a value quoted later would keep its quotes and become a segment of its own. Detection also
     # fails on a BOM before a quoted header, and takes `#` for a comment (DuckDB 2.0).
@@ -137,6 +142,15 @@ def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Pat
     )
     relation.create_view("src", replace=True)
     con.execute(_sql("src_rows"))
+    loaded = int(scalar(con, "SELECT count(*) FROM src_rows"))
+    if loaded != expected:
+        raise ContractError(
+            "not all rows of the source file could be read",
+            file=source.name,
+            rows=expected,
+            loaded=loaded,
+            hint="look for a quote that is not closed",
+        )
 
 
 def _warn_shadowed(names: list[str], ingest: FlatIngest) -> None:

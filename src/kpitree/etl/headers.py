@@ -51,6 +51,25 @@ def read_headers(source: Path, delimiter: str) -> list[str]:
     return headers
 
 
+def count_rows(source: Path, delimiter: str) -> int:
+    """Rows below the header; blank lines do not count.
+
+    A second reader next to DuckDB, which ends the file without a word at a quote that nothing
+    closes. This one takes the rest of the file for one row, so the two counts differ.
+
+    Raises:
+        ContractError: if the file is not UTF-8 text or a field is longer than 128 KiB.
+    """
+    try:
+        with source.open(encoding="utf-8-sig", newline="") as file:
+            rows = csv.reader(file, delimiter=delimiter, skipinitialspace=True)
+            return sum(1 for row in rows if row) - 1
+    except (UnicodeDecodeError, csv.Error) as exc:
+        raise ContractError(
+            "the rows cannot be read as UTF-8 CSV", file=source.name, error=str(exc)
+        ) from exc
+
+
 def _positions(names: Iterable[str | None]) -> dict[str, list[int]]:
     found: dict[str, list[int]] = defaultdict(list)
     for i, name in enumerate(names):

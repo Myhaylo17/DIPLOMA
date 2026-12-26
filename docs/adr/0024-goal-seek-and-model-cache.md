@@ -29,10 +29,10 @@ With `y = 1 + v`, one segment-month of the scenario earns `min(D y^a, C y^b) · 
 **Tolerance.** A solution misses the target by at most `1e-12 · (baseline revenue + largest reachable change)`. Rounding of the sums is about 1e-15 of that. Nothing is random.
 
 ### Answers
-- `solved`: the exact value with the change it gives and the full lever map, and the same three for the nearest slider position, because that is what "Apply" sets. Whether the value is outside the price range the model was estimated on (`extrapolation`, the rule of the simulator), and in how many segment-months the cap cuts demand (`capped`, `cells_capped` of `cells`).
+- `solved`: the exact value with the change it gives and the full lever map, and the same three for the nearest slider position, because that is what "Apply" sets. Whether the value is outside the price range the model was estimated on (`extrapolation`, the rule of the simulator: not checked with the elasticity off), and in how many segment-months the cap cuts demand (`capped`, `cells_capped` of `cells`).
 - `unreachable`: the smallest and the largest change inside the slider limits and the values that give them.
 - `refused`, with a reason:
-  - `metric_unsupported`: any metric other than the revenue measure of the What-If section. The message refers to E4 and quotes no figure, because the service does not read the stored result.
+  - `metric_unsupported`: any metric other than the revenue measure of the What-If section. For profit the message refers to E4 and quotes no figure, because the service does not read the stored result; for a single cost it says that no experiment tested its forecast. `target` and `baseline` are null, because both would be amounts of revenue.
   - `reaction_not_measured`: a price lever that moves a group whose 95 % interval contains 0, also with the elasticity off. Switching the reaction off does not make it known.
   - `lever_no_effect`: a cost lever, a lever that applies to no segment of the selection, or one that leaves revenue unchanged on its whole range (capacity without a cap).
 - An invalid request is an error (422), not a refusal: an unknown metric, lever or key, no target or two, a target that is not finite, a profile without What-If.

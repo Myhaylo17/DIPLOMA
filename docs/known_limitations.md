@@ -4,7 +4,7 @@ Findings of the Phase 7 system audit (`docs/audits/phase7_full_system_audit.md`)
 
 The findings of the second audit (`docs/audits/full_system_audit_post_expansion.md`, 2026-12-24) that stay are in the section "Post-expansion audit" below.
 
-Of 23 `MEDIUM` findings 13 are fixed (M11 on 2026-12-24, ADR-0017; M20 on 2026-12-26, ADR-0019) and 10 are listed here. Of 28 `LOW` findings 2 are fixed (a negative `price_total` goes to quarantine; the screenshots are current) and 26 are listed here, one of them in part: scenarios can be deleted since 2026-12-26.
+Of 23 `MEDIUM` findings 14 are fixed (M11 on 2026-12-24, ADR-0017; M9 and M20 on 2026-12-26) and 9 are listed here. Of 28 `LOW` findings 2 are fixed (a negative `price_total` goes to quarantine; the screenshots are current) and 26 are listed here, one of them in part: scenarios can be deleted since 2026-12-26.
 
 ## MEDIUM
 
@@ -12,11 +12,10 @@ Of 23 `MEDIUM` findings 13 are fixed (M11 on 2026-12-24, ADR-0017; M20 on 2026-1
 |---|---|---|
 | M4 | Days without rows are missing from a sparkline, so "vs the day before" can mean an earlier day | Never on the demo data (45 segments × 1,096 days, no gap); on the hotel profile with a narrow filter |
 | M8 | With only `KPITREE_PROFILE=hotel_bookings` set, `/health` labels the car data "Real data" and the main endpoints answer 500 | Only when the default profile is changed without its database |
-| M9 | A lone surrogate in a request gives 500 instead of 422. Deeply nested JSON, listed here before, is now refused with a 4xx answer | Hand-crafted requests only |
 | M10 | Two ETL runs at the same time share one temporary file; one of them fails | Only when `make etl` is started twice |
 | M12 | After a switch of the profile, `meta` and `health` are requested more often than needed | No visible effect |
 | M13 | An unreadable 200 answer in the Explain drawer shows the developer screen of the router | Only with a broken proxy or server |
-| M19 | One absurd number of nights stops the load of a flat file. Bytes that are not UTF-8 give a raw DuckDB message when they come after the header; an empty file, UTF-16 and a header in another encoding give a clear error since 2026-12-26 | Other CSV files; the load fails, nothing is published |
+| M19 | One absurd number of nights stops the load of a flat file. An empty file and one that is not UTF-8 stop it with a clear message since 2026-12-26 | Other CSV files; the load fails, nothing is published |
 | M21 | The incomplete first month can be reached through a daily range without a notice | Hotel profile, July 2015 |
 | M22 | With less than 12 months of data, What-If treats the missing months as zero without a notice | Tier T only; tiers S and M have 36 months |
 | M23 | A filter on a dimension that is not text fails | No profile has one |
@@ -160,4 +159,4 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **A deleted scenario is gone.** There is no undo and no archive. The page asks before it deletes.
 
-**Text in a flat file is read as it is.** Since 2026-12-26 the loader states every option of the CSV reader and lets DuckDB detect nothing (ADR-0019, amendment). Before, a row that starts with `#` could be taken for a comment and left out. The test fixture gives the same `content_hash` as before; the real hotel file is no longer on this computer, so E6 was not repeated with the new reader.
+**Text in a flat file is read as it is.** Since 2026-12-26 the loader states every option of the CSV reader and lets DuckDB detect nothing (ADR-0019, amendment). Before, a row that starts with `#` could be taken for a comment and left out. A file with a quote that nothing closes is refused, because the loader compares its row count with a second reader. The test fixture gives the same `content_hash` as before; the real hotel file is no longer on this computer, so E6 was not repeated with the new reader.

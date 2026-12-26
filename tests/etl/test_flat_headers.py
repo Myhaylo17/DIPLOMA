@@ -141,6 +141,37 @@ def test_a_file_without_a_readable_header_is_refused(
         read_headers(source, ",")
 
 
+def _text(rows: list[list[str]]) -> list[str]:
+    return [",".join(r) for r in rows]
+
+
+@pytest.mark.parametrize("row", [0, 12, -1])
+def test_an_unclosed_quote_never_drops_the_rest_of_the_file(tmp_path: Path, row: int) -> None:
+    """DuckDB ends the file silently at a quote that nothing closes."""
+    header, *lines = _text(list(csv.reader(FLAT_CSV.read_text(encoding="utf-8").splitlines())))
+    lines[row] = '"' + lines[row]
+    source = tmp_path / "broken.csv"
+    source.write_text("\n".join([header, *lines]) + "\n", encoding="utf-8")
+    with pytest.raises(ContractError, match="rows"):
+        _load(tmp_path, source)
+
+
+def test_quoted_line_breaks_and_blank_lines_are_not_broken_rows(tmp_path: Path) -> None:
+    header, rows = _fixture()
+    header, rows = [*header, "note"], [[*r, "two\nlines, and a comma"] for r in rows]
+    source = _write(tmp_path / "notes.csv", header, rows)
+    source.write_text(source.read_text(encoding="utf-8") + "\n\n", encoding="utf-8")
+    _, result = _load(tmp_path, source)
+    assert result.rows_in == len(rows)
+
+
+def test_bytes_that_are_not_utf8_after_the_header_give_a_clear_error(tmp_path: Path) -> None:
+    source = tmp_path / "bytes.csv"
+    source.write_bytes(FLAT_CSV.read_bytes() + "готель,1\n".encode("cp1251"))
+    with pytest.raises(ContractError, match="UTF-8"):
+        _load(tmp_path, source)
+
+
 # ---- headers against the profile -------------------------------------------------------------
 
 

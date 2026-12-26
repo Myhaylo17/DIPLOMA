@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import numpy as np
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
 from kpitree.api.context import Ctx, CtxDep, fitted_model
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
@@ -79,6 +79,15 @@ class SimulateRequest(BaseModel):
     levers: dict[str, dict[str, float]] = Field(default_factory=dict)
     use_elasticity: bool = True
     filters: dict[str, list[str]] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _unicode(self) -> Self:
+        """JSON can spell half of a surrogate pair, which no answer or database can hold."""
+        try:
+            json.dumps(self.model_dump(), ensure_ascii=False).encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ValueError("the text is not valid Unicode") from exc
+        return self
 
 
 class IntervalOut(BaseModel):

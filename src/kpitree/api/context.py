@@ -271,6 +271,10 @@ def parse_filters(text: str | None) -> dict[str, list[str]]:
         if not all(isinstance(v, str) and v for v in values):
             raise bad
         out[dim] = [str(v) for v in values]
+    try:  # JSON can spell half of a surrogate pair, which no answer or database can hold
+        json.dumps(out, ensure_ascii=False).encode("utf-8")
+    except UnicodeEncodeError as exc:
+        raise bad from exc
     return out
 
 
