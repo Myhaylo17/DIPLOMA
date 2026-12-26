@@ -1,5 +1,5 @@
 import { ChevronRight, Filter, ZoomIn, ZoomOut } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useConcentrationQuery } from "@/api/queries";
 import type {
   ConcentrationQuery,
@@ -46,6 +46,7 @@ import {
   visibleTiles,
   withPath,
 } from "./concentration";
+import { breakdownsOf, LENGTH_NOTICE, SharedBreakdown } from "./SharedBreakdown";
 
 const toDirection = (tone: ReturnType<typeof effectTone>, direction: string) =>
   tone === "neutral" ? "neutral" : (direction as "good-up" | "good-down");
@@ -170,7 +171,14 @@ function Figures({ scope, unit }: { scope: ConcentrationScope; unit: string }) {
 }
 
 /** One factor per line: its verdict and the segments that carry it. */
-function FactorVerdicts({ data }: { data: ConcentrationResponse }) {
+function FactorVerdicts({
+  data,
+  onBreakdown,
+}: {
+  data: ConcentrationResponse;
+  /** Shows what changed behind a factor that has no segment to name. */
+  onBreakdown: (factor: string) => void;
+}) {
   const factors = data.scopes.filter((s) => s.id !== "total");
   if (factors.length === 0) return null;
   return (
@@ -205,7 +213,21 @@ function FactorVerdicts({ data }: { data: ConcentrationResponse }) {
                   {s.label}
                 </th>
                 <td className="px-3 py-1.5">
-                  <Verdict scope={s} />
+                  <span className="flex flex-wrap items-center gap-x-2">
+                    <Verdict scope={s} />
+                    {s.verdict === "shared_factor" && breakdownsOf(data, s.id).length > 0 && (
+                      <Button
+                        variant="ghost"
+                        className="px-1.5 text-accent"
+                        aria-label={`What changed behind ${s.label}`}
+                        onClick={() => {
+                          onBreakdown(s.id);
+                        }}
+                      >
+                        What changed?
+                      </Button>
+                    )}
+                  </span>
                 </td>
                 <td className="px-3 py-1.5 text-right">
                   {flat ? (
@@ -662,6 +684,16 @@ function Concentration({ data }: { data: ConcentrationResponse }) {
   const total = data.scopes.find((s) => s.id === "total");
   const scope = data.scopes.find((s) => s.id === url.get("conc_scope")) ?? total;
   const tiles = useMemo(() => buildTiles(data, meta), [data, meta]);
+  const breakdown = useRef<HTMLElement>(null);
+  /** The breakdown was asked for from the table below it: it appears above and takes the focus. */
+  const wanted = useRef(false);
+  useEffect(() => {
+    if (!wanted.current || !breakdown.current) return;
+    wanted.current = false;
+    breakdown.current.focus();
+  });
+  const located =
+    scope?.verdict === "shared_factor" && breakdownsOf(data, scope.id).length > 0 ? scope : null;
   return (
     <div className="space-y-5">
       {scope && (
@@ -686,13 +718,22 @@ function Concentration({ data }: { data: ConcentrationResponse }) {
             <VerdictSentence scope={scope} segments={data.segments} className="text-base" />
           </div>
           <Reading scope={scope} />
+          {located && (
+            <SharedBreakdown
+              ref={breakdown}
+              data={data}
+              factor={located.id}
+              label={located.label}
+            />
+          )}
           {isRead(scope) && (
             <div className="mt-3">
               <Figures scope={scope} unit={data.unit} />
             </div>
           )}
           <div className="mt-3">
-            <Notices notices={data.notices} />
+            {/* The one about the length of the periods stands at the tables, when they are there. */}
+            <Notices notices={data.notices.filter((n) => !located || n.code !== LENGTH_NOTICE)} />
           </div>
           {!isExact(data) && (
             <p
@@ -708,7 +749,14 @@ function Concentration({ data }: { data: ConcentrationResponse }) {
               of the change is not explained.
             </p>
           )}
-          <FactorVerdicts data={data} />
+          <FactorVerdicts
+            data={data}
+            onBreakdown={(factor) => {
+              wanted.current = true;
+              if (located?.id === factor) breakdown.current?.focus();
+              else url.patch({ conc_scope: factor });
+            }}
+          />
           <ChartTable
             columns={scopeColumns(data)}
             rows={data.scopes}
