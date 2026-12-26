@@ -32,7 +32,7 @@ from kpitree.common.settings import Settings
 from kpitree.metrics.meta import latest_complete_month
 from kpitree.metrics.models import Catalog
 from kpitree.metrics.sql import Period
-from kpitree.metrics.whatif import ModelCache
+from kpitree.metrics.whatif import FittedModel, ModelCache
 
 log = logging.getLogger("kpitree.api")
 _OPEN_ATTEMPTS = 3
@@ -223,6 +223,18 @@ def get_ctx(
 
 
 CtxDep = Annotated[Ctx, Depends(get_ctx)]
+
+
+def fitted_model(ctx: Ctx) -> FittedModel:
+    """The elasticity fit of this data version (estimated on first use).
+
+    Raises:
+        ApiError: 422 ``capability_disabled`` for a profile without What-If.
+    """
+    if not ctx.catalog.profile.capabilities.whatif:
+        raise ApiError(422, "capability_disabled", "This profile has no What-If.")
+    with ctx.state.fit_lock:
+        return ctx.state.cache.get(ctx.con, ctx.catalog, ctx.data_version)
 
 
 def parse_filters(text: str | None) -> dict[str, list[str]]:

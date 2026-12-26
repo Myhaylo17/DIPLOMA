@@ -534,12 +534,13 @@ def _tornado(
     )
 
 
-def _extrapolation(
+def extrapolation_checks(
     w: WhatIf,
     base: Baseline,
     fit: ElasticityFit,
     items: Sequence[LeverItem],
 ) -> tuple[ExtrapolationCheck, ...]:
+    """The price lever values of ``items`` against the price changes the model knows."""
     out = []
     for lid, key, value, mask in items:
         if w.levers[lid].kind != "price" or not mask.any():
@@ -771,7 +772,7 @@ def simulate_scenario(
         history = history_profit(base)
         profit = OutcomeSummary(float(history.sum()), d_profit, summarize(sim.profit.total_delta))
         fan_profit = _fan(months, horizon, sim.profit, history.sum(axis=0))
-    checks = _extrapolation(w, base, model.fit, items) if request.use_elasticity else ()
+    checks = extrapolation_checks(w, base, model.fit, items) if request.use_elasticity else ()
     idle = [f"{lid}:{key}" for lid, key, _, mask in items if not mask.any()]
     if idle:
         notices.append(

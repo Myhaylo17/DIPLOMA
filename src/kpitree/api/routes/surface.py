@@ -10,7 +10,7 @@ from urllib.parse import unquote
 from fastapi import APIRouter
 from pydantic import BaseModel, Field, ValidationError, field_validator
 
-from kpitree.api.context import Ctx, CtxDep
+from kpitree.api.context import Ctx, CtxDep, fitted_model
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num, collect_nums, decode_json, encode_json, quote_value
@@ -22,7 +22,7 @@ from kpitree.api.routes.whatif import (
 )
 from kpitree.api.schemas import NoticeOut, notices_out
 from kpitree.metrics.surface import AxisResult, AxisSpec, Surface, compute_surface
-from kpitree.metrics.whatif import FittedModel, WhatIfRequest
+from kpitree.metrics.whatif import WhatIfRequest
 
 router = APIRouter(tags=["whatif"], responses=ERROR_RESPONSES)
 
@@ -116,14 +116,6 @@ LINE_FORMULA = "z = 0 between neighbouring grid points: t = a / (a - b)"
 CELL_NOTE = "change = scenario - baseline at the point estimate, no noise"
 
 
-def _fitted(ctx: Ctx) -> FittedModel:
-    """The elasticity fit of this data version (estimated on first use)."""
-    if not ctx.catalog.profile.capabilities.whatif:
-        raise ApiError(422, "capability_disabled", "This profile has no What-If.")
-    with ctx.state.fit_lock:
-        return ctx.state.cache.get(ctx.con, ctx.catalog, ctx.data_version)
-
-
 def run_surface(ctx: Ctx, req: SurfaceRequest) -> Surface:
     """Evaluate the grid of a request."""
     x, y = AxisSpec(req.x.lever, req.x.key), AxisSpec(req.y.lever, req.y.key)
@@ -132,7 +124,7 @@ def run_surface(ctx: Ctx, req: SurfaceRequest) -> Surface:
     request = WhatIfRequest(
         levers=req.levers, use_elasticity=req.use_elasticity, filters=req.filters
     )
-    return compute_surface(ctx.con, ctx.catalog, request, x, y, req.size, _fitted(ctx))
+    return compute_surface(ctx.con, ctx.catalog, request, x, y, req.size, fitted_model(ctx))
 
 
 def _axis_param(spec: SurfaceAxisIn) -> str:
