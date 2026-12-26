@@ -75,3 +75,11 @@ export async function offerScenarios(page: Page): Promise<void> {
     route.fulfill({ json: { scenarios } }),
   );
 }
+
+/** The page itself never scrolls sideways; a wide table scrolls in its own box (WCAG 1.4.10). */
+export async function expectNoSidewaysScroll(page: Page): Promise<void> {
+  const over = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  );
+  expect(over).toBeLessThanOrEqual(0);
+}

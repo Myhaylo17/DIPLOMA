@@ -29,6 +29,10 @@ CREATE TABLE IF NOT EXISTS scenarios (
 );
 CREATE INDEX IF NOT EXISTS scenarios_profile ON scenarios (profile, created_at);
 """
+_SELECT = (
+    "SELECT scenario_id, name, profile, data_version, levers_json, use_elasticity, "
+    "filters_json, results_json, created_at FROM scenarios "
+)
 
 
 class DuplicateScenarioError(Exception):
@@ -77,9 +81,7 @@ class ScenarioStore:
         """Scenarios of a profile, oldest first."""
         with closing(self._connect()) as con:
             rows = con.execute(
-                "SELECT scenario_id, name, profile, data_version, levers_json, use_elasticity, "
-                "filters_json, results_json, created_at FROM scenarios "
-                "WHERE profile = ? ORDER BY rowid",
+                _SELECT + "WHERE profile = ? ORDER BY rowid",
                 (profile,),
             ).fetchall()
         return [_row(r) for r in rows]
@@ -142,6 +144,39 @@ class ScenarioStore:
             results_json,
             created,
         )
+
+    def rename(self, profile: str, scenario_id: str, name: str) -> StoredScenario | None:
+        """Give a scenario another name; nothing else in the row changes.
+
+        Returns:
+            The renamed scenario, or ``None`` if the profile has no scenario with this id.
+
+        Raises:
+            DuplicateScenarioError: if another scenario of the profile has this name.
+        """
+        key = (profile, scenario_id)
+        with closing(self._connect()) as con:
+            try:
+                with con:  # the update takes the write lock, so the row read is the row written
+                    con.execute(
+                        "UPDATE scenarios SET name = ? WHERE profile = ? AND scenario_id = ?",
+                        (name, *key),
+                    )
+                    row = con.execute(
+                        _SELECT + "WHERE profile = ? AND scenario_id = ?", key
+                    ).fetchone()
+            except sqlite3.IntegrityError as exc:
+                raise DuplicateScenarioError(name) from exc
+        return None if row is None else _row(row)
+
+    def delete(self, profile: str, scenario_id: str) -> bool:
+        """Remove a scenario; ``False`` if the profile has no scenario with this id."""
+        with closing(self._connect()) as con, con:
+            cursor = con.execute(
+                "DELETE FROM scenarios WHERE profile = ? AND scenario_id = ?",
+                (profile, scenario_id),
+            )
+        return cursor.rowcount > 0
 
 
 def _row(r: tuple[object, ...]) -> StoredScenario:

@@ -42,6 +42,8 @@ EXEMPT: dict[str, str] = {
     "WhatIfMeta.tornado_step": "configuration of the profile",
     "WhatIfMeta.baseline_months": "configuration of the profile",
     "SurfaceRequest.size": "points per axis of the grid (a request setting)",
+    "GoalSeekRequest.target_delta": "target of a search (a request setting)",
+    "GoalSeekRequest.target_delta_pct": "target of a search (a request setting)",
     "SurfaceCellOut.ix": "position of a cell in the grid",
     "SurfaceCellOut.iy": "position of a cell in the grid",
     "AxisOut.step": "tick step of a chart axis (configuration)",
@@ -108,7 +110,7 @@ def test_every_operation_documents_the_error_model_and_has_a_unique_id(api_cfg: 
             assert "422" in op["responses"], (method, path)
             body = op["responses"]["422"]["content"]["application/json"]["schema"]
             assert body["$ref"].endswith("/ErrorResponse"), (method, path)
-    assert len(ids) == len(set(ids)) == 20
+    assert len(ids) == len(set(ids)) == 23
 
 
 def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
@@ -128,6 +130,7 @@ def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
         "/api/v1/lineage",
         "/api/v1/lineage/blast-radius",
         "/api/v1/whatif/surface",
+        "/api/v1/whatif/goal-seek",
         "/api/v1/whatif/backtest",
         "/api/v1/decomposition/concentration",
         "/api/v1/lineage/explain/{key}",

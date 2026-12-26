@@ -116,21 +116,26 @@ export function resolveAxes(
   return defaultAxes(options, elasticity);
 }
 
+/** The levers without the given values, and without levers that have nothing left. */
+export function leversWithout(levers: Levers, axes: Axis[]): Levers {
+  const out: Levers = {};
+  for (const [lever, values] of Object.entries(levers)) {
+    const kept = Object.entries(values).filter(
+      ([key]) => !axes.some((axis) => sameAxis({ lever, key }, axis)),
+    );
+    if (kept.length > 0) out[lever] = Object.fromEntries(kept);
+  }
+  return out;
+}
+
 /**
  * The request: the scenario without the two lever values that the axes override, so a slider of an
  * axis does not ask again.
  */
 export function surfaceRequest(request: SimulateRequest, x: Axis, y: Axis): SurfaceRequest {
-  const levers: Levers = {};
-  for (const [lever, values] of Object.entries(request.levers ?? {})) {
-    const kept = Object.entries(values).filter(
-      ([key]) => !sameAxis({ lever, key }, x) && !sameAxis({ lever, key }, y),
-    );
-    if (kept.length > 0) levers[lever] = Object.fromEntries(kept);
-  }
   return {
     filters: request.filters ?? {},
-    levers,
+    levers: leversWithout(request.levers ?? {}, [x, y]),
     use_elasticity: request.use_elasticity,
     size: SURFACE_SIZE,
     x: { lever: x.lever, key: x.key },
@@ -228,7 +233,7 @@ export function hatchSegments(w: number, h: number, hatch: Hatch, gap = 7): Segm
   return out;
 }
 
-const pathOf = (segments: Segment[], x: number, y: number) =>
+export const pathOf = (segments: Segment[], x: number, y: number) =>
   segments.map(([x0, y0, x1, y1]) => `M${x + x0} ${y + y0}L${x + x1} ${y + y1}`).join("");
 
 /**

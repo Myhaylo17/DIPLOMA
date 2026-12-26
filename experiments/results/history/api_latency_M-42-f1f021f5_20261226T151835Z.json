@@ -1,0 +1,298 @@
+{
+  "experiment": "API latency",
+  "data": "Synthetic (calibrated)",
+  "run_id": "M-42-f1f021f5",
+  "tier": "M",
+  "data_label": "Synthetic (calibrated)",
+  "archived_releases": 0,
+  "endpoints": [
+    {
+      "name": "whatif_simulate",
+      "method": "POST",
+      "path": "/api/v1/whatif/simulate",
+      "cold_ms": 223.76369999255985,
+      "warm_ms": {
+        "median": 112.22214996814728,
+        "p95": 120.04199996590614,
+        "max": 173.46810002345592,
+        "min": 108.93069999292493
+      },
+      "response_bytes": 80406,
+      "n": 100
+    },
+    {
+      "name": "health",
+      "method": "GET",
+      "path": "/api/v1/health",
+      "cold_ms": 24.256600067019463,
+      "warm_ms": {
+        "median": 17.046199995093048,
+        "p95": 18.066100077703595,
+        "max": 18.97919992916286,
+        "min": 15.978800016455352
+      },
+      "response_bytes": 400,
+      "n": 100
+    },
+    {
+      "name": "meta_schema",
+      "method": "GET",
+      "path": "/api/v1/meta/schema",
+      "cold_ms": 16.511699999682605,
+      "warm_ms": {
+        "median": 19.685549952555448,
+        "p95": 21.131400018930435,
+        "max": 21.451099892146885,
+        "min": 18.03989999461919
+      },
+      "response_bytes": 7041,
+      "n": 100
+    },
+    {
+      "name": "overview",
+      "method": "GET",
+      "path": "/api/v1/overview",
+      "cold_ms": 40.13189999386668,
+      "warm_ms": {
+        "median": 37.59364999132231,
+        "p95": 40.57399998418987,
+        "max": 69.13049996364862,
+        "min": 35.54980002809316
+      },
+      "response_bytes": 111075,
+      "n": 100
+    },
+    {
+      "name": "decomposition",
+      "method": "GET",
+      "path": "/api/v1/decomposition",
+      "cold_ms": 34.34230003040284,
+      "warm_ms": {
+        "median": 34.07250001328066,
+        "p95": 37.20420005265623,
+        "max": 73.9312000805512,
+        "min": 31.5110000083223
+      },
+      "response_bytes": 338498,
+      "n": 100
+    },
+    {
+      "name": "decomposition_daily_range",
+      "method": "GET",
+      "path": "/api/v1/decomposition",
+      "cold_ms": 34.80160003527999,
+      "warm_ms": {
+        "median": 36.99669998604804,
+        "p95": 39.65189994778484,
+        "max": 68.40260000899434,
+        "min": 32.63130004052073
+      },
+      "response_bytes": 338604,
+      "n": 100
+    },
+    {
+      "name": "decomposition_compare",
+      "method": "GET",
+      "path": "/api/v1/decomposition/compare",
+      "cold_ms": 51.9627999747172,
+      "warm_ms": {
+        "median": 51.199000037740916,
+        "p95": 53.4031999995932,
+        "max": 62.739099957980216,
+        "min": 48.23459999170154
+      },
+      "response_bytes": 13274,
+      "n": 100
+    },
+    {
+      "name": "decomposition_bridge",
+      "method": "GET",
+      "path": "/api/v1/decomposition/bridge",
+      "cold_ms": 326.34849997702986,
+      "warm_ms": {
+        "median": 300.5334999761544,
+        "p95": 314.40720008686185,
+        "max": 334.5940000144765,
+        "min": 291.99499997776
+      },
+      "response_bytes": 76858,
+      "n": 100
+    },
+    {
+      "name": "decomposition_concentration",
+      "method": "GET",
+      "path": "/api/v1/decomposition/concentration",
+      "cold_ms": 42.507000034675,
+      "warm_ms": {
+        "median": 42.690199974458665,
+        "p95": 72.9130000108853,
+        "max": 78.59179994557053,
+        "min": 38.4782999753952
+      },
+      "response_bytes": 832471,
+      "n": 100
+    },
+    {
+      "name": "whatif_surface",
+      "method": "POST",
+      "path": "/api/v1/whatif/surface",
+      "cold_ms": 51.97490006685257,
+      "warm_ms": {
+        "median": 63.681800034828484,
+        "p95": 69.60199994500726,
+        "max": 96.41700005158782,
+        "min": 51.5224999981001
+      },
+      "response_bytes": 113067,
+      "n": 100
+    },
+    {
+      "name": "whatif_backtest",
+      "method": "GET",
+      "path": "/api/v1/whatif/backtest",
+      "cold_ms": 352.51919995062053,
+      "warm_ms": {
+        "median": 355.11820000829175,
+        "p95": 363.8109000166878,
+        "max": 391.0369999939576,
+        "min": 346.37970000039786
+      },
+      "response_bytes": 31867,
+      "n": 100
+    },
+    {
+      "name": "scenarios_list",
+      "method": "GET",
+      "path": "/api/v1/whatif/scenarios",
+      "cold_ms": 26.462499983608723,
+      "warm_ms": {
+        "median": 17.962299985811114,
+        "p95": 19.182799966074526,
+        "max": 21.106299944221973,
+        "min": 16.13350003026426
+      },
+      "response_bytes": 16,
+      "n": 100
+    },
+    {
+      "name": "audit_pit",
+      "method": "GET",
+      "path": "/api/v1/audit/pit",
+      "cold_ms": 230.21690000314265,
+      "warm_ms": {
+        "median": 204.24669998465106,
+        "p95": 236.2975999712944,
+        "max": 268.83319998160005,
+        "min": 182.98979999963194
+      },
+      "response_bytes": 673536,
+      "n": 100
+    },
+    {
+      "name": "release_diff",
+      "method": "GET",
+      "path": "/api/v1/audit/release-diff",
+      "cold_ms": 22.842300008051097,
+      "warm_ms": {
+        "median": 18.278900010045618,
+        "p95": 19.202199997380376,
+        "max": 20.344400079920888,
+        "min": 16.354699968360364
+      },
+      "response_bytes": 442,
+      "n": 100
+    },
+    {
+      "name": "quality_summary",
+      "method": "GET",
+      "path": "/api/v1/quality/summary",
+      "cold_ms": 85.49299999140203,
+      "warm_ms": {
+        "median": 98.61364995595068,
+        "p95": 104.03849999420345,
+        "max": 106.77720000967383,
+        "min": 84.76449991576374
+      },
+      "response_bytes": 12115,
+      "n": 100
+    },
+    {
+      "name": "quality_quarantine",
+      "method": "GET",
+      "path": "/api/v1/quality/quarantine",
+      "cold_ms": 26.386699988506734,
+      "warm_ms": {
+        "median": 22.149949974846095,
+        "p95": 24.459099979139864,
+        "max": 31.46329999435693,
+        "min": 20.91900003142655
+      },
+      "response_bytes": 31911,
+      "n": 100
+    },
+    {
+      "name": "lineage",
+      "method": "GET",
+      "path": "/api/v1/lineage",
+      "cold_ms": 29.249500017613173,
+      "warm_ms": {
+        "median": 18.38164997752756,
+        "p95": 19.425799953751266,
+        "max": 21.54390001669526,
+        "min": 16.509099979884923
+      },
+      "response_bytes": 45801,
+      "n": 100
+    },
+    {
+      "name": "lineage_blast_radius",
+      "method": "GET",
+      "path": "/api/v1/lineage/blast-radius",
+      "cold_ms": 136.25910005066544,
+      "warm_ms": {
+        "median": 123.64705000072718,
+        "p95": 135.63930010423064,
+        "max": 156.2168999807909,
+        "min": 110.57439993601292
+      },
+      "response_bytes": 19861,
+      "n": 100
+    },
+    {
+      "name": "lineage_explain",
+      "method": "GET",
+      "path": "/api/v1/lineage/explain/{key}",
+      "cold_ms": 48.86590002570301,
+      "warm_ms": {
+        "median": 33.95164996618405,
+        "p95": 36.692499998025596,
+        "max": 66.42399996053427,
+        "min": 32.80990000348538
+      },
+      "response_bytes": 5160,
+      "n": 100
+    },
+    {
+      "name": "benchmarks",
+      "method": "GET",
+      "path": "/api/v1/benchmarks",
+      "cold_ms": 6.518200039863586,
+      "warm_ms": {
+        "median": 5.117849970702082,
+        "p95": 5.822300096042454,
+        "max": 6.876499974168837,
+        "min": 5.011400091461837
+      },
+      "response_bytes": 247915,
+      "n": 100
+    }
+  ],
+  "environment": {
+    "run_at": "2026-12-26T15:18:35+00:00",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.10",
+    "cpus": 16
+  },
+  "run_at": "2026-12-26T15:18:35+00:00",
+  "n": 100
+}

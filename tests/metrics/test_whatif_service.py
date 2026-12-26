@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,7 @@ import yaml
 
 from _support import PROFILES, REGISTRY
 from kpitree.common.errors import ConfigError, RequestError
-from kpitree.engine.whatif import QUANTILES, BreakEven
+from kpitree.engine.whatif import QUANTILES, Baseline, BreakEven
 from kpitree.metrics.models import Catalog, load_profile, load_registry
 from kpitree.metrics.whatif import (
     FittedModel,
@@ -22,8 +23,11 @@ from kpitree.metrics.whatif import (
     Verdict,
     WhatIfRequest,
     WhatIfResult,
+    _price_bar_notice,
     fit_model,
+    reaction_unmeasured,
     simulate_scenario,
+    unmeasured_groups,
     unmeasured_of,
     verdict_of,
 )
@@ -280,6 +284,64 @@ def test_tornado_reports_revenue_and_profit(
     assert spreads == sorted(spreads, reverse=True)
 
 
+def test_a_price_bar_says_when_the_reaction_is_not_measured(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    """Audit A1-08: such a bar was ranked by its point estimate without a word."""
+    # Tier T measures no group; here all but SUV are exact.
+    exact = np.zeros_like(model.fit.cov)
+    k = model.fit.groups.index("SUV")
+    exact[k, k] = model.fit.cov[k, k]
+    model = replace(model, fit=replace(model.fit, cov=exact))
+    assert unmeasured_groups(model.fit) == {"SUV"}
+    for b in run(gold, catalog, model).tornado:
+        assert b.unmeasured == (b.lever == "price" and b.key == "SUV")
+        assert b.notice == (
+            f"Class {b.key}: the bar is a point estimate, because the data do not show how demand "
+            "reacts to the price."
+            if b.unmeasured
+            else None
+        )
+    off = run(gold, catalog, model, use_elasticity=False).tornado
+    assert not any(b.unmeasured or b.notice for b in off)
+
+
+def test_the_mark_does_not_move_the_tornado(
+    gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
+) -> None:
+    exact = replace(model, fit=replace(model.fit, cov=np.zeros_like(model.fit.cov)))
+    marked, plain = run(gold, catalog, model).tornado, run(gold, catalog, exact).tornado
+    assert any(b.unmeasured for b in marked) and not any(b.unmeasured for b in plain)
+    assert [replace(b, notice=None) for b in marked] == list(plain)
+
+
+def test_a_bar_over_several_groups_names_those_with_rentals(
+    gold: duckdb.DuckDBPyConnection, model: FittedModel, tmp_path: Path
+) -> None:
+    data = _profile_dict()
+    del data["whatif"]["levers"]["price"]["by"]
+    data["dimensions"]["class"]["value_labels"] = {"SUV": "Large"}
+    catalog = _load(tmp_path, data)
+    w = catalog.profile.whatif
+    assert w is not None
+    wide = model.fit.cov + 100 * np.eye(len(model.fit.groups))  # nothing is measured
+    fit = replace(model.fit, cov=wide)
+    bar = next(b for b in run(gold, catalog, replace(model, fit=fit)).tornado if b.lever == "price")
+    names = ", ".join("Large (SUV)" if g == "SUV" else g for g in model.fit.groups)
+    assert bar.key == "*" and bar.notice is not None
+    assert bar.notice.startswith(f"Class {names}: the bar is a point estimate")
+
+    n = len(fit.groups)
+    rented = np.ones((n, 2))
+    rented[fit.groups.index("SUV")] = 0.0
+    base = Baseline(np.arange(n), rented, rented, rented)
+    everything = np.ones(n, dtype=bool)
+    notice = _price_bar_notice(catalog, w, base, fit, everything)
+    assert notice is not None and "SUV" not in notice
+    only = np.arange(n) == fit.groups.index("SUV")
+    assert _price_bar_notice(catalog, w, base, fit, only) is None
+
+
 def test_extrapolation_flag(
     gold: duckdb.DuckDBPyConnection, catalog: Catalog, model: FittedModel
 ) -> None:
@@ -499,3 +561,19 @@ def test_unmeasured_is_absent_without_a_price_reaction_to_report(
         run(gold, catalog, model, levers={"fleet": {"*": 0.1}, "costs": {"*": 0.05}}).unmeasured
         is None
     )
+
+
+@pytest.mark.parametrize(
+    ("estimate", "se", "expected"),
+    [
+        (-1.0, 0.5, False),
+        (-0.98, 0.5, True),
+        (0.0, 0.0, True),
+        (0.3, 0.1, False),
+        (-0.06, 0.17, True),
+    ],
+)
+def test_a_reaction_is_unmeasured_when_its_interval_contains_zero(
+    estimate: float, se: float, expected: bool
+) -> None:
+    assert reaction_unmeasured(estimate, se) is expected

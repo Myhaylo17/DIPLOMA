@@ -7,6 +7,8 @@ import type {
   ConcentrationResponse,
   DecompositionResponse,
   ExplainResponse,
+  GoalSeekRequest,
+  GoalSeekResponse,
   HealthResponse,
   LineageResponse,
   MetaSchema,
@@ -28,6 +30,7 @@ import concentration from "./fixtures/concentration.json";
 import decomposition from "./fixtures/decomposition.json";
 import decompositionSum from "./fixtures/decomposition_sum.json";
 import explain from "./fixtures/explain.json";
+import goalSeek from "./fixtures/goal_seek.json";
 import health from "./fixtures/health.json";
 import lineage from "./fixtures/lineage.json";
 import meta from "./fixtures/meta.json";
@@ -61,6 +64,11 @@ export const fixtures = {
   lineage: lineage as unknown as LineageResponse,
   blast: blast as unknown as BlastResponse,
   blastSelected: blastSelected as unknown as BlastResponse,
+  /** One request and its answer per kind of answer. */
+  goalSeek: goalSeek as unknown as Record<
+    keyof typeof goalSeek,
+    { request: GoalSeekRequest; response: GoalSeekResponse }
+  >,
   surface: surface as unknown as SurfaceResponse,
   concentration: concentration as unknown as ConcentrationResponse,
   backtest: backtest as unknown as BacktestResponse,
@@ -98,6 +106,7 @@ const DEFAULTS: Record<string, Handler> = {
     url.searchParams.has("rules") ? fixtures.blastSelected : fixtures.blast,
   "/decomposition/concentration": () => fixtures.concentration,
   "/whatif/surface": () => fixtures.surface,
+  "/whatif/goal-seek": () => fixtures.goalSeek.solved.response,
   "/whatif/backtest": () => fixtures.backtest,
   "/whatif/simulate": () => fixtures.simulate,
   "/whatif/scenarios": () => ({ scenarios: [] }),

@@ -15,6 +15,7 @@ from kpitree.api.app import create_app
 from kpitree.api.keys import parse_key
 from kpitree.common.settings import Settings
 from kpitree.etl.flat import FlatResult
+from kpitree.metrics.models import Catalog
 
 URL = f"{API}/decomposition/concentration"
 HOTEL_PERIODS = {
@@ -76,8 +77,10 @@ def _nums(
 def expected_unit(path: tuple[str, ...], unit: str) -> str | None:
     """The unit of a number from its place in the response (not from its key)."""
     name = path[-1]
-    if name in ("share", "top_share", "top_size_share", "size_share"):
+    if name in ("share", "top_share", "top_size_share", "size_share", "delta_pct"):
         return "share"
+    if path[0] == "shared_factor_breakdown":
+        return "days"  # the measures of the shared factors of both profiles
     if name in ("segments", "not_drawn", "top_count"):
         return "count"
     if name in ("hhi", "hhi_floor", "effective"):
@@ -185,6 +188,91 @@ def test_order_of_dimensions_changes_the_levels_and_no_scope(
     level_one = {n["dimension"] for n in second["nodes"] if n["parent"] == fx}
     assert level_one == {reverse[0]}
     assert {n["dimension"] for n in first["nodes"] if n["parent"] == fx} == {first["dims"][0]}
+
+
+@pytest.mark.parametrize(
+    ("profile", "metric", "dimension", "expected"),
+    [
+        (
+            "car_rental",
+            "revenue",
+            "branch",
+            [
+                ("available_days", ["capacity", "utilization"]),
+                ("rented_days", ["utilization"]),
+            ],
+        ),
+        ("car_rental", "fixed_costs", "branch", [("available_days", ["capacity"])]),
+        ("hotel_bookings", "revenue", "hotel", [("rented_days", ["volume"])]),
+    ],
+)
+def test_breakdown_of_shared_factors(
+    both: TestClient,
+    profile: str,
+    metric: str,
+    dimension: str,
+    expected: list[tuple[str, list[str]]],
+) -> None:
+    body = _get(both, profile=profile, metric_id=metric, **_window(both, profile))
+    catalog: Catalog = both.app.state.kpitree.catalogs[profile]  # type: ignore[attr-defined]
+    found = body["shared_factor_breakdown"]
+    assert [(b["measure"], b["factors"]) for b in found] == expected
+    for b in found:
+        measure = catalog.registry.measures[b["measure"]]
+        assert (b["measure_label"], b["unit"]) == (measure.label, measure.unit)
+        assert b["dimension"] == dimension and b["dimension_label"] == dimension.capitalize()
+        assert len(b["rows"]) >= 2 and len({r["value"] for r in b["rows"]}) == len(b["rows"])
+        assert b["rows"] == sorted(b["rows"], key=lambda r: (-abs(r["delta"]["value"]), r["value"]))
+        for name in ("p0", "p1", "delta"):
+            assert sum(r[name]["value"] for r in b["rows"]) == pytest.approx(
+                b["total"][name]["value"], rel=1e-12, abs=1e-9
+            )
+        for r in (*b["rows"], b["total"]):
+            assert r["delta"]["value"] == pytest.approx(r["p1"]["value"] - r["p0"]["value"])
+            assert r["delta_pct"]["value"] == pytest.approx(r["delta"]["value"] / r["p0"]["value"])
+    if profile == "car_rental":
+        row = next(r for r in found[0]["rows"] if r["value"] == "BR01")
+        assert row["label"] == "Kyiv"
+        key = row["p0"]["explain_key"]
+        assert _explain(both, key)["title"].endswith("Branch Kyiv (BR01): value in P0")
+
+
+def test_breakdown_follows_the_filter_and_is_empty_for_one_segment(client: TestClient) -> None:
+    whole = _get(client)
+    key = whole["scopes"][0]["top"][0]["key"]
+    part = _get(client, filters=json.dumps({"branch": [key["branch"]]}))
+    of_branch = {
+        b["measure"]: next(r for r in b["rows"] if r["value"] == key["branch"])
+        for b in whole["shared_factor_breakdown"]
+    }
+    assert len(part["shared_factor_breakdown"]) == len(of_branch) == 2
+    for b in part["shared_factor_breakdown"]:
+        assert [r["value"] for r in b["rows"]] == [key["branch"]]
+        for name in ("p0", "p1", "delta", "delta_pct"):
+            want = of_branch[b["measure"]][name]["value"]
+            assert b["total"][name]["value"] == b["rows"][0][name]["value"] == want
+    one = _get(client, filters=json.dumps({k: [v] for k, v in key.items()}))
+    assert one["segments"]["value"] == 1 and one["shared_factor_breakdown"] == []
+    assert "shared_factor" not in {s["verdict"] for s in one["scopes"]}
+    nothing = _get(client, filters=json.dumps({"class": ["nope"]}))
+    assert nothing["shared_factor_breakdown"] == []
+
+
+def test_explain_of_a_breakdown_names_the_measure_and_no_split(client: TestClient) -> None:
+    body = _get(client)
+    b = body["shared_factor_breakdown"][0]
+    head = body["change"]["explain_key"].rsplit(":n=", 1)[0]
+    assert b["total"]["delta"]["explain_key"] == f"{head}:n=shared.available_days.total.delta"
+    assert b["rows"][0]["p0"]["explain_key"] == f"{head}:n=shared.available_days.0.p0"
+    e = _explain(client, b["total"]["delta"]["explain_key"])
+    assert "Σ available_days(P1) - Σ available_days(P0)" in e["formula"]
+    inputs = {i["label"]: i["value"] for i in e["inputs"]}
+    assert inputs["Value in P1"] - inputs["Value in P0"] == pytest.approx(e["value"])
+    assert "Change" not in inputs and any("not a split" in n for n in e["notes"])
+    assert "available_days" in e["queries"][-1]["sql"]
+    for node in ("shared.available_days.99.p0", "shared.nope.0.p0", "shared.available_days.0"):
+        r = client.get(f"{API}/lineage/explain/{head}:n={node}")
+        assert (r.status_code, r.json()["code"]) == (404, "unknown_node")
 
 
 def test_same_request_same_bytes(client: TestClient) -> None:

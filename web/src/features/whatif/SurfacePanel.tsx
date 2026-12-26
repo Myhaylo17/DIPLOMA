@@ -21,9 +21,6 @@ import {
   cellValue,
   encodeAxis,
   groupName,
-  HATCH,
-  type Hatch,
-  hatchSegments,
   markerOf,
   namesOf,
   otherOutcome,
@@ -35,6 +32,7 @@ import {
   surfaceOption,
   surfaceRequest,
 } from "./surface";
+import { Swatch } from "./Swatch";
 
 const list = new Intl.ListFormat("en", { style: "long", type: "conjunction" });
 
@@ -42,23 +40,6 @@ interface Row {
   cell: SurfaceCell;
   vx: number;
   vy: number;
-}
-
-/** The legend swatch of a hatch: the same lines as in the chart. */
-function Swatch({ hatch }: { hatch: Hatch }) {
-  const [w, h] = [22, 14];
-  const lines = hatchSegments(w, h, hatch, 5);
-  return (
-    <svg aria-hidden width={w} height={h} className="shrink-0 rounded-xs border border-line">
-      <rect width={w} height={h} fill="#eceff2" />
-      <path
-        d={lines.map(([a, b, c, d]) => `M${a} ${b}L${c} ${d}`).join("")}
-        strokeWidth={1}
-        stroke={HATCH}
-        fill="none"
-      />
-    </svg>
-  );
 }
 
 function Legend({ scale, outcome }: { scale: string; outcome: string }) {

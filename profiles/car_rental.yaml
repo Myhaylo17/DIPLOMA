@@ -19,6 +19,7 @@ dimensions:
   branch:
     column: branch_id
     label: Branch
+    kind: organizational
     # Display names only (A-039), the cities of dim_branch: links and the API keep the stable ids.
     value_labels:
       BR01: Kyiv

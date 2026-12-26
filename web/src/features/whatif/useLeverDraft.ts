@@ -49,5 +49,10 @@ export function useLeverDraft() {
     setDraft({});
   }, []);
 
-  return { draft, applied, move, reset, pending: text !== applied };
+  /** Replaces all values at once, as if every slider had been moved there. */
+  const set = useCallback((levers: Levers) => {
+    setDraft(levers);
+  }, []);
+
+  return { draft, applied, move, reset, set, pending: text !== applied };
 }

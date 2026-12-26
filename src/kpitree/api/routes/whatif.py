@@ -1,21 +1,19 @@
-"""What-If: ``POST /whatif/simulate`` and ``GET|POST /whatif/scenarios`` (KB §4.3, §5)."""
+"""What-If: ``POST /whatif/simulate`` (KB §4.3, §5)."""
 
 from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from datetime import datetime
-from typing import Any, Literal
+from typing import Any, Literal, Self
 
 import numpy as np
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, model_validator
 
-from kpitree.api.context import Ctx, CtxDep
+from kpitree.api.context import Ctx, CtxDep, fitted_model
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num, collect_nums, decode_json, encode_json, finite
-from kpitree.api.scenarios import DuplicateScenarioError, StoredScenario
 from kpitree.api.schemas import NoticeOut, notices_out
 from kpitree.metrics.models import WhatIf
 from kpitree.metrics.sql import Query
@@ -82,6 +80,15 @@ class SimulateRequest(BaseModel):
     use_elasticity: bool = True
     filters: dict[str, list[str]] = Field(default_factory=dict)
 
+    @model_validator(mode="after")
+    def _unicode(self) -> Self:
+        """JSON can spell half of a surrogate pair, which no answer or database can hold."""
+        try:
+            json.dumps(self.model_dump(), ensure_ascii=False).encode("utf-8")
+        except UnicodeEncodeError as exc:
+            raise ValueError("the text is not valid Unicode") from exc
+        return self
+
 
 class IntervalOut(BaseModel):
     """Central interval of the change; ``coverage`` is 0.50 (P25-P75), 0.90 or 0.95."""
@@ -115,7 +122,12 @@ class FanOut(BaseModel):
 
 
 class TornadoOut(BaseModel):
-    """Effect of one lever value at -step and +step, others at baseline (A-024)."""
+    """Effect of one lever value at -step and +step, others at baseline (A-024).
+
+    ``unmeasured`` marks a price bar whose size rests on a reaction the data do not show;
+    ``notice`` then says so and names the groups. A result saved before these fields has the
+    defaults, which do not mean "measured".
+    """
 
     rank: int
     lever: str
@@ -125,6 +137,8 @@ class TornadoOut(BaseModel):
     revenue_high: Num
     profit_low: Num | None
     profit_high: Num | None
+    unmeasured: bool = False
+    notice: str | None = None
 
 
 class ExtrapolationOut(BaseModel):
@@ -217,36 +231,6 @@ class WhatIfResponse(BaseModel):
     notices: list[NoticeOut]
 
 
-class ScenarioIn(SimulateRequest):
-    """A scenario to save: the request plus a name (unique within the profile)."""
-
-    name: str = Field(min_length=1, max_length=80)
-
-
-class ScenarioOut(BaseModel):
-    """A saved scenario with the result stored at the time of saving.
-
-    ``stale`` is true when other data were published since; the stored result is then the old one.
-    """
-
-    id: str
-    name: str
-    profile: str
-    created_at: datetime
-    data_version: str
-    stale: bool
-    levers: dict[str, dict[str, float]]
-    use_elasticity: bool
-    filters: dict[str, list[str]]
-    result: WhatIfResponse | None
-
-
-class ScenarioList(BaseModel):
-    """Saved scenarios of a profile, oldest first."""
-
-    scenarios: list[ScenarioOut]
-
-
 # ---- keys and the service --------------------------------------------------------------------
 
 
@@ -281,10 +265,7 @@ def request_from_params(params: Mapping[str, str]) -> SimulateRequest:
 
 def run_whatif(ctx: Ctx, req: SimulateRequest) -> WhatIfResult:
     """Fit (cached per data version) and simulate on this request's connection."""
-    if not ctx.catalog.profile.capabilities.whatif:
-        raise ApiError(422, "capability_disabled", "This profile has no What-If.")
-    with ctx.state.fit_lock:
-        model = ctx.state.cache.get(ctx.con, ctx.catalog, ctx.data_version)
+    model = fitted_model(ctx)
     request = WhatIfRequest(
         levers=req.levers, use_elasticity=req.use_elasticity, filters=req.filters
     )
@@ -378,6 +359,8 @@ def build_whatif(ctx: Ctx, res: WhatIfResult, keys: KeyMaker) -> WhatIfResponse:
                 revenue_high=keys.num(t.revenue_high, f"tornado.{i}.revenue_high"),
                 profit_low=keys.opt(t.profit_low, f"tornado.{i}.profit_low"),
                 profit_high=keys.opt(t.profit_high, f"tornado.{i}.profit_high"),
+                unmeasured=t.unmeasured,
+                notice=t.notice,
             )
             for i, t in enumerate(res.tornado)
         ],
@@ -436,74 +419,6 @@ def simulate(ctx: CtxDep, body: SimulateRequest) -> WhatIfResponse:
     """
     res = run_whatif(ctx, body)
     return build_whatif(ctx, res, whatif_maker(ctx.catalog.profile.id, body))
-
-
-# ---- scenarios -------------------------------------------------------------------------------
-
-
-def _scenario_out(ctx: Ctx, s: StoredScenario) -> ScenarioOut:
-    try:
-        # Results saved before robustness existed stay readable; nothing is computed for them.
-        stored = {"robustness": [], **json.loads(s.results_json)}
-        result: WhatIfResponse | None = WhatIfResponse.model_validate(stored)
-    except ValidationError:
-        result = None  # written by an older version of the API
-    return ScenarioOut(
-        id=s.scenario_id,
-        name=s.name,
-        profile=s.profile,
-        created_at=s.created_at,
-        data_version=s.data_version,
-        stale=not ctx.is_current(s.data_version),
-        levers=json.loads(s.levers_json),
-        use_elasticity=s.use_elasticity,
-        filters=json.loads(s.filters_json),
-        result=result,
-    )
-
-
-@router.get("/whatif/scenarios", operation_id="scenarios_list", response_model=ScenarioList)
-def list_scenarios(ctx: CtxDep) -> ScenarioList:
-    """Saved scenarios of the profile with their stored results."""
-    rows = ctx.state.scenarios.list(ctx.catalog.profile.id)
-    return ScenarioList(scenarios=[_scenario_out(ctx, s) for s in rows])
-
-
-@router.post(
-    "/whatif/scenarios", operation_id="scenarios_save", response_model=ScenarioOut, status_code=201
-)
-def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
-    """Simulate the levers and save the scenario under a name (409 if the name is taken)."""
-    name = body.name.strip()
-    if not name:
-        raise ApiError(422, "invalid_request", "A scenario needs a name.")
-    taken = ApiError(
-        409,
-        "scenario_name_exists",
-        "A scenario with this name already exists.",
-        details={"name": name},
-    )
-    # Asked before the simulation, which is slow; the unique key decides between two at once.
-    if ctx.state.scenarios.exists(ctx.catalog.profile.id, name):
-        raise taken
-    req = SimulateRequest(
-        levers=body.levers, use_elasticity=body.use_elasticity, filters=body.filters
-    )
-    res = run_whatif(ctx, req)
-    out = build_whatif(ctx, res, whatif_maker(ctx.catalog.profile.id, req))
-    try:
-        stored = ctx.state.scenarios.add(
-            name=name,
-            profile=ctx.catalog.profile.id,
-            data_version=ctx.data_version,
-            levers_json=json.dumps(req.levers, sort_keys=True),
-            use_elasticity=req.use_elasticity,
-            filters_json=json.dumps(req.filters, sort_keys=True),
-            results_json=out.model_dump_json(),
-        )
-    except DuplicateScenarioError as exc:
-        raise taken from exc
-    return _scenario_out(ctx, stored)
 
 
 # ---- explain ---------------------------------------------------------------------------------

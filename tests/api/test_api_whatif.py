@@ -106,7 +106,7 @@ def test_scenarios_save_list_and_duplicate(
     dup = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
     assert dup.status_code == 409 and dup.json()["code"] == "scenario_name_exists"
     with monkeypatch.context() as patch:  # a taken name costs no simulation
-        patch.setattr("kpitree.api.routes.whatif.run_whatif", None)
+        patch.setattr("kpitree.api.routes.scenarios.run_whatif", None)
         again = client.post(f"{API}/whatif/scenarios", json={**BODY, "name": "Price +4 %"})
         assert again.status_code == 409
     with monkeypatch.context() as patch:  # two at once: the unique key decides
@@ -206,6 +206,46 @@ def test_a_result_saved_before_unmeasured_is_still_readable_and_listed(
         assert [s["name"] for s in listed] == ["A"]
         assert listed[0]["result"] is not None and listed[0]["result"]["unmeasured"] is None
         assert listed[0]["result"]["robustness"] != []
+
+
+def test_the_tornado_marks_price_bars_without_a_measured_reaction(client: TestClient) -> None:
+    body = _post(client, {"levers": {}})
+    silent = {
+        e["group"]
+        for e in body["elasticity"]
+        if e["ci95_low"]["value"] <= 0 <= e["ci95_high"]["value"]
+    }
+    assert silent
+    for bar in body["tornado"]:  # both fields are in every answer
+        assert bar["unmeasured"] is (bar["lever"] == "price" and bar["key"] in silent)
+        assert (bar["notice"] is not None) == bar["unmeasured"]
+        assert not bar["unmeasured"] or bar["key"] in bar["notice"]
+    off = _post(client, {"levers": {}, "use_elasticity": False})
+    assert {(b["unmeasured"], b["notice"]) for b in off["tornado"]} == {(False, None)}
+
+
+def test_a_result_saved_before_the_tornado_marks_is_still_readable(
+    api_cfg: Any, tmp_path: Any
+) -> None:
+    import sqlite3
+    from contextlib import closing
+
+    from kpitree.api.app import create_app
+
+    cfg = api_cfg.model_copy(update={"app_state_db": tmp_path / "s.sqlite"})
+    with TestClient(create_app(cfg)) as c:
+        new = c.post(f"{API}/whatif/scenarios", json={**BODY, "name": "A"}).json()["result"]
+        assert any(b["unmeasured"] for b in new["tornado"])
+        with closing(sqlite3.connect(cfg.app_state_db)) as con, con:
+            old = json.loads(con.execute("SELECT results_json FROM scenarios").fetchone()[0])
+            for bar in old["tornado"]:
+                del bar["unmeasured"], bar["notice"]
+            con.execute("UPDATE scenarios SET results_json = ?", (json.dumps(old),))
+        saved = c.get(f"{API}/whatif/scenarios").json()["scenarios"][0]["result"]
+    assert saved is not None
+    assert {(b["unmeasured"], b["notice"]) for b in saved["tornado"]} == {(False, None)}
+    marks = {"unmeasured": False, "notice": None}
+    assert saved["tornado"] == [b | marks for b in new["tornado"]]
 
 
 def _codes(client: TestClient, levers: dict[str, Any]) -> set[str]:

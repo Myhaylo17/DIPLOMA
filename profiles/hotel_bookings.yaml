@@ -150,7 +150,7 @@ source:
     cancelled_count: cancelled_count
 
 dimensions:
-  hotel: {column: hotel, label: Hotel}
+  hotel: {column: hotel, label: Hotel, kind: organizational}
   room_type:
     column: room_type
     label: Room type

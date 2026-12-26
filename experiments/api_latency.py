@@ -72,6 +72,12 @@ SURFACES: list[dict[str, Any]] = [
     },
 ]
 
+GOALS: list[dict[str, Any]] = [
+    {"lever": "price", "key": "ECON", "target_delta_pct": 0.005},
+    {"lever": "demand", "key": "*", "target_delta_pct": 0.05, "levers": {"fleet": {"*": -0.1}}},
+    {"lever": "fleet", "key": "BR01", "target_delta_pct": 0.9},
+]
+
 
 @dataclass
 class Call:
@@ -188,6 +194,7 @@ def _calls(client: httpx.Client) -> list[Call]:
             {**months, "metric_id": "profit"},
         ),
         Call("whatif_surface", "POST", "/api/v1/whatif/surface", None, SURFACES),
+        Call("whatif_goal_seek", "POST", "/api/v1/whatif/goal-seek", None, GOALS),
         Call("whatif_backtest", "GET", "/api/v1/whatif/backtest"),
         Call("scenarios_list", "GET", "/api/v1/whatif/scenarios"),
         Call("audit_pit", "GET", "/api/v1/audit/pit"),

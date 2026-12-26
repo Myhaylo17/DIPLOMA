@@ -20,12 +20,14 @@ from datetime import date
 from typing import Any, Literal
 
 import duckdb
+import numpy as np
+from numpy.typing import NDArray
 
 from kpitree.common.errors import RequestError
 from kpitree.engine.composite import Component, CompositeDecomposition, combine
 from kpitree.engine.factors import decompose_product
-from kpitree.engine.lmdi import ZeroMode
-from kpitree.metrics.decomposition import Notice, _align, _length_factor
+from kpitree.engine.lmdi import Array, ZeroMode
+from kpitree.metrics.decomposition import Notice, _length_factor
 from kpitree.metrics.models import Catalog
 from kpitree.metrics.sql import (
     Period,
@@ -118,6 +120,57 @@ def months_of(period: Period) -> list[date]:
     return [shift_month(period.start, i) for i in range(n)]
 
 
+@dataclass(frozen=True)
+class _MonthTable:
+    """The measures of a range as float64, converted once for all steps.
+
+    Attributes:
+        measures: Names, in the order of the last axis of ``values``.
+        position: Row of a month that has data.
+        values: Shape (months, segments, measures), segments in sorted order, 0 without a row.
+        present: Shape (months, segments): the segment has a row in the month.
+    """
+
+    measures: tuple[str, ...]
+    position: Mapping[date, int]
+    values: Array
+    present: NDArray[np.bool_]
+
+    @classmethod
+    def of(
+        cls, rows: Sequence[tuple[Any, ...]], n_dims: int, measures: Sequence[str]
+    ) -> _MonthTable:
+        """From the rows ``month, <segment dims>, <measures>`` of a series query."""
+        position = {m: i for i, m in enumerate(sorted({r[0] for r in rows}))}
+        keys = [r[1 : 1 + n_dims] for r in rows]
+        names = {k: tuple(str(v) for v in k) for k in set(keys)}
+        column = {s: i for i, s in enumerate(sorted(set(names.values())))}
+        at = ([position[r[0]] for r in rows], [column[names[k]] for k in keys])
+        values = np.zeros((len(position), len(column), len(measures)))
+        present = np.zeros(values.shape[:2], dtype=bool)
+        if rows:
+            values[at] = np.array([r[1 + n_dims :] for r in rows], dtype=np.float64)
+            present[at] = True
+        return cls(tuple(measures), position, values, present)
+
+    def pair(self, base: date, comparison: date) -> tuple[dict[str, Array], dict[str, Array]]:
+        """Measures of two months over the segments that have a row in either of them.
+
+        The segments and their order are those of ``decompose`` for the two months, so the sums of
+        the engine see the same numbers in the same order.
+        """
+        months = [self.position.get(m) for m in (base, comparison)]
+        found = [m for m in months if m is not None]
+        used = np.flatnonzero(self.present[found].any(axis=0))
+
+        def month(at: int | None) -> dict[str, Array]:
+            if at is None:
+                return {m: np.zeros(used.size) for m in self.measures}
+            return {m: self.values[at, used, j] for j, m in enumerate(self.measures)}
+
+        return month(months[0]), month(months[1])
+
+
 def _totals(steps: Sequence[BridgeStep], factors: Sequence[str]) -> BridgeTotals:
     base = float(steps[0].result.v0.sum())
     comparison = float(steps[-1].result.v1.sum())
@@ -158,16 +211,12 @@ def bridge(
     measures = catalog.measures_of(request.metric)
     read = Period(pairs[0][0] if pairs else request.period.start, request.period.end)
     query = segment_series_query(catalog, measures, read, request.filters)
-    by_month: dict[date, list[tuple[Any, ...]]] = {}
-    for row in con.execute(query.sql, dict(query.params)).fetchall():
-        by_month.setdefault(row[0], []).append(row[1:])
-
-    n_dims = len(catalog.profile.segment_by)
+    rows = con.execute(query.sql, dict(query.params)).fetchall()
+    by_month = _MonthTable.of(rows, len(catalog.profile.segment_by), measures)
     specs = catalog.components(request.metric)
     steps = []
     for b, m in pairs:
-        rows = [(i, *r) for i, month in enumerate((b, m)) for r in by_month.get(month, [])]
-        _, (m0, m1) = _align(rows, n_dims, measures)
+        m0, m1 = by_month.pair(b, m)
         components = [
             Component(spec.metric, sign, decompose_product(spec, m0, m1, request.zero_mode))
             for spec, sign in specs
@@ -186,7 +235,7 @@ def bridge(
                 {"months": [m.isoformat() for m in omitted]},
             )
         )
-    empty = [m for m in sorted({m for pair in pairs for m in pair}) if m not in by_month]
+    empty = [m for m in sorted({m for pair in pairs for m in pair}) if m not in by_month.position]
     if empty:
         notices.append(
             Notice(

@@ -53,16 +53,35 @@ save("benchmarks", (await call("/benchmarks")).body);
 save("lineage", (await call("/lineage")).body);
 const table = (await call("/lineage")).body.nodes.find((n) => n.layer === "silver").id;
 save("lineage_impact", (await call(`/lineage?impact=${table}`)).body);
-save(
-  "simulate",
-  (
-    await call("/whatif/simulate", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ levers: { [lever.id]: { [last]: 0.18 } }, use_elasticity: true }),
-    })
-  ).body,
-);
+const post = (route, body) =>
+  call(route, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+const { body: simulate } = await post("/whatif/simulate", {
+  levers: { [lever.id]: { [last]: 0.18 } },
+  use_elasticity: true,
+});
+save("simulate", simulate);
+// One goal seek per kind of answer: request and response, for the lever values that lead there.
+const bar = (unmeasured) =>
+  simulate.tornado.find((r) => r.lever === lever.id && r.unmeasured === unmeasured);
+const goal = async (row, target, more = {}) => {
+  const request = { lever: row.lever, key: row.key, ...target, ...more };
+  return { request, response: (await post("/whatif/goal-seek", request)).body };
+};
+const measured = bar(false);
+const free = meta.whatif.levers.find((l) => l.by === null);
+save("goal_seek", {
+  solved: await goal(measured, { target_delta_pct: 0.005 }),
+  extrapolated: await goal(measured, { target_delta_pct: 0.01 }),
+  unreachable: await goal(measured, { target_delta_pct: 0.5 }),
+  unmeasured: await goal(bar(true), { target_delta_pct: 0.005 }),
+  unsupported: await goal(measured, { target_delta_pct: 0.005 }, { metric: total }),
+  elasticity_off: await goal(measured, { target_delta_pct: 0.01 }, { use_elasticity: false }),
+  no_effect: await goal({ lever: free.id, key: "*" }, { target_delta_pct: 0.005 }),
+});
 const { body: blast } = await call("/lineage/blast-radius");
 save("blast", blast);
 // The rule that holds back the largest amount that would count.
@@ -78,13 +97,7 @@ const axis = (kind, position) => {
 };
 save(
   "surface",
-  (
-    await call("/whatif/surface", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ x: axis("price", 1), y: axis("capacity", 0) }),
-    })
-  ).body,
+  (await post("/whatif/surface", { x: axis("price", 1), y: axis("capacity", 0) })).body,
 );
 const key = decomposition.steps[0].value.explain_key;
 save("explain", (await call(`/lineage/explain/${encodeURIComponent(key)}`)).body);

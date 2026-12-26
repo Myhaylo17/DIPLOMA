@@ -975,6 +975,184 @@
       }
     }
   ],
+  "shared_factor_breakdown": [
+    {
+      "measure": "available_days",
+      "measure_label": "Available vehicle-days",
+      "unit": "days",
+      "factors": ["capacity", "utilization"],
+      "dimension": "branch",
+      "dimension_label": "Branch",
+      "rows": [
+        {
+          "value": "BR01",
+          "label": "Kyiv",
+          "p0": {
+            "value": 3966.000694444444,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.0.p0"
+          },
+          "p1": {
+            "value": 4145,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.0.p1"
+          },
+          "delta": {
+            "value": 178.999305555556,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.0.delta"
+          },
+          "delta_pct": {
+            "value": 0.0451334529028947,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.0.delta_pct"
+          }
+        },
+        {
+          "value": "BR02",
+          "label": "Lviv",
+          "p0": {
+            "value": 2210.000694444444,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.1.p0"
+          },
+          "p1": {
+            "value": 2326,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.1.p1"
+          },
+          "delta": {
+            "value": 115.999305555556,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.1.delta"
+          },
+          "delta_pct": {
+            "value": 0.05248835706122537,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.1.delta_pct"
+          }
+        },
+        {
+          "value": "BR03",
+          "label": "Odesa",
+          "p0": {
+            "value": 1880,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.2.p0"
+          },
+          "p1": {
+            "value": 1937,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.2.p1"
+          },
+          "delta": {
+            "value": 57,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.2.delta"
+          },
+          "delta_pct": {
+            "value": 0.03031914893617021,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.2.delta_pct"
+          }
+        }
+      ],
+      "total": {
+        "p0": {
+          "value": 8056.001388888888,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.total.p0"
+        },
+        "p1": {
+          "value": 8408,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.total.p1"
+        },
+        "delta": {
+          "value": 351.998611111112,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.total.delta"
+        },
+        "delta_pct": {
+          "value": 0.04369396107560265,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.available_days.total.delta_pct"
+        }
+      }
+    },
+    {
+      "measure": "rented_days",
+      "measure_label": "Rented days",
+      "unit": "days",
+      "factors": ["utilization"],
+      "dimension": "branch",
+      "dimension_label": "Branch",
+      "rows": [
+        {
+          "value": "BR02",
+          "label": "Lviv",
+          "p0": {
+            "value": 1454.052083333295,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.0.p0"
+          },
+          "p1": {
+            "value": 1719.123611111058,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.0.p1"
+          },
+          "delta": {
+            "value": 265.071527777763,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.0.delta"
+          },
+          "delta_pct": {
+            "value": 0.1822985096724378,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.0.delta_pct"
+          }
+        },
+        {
+          "value": "BR03",
+          "label": "Odesa",
+          "p0": {
+            "value": 1062.188194444427,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.1.p0"
+          },
+          "p1": {
+            "value": 1323.690277777745,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.1.p1"
+          },
+          "delta": {
+            "value": 261.502083333318,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.1.delta"
+          },
+          "delta_pct": {
+            "value": 0.24619185630291773,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.1.delta_pct"
+          }
+        },
+        {
+          "value": "BR01",
+          "label": "Kyiv",
+          "p0": {
+            "value": 1456.47013888887,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.2.p0"
+          },
+          "p1": {
+            "value": 1605.334722222208,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.2.p1"
+          },
+          "delta": {
+            "value": 148.864583333338,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.2.delta"
+          },
+          "delta_pct": {
+            "value": 0.10220915579285797,
+            "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.2.delta_pct"
+          }
+        }
+      ],
+      "total": {
+        "p0": {
+          "value": 3972.710416666592,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.total.p0"
+        },
+        "p1": {
+          "value": 4648.148611111011,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.total.p1"
+        },
+        "delta": {
+          "value": 675.438194444419,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.total.delta"
+        },
+        "delta_pct": {
+          "value": 0.17001948886351584,
+          "explain_key": "conc:b=2025-11-01..2025-12-01:c=2025-12-01..2026-01-01:d=class,branch:f=branch@BR01,BR02,BR03+class@COMP,ECON:m=revenue:p=car_rental:zm=entry_exit:n=shared.rented_days.total.delta_pct"
+        }
+      }
+    }
+  ],
   "notices": [
     {
       "code": "period_length_mismatch",

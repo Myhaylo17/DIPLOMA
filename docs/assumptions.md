@@ -225,6 +225,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: KB §5 lists read and save only; a stored result must stay the one the user saw. A scenario whose data version differs from the live one is returned with `stale: true`.
 - Date: 2026-12-22
 - Change (2026-12-24): the version names the content, so publishing the same data again keeps scenarios current (ADR-0017, amendment).
+- Change (2026-12-26, human decision): a saved scenario can be renamed (`PATCH /whatif/scenarios/{scenario_id}`) and deleted (`DELETE`). The stored result still cannot change: a rename touches only the name, and the result, data version, creation time and place in the list stay as saved. A deleted scenario is gone for good and its name is free again. Both work within one profile. A name has 1 to 80 characters, no control characters, and spaces around it are dropped; the same rule holds for saving. The file schema is unchanged.
 - Status: open
 
 ## A-031: data version and the Monte Carlo seed
@@ -386,4 +387,5 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - How it is recognised: from the registry (`scope: total` on every term of the factor), not from a list of names. With one segment selected the factor is located by the filter itself.
 - Not decided: a measure of the change per value for shared factors ("which branch gained vehicles"). It would be a new feature.
 - Date: 2026-12-24
+- Change (2026-12-26): that measure exists now. `GET /decomposition/concentration` returns `shared_factor_breakdown`: for every distinct measure the shared factors use (available and rented days; room nights on the hotel profile) its value in both periods and the change, per value of one dimension. It shows the measure in its own unit, next to the effect, and is not a split of the effect: verdicts, effects and the LMDI are unchanged, and the factor stays "Not located". The dimension is the first of `segment_by` with `kind: organizational` in the profile (branch, hotel), else the first of `segment_by`. The rows add up to the total. The list is empty for a selection of one segment. In periods of different length the change includes the difference in days, as the factor does.
 - Status: closed (approved by the human with the fix of H-1)

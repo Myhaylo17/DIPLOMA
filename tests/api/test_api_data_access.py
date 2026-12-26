@@ -43,7 +43,11 @@ def _all_endpoints(c: TestClient) -> None:
     assert c.post(f"{API}/whatif/surface", json=axes).status_code == 200
     sim = c.post(f"{API}/whatif/simulate", json={"levers": {"price": {"*": 0.05}}})
     assert sim.status_code == 200
-    assert c.post(f"{API}/whatif/scenarios", json={"name": "x", "levers": {}}).status_code == 201
+    saved = c.post(f"{API}/whatif/scenarios", json={"name": "x", "levers": {}})
+    assert saved.status_code == 201
+    one = f"{API}/whatif/scenarios/{saved.json()['id']}"
+    assert c.patch(one, json={"name": "y"}).status_code == 200
+    assert c.delete(one).status_code == 204
     assert c.get(f"{API}/whatif/scenarios").status_code == 200
     key = sim.json()["revenue"]["median"]["explain_key"]
     assert c.get(f"{API}/lineage/explain/{key}").status_code == 200

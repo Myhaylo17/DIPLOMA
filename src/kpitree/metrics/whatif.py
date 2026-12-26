@@ -51,6 +51,7 @@ from kpitree.engine.whatif import (
     simulate,
     summarize,
 )
+from kpitree.metrics.cache import VersionedCache
 from kpitree.metrics.decomposition import Notice
 from kpitree.metrics.models import Catalog, Lever, LeverKind, WhatIf
 from kpitree.metrics.sql import (
@@ -167,21 +168,47 @@ def fit_model(
     return FittedModel(estimate_elasticity(panel, time_effects), window, segments, query)
 
 
-class ModelCache:
-    """Fitted models per ``(data version, profile)``: the fit runs once after each ETL."""
+MODEL_CAPACITY = 32  # fits kept: one for the simulator, up to two per backtest horizon
 
-    def __init__(self) -> None:
-        self._models: dict[tuple[str, str], FittedModel] = {}
+
+class ModelCache:
+    """Fitted models of the published data: every fit runs once per data version (ADR-0024).
+
+    A fit is identified by the data version, the profile, the elasticity section of the profile,
+    the time effects and the cut ``until``. Bounds, locking and failures are those of
+    :class:`kpitree.metrics.cache.VersionedCache`. The arrays of a stored fit are read-only,
+    because every caller gets the same object.
+    """
+
+    def __init__(self, capacity: int = MODEL_CAPACITY) -> None:
+        self._models: VersionedCache[FittedModel] = VersionedCache(capacity)
+
+    def __len__(self) -> int:
+        return len(self._models)
 
     def get(
-        self, con: duckdb.DuckDBPyConnection, catalog: Catalog, data_version: str
+        self,
+        con: duckdb.DuckDBPyConnection,
+        catalog: Catalog,
+        data_version: str,
+        time_effects: TimeEffects = "period",
+        *,
+        until: date | None = None,
     ) -> FittedModel:
-        """The cached fit, estimated on first use for this data version."""
-        key = (data_version, catalog.profile.id)
-        if key not in self._models:
-            self._models = {k: v for k, v in self._models.items() if k[1] != key[1]}
-            self._models[key] = fit_model(con, catalog)
-        return self._models[key]
+        """:func:`fit_model` with these arguments, estimated on first use for this data version."""
+        return self._models.get(
+            catalog.profile.id,
+            data_version,
+            (whatif_def(catalog).elasticity, time_effects, until),
+            lambda: _read_only(fit_model(con, catalog, time_effects, until=until)),
+        )
+
+
+def _read_only(model: FittedModel) -> FittedModel:
+    fit = model.fit
+    for array in (fit.estimate, fit.cov, fit.log_price_low, fit.log_price_high):
+        array.flags.writeable = False
+    return model
 
 
 @dataclass(frozen=True)
@@ -226,7 +253,11 @@ class FanMonth:
 
 @dataclass(frozen=True)
 class TornadoBar:
-    """Effect of one lever value at -step and +step, others at baseline (point estimate)."""
+    """Effect of one lever value at -step and +step, others at baseline (point estimate).
+
+    ``notice`` names the groups whose reaction to the price the data do not show, if the bar rests
+    on any of them.
+    """
 
     lever: str
     key: str
@@ -237,6 +268,12 @@ class TornadoBar:
     profit_low: float | None
     profit_high: float | None
     rank: int
+    notice: str | None = None
+
+    @property
+    def unmeasured(self) -> bool:
+        """Whether the size of the bar rests on a reaction to the price that is not measured."""
+        return self.notice is not None
 
 
 @dataclass(frozen=True)
@@ -481,11 +518,32 @@ def _fan(
     return tuple(out)
 
 
+def _price_bar_notice(
+    catalog: Catalog, w: WhatIf, base: Baseline, fit: ElasticityFit, mask: np.ndarray
+) -> str | None:
+    """What to say about a price bar that moves the segments of ``mask``, if anything.
+
+    Groups without rentals in the baseline do not count: the bar has no effect there.
+    """
+    rented = base.rented.sum(axis=1) > 0
+    moved = {fit.groups[g] for g in np.unique(base.group[mask & rented])}
+    unknown = sorted(moved & unmeasured_groups(fit))
+    if not unknown:
+        return None
+    dimension = catalog.profile.dimensions[w.elasticity.group_by]
+    names = ", ".join(dimension.value_text(g) for g in unknown)
+    return (
+        f"{dimension.label} {names}: the bar is a point estimate, because the data do not show how "
+        "demand reacts to the price."
+    )
+
+
 def _tornado(
     catalog: Catalog,
     w: WhatIf,
     base: Baseline,
     model: Model,
+    fit: ElasticityFit,
     segments: Sequence[Segment],
     use_elasticity: bool,
 ) -> tuple[TornadoBar, ...]:
@@ -507,12 +565,17 @@ def _tornado(
                 arrays[lever.kind][mask] = sign * step
                 lev = Levers(*(arrays[k] for k in _KINDS))
                 effects.append(point_delta(base, lev, model, use_elasticity=use_elasticity))
-            raw.append((lid, key, effects[0], effects[1]))
+            notice = (
+                _price_bar_notice(catalog, w, base, fit, mask)
+                if lever.kind == "price" and use_elasticity
+                else None
+            )
+            raw.append((lid, key, effects[0], effects[1], notice))
 
     def spread(
-        item: tuple[str, str, tuple[float, float | None], tuple[float, float | None]],
+        item: tuple[str, str, tuple[float, float | None], tuple[float, float | None], str | None],
     ) -> float:
-        _, _, lo, hi = item
+        _, _, lo, hi, _ = item
         if lo[1] is not None and hi[1] is not None:
             return abs(hi[1] - lo[1])
         return abs(hi[0] - lo[0])
@@ -529,17 +592,19 @@ def _tornado(
             profit_low=lo[1],
             profit_high=hi[1],
             rank=r + 1,
+            notice=notice,
         )
-        for r, (lid, key, lo, hi) in enumerate(ranked)
+        for r, (lid, key, lo, hi, notice) in enumerate(ranked)
     )
 
 
-def _extrapolation(
+def extrapolation_checks(
     w: WhatIf,
     base: Baseline,
     fit: ElasticityFit,
     items: Sequence[LeverItem],
 ) -> tuple[ExtrapolationCheck, ...]:
+    """The price lever values of ``items`` against the price changes the model knows."""
     out = []
     for lid, key, value, mask in items:
         if w.levers[lid].kind != "price" or not mask.any():
@@ -560,6 +625,23 @@ def _extrapolation(
     return tuple(out)
 
 
+def reaction_unmeasured(estimate: float, se: float) -> bool:
+    """Whether the 95 % interval ``estimate -/+ 1.96 se`` contains 0 (bounds included).
+
+    The data then do not show how demand reacts to the price.
+    """
+    return estimate - Z95 * se <= 0 <= estimate + Z95 * se
+
+
+def unmeasured_groups(fit: ElasticityFit) -> frozenset[str]:
+    """Elasticity groups whose reaction to the price the data do not show."""
+    return frozenset(
+        g
+        for g, est, se in zip(fit.groups, fit.estimate, fit.se, strict=True)
+        if reaction_unmeasured(float(est), float(se))
+    )
+
+
 def verdict_of(estimate: float, se: float, be: BreakEven) -> Verdict:
     """What the 95 % interval of an elasticity says about a price change.
 
@@ -567,9 +649,9 @@ def verdict_of(estimate: float, se: float, be: BreakEven) -> Verdict:
     the break-even is. ``undecided``: a break-even lies inside the interval. ``holds`` and
     ``fails``: the change gains, or loses, at every elasticity of the interval.
     """
-    low, high = estimate - Z95 * se, estimate + Z95 * se
-    if low <= 0 <= high:
+    if reaction_unmeasured(estimate, se):
         return "unmeasured"
+    low, high = estimate - Z95 * se, estimate + Z95 * se
     if any(low <= c <= high for c in be.crossings):
         return "undecided"
     flipped = sum(c < estimate for c in be.crossings) % 2 == 1
@@ -754,7 +836,7 @@ def simulate_scenario(
         history = history_profit(base)
         profit = OutcomeSummary(float(history.sum()), d_profit, summarize(sim.profit.total_delta))
         fan_profit = _fan(months, horizon, sim.profit, history.sum(axis=0))
-    checks = _extrapolation(w, base, model.fit, items) if request.use_elasticity else ()
+    checks = extrapolation_checks(w, base, model.fit, items) if request.use_elasticity else ()
     idle = [f"{lid}:{key}" for lid, key, _, mask in items if not mask.any()]
     if idle:
         notices.append(
@@ -801,7 +883,7 @@ def simulate_scenario(
         profit=profit,
         fan_revenue=_fan(months, horizon, sim.revenue, base.revenue.sum(axis=0)),
         fan_profit=fan_profit,
-        tornado=_tornado(catalog, w, base, p.model, segments, request.use_elasticity),
+        tornado=_tornado(catalog, w, base, p.model, model.fit, segments, request.use_elasticity),
         extrapolation=checks,
         robustness=robust,
         unmeasured=unmeasured_of(robust),

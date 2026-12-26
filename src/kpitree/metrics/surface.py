@@ -46,13 +46,13 @@ from kpitree.metrics.decomposition import Notice
 from kpitree.metrics.models import Catalog, Lever, LeverKind, WhatIf
 from kpitree.metrics.sql import Query
 from kpitree.metrics.whatif import (
-    Z95,
     FittedModel,
     LeverItem,
     WhatIfRequest,
     months_of,
     prepare_scenario,
     reach_notices,
+    unmeasured_groups,
     whatif_def,
 )
 
@@ -297,8 +297,8 @@ def reliability_of(
     """
     changed = price != 0
     group = base.group
-    est, se = fit.estimate, fit.se
-    no_signal = (est - Z95 * se <= 0) & (est + Z95 * se >= 0)  # the interval contains 0
+    unknown = unmeasured_groups(fit)
+    no_signal = np.array([g in unknown for g in fit.groups], dtype=bool)
     rented = (base.rented.sum(axis=1) > 0)[None, :]
     unmeasured = changed & rented & no_signal[group][None, :] & use_elasticity
     log_price = np.log1p(price)

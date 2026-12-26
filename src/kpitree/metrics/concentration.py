@@ -12,13 +12,14 @@ profit, ``|V0|`` for a product metric); its weight in the concentration is ``sum
 size 0 (it entered) counts in the concentration and in the tree but has no area to draw.
 
 A factor with one value for the whole selection (capacity, utilization, volume) has no place: its
-node is not split and its scope says ``shared_factor`` instead of a verdict (A-053).
+node is not split and its scope says ``shared_factor`` instead of a verdict (A-053). ``analyse``
+adds the measures behind such factors per value of one dimension (``metrics.shared_breakdown``).
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import duckdb
 import numpy as np
@@ -35,6 +36,7 @@ from kpitree.metrics.decomposition import (
 )
 from kpitree.metrics.drivers import NOISE_RTOL
 from kpitree.metrics.models import Catalog
+from kpitree.metrics.shared_breakdown import SharedBreakdown, shared_breakdown
 
 TOTAL = "total"
 # An effect below this share of the decomposed magnitude is not a movement. Stored money is rounded
@@ -108,6 +110,8 @@ class ConcentrationResult:
         scopes: Total first, then the factors in the metric's order.
         nodes: Parents before children.
         notices: Those of the decomposition and of the concentration.
+        shared: Measures of the shared factors per value of one dimension, from ``analyse``;
+            empty when no factor is shared (a selection of one segment locates every factor).
     """
 
     decomposition: DecompositionResult
@@ -119,6 +123,7 @@ class ConcentrationResult:
     scopes: tuple[Scope, ...]
     nodes: tuple[NodeView, ...]
     notices: tuple[Notice, ...]
+    shared: tuple[SharedBreakdown, ...] = ()
 
 
 def resolve_dims(catalog: Catalog, dims: Sequence[str] | None) -> tuple[str, ...]:
@@ -311,4 +316,7 @@ def analyse(
         EngineError: if the data do not satisfy the factor identities.
     """
     order = resolve_dims(catalog, dims)
-    return concentrate(catalog, decompose(con, catalog, request), order)
+    found = concentrate(catalog, decompose(con, catalog, request), order)
+    if found.segments < 2:
+        return found
+    return replace(found, shared=shared_breakdown(catalog, found.decomposition))

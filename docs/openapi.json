@@ -1560,6 +1560,13 @@
           "segments": {
             "$ref": "#/components/schemas/Num"
           },
+          "shared_factor_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/SharedBreakdownOut"
+            },
+            "title": "Shared Factor Breakdown",
+            "type": "array"
+          },
           "table": {
             "title": "Table",
             "type": "string"
@@ -1590,6 +1597,7 @@
           "not_drawn",
           "scopes",
           "nodes",
+          "shared_factor_breakdown",
           "notices"
         ],
         "title": "ConcentrationResponse",
@@ -2513,6 +2521,391 @@
           "probability_positive"
         ],
         "title": "FanOut",
+        "type": "object"
+      },
+      "GoalSeekRequest": {
+        "description": "A scenario, the lever value to search and exactly one target.\n\n`key` is a value of the lever's dimension or \"*\". A value of the same lever and key in `levers`\nis replaced by the search; \"*\" moves only the values without a key of their own in `levers`.\n`target_delta` is money; `target_delta_pct` is a fraction of the baseline revenue (0.05 = +5 %).",
+        "properties": {
+          "filters": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "title": "Filters",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "lever": {
+            "title": "Lever",
+            "type": "string"
+          },
+          "levers": {
+            "additionalProperties": {
+              "additionalProperties": {
+                "type": "number"
+              },
+              "type": "object"
+            },
+            "title": "Levers",
+            "type": "object"
+          },
+          "metric": {
+            "default": "revenue",
+            "title": "Metric",
+            "type": "string"
+          },
+          "target_delta": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Delta"
+          },
+          "target_delta_pct": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Delta Pct"
+          },
+          "use_elasticity": {
+            "default": true,
+            "title": "Use Elasticity",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lever",
+          "key"
+        ],
+        "title": "GoalSeekRequest",
+        "type": "object"
+      },
+      "GoalSeekResponse": {
+        "description": "The lever value nearest to 0 that gives the wanted change of revenue, or why there is none.\n\nLever values are fractions; `target`, `baseline`, `achieved` and `reachable_*` are money. Every\nchange is the `revenue.point` that `/whatif/simulate` gives for the same levers.\n\n* `solved`: `value`, `achieved` and `levers` are exact; `value_on_step`, `achieved_on_step` and\n  `levers_on_step` are the same for the nearest position of the slider.\n* `unreachable`: `reachable_low` and `reachable_high` are the smallest and the largest change\n  inside the slider limits, `reachable_low_at` and `reachable_high_at` the values giving them.\n* `refused`: see `reason`. For a metric other than revenue `target` and `baseline` are null.\n\n`capped` tells that the utilization cap cuts demand in `cells_capped` of the `cells`\nsegment-months the lever applies to. `observed_low` and `observed_high` are the price changes\nthe model was estimated on; `extrapolation` tells that `value` lies outside them. Neither is\nchecked with the elasticity off.",
+        "properties": {
+          "achieved": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "achieved_on_step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "capped": {
+            "title": "Capped",
+            "type": "boolean"
+          },
+          "cells": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "cells_capped": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_version": {
+            "title": "Data Version",
+            "type": "string"
+          },
+          "extrapolation": {
+            "title": "Extrapolation",
+            "type": "boolean"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "price",
+              "capacity",
+              "demand",
+              "cost"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "lever": {
+            "title": "Lever",
+            "type": "string"
+          },
+          "lever_label": {
+            "title": "Lever Label",
+            "type": "string"
+          },
+          "levers": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Levers"
+          },
+          "levers_on_step": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "additionalProperties": {
+                    "type": "number"
+                  },
+                  "type": "object"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Levers On Step"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          },
+          "metric": {
+            "title": "Metric",
+            "type": "string"
+          },
+          "notices": {
+            "items": {
+              "$ref": "#/components/schemas/NoticeOut"
+            },
+            "title": "Notices",
+            "type": "array"
+          },
+          "observed_high": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "observed_low": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "profile": {
+            "title": "Profile",
+            "type": "string"
+          },
+          "range_high": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "range_low": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "reachable_high": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reachable_high_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reachable_low": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reachable_low_at": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "metric_unsupported",
+                  "reaction_not_measured",
+                  "lever_no_effect"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "status": {
+            "enum": [
+              "solved",
+              "unreachable",
+              "refused"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "u_cap": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "use_elasticity": {
+            "title": "Use Elasticity",
+            "type": "boolean"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "value_on_step": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "message",
+          "profile",
+          "data_version",
+          "metric",
+          "lever",
+          "lever_label",
+          "kind",
+          "key",
+          "use_elasticity",
+          "target",
+          "baseline",
+          "value",
+          "achieved",
+          "levers",
+          "value_on_step",
+          "achieved_on_step",
+          "levers_on_step",
+          "range_low",
+          "range_high",
+          "observed_low",
+          "observed_high",
+          "extrapolation",
+          "capped",
+          "cells_capped",
+          "cells",
+          "u_cap",
+          "reachable_low",
+          "reachable_low_at",
+          "reachable_high",
+          "reachable_high_at",
+          "notices"
+        ],
+        "title": "GoalSeekResponse",
         "type": "object"
       },
       "HealthOut": {
@@ -5262,6 +5655,22 @@
         "title": "ScenarioOut",
         "type": "object"
       },
+      "ScenarioRename": {
+        "description": "The new name of a saved scenario (unique within the profile).",
+        "properties": {
+          "name": {
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ScenarioRename",
+        "type": "object"
+      },
       "SegmentRow": {
         "description": "Effects of one segment.",
         "properties": {
@@ -5301,6 +5710,134 @@
           "effects"
         ],
         "title": "SegmentRow",
+        "type": "object"
+      },
+      "SharedBreakdownOut": {
+        "description": "A measure that shared factors use, per value of one dimension (A-053). It shows where the\nmeasure changed; it does not split the effect of the factor.",
+        "properties": {
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "dimension_label": {
+            "title": "Dimension Label",
+            "type": "string"
+          },
+          "factors": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Factors",
+            "type": "array"
+          },
+          "measure": {
+            "title": "Measure",
+            "type": "string"
+          },
+          "measure_label": {
+            "title": "Measure Label",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/SharedBreakdownRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/SharedBreakdownTotalOut"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "measure",
+          "measure_label",
+          "unit",
+          "factors",
+          "dimension",
+          "dimension_label",
+          "rows",
+          "total"
+        ],
+        "title": "SharedBreakdownOut",
+        "type": "object"
+      },
+      "SharedBreakdownRowOut": {
+        "description": "The measure of one value of the dimension; a value missing in a period counts as 0.",
+        "properties": {
+          "delta": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "delta_pct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "p0": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "p1": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "label",
+          "p0",
+          "p1",
+          "delta",
+          "delta_pct"
+        ],
+        "title": "SharedBreakdownRowOut",
+        "type": "object"
+      },
+      "SharedBreakdownTotalOut": {
+        "description": "The measure of the whole selection: the sum of the rows.",
+        "properties": {
+          "delta": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "delta_pct": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Num"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "p0": {
+            "$ref": "#/components/schemas/Num"
+          },
+          "p1": {
+            "$ref": "#/components/schemas/Num"
+          }
+        },
+        "required": [
+          "p0",
+          "p1",
+          "delta",
+          "delta_pct"
+        ],
+        "title": "SharedBreakdownTotalOut",
         "type": "object"
       },
       "SimulateRequest": {
@@ -5826,7 +6363,7 @@
         "type": "object"
       },
       "TornadoOut": {
-        "description": "Effect of one lever value at -step and +step, others at baseline (A-024).",
+        "description": "Effect of one lever value at -step and +step, others at baseline (A-024).\n\n``unmeasured`` marks a price bar whose size rests on a reaction the data do not show;\n``notice`` then says so and names the groups. A result saved before these fields has the\ndefaults, which do not mean \"measured\".",
         "properties": {
           "key": {
             "title": "Key",
@@ -5839,6 +6376,17 @@
           "lever_label": {
             "title": "Lever Label",
             "type": "string"
+          },
+          "notice": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notice"
           },
           "profit_high": {
             "anyOf": [
@@ -5869,6 +6417,11 @@
           },
           "revenue_low": {
             "$ref": "#/components/schemas/Num"
+          },
+          "unmeasured": {
+            "default": false,
+            "title": "Unmeasured",
+            "type": "boolean"
           }
         },
         "required": [
@@ -8520,6 +9073,88 @@
         ]
       }
     },
+    "/api/v1/whatif/goal-seek": {
+      "post": {
+        "description": "The value of one lever that gives a wanted change of revenue, the other levers in force.\n\nThe same request always gives the same answer; nothing is random. A target for another metric\nthan revenue, a price lever whose effect the data do not show and a lever that cannot move\nrevenue are refused with a reason, not with an error.",
+        "operationId": "whatif_goal_seek",
+        "parameters": [
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GoalSeekRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GoalSeekResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Post Goal Seek",
+        "tags": [
+          "whatif"
+        ]
+      }
+    },
     "/api/v1/whatif/scenarios": {
       "get": {
         "description": "Saved scenarios of the profile with their stored results.",
@@ -8645,6 +9280,16 @@
             },
             "description": "Unknown profile, scenario or explain key"
           },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The profile has a scenario with this name"
+          },
           "422": {
             "content": {
               "application/json": {
@@ -8667,6 +9312,179 @@
           }
         },
         "summary": "Save Scenario",
+        "tags": [
+          "whatif"
+        ]
+      }
+    },
+    "/api/v1/whatif/scenarios/{scenario_id}": {
+      "delete": {
+        "description": "Delete a saved scenario for good (404 for an unknown id, also on a second delete).",
+        "operationId": "scenarios_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Delete Scenario",
+        "tags": [
+          "whatif"
+        ]
+      },
+      "patch": {
+        "description": "Rename a saved scenario; its stored result, data version and place in the list stay\n(404 for an unknown id, 409 if another scenario has the name).",
+        "operationId": "scenarios_rename",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "scenario_id",
+            "required": true,
+            "schema": {
+              "title": "Scenario Id",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Profile id; the default profile when omitted.",
+            "in": "query",
+            "name": "profile",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Profile id; the default profile when omitted.",
+              "title": "Profile"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ScenarioRename"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ScenarioOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The profile has a scenario with this name"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Rename Scenario",
         "tags": [
           "whatif"
         ]

@@ -288,3 +288,12 @@ def test_the_delimiter_is_stated_by_the_profile(tmp_path: Path) -> None:
     assert _hotels(source, _ingest(delimiter=";")) == _hotels(FLAT_CSV, _ingest())
     with pytest.raises(ContractError, match="lacks columns"):
         _hotels(source, _ingest())
+
+
+def test_a_hash_sign_in_the_file_is_not_a_comment(tmp_path: Path) -> None:
+    """The comment character was guessed: such a row was cut short or left out without a word."""
+    header, first, *_ = FLAT_CSV.read_text(encoding="utf-8").splitlines()
+    rest = first.removeprefix("City Hotel")
+    source = tmp_path / "hash.csv"
+    source.write_text("\n".join([header, first, "#1 Hotel" + rest, first + "#", ""]), "utf-8")
+    assert _hotels(source, _ingest()) == {"City Hotel": 2, "#1 Hotel": 1}

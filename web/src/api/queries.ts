@@ -8,7 +8,15 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
-import { ApiError, apiGet, apiPost, explainPath } from "./client";
+import {
+  ApiError,
+  apiDelete,
+  apiGet,
+  apiPatch,
+  apiPost,
+  explainPath,
+  isUnknownScenario,
+} from "./client";
 import type {
   BacktestQuery,
   BacktestResponse,
@@ -24,6 +32,8 @@ import type {
   DecompositionQuery,
   DecompositionResponse,
   ExplainResponse,
+  GoalSeekRequest,
+  GoalSeekResponse,
   HealthResponse,
   LineageResponse,
   MetaSchema,
@@ -39,6 +49,7 @@ import type {
   Scenario,
   ScenarioIn,
   ScenarioList,
+  ScenarioRename,
   SimulateRequest,
   SurfaceRequest,
   SurfaceResponse,
@@ -196,6 +207,51 @@ export function useSaveScenario(profile: Profile) {
   });
 }
 
+const scenarioPath = (id: string) => `/whatif/scenarios/${encodeURIComponent(id)}`;
+
+/**
+ * Changes the cached list at once and asks for it again. A list that was asked for before the change
+ * is dropped first: its answer would bring the old state back.
+ */
+async function changeScenarios(
+  client: QueryClient,
+  profile: Profile,
+  change: (all: Scenario[]) => Scenario[],
+): Promise<void> {
+  const queryKey = ["scenarios", profile];
+  await client.cancelQueries({ queryKey });
+  client.setQueryData<ScenarioList>(queryKey, (old) =>
+    old ? { ...old, scenarios: change(old.scenarios) } : old,
+  );
+  void client.invalidateQueries({ queryKey });
+}
+
+export function useRenameScenario(profile: Profile) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, name }: ScenarioRename & { id: string }) =>
+      apiPatch<Scenario>(scenarioPath(id), { name } satisfies ScenarioRename, { profile }),
+    onSuccess: (saved) =>
+      changeScenarios(client, profile, (all) => all.map((s) => (s.id === saved.id ? saved : s))),
+    // Deleted elsewhere: the list on screen is out of date.
+    onError: (error, { id }) =>
+      isUnknownScenario(error)
+        ? changeScenarios(client, profile, (all) => all.filter((s) => s.id !== id))
+        : undefined,
+  });
+}
+
+export function useDeleteScenario(profile: Profile) {
+  const client = useQueryClient();
+  const drop = (id: string) =>
+    changeScenarios(client, profile, (all) => all.filter((s) => s.id !== id));
+  return useMutation({
+    mutationFn: (id: string) => apiDelete(scenarioPath(id), { profile }),
+    onSuccess: (_nothing, id) => drop(id),
+    onError: (error, id) => (isUnknownScenario(error) ? drop(id) : undefined),
+  });
+}
+
 export const usePitQuery = (query: PitQuery) =>
   useQuery({
     queryKey: ["pit", query],
@@ -250,6 +306,19 @@ export const useSurfaceQuery = (profile: Profile, request: SurfaceRequest | null
     queryFn: ({ signal }) =>
       apiPost<SurfaceResponse>("/whatif/surface", request, { profile }, signal),
     placeholderData: keepPreviousData,
+  });
+
+/**
+ * The lever value that gives a wanted change; `null` until the reader asks. The same request always
+ * has the same answer, so it is a query: cancelled when another one replaces it, and asked again
+ * when other data are published.
+ */
+export const useGoalSeekQuery = (profile: Profile, request: GoalSeekRequest | null) =>
+  useQuery({
+    enabled: request !== null,
+    queryKey: ["goal-seek", profile, request],
+    queryFn: ({ signal }) =>
+      apiPost<GoalSeekResponse>("/whatif/goal-seek", request, { profile }, signal),
   });
 
 export const useConcentrationQuery = (query: ConcentrationQuery) =>

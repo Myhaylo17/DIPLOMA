@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Mapping
 from datetime import date
-from typing import Annotated, Literal
+from typing import Annotated, Literal, TypedDict
 
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
@@ -32,6 +32,8 @@ from kpitree.common.errors import RequestError
 from kpitree.metrics.concentration import ConcentrationResult, Scope, analyse, resolve_dims
 from kpitree.metrics.decomposition import DecompositionRequest
 from kpitree.metrics.meta import factor_formula, metric_formula
+from kpitree.metrics.models import Catalog
+from kpitree.metrics.shared_breakdown import Change, SharedBreakdown
 
 router = APIRouter(tags=["decomposition"], responses=ERROR_RESPONSES)
 
@@ -83,6 +85,40 @@ class ConcentrationScopeOut(BaseModel):
     top: list[ConcentratedSegmentOut]
 
 
+class SharedBreakdownRowOut(BaseModel):
+    """The measure of one value of the dimension; a value missing in a period counts as 0."""
+
+    value: str
+    label: str
+    p0: Num
+    p1: Num
+    delta: Num
+    delta_pct: Num | None  # fraction of p0; None when p0 is 0
+
+
+class SharedBreakdownTotalOut(BaseModel):
+    """The measure of the whole selection: the sum of the rows."""
+
+    p0: Num
+    p1: Num
+    delta: Num
+    delta_pct: Num | None
+
+
+class SharedBreakdownOut(BaseModel):
+    """A measure that shared factors use, per value of one dimension (A-053). It shows where the
+    measure changed; it does not split the effect of the factor."""
+
+    measure: str
+    measure_label: str
+    unit: str
+    factors: list[str]  # ids of the shared factors that use the measure
+    dimension: str
+    dimension_label: str
+    rows: list[SharedBreakdownRowOut]  # largest absolute change first
+    total: SharedBreakdownTotalOut
+
+
 class ConcentrationResponse(BaseModel):
     """Where the change of a metric sits."""
 
@@ -102,12 +138,17 @@ class ConcentrationResponse(BaseModel):
     not_drawn: Num
     scopes: list[ConcentrationScopeOut]  # total first, then factors in metric order
     nodes: list[ConcentrationNodeOut]  # parents before children
+    shared_factor_breakdown: list[SharedBreakdownOut]  # empty when no factor is shared
     notices: list[NoticeOut]
 
 
-SHARES = frozenset({"share", "top_share", "top_size_share", "size_share"})
+SHARES = frozenset({"share", "top_share", "top_size_share", "size_share", "delta_pct"})
 COUNTS = frozenset({"segments", "not_drawn", "top_count"})
 PLAIN = frozenset({"hhi", "hhi_floor", "effective"})
+SHARED_NOTE = (
+    "The measure per value, next to the effect of a factor that has one value for the whole "
+    "selection. It is not a split of that effect."
+)
 SCOPE_FORMULAS = {
     "effect": "Σ E_i over the segments of the selection",
     "gross": "Σ |E_i|; effects within the rounding of stored money (1e-7 of the scale) are 0",
@@ -177,6 +218,45 @@ def _scope_out(scope: Scope, keys: KeyMaker) -> ConcentrationScopeOut:
     )
 
 
+class _ChangeNums(TypedDict):
+    p0: Num
+    p1: Num
+    delta: Num
+    delta_pct: Num | None
+
+
+def _changes(change: Change, keys: KeyMaker, node: str) -> _ChangeNums:
+    """The four numbers of a row or of the total."""
+    return {
+        "p0": keys.num(float(change.p0), f"{node}.p0"),
+        "p1": keys.num(float(change.p1), f"{node}.p1"),
+        "delta": keys.num(float(change.delta), f"{node}.delta"),
+        "delta_pct": None
+        if change.delta_pct is None
+        else keys.num(float(change.delta_pct), f"{node}.delta_pct"),
+    }
+
+
+def _shared_out(catalog: Catalog, b: SharedBreakdown, keys: KeyMaker) -> SharedBreakdownOut:
+    measure = catalog.registry.measures[b.measure]
+    node = f"shared.{b.measure}"
+    return SharedBreakdownOut(
+        measure=b.measure,
+        measure_label=measure.label,
+        unit=measure.unit,
+        factors=list(b.factors),
+        dimension=b.dimension,
+        dimension_label=catalog.profile.dimensions[b.dimension].label,
+        rows=[
+            SharedBreakdownRowOut(
+                value=r.value, label=r.label, **_changes(r.change, keys, f"{node}.{i}")
+            )
+            for i, r in enumerate(b.rows)
+        ],
+        total=SharedBreakdownTotalOut(**_changes(b.total, keys, f"{node}.total")),
+    )
+
+
 def build_concentration(
     ctx: Ctx, res: ConcentrationResult, keys: KeyMaker
 ) -> ConcentrationResponse:
@@ -218,6 +298,7 @@ def build_concentration(
         not_drawn=keys.num(res.not_drawn, "not_drawn"),
         scopes=[_scope_out(s, keys) for s in res.scopes],
         nodes=nodes,
+        shared_factor_breakdown=[_shared_out(ctx.catalog, b, keys) for b in res.shared],
         notices=notices_out(list(res.notices)),
     )
 
@@ -275,21 +356,56 @@ def get_concentration(
 # ---- explain ---------------------------------------------------------------------------------
 
 
-def _unit(node: str, metric_unit: str) -> str | None:
+def _unit(node: str, catalog: Catalog, metric: str) -> str | None:
     """Unit of a number of a concentration."""
-    field = node.rsplit(".", 1)[-1]
+    parts = node.split(".")
+    field = parts[-1]
     if field in SHARES:
         return "share"
     if field in COUNTS:
         return "count"
     if field in PLAIN:
         return None
-    return "points" if field == "excess" else metric_unit
+    if parts[0] == "shared":
+        return catalog.registry.measures[parts[1]].unit
+    return "points" if field == "excess" else catalog.registry.metrics[metric].unit
 
 
-def _describe(
-    res: ConcentrationResult, ctx: Ctx, node: str
-) -> tuple[str, str, list[tuple[str, float | str | None]]]:
+Description = tuple[str, str, list[tuple[str, float | str | None]]]
+
+
+def _describe_shared(res: ConcentrationResult, catalog: Catalog, node: str) -> Description:
+    """Title, formula and inputs of ``shared.<measure>.<row or total>.<number>``."""
+    _, measure, position, field = node.split(".")
+    b = next(x for x in res.shared if x.measure == measure)
+    dimension = catalog.profile.dimensions[b.dimension]
+    if position == "total":
+        change, where, scope = b.total, "whole selection", "of the selection"
+    else:
+        row = b.rows[int(position)]
+        change, where = row.change, f"{dimension.label} {dimension.value_text(row.value)}"
+        scope = f"of {where}"
+    what, formula = {
+        "p0": ("value in P0", "{m}(P0)"),
+        "p1": ("value in P1", "{m}(P1)"),
+        "delta": ("change", "{m}(P1) - {m}(P0)"),
+        "delta_pct": ("relative change", "({m}(P1) - {m}(P0)) / {m}(P0)"),
+    }[field]
+    total = f"Σ {catalog.registry.measure_name(measure)}"
+    label = catalog.registry.measures[measure].label
+    return (
+        f"{label}, {where}: {what}",
+        f"{formula.format(m=total)}, summed over the segments {scope}",
+        [
+            ("Measure", label),
+            ("Value in P0", float(change.p0)),
+            ("Value in P1", float(change.p1)),
+            *(("Used by", factor_formula(catalog, f)) for f in b.factors),
+        ],
+    )
+
+
+def _describe(res: ConcentrationResult, ctx: Ctx, node: str) -> Description:
     """Title, formula and extra inputs of a node of the response."""
     cat = ctx.catalog
     metric = res.decomposition.request.metric
@@ -315,6 +431,8 @@ def _describe(
             [],
         )
     parts = node.split(".")
+    if parts[0] == "shared":
+        return _describe_shared(res, cat, node)
     if parts[0] == "scope":
         scope = next(s for s in res.scopes if s.id == parts[1])
         scope_name = "the total change" if scope.id == "total" else f"the {scope.label} effect"
@@ -388,20 +506,29 @@ def explain_concentration(ctx: Ctx, params: Mapping[str, str], node: str) -> Exp
     d = res.decomposition
     title, formula, extra = _describe(res, ctx, node)
     notes = [n.message for n in res.notices]
-    notes.append(f"Residual {res.residual:.2f}: the effects and entry/exit add up to the change.")
+    split: list[tuple[str, float | str | None]] = [
+        ("Order of the levels", ", ".join(res.dims)),
+        ("Zero mode", zero_mode),
+        ("Change", body.change.value),
+    ]
+    if node.startswith("shared."):  # a measure as it is, no part of the split
+        notes.append(SHARED_NOTE)
+        split = []
+    else:
+        notes.append(
+            f"Residual {res.residual:.2f}: the effects and entry/exit add up to the change."
+        )
     return Explanation(
         title=title,
         value=lookup[node],
-        unit=_unit(node, ctx.catalog.registry.metrics[metric].unit),
+        unit=_unit(node, ctx.catalog, metric),
         formula=formula,
         inputs=[
             *extra,
             ("Metric", ctx.catalog.registry.metrics[metric].label),
             ("Base period P0", period_text(periods.base)),
             ("Comparison period P1", period_text(periods.comparison)),
-            ("Order of the levels", ", ".join(res.dims)),
-            ("Zero mode", zero_mode),
-            ("Change", body.change.value),
+            *split,
         ],
         queries=[("coverage", d.queries[0]), ("segment_measures", d.queries[1])],
         tables=[d.table],
