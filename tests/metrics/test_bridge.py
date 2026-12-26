@@ -144,3 +144,17 @@ def test_bad_ranges(gold: duckdb.DuckDBPyConnection, catalog: Catalog) -> None:
         bridge(gold, catalog, BridgeRequest("profit", long, "mom"))
     with pytest.raises(ConfigError):
         bridge(gold, catalog, BridgeRequest("nope", span, "mom"))
+
+
+@pytest.mark.parametrize("step", ["mom", "yoy"])
+def test_steps_leave_out_segments_without_rows_in_either_month(
+    two_years: duckdb.DuckDBPyConnection, catalog: Catalog, step: str
+) -> None:
+    """Segments that come and go: each step has exactly the segments of its own two months."""
+    two_years.execute("DELETE FROM gold_kpi_agg WHERE class_id = 'SUV' AND month(period) % 3 = 0")
+    two_years.execute("DELETE FROM gold_kpi_agg WHERE class_id = 'VAN' AND year(period) = 2023")
+    span = _span(two_years)
+    req = BridgeRequest("profit", span, step)  # type: ignore[arg-type]
+    res = bridge(two_years, catalog, req)
+    assert len({s.result.v0.size for s in res.steps}) > 1
+    _same_as_pairs(two_years, catalog, req, res)

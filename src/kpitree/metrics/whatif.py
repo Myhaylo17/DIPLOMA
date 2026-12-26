@@ -51,6 +51,7 @@ from kpitree.engine.whatif import (
     simulate,
     summarize,
 )
+from kpitree.metrics.cache import VersionedCache
 from kpitree.metrics.decomposition import Notice
 from kpitree.metrics.models import Catalog, Lever, LeverKind, WhatIf
 from kpitree.metrics.sql import (
@@ -167,21 +168,47 @@ def fit_model(
     return FittedModel(estimate_elasticity(panel, time_effects), window, segments, query)
 
 
-class ModelCache:
-    """Fitted models per ``(data version, profile)``: the fit runs once after each ETL."""
+MODEL_CAPACITY = 32  # fits kept: one for the simulator, up to two per backtest horizon
 
-    def __init__(self) -> None:
-        self._models: dict[tuple[str, str], FittedModel] = {}
+
+class ModelCache:
+    """Fitted models of the published data: every fit runs once per data version (ADR-0024).
+
+    A fit is identified by the data version, the profile, the elasticity section of the profile,
+    the time effects and the cut ``until``. Bounds, locking and failures are those of
+    :class:`kpitree.metrics.cache.VersionedCache`. The arrays of a stored fit are read-only,
+    because every caller gets the same object.
+    """
+
+    def __init__(self, capacity: int = MODEL_CAPACITY) -> None:
+        self._models: VersionedCache[FittedModel] = VersionedCache(capacity)
+
+    def __len__(self) -> int:
+        return len(self._models)
 
     def get(
-        self, con: duckdb.DuckDBPyConnection, catalog: Catalog, data_version: str
+        self,
+        con: duckdb.DuckDBPyConnection,
+        catalog: Catalog,
+        data_version: str,
+        time_effects: TimeEffects = "period",
+        *,
+        until: date | None = None,
     ) -> FittedModel:
-        """The cached fit, estimated on first use for this data version."""
-        key = (data_version, catalog.profile.id)
-        if key not in self._models:
-            self._models = {k: v for k, v in self._models.items() if k[1] != key[1]}
-            self._models[key] = fit_model(con, catalog)
-        return self._models[key]
+        """:func:`fit_model` with these arguments, estimated on first use for this data version."""
+        return self._models.get(
+            catalog.profile.id,
+            data_version,
+            (whatif_def(catalog).elasticity, time_effects, until),
+            lambda: _read_only(fit_model(con, catalog, time_effects, until=until)),
+        )
+
+
+def _read_only(model: FittedModel) -> FittedModel:
+    fit = model.fit
+    for array in (fit.estimate, fit.cov, fit.log_price_low, fit.log_price_high):
+        array.flags.writeable = False
+    return model
 
 
 @dataclass(frozen=True)

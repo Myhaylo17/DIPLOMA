@@ -39,9 +39,23 @@ With `y = 1 + v`, one segment-month of the scenario earns `min(D y^a, C y^b) · 
 
 **The key `*`** follows `lever_values`: a value that is set for a single key wins. The search moves the rest, and the notice `explicit_keys_kept` names what stays. A value already set for the searched lever and key is replaced. Another price lever in force that moves an unmeasured group does not block the search, but the notice `unmeasured_in_force` says that its part of the change is not reliable.
 
+## Decision: results of the published data are computed once
+A backtest fitted two elasticity models per request and per Explain, although a fit depends on the published data and not on the request.
+
+- `metrics/cache.py` has one generic `VersionedCache`: results per profile, data version and key, thread-safe, least recently used out first. A result of a new data version drops the older versions of that profile. The data version is the start of the content hash, which covers every served table, so a changed table means another key.
+- `ModelCache` is built on it and holds at most 32 fits. The key has everything that changes a fit: profile, data version, elasticity section, time effects and the cut `until`. The simulator, the surface, the goal seek and the backtest share it. A horizon that ends with the data uses the simulator's own model as its hindsight model.
+- The blast radius keeps what each error rule holds back (at most 8 entries). It is the only query of that view that reads every quarantined payload, and it does not depend on the selected rules.
+- A slow computation blocks only callers of the same key; this replaces the global `fit_lock`. A failure is never stored. The arrays of a stored fit are read-only.
+- The factor bridge has no cache. It converted the same decimals to float64 again for every factor of every step; now each value is converted once.
+
+Every response stays the same to the last digit. The first request after a start or a new release still pays for the fits.
+
 ## Rejected alternatives
 - **A target for profit**: E4 shows errors of the size of the profit itself; an exact-looking price from such a forecast would mislead.
 - **Several levers at once, or an optimum**: a target has no single answer then, and ADR-0020 rejects an automatic optimiser.
 - **Scan the slider grid, then bisect** (the roadmap's plan): a peak between two grid points is missed, so "unreachable" could be wrong.
 - **Newton or a general root finder**: no guarantee at the kinks, and no proof that the nearest solution was found.
 - **Return the slider position only**: the page could not say how far it is from the target.
+- **Cache whole responses**: the key would hold the filters and the horizon, so the hit rate would be low and the memory hard to bound.
+- **Compute the fits at startup or in the ETL**: a slower start, or a second place that must know the profile's model, to save one request.
+- **Let DuckDB convert the decimals (`fetchnumpy`)**: not guaranteed to round like Python's `float(Decimal)`, so numbers could change in the last digit.

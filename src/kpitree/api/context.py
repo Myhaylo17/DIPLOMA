@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 import logging
-import threading
 import time
 from collections.abc import Iterator, Mapping, Sequence
 from contextlib import contextmanager
@@ -29,6 +28,8 @@ from kpitree.common import db
 from kpitree.common.errors import ConfigError
 from kpitree.common.releases import VERSION_LENGTH
 from kpitree.common.settings import Settings
+from kpitree.metrics.blast import RuleImpacts
+from kpitree.metrics.cache import VersionedCache
 from kpitree.metrics.meta import latest_complete_month
 from kpitree.metrics.models import Catalog
 from kpitree.metrics.sql import Period
@@ -36,17 +37,25 @@ from kpitree.metrics.whatif import FittedModel, ModelCache
 
 log = logging.getLogger("kpitree.api")
 _OPEN_ATTEMPTS = 3
+IMPACT_CAPACITY = 8  # one entry per profile and data version
 
 
 @dataclass
 class AppState:
-    """Process-wide, read-mostly state: settings, catalogs and the What-If fit cache."""
+    """Process-wide, read-mostly state: settings, catalogs and results of the published data.
+
+    Attributes:
+        cache: Fitted What-If models.
+        held_back: What each error rule holds back (the slow query of the blast radius).
+    """
 
     settings: Settings
     catalogs: dict[str, Catalog]
     scenarios: ScenarioStore
     cache: ModelCache = field(default_factory=ModelCache)
-    fit_lock: threading.Lock = field(default_factory=threading.Lock)
+    held_back: VersionedCache[RuleImpacts] = field(
+        default_factory=lambda: VersionedCache(IMPACT_CAPACITY)
+    )
 
 
 def load_catalogs(settings: Settings) -> dict[str, Catalog]:
@@ -225,16 +234,17 @@ def get_ctx(
 CtxDep = Annotated[Ctx, Depends(get_ctx)]
 
 
-def fitted_model(ctx: Ctx) -> FittedModel:
+def fitted_model(ctx: Ctx, until: date | None = None) -> FittedModel:
     """The elasticity fit of this data version (estimated on first use).
+
+    ``until`` hides the months from that day on, as in ``fit_model``.
 
     Raises:
         ApiError: 422 ``capability_disabled`` for a profile without What-If.
     """
     if not ctx.catalog.profile.capabilities.whatif:
         raise ApiError(422, "capability_disabled", "This profile has no What-If.")
-    with ctx.state.fit_lock:
-        return ctx.state.cache.get(ctx.con, ctx.catalog, ctx.data_version)
+    return ctx.state.cache.get(ctx.con, ctx.catalog, ctx.data_version, until=until)
 
 
 def parse_filters(text: str | None) -> dict[str, list[str]]:

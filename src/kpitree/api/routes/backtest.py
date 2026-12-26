@@ -9,7 +9,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Query
 from pydantic import BaseModel
 
-from kpitree.api.context import Ctx, CtxDep, FiltersParam, parse_filters
+from kpitree.api.context import Ctx, CtxDep, FiltersParam, fitted_model, parse_filters
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import (
@@ -179,7 +179,14 @@ def run(ctx: Ctx, requested: Period | None, filters: Mapping[str, list[str]]) ->
     if not ctx.catalog.profile.capabilities.whatif:
         raise ApiError(422, "capability_disabled", "This profile has no What-If.")
     horizon = resolve_horizon(ctx.con, ctx.catalog, requested)
-    return run_backtest(ctx.con, ctx.catalog, horizon, filters, salt=ctx.seed_salt)
+    return run_backtest(
+        ctx.con,
+        ctx.catalog,
+        horizon,
+        filters,
+        salt=ctx.seed_salt,
+        models=lambda until: fitted_model(ctx, until),
+    )
 
 
 def _outcome_out(o: OutcomeRow, keys: KeyMaker) -> BacktestOutcomeOut:

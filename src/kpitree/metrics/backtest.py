@@ -19,7 +19,7 @@ Units: money for revenue and profit, fractions for lever values, WAPE and bias, 
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date
 from typing import Literal
@@ -65,6 +65,8 @@ TERM_LABELS = {
     "entry_exit": "Entry and exit",
 }
 Output = Literal["revenue", "profit"]
+# The fit on the months before a day, or on every complete month for ``None``.
+ModelSource = Callable[[date | None], FittedModel]
 
 
 @dataclass(frozen=True)
@@ -391,11 +393,14 @@ def run_backtest(
     *,
     salt: str = "",
     time_effects: TimeEffects = "period",
+    models: ModelSource | None = None,
 ) -> BacktestResult:
     """Forecast ``horizon`` from what was known before it and split the error (module doc).
 
     ``salt`` (e.g. the content hash) enters the seed of the interval. ``time_effects`` other than
     the KB's ``"period"`` is for experiment E4 only, which compares the two models (A-025).
+    ``models`` supplies the two fits, e.g. from a cache; without it both are estimated here, with
+    ``time_effects``.
 
     Raises:
         RequestError: for a profile without What-If, a horizon outside the data, or a bad filter
@@ -415,9 +420,15 @@ def run_backtest(
     if placed is None:
         return _insufficient(horizon, "No base period: the data do not reach back far enough.")
     base_period, matched = placed
+    if models is None:
+
+        def models(until: date | None) -> FittedModel:
+            return fit_model(con, catalog, time_effects, until=until)
+
     try:
-        fit = fit_model(con, catalog, time_effects, until=horizon.start)
-        hind = fit_model(con, catalog, time_effects, until=horizon.end)
+        fit = models(horizon.start)
+        # up to the end of the data it is the model of the simulator, fitted once for both
+        hind = models(None if horizon.end >= end else horizon.end)
     except EngineError:
         return _insufficient(horizon, "The elasticities are not identified on these months.")
     groups = fit.fit.groups
