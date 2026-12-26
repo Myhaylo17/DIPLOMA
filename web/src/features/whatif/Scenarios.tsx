@@ -1,21 +1,20 @@
-import { Save, X } from "lucide-react";
-import { Dialog } from "radix-ui";
-import { type SubmitEvent, useId, useState } from "react";
+import { Save } from "lucide-react";
+import { type SubmitEvent, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSaveScenario, useScenariosQuery } from "@/api/queries";
 import type { Scenario, SimulateRequest } from "@/api/types";
 import { Badge } from "@/components/Badge";
+import { Modal } from "@/components/Modal";
 import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
 import { Button } from "@/components/ui/button";
+import { NameField } from "@/features/scenarios/NameField";
+import { ScenarioActions, ScenarioManager } from "@/features/scenarios/ScenarioManager";
 import { timestamp } from "@/lib/format";
 import { PAGES } from "@/shell/pages";
 import { useApp } from "@/state/appContext";
 import { encodeFilters, encodeLevers } from "@/state/urlState";
 import { describeLevers } from "./LeverPanel";
-
-/** `ScenarioIn.name` of the API; a test compares it with docs/openapi.json. */
-const NAME_MAX = 80;
 
 interface SaveScenarioProps {
   request: SimulateRequest;
@@ -27,7 +26,6 @@ export function SaveScenario({ request, disabled }: SaveScenarioProps) {
   const save = useSaveScenario(url.profile);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
-  const id = useId();
 
   const change = (next: boolean) => {
     setOpen(next);
@@ -49,69 +47,31 @@ export function SaveScenario({ request, disabled }: SaveScenarioProps) {
   };
 
   return (
-    <Dialog.Root open={open} onOpenChange={change}>
-      <Dialog.Trigger asChild>
+    <Modal
+      open={open}
+      onOpenChange={change}
+      title="Save scenario"
+      hint="Stores the levers, the filters and the result on this data version."
+      trigger={
         <Button variant="default" disabled={disabled}>
           <Save aria-hidden className="size-4" /> Save Scenario As...
         </Button>
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="fixed inset-0 z-40 bg-ink/40" />
-        <Dialog.Content
-          aria-describedby={`${id}-hint`}
-          className="fixed top-1/4 left-1/2 z-50 w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 rounded-card border border-line bg-surface p-5 shadow-xl"
-        >
-          <div className="flex items-start justify-between">
-            <Dialog.Title className="font-display text-base font-semibold">
-              Save scenario
-            </Dialog.Title>
-            <Dialog.Close asChild>
-              <Button variant="ghost" size="icon" aria-label="Close">
-                <X aria-hidden className="size-4" />
-              </Button>
-            </Dialog.Close>
-          </div>
-          <p id={`${id}-hint`} className="mt-1 text-xs text-ink-muted">
-            Stores the levers, the filters and the result on this data version.
-          </p>
-          <form onSubmit={submit} className="mt-4 space-y-3">
-            <label htmlFor={id} className="block text-sm font-medium">
-              Name
-            </label>
-            <input
-              id={id}
-              value={name}
-              required
-              maxLength={NAME_MAX}
-              aria-invalid={save.isError}
-              aria-describedby={`${id}-limit${save.isError ? ` ${id}-error` : ""}`}
-              onChange={(e) => {
-                setName(e.currentTarget.value);
-              }}
-              className="h-9 w-full rounded border border-line-strong bg-surface px-2.5 text-sm"
-            />
-            <p id={`${id}-limit`} className="text-xs text-ink-muted">
-              Up to {NAME_MAX} characters.
-            </p>
-            {save.isError && (
-              <p id={`${id}-error`} role="alert" className="text-sm text-negative">
-                {save.error.message}
-              </p>
-            )}
-            <div className="flex justify-end">
-              <Button
-                type="submit"
-                variant="default"
-                size="default"
-                disabled={name.trim() === "" || save.isPending}
-              >
-                {save.isPending ? "Saving…" : "Save scenario"}
-              </Button>
-            </div>
-          </form>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+      }
+    >
+      <form onSubmit={submit} className="mt-4 space-y-3">
+        <NameField value={name} onChange={setName} error={save.error?.message ?? null} />
+        <div className="flex justify-end">
+          <Button
+            type="submit"
+            variant="default"
+            size="default"
+            disabled={name.trim() === "" || save.isPending}
+          >
+            {save.isPending ? "Saving…" : "Save scenario"}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
 
@@ -139,42 +99,45 @@ export function SavedScenarios() {
         </Link>
       }
     >
-      <QueryState
-        query={query}
-        height={80}
-        empty={(d) =>
-          d.scenarios.length === 0 && (
-            <EmptyState title="No saved scenarios">
-              Move a lever, then use “Save Scenario As...”.
-            </EmptyState>
-          )
-        }
-      >
-        {(d) => (
-          <ul className="divide-y divide-line">
-            {d.scenarios.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
-                <div className="min-w-0 flex-1">
-                  <p className="font-medium">
-                    {s.name} {s.stale && <Badge tone="warning">Saved on older data</Badge>}
-                  </p>
-                  <p className="text-xs text-ink-muted">
-                    {describeLevers(meta, s.levers)} · {timestamp(s.created_at)}
-                  </p>
-                </div>
-                <Button
-                  aria-label={`Open ${s.name}`}
-                  onClick={() => {
-                    open(s);
-                  }}
-                >
-                  Open
-                </Button>
-              </li>
-            ))}
-          </ul>
-        )}
-      </QueryState>
+      <ScenarioManager>
+        <QueryState
+          query={query}
+          height={80}
+          empty={(d) =>
+            d.scenarios.length === 0 && (
+              <EmptyState title="No saved scenarios">
+                Move a lever, then use “Save Scenario As...”.
+              </EmptyState>
+            )
+          }
+        >
+          {(d) => (
+            <ul className="divide-y divide-line">
+              {d.scenarios.map((s) => (
+                <li key={s.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 py-2">
+                  <div className="min-w-0 flex-1 basis-48">
+                    <p className="font-medium wrap-anywhere">
+                      {s.name} {s.stale && <Badge tone="warning">Saved on older data</Badge>}
+                    </p>
+                    <p className="text-xs text-ink-muted">
+                      {describeLevers(meta, s.levers)} · {timestamp(s.created_at)}
+                    </p>
+                  </div>
+                  <Button
+                    aria-label={`Open ${s.name}`}
+                    onClick={() => {
+                      open(s);
+                    }}
+                  >
+                    Open
+                  </Button>
+                  <ScenarioActions scenario={s} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </QueryState>
+      </ScenarioManager>
     </Panel>
   );
 }

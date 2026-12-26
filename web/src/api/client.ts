@@ -86,6 +86,27 @@ export function apiPost<T>(
   });
 }
 
+export function apiPatch<T>(
+  path: string,
+  payload: unknown,
+  query?: Record<string, QueryValue>,
+): Promise<T> {
+  return request<T>(buildUrl(path, query), {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+}
+
+/** Answers 204 without a body. */
+export async function apiDelete(path: string, query?: Record<string, QueryValue>): Promise<void> {
+  await request<unknown>(buildUrl(path, query), { method: "DELETE" });
+}
+
+/** The scenario of the request is not there (any more). */
+export const isUnknownScenario = (error: unknown): boolean =>
+  error instanceof ApiError && error.status === 404 && error.code === "unknown_scenario";
+
 /** Path of the explanation of a number; the key contains `:`, `@` and `%`, so it is encoded. */
 export function explainPath(key: string): string {
   return `/lineage/explain/${encodeURIComponent(key)}`;

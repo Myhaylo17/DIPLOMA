@@ -32,6 +32,7 @@ import {
 } from "./compare";
 import { DUMBBELL_ROW, dumbbellOption, type DumbbellRow } from "./dumbbell";
 import { RerunButton } from "./RerunButton";
+import { ScenarioActions, ScenarioManager } from "./ScenarioManager";
 
 interface Picked {
   letter: string;
@@ -111,13 +112,14 @@ function Picker({
           const position = ids.indexOf(s.id);
           const on = position >= 0;
           return (
-            <li key={s.id}>
-              <label
-                className={cn(
-                  "flex items-center gap-2 rounded border px-2.5 py-1.5 text-sm",
-                  on ? "border-accent bg-accent-tint" : "border-line-strong/60",
-                )}
-              >
+            <li
+              key={s.id}
+              className={cn(
+                "flex max-w-full items-center rounded border pr-1",
+                on ? "border-accent bg-accent-tint" : "border-line-strong/60",
+              )}
+            >
+              <label className="flex min-w-0 items-center gap-2 py-1.5 pr-1 pl-2.5 text-sm">
                 <input
                   type="checkbox"
                   className="size-4 accent-accent"
@@ -129,9 +131,10 @@ function Picker({
                   }}
                 />
                 {on && <span className="font-semibold">{LETTERS[position]}</span>}
-                <span>{s.name}</span>
+                <span className="min-w-0 wrap-anywhere">{s.name}</span>
                 {s.stale && <Badge tone="warning">older data</Badge>}
               </label>
+              <ScenarioActions scenario={s} />
             </li>
           );
         })}
@@ -521,26 +524,28 @@ export function ScenarioComparisonPage() {
       <div className="flex justify-end">
         <ExecutiveReportButton />
       </div>
-      <QueryState
-        query={query}
-        height={480}
-        empty={(d) =>
-          d.scenarios.length === 0 && (
-            <EmptyState title="No saved scenarios yet">
-              Move a lever on the{" "}
-              <Link
-                to={{ pathname: PAGES.whatif.path, search }}
-                className="rounded-xs font-medium text-accent hover:underline"
-              >
-                {PAGES.whatif.label}
-              </Link>{" "}
-              and use “Save Scenario As...”. Two or three saved scenarios can be compared here.
-            </EmptyState>
-          )
-        }
-      >
-        {(d) => <Comparison all={d.scenarios} />}
-      </QueryState>
+      <ScenarioManager>
+        <QueryState
+          query={query}
+          height={480}
+          empty={(d) =>
+            d.scenarios.length === 0 && (
+              <EmptyState title="No saved scenarios yet">
+                Move a lever on the{" "}
+                <Link
+                  to={{ pathname: PAGES.whatif.path, search }}
+                  className="rounded-xs font-medium text-accent hover:underline"
+                >
+                  {PAGES.whatif.label}
+                </Link>{" "}
+                and use “Save Scenario As...”. Two or three saved scenarios can be compared here.
+              </EmptyState>
+            )
+          }
+        >
+          {(d) => <Comparison all={d.scenarios} />}
+        </QueryState>
+      </ScenarioManager>
     </div>
   );
 }
