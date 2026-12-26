@@ -43,7 +43,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 
 ## A-007: calibrated parameters are all `assumed` in this repository
 - Decision: `calibration.defaults.yaml` marks every parameter group `source: assumed` (seasonality, hourly profile, weekday index, lead time, cancellation, rental duration, class and branch shares). `kpitree-gen calibrate` can overwrite hourly profile, weekday index, seasonality (Munich), lead time and cancellation curve (Hotel Booking) with `source: real` when the human places those files under `data/external/`. Nothing is downloaded.
-- Reason: no real files are available to the agent; the KB forbids presenting assumed numbers as measured.
+- Reason: no real files were available when the generator was built; the KB forbids presenting assumed numbers as measured. The hotel file has been here since E6 (Phase 7), but calibration was not run with it: that would change all synthetic data and their stored results.
 - Date: 2026-12-22
 - Status: open.
 
@@ -118,6 +118,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Decision: each planted event is compared as "month before the event start" versus "first event month", on the metric, factor and scope its `factor_affected` names (G1 price SUV x BR01-03, G2 capacity BR01, G3 utilization BR03, G4 demand mix all, G6 profit price PREM x BR03-04, G7 profit variable rate all). G5 (seasonality) is the background of every comparison and is not scored. The KB error `|found − planted| / |dV|` is reported, and next to it the error relative to the planted effect.
 - Reason: with offsetting factors `|dV|` can be far smaller than the event's effect (G7: effect −1.53M, dV −94k), which inflates the KB ratio although the effect is recovered (1.78% of the effect).
 - Measured (preliminary, `S-42-92bad0d5`): KB ratio G1 1.20%, G2 38.47%, G3 11.23%, G4 1.73%, G6 14.81%, G7 28.77%; relative to the effect 2.99%, 7.74%, 13.83%, 21.81%, 7.57%, 1.78%; sign right for all six. G2: the planted fleet matches (256.26 vehicles in August in both), but `expected_gold` subtracts the expected maintenance share while gold subtracts realised maintenance (BR01 available days July 4,191 vs 4,082, August 7,526 vs 7,626), so part of the gap is maintenance noise (A-016).
+- Measured on tier M (Phase 8, `experiments/results/e1_events_M-42-f1f021f5.md`): KB ratio G1 0.39%, G2 152.19%, G3 7.48%, G4 2.55%, G6 19.48%, G7 13.08%; relative to the effect 1.05%, 4.88%, 8.95%, 26.78%, 6.14%, 1.06%; sign right for all six. More data do not bring the KB ratio to its target.
 - Date: 2026-12-22
 - Status: open, for the human: which normalisation the thesis uses, and whether E1 should use YoY months or several months per event.
 
@@ -179,7 +180,8 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
   - The gate "at least 4 of 5" is judged on the demo run `S-42-92bad0d5`. S-3 and M-42 (3 of 5) stay documented as a limitation: the G1 + G4 bias, and the smaller standard errors on M, which make the bias significant for ECON too.
   - The system keeps one model, the KB §4.3 model, for every tier; there is no split between S and M.
   - The KB model and class × month effects are compared by holdout WAPE in Phase 8 (E4).
-- Status: closed 2026-12-22 (decision above); the comparison is open for E4.
+- Comparison (E4, 2026-12-25, `experiments/results/e4_summary.md`), WAPE over 12 held-out months on six data sets: for revenue the KB model is better on four (M-42, S-1, S-3, S-4) and class × month effects on two; for profit it is the other way round. The differences are at most 0.8 points for revenue and 4.8 for profit. No reason to change the model of the application.
+- Status: closed 2026-12-22 (decision above); the comparison was made in E4.
 
 ## A-026: Overview quadrants split at the medians
 - Question: KB §6.4 names the quadrants Stars, Volume Trap, Underused Potential and Laggards but not where they split.
