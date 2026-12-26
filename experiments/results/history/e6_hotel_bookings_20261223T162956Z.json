@@ -1,0 +1,182 @@
+{
+  "experiment": "E6",
+  "profile": "hotel_bookings",
+  "data": "Real data",
+  "run_id": "hotel_bookings-7c2ae42a",
+  "dataset": {
+    "name": "Hotel Booking Demand (Antonio, de Almeida, Nunes 2019)",
+    "source_url": "https://raw.githubusercontent.com/rfordatascience/tidytuesday/d75aaa0d31596ad6487ae0db20138067d301e031/data/2020/2020-02-11/hotels.csv",
+    "source_sha256": "7c2ae42a7353905ea136e5c2287f17c92c5435826598bfbb8491c6f0c7b1fc06",
+    "rows": 119390,
+    "first_arrival": "2015-07-01",
+    "last_arrival": "2017-08-31",
+    "complete_months": {
+      "first_month": "2015-08-01",
+      "last_month": "2017-08-01",
+      "months_end": "2017-09-01",
+      "first_day": "2015-07-01",
+      "last_day": "2017-08-31"
+    },
+    "currency": "EUR",
+    "dimensions": {
+      "hotel": 2,
+      "room_type": 10
+    },
+    "metrics": [
+      "revenue"
+    ],
+    "factors": [
+      "volume",
+      "demand_mix",
+      "price"
+    ],
+    "revenue_total": 25885606.01,
+    "room_nights_total": 254264,
+    "stays_total": 74485,
+    "cancelled_total": 44188
+  },
+  "dq": {
+    "rows_quarantined": 717,
+    "rows_warned": 32946,
+    "quarantine_share": 0.006005528101181003,
+    "health_score": 0.993994471898819,
+    "rules": {
+      "H01": {
+        "name": "missing_required_field",
+        "severity": "error",
+        "rows": 0
+      },
+      "H02": {
+        "name": "invalid_arrival_date",
+        "severity": "error",
+        "rows": 0
+      },
+      "H03": {
+        "name": "negative_rate",
+        "severity": "error",
+        "rows": 1
+      },
+      "H04": {
+        "name": "extreme_rate",
+        "severity": "error",
+        "rows": 1
+      },
+      "H05": {
+        "name": "no_nights",
+        "severity": "error",
+        "rows": 715
+      },
+      "H06": {
+        "name": "no_guests",
+        "severity": "warning",
+        "rows": 110
+      },
+      "H07": {
+        "name": "zero_rate",
+        "severity": "warning",
+        "rows": 1066
+      },
+      "H08": {
+        "name": "missing_guest_count",
+        "severity": "warning",
+        "rows": 4
+      },
+      "H09": {
+        "name": "repeated_row",
+        "severity": "warning",
+        "rows": 31930
+      },
+      "H10": {
+        "name": "implausible_arrival_date",
+        "severity": "error",
+        "rows": 0
+      }
+    }
+  },
+  "lmdi": {
+    "comparisons": 222,
+    "scopes": [
+      "all",
+      "City Hotel",
+      "Resort Hotel"
+    ],
+    "month_pairs": 37,
+    "zero_modes": [
+      "entry_exit",
+      "delta"
+    ],
+    "max_relative_residual": 6.709787119036545e-16,
+    "max_absolute_residual": 6.984919309616089e-10,
+    "largest_change": 693262.9199999995,
+    "comparisons_with_entry_exit": {
+      "entry_exit": 30,
+      "delta": 0
+    }
+  },
+  "latency": {
+    "median_us": 19817.3500248231,
+    "p95_us": 23312.199977226555,
+    "max_us": 51736.59999854863,
+    "requests": 222
+  },
+  "latest_year_on_year": {
+    "base_from": "2016-08-01",
+    "base_to": "2016-09-01",
+    "period_from": "2017-08-01",
+    "period_to": "2017-09-01",
+    "base_value": 1822416.6399999997,
+    "comparison_value": 2015302.4600000002,
+    "effects": {
+      "volume": -7417.903322615346,
+      "demand_mix": 887.5754978138698,
+      "price": 199000.14782480153,
+      "entry_exit": 416.0
+    },
+    "methods": {
+      "lmdi": {
+        "relative_residual": 6.06690165660821e-17,
+        "order_spread": 1.8959067676900654e-18
+      },
+      "lmdi_delta": {
+        "relative_residual": 6.06690165660821e-17,
+        "order_spread": 1.8959067676900654e-18
+      },
+      "laspeyres": {
+        "relative_residual": 0.0012217595935163788,
+        "order_spread": 3.033450828304105e-17
+      },
+      "paasche": {
+        "relative_residual": 0.001217819199599038,
+        "order_spread": 3.033450828304105e-17
+      },
+      "shapley": {
+        "relative_residual": 6.06690165660821e-17,
+        "order_spread": 2.0854974444590718e-17
+      },
+      "sequential": {
+        "relative_residual": 6.06690165660821e-17,
+        "order_spread": 0.0007788389410975598
+      }
+    }
+  },
+  "explain": {
+    "queries": 2,
+    "lineage_steps": 6
+  },
+  "unavailable": {
+    "whatif_simulate": {
+      "status": 422,
+      "code": "capability_disabled"
+    },
+    "audit_pit": {
+      "status": 422,
+      "code": "capability_disabled"
+    }
+  },
+  "environment": {
+    "python": "3.12.10",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD"
+  },
+  "run_at": "2026-12-23T16:29:56+00:00"
+}

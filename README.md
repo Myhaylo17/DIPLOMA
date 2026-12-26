@@ -1,0 +1,114 @@
+# KPI Tree & What-If Simulator
+
+A local web application that explains why a KPI changed and what might happen if you change a lever. Bachelor's thesis project on a car-rental business.
+
+- **Why did revenue or profit change?** An LMDI decomposition splits the change into volume, mix, price and cost effects, with no unexplained rest.
+- **What did the numbers look like at the time?** Tariffs, cost rules and the fleet are versioned (SCD2), so past months use the values that were valid then.
+- **What if we change the price or the fleet?** A Monte Carlo simulation on estimated price elasticities gives a range, not one number.
+- **Can the data be trusted?** Quality rules send broken rows to quarantine before they reach a KPI, and every number on screen can be explained down to its SQL.
+
+The core knows nothing about cars: the domain lives in `profiles/*.yaml` and `metrics/registry.yaml`. A second profile on real hotel bookings runs on the same code.
+
+> **The car-rental data are synthetic.** They are generated with planted events, so the right answer is known. No parameter was fitted to real data yet. See [what is modelled and what is real](docs/modelled_vs_real.md).
+
+![KPI tree and decomposition](docs/screens/2-kpi-tree.png)
+
+More screenshots: [`docs/screens/`](docs/screens/).
+
+## Start
+
+Needed: [uv](https://docs.astral.sh/uv/), Node 22.12 or newer, pnpm 12, GNU Make and Git. On Windows run `make` from Git Bash. Python 3.12 is installed by `uv`.
+
+```bash
+make setup            # dependencies
+make data TIER=S      # generate the raw data and the ground truth (seed 42)
+make etl TIER=S       # raw -> bronze -> silver -> gold, then verify against the ground truth
+make run              # API on http://localhost:8000, web on http://localhost:5173
+```
+
+Settings and their defaults are in `.env.example`. The application has no login and is meant for `localhost` only. `docker compose up` does not work yet (Phase 9).
+
+**Second profile (real data).** Download the hotel booking file named in [`e6_hotel_bookings.md`](experiments/results/e6_hotel_bookings.md) (CSV, not part of this repository), then `make e6 HOTEL_CSV=path/to/hotels.csv` and switch the profile in the header.
+
+## How it works
+
+```mermaid
+flowchart LR
+  gen[Generator<br/>raw + ground truth] --> bronze[Bronze<br/>append only]
+  csv[Real CSV] --> bronze
+  bronze --> dq{DQ gate<br/>rules R01-R10}
+  dq -- rejected --> quarantine[Quarantine]
+  dq --> silver[Silver<br/>SCD2, proration]
+  silver --> gold[(Gold<br/>analytic.duckdb)]
+  gold --> metrics[Metrics layer<br/>YAML registry, SQL]
+  metrics --> engine[Engine<br/>LMDI, What-If]
+  metrics --> api[FastAPI]
+  api --> web[React web app]
+  api <--> state[(app_state.sqlite<br/>scenarios)]
+```
+
+| Folder | What is in it |
+|---|---|
+| `src/kpitree/generator` | Synthetic data with known events, elasticities and defects |
+| `src/kpitree/contracts` | Table schemas; the data dictionary is generated from them |
+| `src/kpitree/etl`, `quality` | Medallion pipeline, SCD2, quality rules |
+| `src/kpitree/engine` | Pure math: LMDI, baselines, elasticity, Monte Carlo |
+| `src/kpitree/metrics`, `api` | Metric registry, SQL generator, REST API |
+| `web/` | React and TypeScript |
+| `experiments/` | E1 to E6 and their stored results |
+
+The engine and the contracts do no input or output; `import-linter` checks the layers.
+
+## Results
+
+One machine, one or a few seeds. Each row links to the stored run, which names its command and commit.
+
+| | Question | Result | Target | Data |
+|---|---|---|---|---|
+| E1 | Are planted events and defects recovered? | Defects: recall and precision 1.0000. Events: the sign is right for all 6, the error is within 2 % of the change of the metric for 2 of 6 on [S](experiments/results/e1_events_S-42-92bad0d5.md) and 1 of 6 on [M](experiments/results/e1_events_M-42-f1f021f5.md), and within 2 % of the planted effect for 1 of 6 and 2 of 6 | Defects met, **events missed** | Synthetic |
+| E2 | What do today's versions do to the past? | On [S](experiments/results/e2_pit_S-42-92bad0d5.md), 36 months: revenue at tariff +6.80 %, profit -48.73 % | None set | Synthetic |
+| E3 | Does LMDI leave a residual? | [10,000 random scenarios](experiments/results/e3_methods.md): largest relative residual 1.51e-15; Laspeyres and Paasche have a median of about 3 % | 1e-9, met | Random |
+| E4 | How good is the What-If forecast? | [Six data sets](experiments/results/e4_summary.md), 12 held-out months: WAPE 2.8 to 4.9 % for revenue, 65 to 94 % for profit. Repeating last year without a model gives 3.8 to 5.3 % and 90 to 121 % | 15 %: revenue met, **profit missed** | Synthetic |
+| E5 | Does it scale? | [61.6M raw bookings](experiments/results/e5_table.md): ETL in 30 min with 4.6 GiB RAM and up to 31.4 GiB of temporary files on disk. What-If p95 272 ms, decomposition 87 ms | Works on L; **3 of the 8 endpoints with a target miss it there**, none on S and M | Synthetic |
+| E6 | Does the core run on another domain? | [119,390 hotel bookings](experiments/results/e6_hotel_bookings.md): largest relative residual 6.7e-16, 717 rows quarantined | Residual 0, met | Real |
+
+Why targets are missed: [known limitations](docs/known_limitations.md#behaviours-to-know-phase-8-experiments).
+
+![Error of the recovered effects](experiments/results/figures/e1_planted_events.png)
+
+All figures: [`experiments/results/figures/`](experiments/results/figures/).
+
+### Repeat the experiments
+
+```bash
+make experiments TIER=S          # E1 to E4 and the What-If check on the published run only
+make experiment-data             # five more data sets: M-42 and S-1 to S-4
+make experiments-all             # as in the table: E4 on all six, E1 to E3 on S-42 and M-42; then the figures
+make e5 TIER=S REPEATS=5         # E5 for one tier, in its own folder data/bench; also M and L
+make e5-table                    # E5: the tiers side by side
+make e6 HOTEL_CSV=path/to.csv    # E6 on the real file
+make figures                     # draw the figures from the stored results
+```
+
+`make experiments-all` needs the published run `S-42` (see Start). Every run of E1 to E6 keeps a dated copy in `experiments/results/history/`. A repeated run gives the same numbers; only times and memory differ.
+
+## Development
+
+```bash
+make check-fast   # lint, types, layers, fast tests
+make check        # everything, web included
+pnpm --dir web exec playwright install chromium   # once, before the first make e2e
+make e2e          # browser tests with accessibility checks
+```
+
+## Documentation
+
+- [Modelled and real data, sources, licences](docs/modelled_vs_real.md)
+- [Known limitations](docs/known_limitations.md) and [assumptions](docs/assumptions.md)
+- [Data dictionary](docs/data_dictionary.md), generated from the contracts
+- [Decisions (ADR)](docs/adr/), [progress and evidence per phase](docs/PROGRESS.md)
+- [Knowledge base](docs/KNOWLEDGE_BASE.md) (Ukrainian): scope, math, pages, experiments
+
+## Data attribution
+
+E6 uses "Hotel booking demand datasets" by N. Antonio, A. de Almeida and L. Nunes (Data in Brief, 2019), read from the TidyTuesday copy. Licences: [modelled and real data](docs/modelled_vs_real.md#sources-and-licences).

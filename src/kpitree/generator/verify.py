@@ -234,6 +234,12 @@ def _v5(con: duckdb.DuckDBPyConnection) -> Check:
              SELECT 1 FROM fleet f WHERE f.vehicle_id = b.vehicle_id AND f.class_id = b.class_id
                AND f.branch_id = b.branch_id AND f.valid_from <= b.start_ts AND b.end_ts <= f.valid_to)""",
     )
+    pickup = _scalar(
+        con,
+        """SELECT count(*) FROM clean b WHERE b.status <> 'completed' AND NOT EXISTS (
+             SELECT 1 FROM fleet f WHERE f.vehicle_id = b.vehicle_id
+               AND f.valid_from <= b.start_ts AND b.start_ts < f.valid_to)""",
+    )
     in_maint = _scalar(
         con,
         """SELECT count(*) FROM clean b JOIN maint m ON m.vehicle_id = b.vehicle_id
@@ -242,8 +248,9 @@ def _v5(con: duckdb.DuckDBPyConnection) -> Check:
     return Check(
         "V5",
         "vehicle in fleet and in service for the whole rental",
-        outside == 0 and in_maint == 0,
-        f"{outside} rentals outside the fleet window, {in_maint} during maintenance",
+        outside == 0 and pickup == 0 and in_maint == 0,
+        f"{outside} rentals outside the fleet window, {in_maint} during maintenance; "
+        f"{pickup} cancelled or no-show rows with a pickup outside the fleet",
     )
 
 

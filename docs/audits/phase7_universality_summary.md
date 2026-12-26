@@ -1,6 +1,6 @@
 # Phase 7: universality test on a second domain (E6)
 
-Branch `phase/7-should`, 2026-12-23. Real data. All figures come from runs on this machine; the experiment's own report is `experiments/results/e6_hotel_bookings.{json,md}`.
+Branch `phase/7-should`, 2026-12-23. Real data. All figures come from runs on this machine; the experiment's own report is `experiments/results/history/e6_hotel_bookings_20261223T162956Z.{json,md}` (repeated in Phase 8 with the same figures: `experiments/results/e6_hotel_bookings.md`).
 
 ## Data set
 | | |

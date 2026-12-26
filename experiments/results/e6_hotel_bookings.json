@@ -111,13 +111,74 @@
     "comparisons_with_entry_exit": {
       "entry_exit": 30,
       "delta": 0
+    },
+    "chain": {
+      "steps": 24,
+      "change": 886148.74,
+      "relative_error": 3.6986247647188763e-17
     }
   },
   "latency": {
-    "median_us": 19817.3500248231,
-    "p95_us": 23312.199977226555,
-    "max_us": 51736.59999854863,
+    "median_us": 19070.849986746907,
+    "p95_us": 20616.80005863309,
+    "max_us": 22363.899974152446,
     "requests": 222
+  },
+  "lineage": {
+    "nodes": 11,
+    "edges": 12,
+    "layers": [
+      "raw",
+      "bronze",
+      "dq_gate",
+      "silver",
+      "gold",
+      "dq",
+      "metric"
+    ],
+    "blast_radius": {
+      "rules": [
+        "H01",
+        "H02",
+        "H03",
+        "H04",
+        "H05",
+        "H10"
+      ],
+      "totals": {
+        "rows": 717.0,
+        "rows_counted": 681.0,
+        "rows_valued": 680.0,
+        "rows_unvalued": 1.0,
+        "carried": 5400.0,
+        "phantom": 0.0
+      },
+      "nodes_by_status": {
+        "origin": 1,
+        "quantified": 5,
+        "reached": 2,
+        "unaffected": 3
+      },
+      "edges_affected": 9,
+      "metrics": {
+        "revenue": {
+          "effect": "direct",
+          "base": 25187186.16,
+          "phantom": 0.0,
+          "share": 0.0
+        }
+      }
+    }
+  },
+  "capabilities": {
+    "whatif": false,
+    "capacity_cap": false,
+    "scd2_audit": false
+  },
+  "domain_words_in_code": {
+    "pattern": "hotel|room_type|is_canceled|stays_in|arrival_date",
+    "files": 190,
+    "hits": []
   },
   "latest_year_on_year": {
     "base_from": "2016-08-01",
@@ -168,15 +229,29 @@
       "status": 422,
       "code": "capability_disabled"
     },
+    "whatif_surface": {
+      "status": 422,
+      "code": "capability_disabled"
+    },
+    "whatif_backtest": {
+      "status": 422,
+      "code": "capability_disabled"
+    },
     "audit_pit": {
       "status": 422,
       "code": "capability_disabled"
     }
   },
+  "run_at": "2026-12-24T23:41:37+00:00",
+  "command": "uv run python experiments/e6_hotel_bookings.py",
+  "git_commit": "8adf956985711db1a6fe03fc545707bf4447b9bc",
+  "git_dirty": false,
   "environment": {
     "python": "3.12.10",
+    "numpy": "2.5.5",
+    "duckdb": "2.0.1",
     "platform": "Windows-11-10.0.26300-SP0",
-    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD"
-  },
-  "run_at": "2026-12-23T16:29:56+00:00"
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cpus": 16
+  }
 }

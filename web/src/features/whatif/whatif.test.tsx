@@ -196,9 +196,10 @@ describe("results", () => {
     renderApp("/what-if");
     await screen.findByText("No levers moved.");
     fireEvent.change(await slider(), { target: { value: "0.05" } });
-    expect(await screen.findByText("Updating…")).toBeInTheDocument();
+    // A loaded CI runner needs more than the default second to get here.
+    expect(await screen.findByText("Updating…", {}, { timeout: 5000 })).toBeInTheDocument();
     expect(screen.getByText("No levers moved.")).toBeInTheDocument();
-  });
+  }, 15_000);
 
   it("do not answer for everything when the filter of a link is broken", async () => {
     mockApi();

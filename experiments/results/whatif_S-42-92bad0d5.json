@@ -2,7 +2,7 @@
   "experiment": "phase4_whatif_check",
   "run_id": "S-42-92bad0d5",
   "data_label": "Synthetic (calibrated)",
-  "generated_at": "2026-12-24T19:57:33+00:00",
+  "generated_at": "2026-12-26T13:37:43+00:00",
   "model": {
     "formula": "ln R_sm = alpha_s + gamma_m + eps_class ln P_sm + u_sm, SE clustered by segment",
     "window": [
@@ -192,12 +192,12 @@
   },
   "latency": {
     "fit": {
-      "median_ms": 36.97129990905523,
-      "p95_ms": 38.92740004230291
+      "median_ms": 35.18790006637573,
+      "p95_ms": 37.34946004115045
     },
     "simulate": {
-      "median_ms": 36.18280001683161,
-      "p95_ms": 38.25490500894375,
+      "median_ms": 36.36324993567541,
+      "p95_ms": 38.02270997548476,
       "runs": 30,
       "segments": 45
     },

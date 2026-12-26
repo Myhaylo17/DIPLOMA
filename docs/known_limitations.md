@@ -68,7 +68,7 @@ IDs are those of `docs/audits/full_system_audit_post_expansion.md`. None changes
 
 **Model (2, `MEDIUM` in the audit; the page now says both)**
 - A1-03: below the utilization cap a smaller fleet loses no demand, so cutting it looks like pure profit (ADR-0016). Fleet -30 % on `S-42` (Synthetic, calibrated) gives +82.86M UAH on a profit of 32.25M UAH. Read it as an upper limit.
-- A1-05: the intervals are too narrow. In the backtest of 2025 on `S-42` the 90 % interval holds 3 of 12 months for revenue and 4 of 12 for profit; about 11 are expected. It covers the elasticity and monthly noise, not a change of the market. The cause was not studied further.
+- A1-05: the intervals are too narrow. In the backtest of 2025 on `S-42` the 90 % interval holds 3 of 12 months for revenue and 4 of 12 for profit; about 11 are expected. It covers the elasticity and monthly noise, not a change of the market. E4 repeats it on six data sets: 32 of 72 months for revenue and 22 of 72 for profit, 64.8 expected (`experiments/results/e4_summary.md`). The cause was not studied further.
 
 **Math (1)**
 - A1-08: the tornado ranks a price lever by its point estimate even when the reaction of that group is not measured (SUV on `S-42`); the API sends no notice with it.
@@ -134,7 +134,21 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Localized and systemic are conventions (A-050).** The limits were not derived from the data. The rounding tolerance was measured on tiers S and T only.
 
-**The scenario backtest tests the method.** The data are synthetic, the model has no trend and holds the cost rates of the base period. On `S-42` the profit forecast for 2025 is far too high for that reason; nothing was tuned.
+**The scenario backtest tests the method.** The data are synthetic, the model has no trend and holds the cost rates of the base period. On `S-42` the profit forecast for 2025 is 43 % too high; nothing was tuned. Two errors of opposite sign hide each other there: the frozen cost rates (-32.80M UAH) and a volume that is forecast too low (+21.69M UAH). With the cost rates of 2025 taken as known the forecast is 58 % too low instead, and the WAPE stays the same (71.1 % against 71.9 %, `experiments/results/e4_backtest_S-42-92bad0d5.md`). So the frozen rates alone do not explain the poor profit forecast.
+
+## Behaviours to know (Phase 8, experiments)
+
+**E1 misses the target of 1 to 2 % for most events, also on tier M.** By the ratio of the KB 2 of 6 events are inside on `S-42` and 1 of 6 on `M-42`; the sign is right for all of them. The ratio divides by the change of the whole metric, which is small when other factors offset the event (G2 on tier M: 4.9 % of the effect, 152 % of the change). Relative to the planted effect the error falls on tier M for five events and rises for G4 (21.8 % to 26.8 %). With 25 times the bookings noise alone would fall about five times; the errors fall 1.2 to 2.9 times, so part of the gap is systematic. For G2 a part is known (A-018, realised against expected maintenance); the rest was not studied. One run per tier.
+
+**The profit forecast of What-If misses the KB target.** WAPE 65 to 94 % on six data sets against a target of 15 %; revenue is inside it (2.8 to 4.9 %, worst class 9.9 %). The revenue target is easy, though: repeating last year without any model gives 3.8 to 5.3 %, so the model gains 0.5 to 1.5 points. For profit the same comparison gives 90 to 121 %. Use the profit figures of What-If to compare scenarios on the same base, not as a forecast of profit.
+
+**Tier L works, but not every page is fast there.** On `L-42` (61.6M raw bookings, Synthetic, calibrated; `experiments/results/e5_scale_L-42-a4634ac0.md`) three endpoints miss their target of 500 ms at p95: the factor bridge (742 ms), the scenario backtest (1,100 ms) and the blast radius (530 ms). The PIT audit takes 1,523 ms and has no target. Tiers S and M meet all targets. L was measured with one ETL run.
+
+**4 GB is the limit of DuckDB, not of the process.** The ETL used up to 4.6 GiB of RAM on tier L and had up to 31.4 GiB of temporary files on disk at one time. The API grew to 849 MiB at its peak on L; over ten rounds of requests the memory did not keep growing.
+
+**E5 has no run on the large real file.** KB §4.4 names Evo (4.9 GB) for it; its licence was never confirmed, so it was not downloaded.
+
+**The computer of the measurements may have a memory fault.** On 2026-12-25 one query on unchanged files of tier L gave different answers in repeated runs; one value differed from the file in exactly one bit. With the wrong hash of 2026-12-24 and the native crashes (0xC0000005) this points to the RAM, which runs at 6000 MT/s with a rated base speed of 4800. No memory test was made. The stored results are protected by checks: every tier passed all checks against the ground truth, repeated ETL runs of S and M gave one content hash, and a second run of E1 to E4 gave the same numbers. The times could change if the memory has to be set to a lower speed.
 
 ## Found while fixing
 - The KPI tree fades the nodes outside the highlighted branch while the pointer rests on a factor (45 % opacity). This is the effect of M16, but it lasts only as long as the pointer stays.

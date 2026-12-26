@@ -631,3 +631,21 @@ def test_without_a_base_period_the_replay_says_so(
     assert result.status == "insufficient_history" and result.detail is None
     assert result.message == "No base period: the data do not reach back far enough."
     assert result.horizon == horizon
+
+
+def test_the_elasticity_model_of_a_request_reaches_both_fits(
+    con: duckdb.DuckDBPyConnection, catalog: Catalog, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """E4 compares two models; the application never asks for the second one (A-025)."""
+    seen: list[str] = []
+
+    def spy(c: duckdb.DuckDBPyConnection, k: Catalog, effects: str, **kw: date) -> object:
+        seen.append(effects)
+        return fit_model(c, k, **kw)
+
+    monkeypatch.setattr(service, "fit_model", spy)
+    default = _run(con, catalog)
+    run_backtest(con, catalog, DEFAULT, {}, salt="test", time_effects="group_period")
+    assert seen == ["period", "period", "group_period", "group_period"]
+    monkeypatch.undo()
+    assert _figures(_run(con, catalog)) == _figures(default)

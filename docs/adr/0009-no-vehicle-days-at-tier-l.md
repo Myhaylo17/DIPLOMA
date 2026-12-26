@@ -1,6 +1,6 @@
 # ADR-0009: `vehicle_days` is not materialized at tier L
 
-- Status: accepted
+- Status: accepted; superseded in part by ADR-0023 (2026-12-25): the views of tier L ran out of 4 GB on 59.8M bookings, so gold is now built in batches of `vehicle_id` at every tier. Still valid: `vehicle_days` is not stored at tier L
 - Date: 2026-12-22
 
 ## Context

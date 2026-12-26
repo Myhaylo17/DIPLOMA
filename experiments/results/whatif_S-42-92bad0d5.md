@@ -30,4 +30,4 @@ Determinism: SUV +8 % twice, sha256 472fd5aef355f7d7 / 472fd5aef355f7d7, identic
 
 Demo (SUV +8 %): revenue delta median 11,297,039 UAH, 95% CI [7,363,391, 15,661,577]; profit delta median 10,288,598, P(profit delta > 0) 1.000.
 
-Latency: fit median 37.0 ms; simulate median 36.2 ms, p95 38.3 ms (30 runs, 45 segments; target < 300 ms).
+Latency: fit median 35.2 ms; simulate median 36.4 ms, p95 38.0 ms (30 runs, 45 segments; target < 300 ms).

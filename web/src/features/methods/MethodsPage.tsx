@@ -340,7 +340,7 @@ function ExperimentCard({ experiment: e, runId }: { experiment: Experiment; runI
   const { search } = useLocation();
   const [file, setFile] = useState<string | null>(null);
   const run = e.runs.find((r) => r.file === file) ?? defaultRun(e.runs, runId);
-  const live = e.status === "not_run" && e.id === "e2";
+  const live = e.id === "e2";
   return (
     <article className="flex flex-col rounded-card border border-line bg-surface p-4">
       <div className="flex items-start justify-between gap-2">

@@ -1,8 +1,18 @@
 {
-  "experiment": "E1 (preliminary)",
+  "experiment": "E1",
   "data": "Synthetic (calibrated)",
   "run_id": "S-42-92bad0d5",
+  "content_hash": "cc6e01ce63bbe38a16d1ab3127411697cceb4d529a254415c53ea675f1403410",
   "target_error": 0.02,
+  "within_target": {
+    "events": [
+      "G1",
+      "G4"
+    ],
+    "count": 2,
+    "of": 6
+  },
+  "within_target_vs_effect": 1,
   "events": [
     {
       "event": "G1",
@@ -523,5 +533,16 @@
       "quarantined": 7278
     }
   },
-  "run_at": "2026-12-24T19:57:47+00:00"
+  "run_at": "2026-12-26T13:37:14+00:00",
+  "command": "uv run python experiments/e1_events.py --tier S --seed 42",
+  "git_commit": "9dff3016ae198c39f062fa860fdafb7293edb565",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "duckdb": "2.0.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cpus": 16
+  }
 }

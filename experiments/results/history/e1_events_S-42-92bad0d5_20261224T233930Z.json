@@ -1,0 +1,548 @@
+{
+  "experiment": "E1",
+  "data": "Synthetic (calibrated)",
+  "run_id": "S-42-92bad0d5",
+  "content_hash": "cc6e01ce63bbe38a16d1ab3127411697cceb4d529a254415c53ea675f1403410",
+  "target_error": 0.02,
+  "within_target": {
+    "events": [
+      "G1",
+      "G4"
+    ],
+    "count": 2,
+    "of": 6
+  },
+  "within_target_vs_effect": 1,
+  "events": [
+    {
+      "event": "G1",
+      "metric": "revenue",
+      "factor": "price",
+      "filters": {
+        "class": [
+          "SUV"
+        ],
+        "branch": [
+          "BR01",
+          "BR02",
+          "BR03"
+        ]
+      },
+      "base": "2024-01-01",
+      "comparison": "2024-02-01",
+      "delta_found": -854415.4000000004,
+      "delta_planted": -536112.9599999995,
+      "effect_found": 221865.371015592,
+      "effect_planted": 215427.82741155734,
+      "error": 0.012007811943279033,
+      "error_vs_effect": 0.029882600040041556,
+      "max_error_any_factor": 0.645162076716422,
+      "same_sign": true,
+      "within_target": true,
+      "effects_found": {
+        "capacity": -246816.68708120516,
+        "utilization": -804402.6756265317,
+        "demand_mix": -25061.408307855767,
+        "price": 221865.371015592,
+        "entry_exit": 0.0
+      },
+      "effects_planted": {
+        "capacity": -290359.15157126193,
+        "utilization": -458522.924998344,
+        "demand_mix": -2658.710841951463,
+        "price": 215427.82741155734,
+        "entry_exit": 0.0
+      },
+      "residual_found": 3.4924596548080444e-10,
+      "residual_planted": 4.656612873077393e-10,
+      "localisation": {
+        "found": [
+          {
+            "dimension": "class",
+            "value": "SUV",
+            "rank": 1,
+            "of": 5,
+            "effect": 273592.0810699058,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR01",
+            "rank": 1,
+            "of": 9,
+            "effect": 115068.09211693476,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR02",
+            "rank": 3,
+            "of": 9,
+            "effect": 66415.52875103873,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR03",
+            "rank": 2,
+            "of": 9,
+            "effect": 91644.05048700552,
+            "locatable": true
+          }
+        ],
+        "planted": [
+          {
+            "dimension": "class",
+            "value": "SUV",
+            "rank": 1,
+            "of": 5,
+            "effect": 243201.0440186503,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR01",
+            "rank": 1,
+            "of": 9,
+            "effect": 110481.80867004507,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR02",
+            "rank": 3,
+            "of": 9,
+            "effect": 68400.57799026796,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR03",
+            "rank": 2,
+            "of": 9,
+            "effect": 79813.36987832986,
+            "locatable": true
+          }
+        ]
+      },
+      "notices": [
+        "period_length_mismatch"
+      ]
+    },
+    {
+      "event": "G2",
+      "metric": "revenue",
+      "factor": "capacity",
+      "filters": {
+        "branch": [
+          "BR01"
+        ]
+      },
+      "base": "2024-07-01",
+      "comparison": "2024-08-01",
+      "delta_found": 481068.0,
+      "delta_planted": 1036453.7000000011,
+      "effect_found": 4754900.303805041,
+      "effect_planted": 5153638.331691623,
+      "error": 0.38471378691260516,
+      "error_vs_effect": 0.07737019989055002,
+      "max_error_any_factor": 0.38471378691260516,
+      "same_sign": true,
+      "within_target": false,
+      "effects_found": {
+        "capacity": 4754900.303805041,
+        "utilization": -4148092.9381499924,
+        "demand_mix": -164482.74856012006,
+        "price": 38743.38290507318,
+        "entry_exit": 0.0
+      },
+      "effects_planted": {
+        "capacity": 5153638.331691623,
+        "utilization": -4276024.27971364,
+        "demand_mix": 105120.7568880625,
+        "price": 53718.89113395567,
+        "entry_exit": 0.0
+      },
+      "residual_found": -1.1641532182693481e-09,
+      "residual_planted": -1.1641532182693481e-10,
+      "localisation": {
+        "found": [
+          {
+            "dimension": "branch",
+            "value": "BR01",
+            "rank": null,
+            "of": 9,
+            "effect": null,
+            "locatable": false
+          }
+        ],
+        "planted": [
+          {
+            "dimension": "branch",
+            "value": "BR01",
+            "rank": null,
+            "of": 9,
+            "effect": null,
+            "locatable": false
+          }
+        ]
+      },
+      "notices": []
+    },
+    {
+      "event": "G3",
+      "metric": "revenue",
+      "factor": "utilization",
+      "filters": {
+        "branch": [
+          "BR03"
+        ]
+      },
+      "base": "2025-01-01",
+      "comparison": "2025-02-01",
+      "delta_found": -1472037.1099999994,
+      "delta_planted": -1252176.29,
+      "effect_found": -1157790.781159583,
+      "effect_planted": -1017123.3123412118,
+      "error": 0.1123383903223173,
+      "error_vs_effect": 0.13829932625827163,
+      "max_error_any_factor": 0.1123383903223173,
+      "same_sign": true,
+      "within_target": false,
+      "effects_found": {
+        "capacity": -487102.77560545004,
+        "utilization": -1157790.781159583,
+        "demand_mix": 41557.011080413286,
+        "price": 131299.4356846205,
+        "entry_exit": 0.0
+      },
+      "effects_planted": {
+        "capacity": -369881.1952010233,
+        "utilization": -1017123.3123412118,
+        "demand_mix": 16775.054834887054,
+        "price": 118053.16270734766,
+        "entry_exit": 0.0
+      },
+      "residual_found": 0.0,
+      "residual_planted": 4.656612873077393e-10,
+      "localisation": {
+        "found": [
+          {
+            "dimension": "branch",
+            "value": "BR03",
+            "rank": null,
+            "of": 9,
+            "effect": null,
+            "locatable": false
+          }
+        ],
+        "planted": [
+          {
+            "dimension": "branch",
+            "value": "BR03",
+            "rank": null,
+            "of": 9,
+            "effect": null,
+            "locatable": false
+          }
+        ]
+      },
+      "notices": [
+        "period_length_mismatch"
+      ]
+    },
+    {
+      "event": "G4",
+      "metric": "revenue",
+      "factor": "demand_mix",
+      "filters": {},
+      "base": "2024-04-01",
+      "comparison": "2024-05-01",
+      "delta_found": 4499877.6099999845,
+      "delta_planted": 4561704.270000011,
+      "effect_found": 440949.9566229616,
+      "effect_planted": 361995.64488959295,
+      "error": 0.017308073268276217,
+      "error_vs_effect": 0.21810845751320954,
+      "max_error_any_factor": 0.07163088753866734,
+      "same_sign": true,
+      "within_target": true,
+      "effects_found": {
+        "capacity": 1544557.2323009057,
+        "utilization": 2543596.36007726,
+        "demand_mix": 440949.9566229616,
+        "price": -29225.93900113256,
+        "entry_exit": 0.0
+      },
+      "effects_planted": {
+        "capacity": 1287497.2562069292,
+        "utilization": 2870355.2856262894,
+        "demand_mix": 361995.64488959295,
+        "price": 41856.08327718745,
+        "entry_exit": 0.0
+      },
+      "residual_found": -9.313225746154785e-09,
+      "residual_planted": 1.210719347000122e-08,
+      "localisation": {
+        "found": [
+          {
+            "dimension": "class",
+            "value": "ECON",
+            "rank": 5,
+            "of": 5,
+            "effect": -158680.5409292067,
+            "locatable": true
+          },
+          {
+            "dimension": "class",
+            "value": "SUV",
+            "rank": 1,
+            "of": 5,
+            "effect": 1362944.6331782676,
+            "locatable": true
+          }
+        ],
+        "planted": [
+          {
+            "dimension": "class",
+            "value": "ECON",
+            "rank": 2,
+            "of": 5,
+            "effect": -322758.28969866526,
+            "locatable": true
+          },
+          {
+            "dimension": "class",
+            "value": "SUV",
+            "rank": 1,
+            "of": 5,
+            "effect": 1033216.5895288675,
+            "locatable": true
+          }
+        ]
+      },
+      "notices": [
+        "period_length_mismatch"
+      ]
+    },
+    {
+      "event": "G6",
+      "metric": "profit",
+      "factor": "price",
+      "filters": {
+        "class": [
+          "PREM"
+        ],
+        "branch": [
+          "BR03",
+          "BR04"
+        ]
+      },
+      "base": "2024-10-01",
+      "comparison": "2024-11-01",
+      "delta_found": -325221.39,
+      "delta_planted": -141096.70000000007,
+      "effect_found": -296921.9277746704,
+      "effect_planted": -276021.59895480546,
+      "error": 0.14812769412654544,
+      "error_vs_effect": 0.07571990343874169,
+      "max_error_any_factor": 1.152029687977727,
+      "same_sign": true,
+      "within_target": false,
+      "effects_found": {
+        "capacity": -2947.5054205059187,
+        "utilization": -40691.01111894951,
+        "demand_mix": 42.31885206134257,
+        "price": -296921.9277746704,
+        "variable_rate": 15296.370043403116,
+        "fleet_mix": 0.3654186615931394,
+        "overhead_rate": -1.3022594099804108e-10,
+        "entry_exit": 0.0
+      },
+      "effects_planted": {
+        "capacity": -3087.72535782685,
+        "utilization": 121856.57615673752,
+        "demand_mix": -51.87881428776109,
+        "price": -276021.59895480546,
+        "variable_rate": 16207.925658472013,
+        "fleet_mix": 0.0,
+        "overhead_rate": 0.001311710316446544,
+        "entry_exit": 0.0
+      },
+      "residual_found": -5.820766091346741e-11,
+      "residual_planted": 1.7462298274040222e-10,
+      "localisation": {
+        "found": [
+          {
+            "dimension": "class",
+            "value": "PREM",
+            "rank": 1,
+            "of": 5,
+            "effect": -280697.5581279426,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR03",
+            "rank": 2,
+            "of": 9,
+            "effect": -117299.68080513422,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR04",
+            "rank": 1,
+            "of": 9,
+            "effect": -186692.44487258745,
+            "locatable": true
+          }
+        ],
+        "planted": [
+          {
+            "dimension": "class",
+            "value": "PREM",
+            "rank": 1,
+            "of": 5,
+            "effect": -278430.18901597394,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR03",
+            "rank": 2,
+            "of": 9,
+            "effect": -127926.56075458102,
+            "locatable": true
+          },
+          {
+            "dimension": "branch",
+            "value": "BR04",
+            "rank": 1,
+            "of": 9,
+            "effect": -167033.7812111054,
+            "locatable": true
+          }
+        ]
+      },
+      "notices": [
+        "period_length_mismatch"
+      ]
+    },
+    {
+      "event": "G7",
+      "metric": "profit",
+      "factor": "variable_rate",
+      "filters": {},
+      "base": "2025-03-01",
+      "comparison": "2025-04-01",
+      "delta_found": 472583.20000000135,
+      "delta_planted": -94477.08999999991,
+      "effect_found": -1553402.7419645847,
+      "effect_planted": -1526218.5708351932,
+      "error": 0.2877329427630715,
+      "error_vs_effect": 0.017811453515806406,
+      "max_error_any_factor": 4.435197012141396,
+      "same_sign": true,
+      "within_target": false,
+      "effects_found": {
+        "capacity": -24609.819791838177,
+        "utilization": 1739708.695087721,
+        "demand_mix": 257788.47670100216,
+        "price": 126844.80007370944,
+        "variable_rate": -1553402.7419645847,
+        "fleet_mix": -73746.23333658018,
+        "overhead_rate": 0.023230567347154302,
+        "entry_exit": 0.0
+      },
+      "effects_planted": {
+        "capacity": -10197.881420849235,
+        "utilization": 1320684.1878039078,
+        "demand_mix": 31335.63823399019,
+        "price": 88979.37046142267,
+        "variable_rate": -1526218.5708351932,
+        "fleet_mix": 940.1915129729632,
+        "overhead_rate": -0.025756248599336434,
+        "entry_exit": 0.0
+      },
+      "residual_found": 4.016328603029251e-09,
+      "residual_planted": -3.1723175197839737e-09,
+      "localisation": {
+        "found": [],
+        "planted": []
+      },
+      "notices": [
+        "period_length_mismatch"
+      ]
+    }
+  ],
+  "not_evaluated": {
+    "G5": "seasonality is the shared background of every comparison"
+  },
+  "dq": {
+    "passed": true,
+    "detail": "recall 1.0000 (7278/7278), precision 1.0000 (7278/7278); R01: tp=1455 fn=0 fp=0, R02: tp=728 fn=0 fp=0, R03: tp=1819 fn=0 fp=0, R04: tp=728 fn=0 fp=0, R05: tp=728 fn=0 fp=0, R06: tp=728 fn=0 fp=0, R07: tp=1092 fn=0 fp=0",
+    "numbers": {
+      "recall": 1.0,
+      "precision": 1.0,
+      "per_rule": {
+        "R01": {
+          "tp": 1455,
+          "fn": 0,
+          "fp": 0,
+          "wrong_rule": 0
+        },
+        "R02": {
+          "tp": 728,
+          "fn": 0,
+          "fp": 0,
+          "wrong_rule": 0
+        },
+        "R03": {
+          "tp": 1819,
+          "fn": 0,
+          "fp": 0,
+          "wrong_rule": 0
+        },
+        "R04": {
+          "tp": 728,
+          "fn": 0,
+          "fp": 0,
+          "wrong_rule": 0
+        },
+        "R05": {
+          "tp": 728,
+          "fn": 0,
+          "fp": 0,
+          "wrong_rule": 0
+        },
+        "R06": {
+          "tp": 728,
+          "fn": 0,
+          "fp": 0,
+          "wrong_rule": 0
+        },
+        "R07": {
+          "tp": 1092,
+          "fn": 0,
+          "fp": 0,
+          "wrong_rule": 0
+        }
+      },
+      "defects": 7278,
+      "quarantined": 7278
+    }
+  },
+  "run_at": "2026-12-24T23:39:30+00:00",
+  "command": "uv run python experiments/e1_events.py --tier S --seed 42",
+  "git_commit": "8adf956985711db1a6fe03fc545707bf4447b9bc",
+  "git_dirty": false,
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.5",
+    "duckdb": "2.0.1",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cpus": 16
+  }
+}

@@ -22,6 +22,8 @@ class EtlConfig(BaseModel):
         health_sla: Data Health Score SLA line (KB §3.11). Default 0.98.
         materialize_vehicle_days: Write ``vehicle_days`` to silver. ``None`` means: yes for
             tiers T, S and M, no for tier L (ADR-0009).
+        gold_batch_rows: Vehicle-days plus rental-days that one batch of vehicles may hold while
+            gold is built (ADR-0023). It sets the memory needed, not the result.
         publish_retries: Attempts to replace ``analytic.duckdb`` while a reader holds it
             (Windows refuses to replace an open file; ADR-0014).
         publish_retry_seconds: Pause between attempts.
@@ -36,6 +38,7 @@ class EtlConfig(BaseModel):
     r08_tolerance: Decimal = Field(default=Decimal("0.01"), ge=0)
     health_sla: float = Field(default=0.98, gt=0, le=1)
     materialize_vehicle_days: bool | None = None
+    gold_batch_rows: int = Field(default=5_000_000, ge=1)
     publish_retries: int = Field(default=40, ge=1)
     publish_retry_seconds: float = Field(default=0.25, ge=0)
     row_group_size: int = Field(default=100_000, ge=1)

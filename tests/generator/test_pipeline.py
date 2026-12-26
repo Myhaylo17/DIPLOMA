@@ -9,6 +9,8 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
+from kpitree.generator import simulate
+from kpitree.generator.clock import US_PER_HOUR
 from kpitree.generator.fluid import erlang_b
 from kpitree.generator.run import RunResult, generate
 from kpitree.generator.verify import Report, verify_run
@@ -157,3 +159,14 @@ def test_injected_defects_trip_their_rules_and_clean_rows_trip_none(
     expected = con.execute("SELECT count(*) FROM d WHERE rule_code = 'R01'").fetchone()
     assert duplicates is not None and expected is not None
     assert duplicates[0] == expected[0] > 0
+
+
+def test_no_booking_starts_before_its_vehicle_is_in_the_fleet(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Fleet events take effect at 00:01, so a pickup at 00:00 of that day comes too early. One
+    row of tier L did; events at noon make the case frequent enough for tier T."""
+    monkeypatch.setattr(simulate, "EVENT_OFFSET_US", 12 * US_PER_HOUR)
+    result = generate("T", 1, out=tmp_path)
+    v5 = next(c for c in verify_run(result.run_id, tmp_path).checks if c.code == "V5")
+    assert v5.passed, v5.detail

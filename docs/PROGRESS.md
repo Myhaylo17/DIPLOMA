@@ -1,7 +1,39 @@
 # Progress
 
+## Phase 8: Experiments and docs (branch `phase/8-experiments`)
+Status: gate accepted by the human (2026-12-26); merged into `main` through a pull request once CI was green.
+
+Done:
+- **Scripts.** E1 to E6 write JSON and Markdown with command, commit and environment, and a dated copy of every run (`experiments/_store.py`). `experiments/figures.py` draws seven figures from the stored JSON.
+- **Repeatable.** `make experiment-data` builds M-42 and S-1 to S-4, `make experiments-all` runs E4 on all six data sets and E1 to E3 on S-42 and M-42 (`make experiments`: S-42 only), `make e5`, `make e5-table`, `make e6`, `make figures`.
+- **Tier L.** The first ETL run on L ran out of memory; gold is now built in batches of vehicles (ADR-0023). `content_hash` of S-42 and M-42 is unchanged. The run also found one pickup a minute before its vehicle joined the fleet (generator, fixed; S and M are unchanged).
+- **Docs.** `README.md`, `docs/modelled_vs_real.md` (with sources and licences), limitations of Phase 8. The data dictionary is generated and tested since Phase 1.
+
+Results (Synthetic, calibrated, except E3: random scenarios, and E6: real data):
+- E1: defects recall and precision 1.0000 on S and M. Events: sign right for 6 of 6; within 2 % of the change for 2 of 6 on S and 1 of 6 on M. Target missed.
+- E2: on `S-42`, 36 months, today's tariffs give +6.80 % revenue at tariff, today's cost rules -48.73 % profit. A second calculation from the ground truth agrees to the cent.
+- E3: largest relative residual of LMDI 1.51e-15 on 10,000 scenarios.
+- E4: WAPE on six data sets 2.8 to 4.9 % for revenue (target 15 % met) and 65 to 94 % for profit (missed). Repeating last year without a model gives 3.8 to 5.3 % and 90 to 121 %. 32 of 72 months of revenue and 22 of 72 of profit are inside the 90 % interval; 64.8 are expected.
+- E5: ETL 3.6 s on S, 110.4 s on M, 1,795.6 s on L; peak RAM 714, 4,192 and 4,690 MiB; spill 0, 3,245 and 32,150 MiB. All checks against the ground truth pass on every tier. Three endpoints miss 500 ms on L.
+- E6: largest relative residual 6.7e-16, 717 of 119,390 rows quarantined, as in Phase 7.
+
+Evidence (2026-12-26, local, Windows):
+- `make experiments-all` twice from clean commits (`01a364a`, `9dff301`): every number of E1 to E4 equals the runs of 2026-12-24; only times differ.
+- `make experiment-data` in an empty data root: the five content hashes equal those of the existing databases.
+- `make check`: pytest 1160 passed, Vitest 564 passed (28 files), mypy, ruff and import-linter clean.
+- Playwright with axe (2026-12-25, after the last change of the application code): copy of `S-42` 94 passed, 1 skipped; tier T 94 passed, 1 skipped.
+- SHA-256 of the published and the experiment databases and of `app_state.sqlite` unchanged.
+- Independent review: 12 findings, 1 blocking (a placeholder in this file) and 4 major: E4 without its simple reference, a wrong reason why nothing was calibrated, "all six data sets" for E1 to E3, a target line where the KB sets none. All fixed; the fixes were not reviewed again.
+
+Open:
+- A memory test of this computer (`docs/known_limitations.md`, Phase 8). If the memory has to run slower, repeat E5.
+- E5 on the large real file (Evo) and a calibration with real data are not done, by decision of the human (2026-12-26); `docs/modelled_vs_real.md` says so.
+- Closed: the thesis reports both errors of E1 (A-018). `data/bench` (9.9 GB) was deleted; `make e5` builds it again.
+
+Next: the human tests the memory and installs Docker, then Phase 9 (hardening: Docker, clean clone, DoD checklist) after the "go".
+
 ## Fixes after the full audit (branch `fix/post-expansion-audit`)
-Status: done on the branch, not merged; it waits for the human's "ok". The audit (`docs/audits/full_system_audit_post_expansion.md`) found 0 CRITICAL, 2 HIGH, 11 MEDIUM and 54 LOW. After the fixes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (the Docker image, Phase 9). No ETL, table or `content_hash` change, no new feature.
+Status: merged into `main` with the human's "ok" (PR #8, merge commit `946b381`, 2026-12-24); CI was green in all three jobs. The audit (`docs/audits/full_system_audit_post_expansion.md`) found 0 CRITICAL, 2 HIGH, 11 MEDIUM and 54 LOW. After the fixes: 0 CRITICAL, 0 HIGH, 1 MEDIUM (the Docker image, Phase 9). No ETL, table or `content_hash` change, no new feature.
 
 Done (section 9 of the audit report has the full list):
 - **H-1, shared factors.** Capacity and Utilization are one value for the whole selection, so they get no verdict, no ranking and no tiles; E1 reports G2 and G3 as not located (A-053, ADR-0022 amendment).
@@ -318,7 +350,7 @@ Done:
 
 Evidence (runs on this machine):
 - `make check`: ruff, format, actionlint, mypy (55 files), import-linter (6 kept), pytest 302 passed, web checks green. Engine and metrics tests also pass with hypothesis seeds 1, 7 and 123.
-- E3 (`experiments/results/e3_methods.json`, 10,000 seeded scenarios, 1,977 with zeros, 84 s): largest relative residual LMDI 1.51e-15 (both modes), Shapley 2.96e-13, sequential 6.48e-14, Laspeyres 1.19e+03, Paasche 7.88e+03; largest 24-order spread LMDI 2.49e-15, Shapley 5.91e-13, sequential 7.88e+03; median time per call LMDI 51 us, delta 72 us, Shapley 104 us, others 23 us; with zeros LMDI `entry_exit` leaves a median 77.9% of the change to entry/exit, the other methods 0%.
+- E3 (`experiments/results/history/e3_methods_20261222T140647Z.json`, 10,000 seeded scenarios, 1,977 with zeros, 84 s): largest relative residual LMDI 1.51e-15 (both modes), Shapley 2.96e-13, sequential 6.48e-14, Laspeyres 1.19e+03, Paasche 7.88e+03; largest 24-order spread LMDI 2.49e-15, Shapley 5.91e-13, sequential 7.88e+03; median time per call LMDI 51 us, delta 72 us, Shapley 104 us, others 23 us; with zeros LMDI `entry_exit` leaves a median 77.9% of the change to entry/exit, the other methods 0%.
 - E1 preliminary on `S-42-92bad0d5` (`experiments/results/e1_events_S-42-92bad0d5.md`): KB error `|found - planted| / |dV|` G1 1.20%, G2 38.47%, G3 11.23%, G4 1.73%, G6 14.81%, G7 28.77%; relative to the planted effect 2.99%, 7.74%, 13.83%, 21.81%, 7.57%, 1.78%; sign right for all six. Target 1-2% met for G1 and G4 by the KB ratio (A-018). DQ recall and precision 1.0000 (7,278/7,278).
 - Tier-T gold: residual within 1e-9 of scale and under 0.005 UAH for revenue, variable costs, fixed costs and profit in both modes; whole months give the same sums from the monthly and the daily table.
 - Decomposition latency on tier S (median of 30, 45 segments): revenue month 3.5 ms, profit month 5.4 ms, profit quarter 5.5 ms, profit daily range 6.5 ms (KB §5 target < 500 ms).

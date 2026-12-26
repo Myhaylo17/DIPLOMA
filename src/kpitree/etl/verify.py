@@ -243,7 +243,12 @@ def _revenue_reconciles(con: duckdb.DuckDBPyConnection, has_vehicle_days: bool) 
         con, "SELECT coalesce(sum(price_total), 0) FROM silver_bookings WHERE status = 'completed'"
     )
     if not has_vehicle_days:
-        return Check("E5", "revenue reconciles", True, "vehicle_days not materialized (tier L)")
+        return Check(
+            "E5",
+            "revenue reconciles",
+            True,
+            "vehicle_days is not stored (tier L); checked before publishing",
+        )
     prorated = _one(con, "SELECT coalesce(sum(prorated_revenue), 0) FROM vehicle_days")
     diff = abs(prorated - completed)
     return Check(

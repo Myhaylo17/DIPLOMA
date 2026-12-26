@@ -7,6 +7,7 @@
   "seed": 42,
   "stream": "e3.scenarios",
   "rtol": 1e-09,
+  "strict_rtol": 1e-12,
   "methods": {
     "lmdi": {
       "relative_residual": {
@@ -22,6 +23,7 @@
         "mean": 1.085201484973613e-16
       },
       "share_within_rtol": 1.0,
+      "share_within_strict": 1.0,
       "entry_exit_share_with_zeros": {
         "max": 1.0,
         "p99": 1.0,
@@ -35,10 +37,10 @@
         "mean": 5.274152862066127e-17
       },
       "microseconds_per_call": {
-        "max": 250.39998581632972,
-        "p99": 77.90095347445461,
-        "median": 51.19998240843415,
-        "mean": 51.89114052336663
+        "max": 554.3000297620893,
+        "p99": 94.00301729328937,
+        "median": 52.19993181526661,
+        "mean": 53.61615952569991
       }
     },
     "lmdi_delta": {
@@ -55,6 +57,7 @@
         "mean": 1.298906358539245e-16
       },
       "share_within_rtol": 1.0,
+      "share_within_strict": 1.0,
       "entry_exit_share_with_zeros": {
         "max": 0.0,
         "p99": 0.0,
@@ -68,10 +71,10 @@
         "mean": 6.169030884890306e-17
       },
       "microseconds_per_call": {
-        "max": 231.70001804828644,
-        "p99": 108.70101221371445,
-        "median": 71.60002132877707,
-        "mean": 72.53970999154262
+        "max": 499.8999647796154,
+        "p99": 118.00596723333014,
+        "median": 71.99996616691351,
+        "mean": 73.4175399178639
       }
     },
     "laspeyres": {
@@ -88,6 +91,7 @@
         "mean": 2.2967736003904498
       },
       "share_within_rtol": 0.0006,
+      "share_within_strict": 0.0006,
       "entry_exit_share_with_zeros": {
         "max": 0.0,
         "p99": 0.0,
@@ -101,10 +105,10 @@
         "mean": 1.641549842119785e-16
       },
       "microseconds_per_call": {
-        "max": 211.09997760504484,
-        "p99": 34.40102853346618,
-        "median": 23.100001271814108,
-        "mean": 23.563989979447797
+        "max": 121.8999968841672,
+        "p99": 41.199965635314584,
+        "median": 23.999949917197227,
+        "mean": 26.106409600470215
       }
     },
     "paasche": {
@@ -121,6 +125,7 @@
         "mean": 6.422934642802982
       },
       "share_within_rtol": 0.0006,
+      "share_within_strict": 0.0006,
       "entry_exit_share_with_zeros": {
         "max": 0.0,
         "p99": 0.0,
@@ -134,10 +139,10 @@
         "mean": 2.899716767479838e-16
       },
       "microseconds_per_call": {
-        "max": 112.79998579993844,
-        "p99": 34.89997470751405,
-        "median": 23.00000051036477,
-        "mean": 23.489989730296656
+        "max": 206.40005823224783,
+        "p99": 38.99994771927595,
+        "median": 23.499946109950542,
+        "mean": 24.201500753406435
       }
     },
     "shapley": {
@@ -154,6 +159,7 @@
         "mean": 3.860220004734808e-16
       },
       "share_within_rtol": 1.0,
+      "share_within_strict": 1.0,
       "entry_exit_share_with_zeros": {
         "max": 0.0,
         "p99": 0.0,
@@ -167,10 +173,10 @@
         "mean": 1.617030015095138e-16
       },
       "microseconds_per_call": {
-        "max": 284.200010355562,
-        "p99": 151.80199174210435,
-        "median": 104.29997928440571,
-        "mean": 105.38852056488395
+        "max": 1424.1000171750784,
+        "p99": 182.6999941840768,
+        "median": 105.79999070614576,
+        "mean": 110.81856020027772
       }
     },
     "sequential": {
@@ -187,6 +193,7 @@
         "mean": 1.2028317657839523e-16
       },
       "share_within_rtol": 1.0,
+      "share_within_strict": 1.0,
       "entry_exit_share_with_zeros": {
         "max": 0.0,
         "p99": 0.0,
@@ -200,19 +207,106 @@
         "mean": 1.3889613254077833
       },
       "microseconds_per_call": {
-        "max": 103.89997623860836,
-        "p99": 35.299978335388005,
-        "median": 22.69999822601676,
-        "mean": 23.11636990052648
+        "max": 527.8999451547861,
+        "p99": 39.90007098764181,
+        "median": 23.20006024092436,
+        "mean": 24.199109186884016
       }
     }
   },
+  "agreement_with_shapley": {
+    "lmdi": {
+      "max": 0.03920840233149685,
+      "p99": 0.013487188626281885,
+      "median": 0.0013926996384703788,
+      "mean": 0.0022712248557168104
+    },
+    "lmdi_delta": {
+      "max": 0.03920840233149685,
+      "p99": 0.013487188626281885,
+      "median": 0.0013926996384703788,
+      "mean": 0.0022712248557168104
+    },
+    "laspeyres": {
+      "max": 0.23329901743590054,
+      "p99": 0.08993643491446582,
+      "median": 0.018398733279637116,
+      "mean": 0.02330673919303682
+    },
+    "paasche": {
+      "max": 0.18152785536849572,
+      "p99": 0.0954432354631128,
+      "median": 0.0185561937218128,
+      "mean": 0.023742856885592994
+    },
+    "sequential": {
+      "max": 0.24229360222044447,
+      "p99": 0.09180888145545865,
+      "median": 0.016995187955771606,
+      "mean": 0.022287051894601523
+    }
+  },
+  "telescoping": {
+    "chains": 1000,
+    "steps": 12,
+    "max_relative_error": {
+      "lmdi": 2.1871059307023215e-16,
+      "lmdi_delta": 2.1871059307023215e-16
+    }
+  },
+  "run_at": "2026-12-26T13:37:06+00:00",
+  "command": "uv run python experiments/e3_methods.py --db data/gold/analytic.duckdb data/gold/analytic_M.duckdb",
+  "git_commit": "9dff3016ae198c39f062fa860fdafb7293edb565",
+  "git_dirty": false,
   "environment": {
     "python": "3.12.10",
     "numpy": "2.5.5",
+    "duckdb": "2.0.1",
     "platform": "Windows-11-10.0.26300-SP0",
-    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD"
+    "processor": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+    "cpus": 16
   },
-  "run_at": "2026-12-22T14:06:47+00:00",
-  "wall_seconds": 83.9
+  "gold": [
+    {
+      "run_id": "S-42-92bad0d5",
+      "metrics": [
+        "revenue",
+        "variable_costs",
+        "fixed_costs",
+        "profit"
+      ],
+      "months": 36,
+      "decompositions": 472,
+      "max_relative_residual": 1.9458214873294703e-16,
+      "max_absolute_residual": 1.6298145055770874e-08,
+      "within_strict": true,
+      "chain_relative_error": {
+        "revenue": 2.009327136316662e-16,
+        "variable_costs": 0.0,
+        "fixed_costs": 3.043485570087065e-17,
+        "profit": 1.905089430780812e-15
+      }
+    },
+    {
+      "run_id": "M-42-f1f021f5",
+      "metrics": [
+        "revenue",
+        "variable_costs",
+        "fixed_costs",
+        "profit"
+      ],
+      "months": 36,
+      "decompositions": 472,
+      "max_relative_residual": 3.669954037134694e-16,
+      "max_absolute_residual": 5.364418029785156e-07,
+      "within_strict": true,
+      "chain_relative_error": {
+        "revenue": 0.0,
+        "variable_costs": 7.346860223606104e-17,
+        "fixed_costs": 1.164585169042331e-16,
+        "profit": 1.4645230734163549e-15
+      }
+    }
+  ],
+  "wall_seconds": 98.1
 }
