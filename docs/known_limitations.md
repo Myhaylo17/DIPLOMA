@@ -55,6 +55,7 @@ Of 23 `MEDIUM` findings 14 are fixed (M11 on 2026-12-24, ADR-0017; M9 and M20 on
 - The test for domain words misses general rental wording such as "rate" and "booking date".
 - `P(Δ > 0)` is exported as 100 % where the screen says "> 99.9%".
 - Long scenario names push columns out of view.
+- At a width of 375 px the value labels of the tornado overlap the names of the levers. The table under the chart has the same figures.
 
 **Live data (2)**
 - The published demo was built as one batch, while `make etl TIER=S` makes 13: the KPI tables are the same, the content hash, the seed of What-If and the list of batches are not.

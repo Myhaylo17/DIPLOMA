@@ -48,7 +48,7 @@ A backtest fitted two elasticity models per request and per Explain, although a 
 - A slow computation blocks only callers of the same key; this replaces the global `fit_lock`. A failure is never stored. The arrays of a stored fit are read-only.
 - The factor bridge has no cache. It converted the same decimals to float64 again for every factor of every step; now each value is converted once.
 
-Every response stays the same to the last digit. The first request after a start or a new release still pays for the fits.
+Every response stays the same to the last digit (550 stored requests on S-42 and on M-42, compared before and after). Latency before and after: `experiments/results/history/api_latency_*_20261226T15*.md` and `*_20261226T16*.md`. The first request after a start or a new release still pays for the fits.
 
 ## Rejected alternatives
 - **A target for profit**: E4 shows errors of the size of the profit itself; an exact-looking price from such a forecast would mislead.

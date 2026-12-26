@@ -1,5 +1,41 @@
 # Progress
 
+## Product UX and performance (branch `feat/product-ux-and-perf`, ADR-0024)
+Status: pull request into `main`, waits for the review of the human. Six improvements requested by the human on 2026-12-26. No ETL output, table or `content_hash` change.
+
+Done:
+- **Saved scenarios.** `PATCH` and `DELETE /whatif/scenarios/{scenario_id}`, with "Rename" and "Delete" on Scenario Comparison and What-If. The stored result cannot change (A-030, changed by the human's request).
+- **What changed behind a shared factor.** `shared_factor_breakdown` in `/decomposition/concentration` and a table next to "Not located" (A-053, ADR-0022 amendment).
+- **Source headers (M20).** Any header works in a flat CSV: names are normalized, `column_mapping` in the profile maps the rest, names of the loader cannot clash (ADR-0019 amendment). Nothing about the file is guessed any more, and a file that DuckDB does not read to the end is refused.
+- **Tornado (A1-08).** Bars whose reaction the data do not show carry `unmeasured` and `notice`; the page draws them pale and hatched.
+- **Goal seek.** `POST /whatif/goal-seek` and a panel on What-If: the value of one lever that gives a wanted change of revenue. Profit is refused because of E4, a price without a measured reaction as well.
+- **Speed.** Each model is fitted once per data version, the bridge converts each decimal once, the blast radius keeps the totals per rule.
+
+Latency (Synthetic, calibrated; 100 warm requests, median / p95 in ms; `experiments/results/history/`, files `*_20261226T15*.md` before and `*_20261226T16*.md` after):
+
+| Endpoint | S-42 before | S-42 after | M-42 before | M-42 after |
+|---|---|---|---|---|
+| Backtest | 124.9 / 132.8 | 65.3 / 68.8 | 355.1 / 363.8 | 130.5 / 136.5 |
+| Factor bridge | 129.6 / 137.2 | 52.7 / 54.8 | 300.5 / 314.4 | 85.8 / 89.5 |
+| Blast radius | 33.2 / 35.5 | 21.5 / 22.8 | 123.6 / 135.6 | 22.7 / 24.2 |
+| Simulate (not changed) | 58.8 / 60.9 | 60.2 / 66.2 | 112.2 / 120.0 | 114.4 / 123.5 |
+
+Goal seek: 30.3 / 32.3 on S-42, 43.7 / 46.7 on M-42.
+
+Evidence (2026-12-26, local, Windows):
+- `make check`: pytest 1399 passed, Vitest 622 passed (32 files), mypy, ruff and import-linter clean. `pnpm build` succeeded (main bundle 2,015 kB, 652 kB with gzip).
+- Playwright with axe, no violation: copy of `S-42` 108 passed, 4 skipped; tier T 111 passed, 1 skipped (they need an older release).
+- 550 stored requests on `S-42` and on `M-42` give the same answers as `main`, apart from the new fields.
+- SHA-256 of all files in `data/` and `app_state/` equal to the baseline; `analytic.duckdb` `aa0cfd432a0f90d3…`, `content_hash` `cc6e01ce63bbe38a…`.
+- Independent review of the backend: 1 major finding (a quote that nothing closes dropped the rest of a CSV without a word) and 4 smaller ones, all fixed with tests. The fixes and the frontend were not reviewed again by an independent reviewer.
+
+Open:
+- Tier L was not measured again: `data/bench` was deleted on 2026-12-26. The figures of E5 describe the code before this branch.
+- E6 was not repeated with the new CSV reader: the real hotel file is not on this computer. The test fixture gives the same `content_hash`.
+- On phones the labels of the tornado overlap (`docs/known_limitations.md`).
+
+Next: the human reviews the pull request; then the memory test and Phase 9 as below.
+
 ## Phase 8: Experiments and docs (branch `phase/8-experiments`)
 Status: gate accepted by the human (2026-12-26); merged into `main` through a pull request once CI was green.
 
