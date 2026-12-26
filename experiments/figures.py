@@ -123,7 +123,7 @@ def e1(results: Path) -> Figure:
         pairs_of_bars(ax, names, series, "{:.1f}")
         ax.set_title(title, pad=16)
         ax.set_xlabel("Error, %")
-        reference(ax, 2, "target 2 %")
+    reference(axes[1], 2, "target 2 %")  # the KB sets it for this ratio only
     axes[0].legend(loc="lower right")
     return finish(fig, "E1: error of the recovered effect of planted events", SYNTHETIC, stems)
 
@@ -203,10 +203,15 @@ def e4_wape(results: Path) -> Figure:
             )
         ]
         pairs_of_bars(ax, names, series, "{:.1f}")
+        repeated = [r[f"{metric}_last_year"]["wape"] * 100 for r in report["runs"]]
+        ax.vlines(
+            repeated, [y - 0.4 for y in range(len(names))], [y + 0.4 for y in range(len(names))],
+            color=INK, linewidth=2, label="Last year repeated, no model",
+        )  # fmt: skip
         ax.set_title(metric.capitalize(), pad=16)
         ax.set_xlabel("WAPE, %")
         reference(ax, report["target_wape"] * 100, "target 15 %")
-    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper right", ncols=2)
+    fig.legend(*axes[0].get_legend_handles_labels(), loc="outside upper right", ncols=3)
     title = "E4: error of the What-If forecast for 2025"
     return finish(fig, title, SYNTHETIC, ["e4_summary"])
 

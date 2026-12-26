@@ -90,14 +90,15 @@ figures:  ## Draw the figures of E1 to E6 from the stored results
 	uv run python experiments/figures.py
 
 experiments:  ## E1 to E4 and the What-If check on the published tier (E5: make e5, E6: make e6)
-	uv run python experiments/e3_methods.py
+	uv run python experiments/e3_methods.py --db $(EXP_DEMO)
 	uv run python experiments/e1_events.py --tier $(TIER) --seed $(SEED)
 	uv run python experiments/e2_pit_audit.py
 	uv run python experiments/e4_backtest.py
 	uv run python experiments/whatif_check.py
 
 # The other five data sets of E1 to E4: M-42 and S-1 to S-4, each with its own database. The
-# published demo is not touched. EXP_ROOT is the data root (another one is good for a trial).
+# published demo is not touched. EXP_ROOT is the data root; another one is good for a trial build,
+# but experiments-all reads the ground truth in data/ and needs the default.
 EXP_ROOT ?= data
 EXP_SEEDS := 1 2 3 4
 EXP_M := $(EXP_ROOT)/gold/analytic_M.duckdb

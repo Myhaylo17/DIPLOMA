@@ -307,6 +307,8 @@ def summarise(reports: list[dict[str, Any]]) -> dict[str, Any]:
             "wape": known["wape"],
             "months_inside_90": known["months_inside_90"],
         }
+        for output, score in r["models"]["kb"]["last_year"].items():
+            row[f"{output}_last_year"] = {"wape": score["wape"]}
         rows.append(row)
     n = sum(len(r["models"]["kb"]["revenue"]["months"]) for r in reports)
     return {
@@ -332,10 +334,11 @@ def summary_markdown(s: dict[str, Any]) -> str:
         source_line(s),
         "",
         "WAPE over the 12 held-out months; in brackets the worst class; then months inside the "
-        "90 % interval.",
+        "90 % interval. Last year repeated: every month of 2025 taken as the same month of 2024, "
+        "without any model.",
         "",
-        "| Run | Revenue, KB model | Profit, KB model | Profit, cost rates known | Revenue, class x month | Profit, class x month |",
-        "|---|---|---|---|---|---|",
+        "| Run | Revenue, KB model | Revenue, last year repeated | Profit, KB model | Profit, last year repeated | Profit, cost rates known | Revenue, class x month | Profit, class x month |",
+        "|---|---|---|---|---|---|---|---|",
     ]
 
     def cell(v: dict[str, Any]) -> str:
@@ -344,7 +347,8 @@ def summary_markdown(s: dict[str, Any]) -> str:
 
     for r in s["runs"]:
         lines.append(
-            f"| {r['run_id']} | {cell(r['revenue_kb'])} | {cell(r['profit_kb'])} "
+            f"| {r['run_id']} | {cell(r['revenue_kb'])} | {r['revenue_last_year']['wape']:.1%} "
+            f"| {cell(r['profit_kb'])} | {r['profit_last_year']['wape']:.1%} "
             f"| {cell(r['profit_known_costs'])} | {cell(r['revenue_class_month'])} "
             f"| {cell(r['profit_class_month'])} |"
         )

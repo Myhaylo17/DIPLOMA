@@ -189,3 +189,18 @@ def test_every_figure_is_drawn_from_the_stored_results_and_repeats(tmp_path: Pat
     assert {p.stem[:2] for p in first} == {"e1", "e2", "e3", "e4", "e5", "e6"}
     for a, b in zip(first, second, strict=True):
         assert a.read_bytes() == b.read_bytes(), a.name
+
+
+def test_e4_summary_shows_the_reference_without_a_model() -> None:
+    e4 = load("e4_backtest")
+    stored = [
+        json.loads(p.read_text(encoding="utf-8"))
+        for p in sorted((EXPERIMENTS / "results").glob("e4_backtest_*.json"))
+    ]
+    summary = e4.summarise(stored)
+    for report, row in zip(stored, summary["runs"], strict=True):
+        last_year = report["models"]["kb"]["last_year"]
+        assert row["revenue_last_year"]["wape"] == last_year["revenue"]["wape"]
+        assert row["profit_last_year"]["wape"] == last_year["profit"]["wape"]
+    lines = [x for x in e4.summary_markdown(summary).splitlines() if x.startswith("|")]
+    assert len({x.count("|") for x in lines}) == 1  # as many cells as headings
