@@ -1,8 +1,11 @@
 import {
   Background,
   BackgroundVariant,
+  BaseEdge,
   type Edge,
+  type EdgeProps,
   type FitViewOptions,
+  getBezierPath,
   Handle,
   type Node,
   type NodeProps,
@@ -12,15 +15,17 @@ import {
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
 import { Tooltip } from "radix-ui";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import type { DecompositionResponse, TreeValue } from "@/api/types";
 import { ChartTooltip } from "@/components/chart/ChartTooltip";
 import { FlowViewport } from "@/components/FlowViewport";
 import { Num } from "@/components/Num";
+import { useExplain } from "@/explain/context";
 import { byUnit, EMPTY, percent } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { isStructureFactor, metricDirection, useApp } from "@/state/appContext";
 import { color } from "@/theme/tokens";
+import { type HighlightStore, useHighlight } from "./highlight";
 import { canvasHeight, factorOf, layoutTree, NODE, pathTo, treeSize } from "./treeLayout";
 import type { Tone } from "@/components/chart/waterfall";
 
@@ -34,11 +39,21 @@ interface TreeNodeData extends Record<string, unknown> {
   leaf: boolean;
   parentLabel: string | null;
   rootLabel: string;
-  state: State;
-  onHover: (factor: string | null) => void;
+  /** Both keep their identity while the pointer moves, so no node object changes on hover. */
+  highlight: HighlightStore;
+  stateOf: (highlighted: string | null) => State;
 }
 
 type KpiNode = Node<TreeNodeData, "kpi">;
+
+interface TreeEdgeData extends Record<string, unknown> {
+  tone: Tone;
+  width: number;
+  highlight: HighlightStore;
+  stateOf: (highlighted: string | null) => State;
+}
+
+type KpiEdge = Edge<TreeEdgeData, "kpi">;
 
 const ACCENT: Record<Tone, string> = {
   positive: "bg-positive",
@@ -82,17 +97,19 @@ function NodeTooltip({ data }: { data: TreeNodeData }) {
   );
 }
 
-function KpiNodeView({ data }: NodeProps<KpiNode>) {
-  const { value: v, unit, direction, tone, leaf, state, onHover } = data;
+const KpiNodeView = memo(function KpiNodeView({ data }: NodeProps<KpiNode>) {
+  const { value: v, unit, direction, tone, leaf, highlight, stateOf } = data;
+  const state = useHighlight(highlight, stateOf);
+  const explain = useExplain();
   const factor = factorOf(v);
   const enter = () => {
-    onHover(factor);
+    highlight.set(factor);
   };
   const leave = () => {
-    onHover(null);
+    highlight.set(null);
   };
   return (
-    <Tooltip.Root>
+    <Tooltip.Root disableHoverableContent>
       <Tooltip.Trigger asChild>
         <div
           data-testid={`tree-node-${v.id}`}
@@ -101,18 +118,30 @@ function KpiNodeView({ data }: NodeProps<KpiNode>) {
           onMouseLeave={leave}
           onFocus={enter}
           onBlur={leave}
+          // For the pointer the whole card opens what its main number opens for the keyboard.
+          onClick={() => {
+            explain(v.contribution.explain_key);
+          }}
           className={cn(
             // React Flow switches pointer events off for nodes that cannot be dragged or selected.
-            "nopan pointer-events-auto relative cursor-default overflow-hidden",
+            "nopan pointer-events-auto relative cursor-pointer overflow-hidden",
             "flex flex-col justify-center rounded-lg border border-line bg-surface pr-3 pl-4 shadow-sm",
-            "transition-[box-shadow,border-color,opacity] duration-150 hover:border-line-strong hover:shadow-md",
-            state === "highlighted" && "border-accent shadow-md ring-2 ring-accent/35",
-            state === "path" && "border-accent/60",
-            state === "dimmed" && "opacity-45",
+            // Paint only: a border, padding or scale that changes under the pointer moves the node.
+            "transition-[box-shadow,background-color] duration-150 hover:shadow-md",
+            state === "highlighted" && "shadow-md ring-2 ring-accent",
+            state === "path" && "ring-1 ring-accent/60",
+            state === "dimmed" && "bg-canvas shadow-none",
           )}
           style={{ width: NODE.width, height: leaf ? NODE.leafHeight : NODE.height }}
         >
-          <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1", ACCENT[tone])} />
+          <span
+            aria-hidden
+            className={cn(
+              "absolute inset-y-0 left-0 w-1 transition-opacity duration-150",
+              ACCENT[tone],
+              state === "dimmed" && "opacity-40",
+            )}
+          />
           {v.parent !== null && (
             <Handle type="target" position={Position.Left} className="opacity-0!" />
           )}
@@ -151,25 +180,72 @@ function KpiNodeView({ data }: NodeProps<KpiNode>) {
         </div>
       </Tooltip.Trigger>
       <Tooltip.Portal>
-        <Tooltip.Content side="top" sideOffset={8} collisionPadding={12} className="z-40">
+        <Tooltip.Content
+          side="top"
+          sideOffset={8}
+          collisionPadding={12}
+          // Under the pointer it would take the hover away from the node and give it back at once.
+          className="pass-through z-40"
+        >
           <NodeTooltip data={data} />
         </Tooltip.Content>
       </Tooltip.Portal>
     </Tooltip.Root>
   );
+});
+
+const KpiEdgeView = memo(function KpiEdgeView({
+  sourceX,
+  sourceY,
+  sourcePosition,
+  targetX,
+  targetY,
+  targetPosition,
+  data,
+}: EdgeProps<KpiEdge>) {
+  if (!data) return null;
+  const [path] = getBezierPath({
+    sourceX,
+    sourceY,
+    sourcePosition,
+    targetX,
+    targetY,
+    targetPosition,
+  });
+  return <EdgePath path={path} {...data} />;
+});
+
+const OPACITY: Record<State, number> = { idle: 0.45, highlighted: 0.9, path: 0.9, dimmed: 0.15 };
+
+function EdgePath({ path, tone, width, highlight, stateOf }: TreeEdgeData & { path: string }) {
+  const state = useHighlight(highlight, stateOf);
+  const lit = state === "highlighted" || state === "path";
+  return (
+    <BaseEdge
+      path={path}
+      interactionWidth={0}
+      style={{
+        stroke: lit ? color.accent : EDGE[tone],
+        strokeWidth: width,
+        strokeOpacity: OPACITY[state],
+        transition: "stroke 150ms, stroke-opacity 150ms",
+      }}
+    />
+  );
 }
 
 const nodeTypes = { kpi: KpiNodeView };
+const edgeTypes = { kpi: KpiEdgeView };
 
 const FIT: FitViewOptions = { padding: "20px", maxZoom: 1.15, minZoom: 0.35 };
 interface KpiTreeProps {
   data: DecompositionResponse;
   tone: (stepId: string, value: number) => Tone;
-  highlighted: string | null;
-  onHover: (factor: string | null) => void;
+  highlight: HighlightStore;
 }
 
-export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
+/** The tree. A hover never passes through here: see `HighlightStore`. */
+export const KpiTree = memo(function KpiTree({ data, tone, highlight }: KpiTreeProps) {
   const { meta } = useApp();
   const host = useRef<HTMLDivElement>(null);
   const [canvas, setCanvas] = useState({ width: 0, height: 0 });
@@ -189,14 +265,17 @@ export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
   const { nodes, edges, size } = useMemo(() => {
     const placed = layoutTree(data.tree);
     const labels = new Map(data.tree.map((n) => [n.id, n.label]));
-    const path = pathTo(data.tree, highlighted);
+    const factors = new Set(data.tree.map(factorOf).filter((f) => f !== null));
+    const paths = new Map([...factors].map((f) => [f, pathTo(data.tree, f)]));
     const topDirection = metricDirection(meta, data.metric_id);
     const toneOf = (v: TreeValue) => tone(factorOf(v) ?? v.id, v.contribution.value);
-    const stateOf = (v: TreeValue): State => {
-      if (highlighted === null) return "idle";
-      if (factorOf(v) === highlighted) return "highlighted";
-      return path.has(v.id) ? "path" : "dimmed";
-    };
+    const stateOf =
+      (v: TreeValue) =>
+      (highlighted: string | null): State => {
+        if (highlighted === null) return "idle";
+        if (factorOf(v) === highlighted) return "highlighted";
+        return paths.get(highlighted)?.has(v.id) ? "path" : "dimmed";
+      };
     const largest = Math.max(
       ...data.tree.filter((n) => n.parent !== null).map((n) => Math.abs(n.contribution.value)),
       1e-9,
@@ -208,6 +287,8 @@ export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
         id: value.id,
         type: "kpi",
         position: { x, y: y - (leaf ? NODE.leafHeight : NODE.height) / 2 },
+        // The size is known: without it React Flow hides a new node until it has measured it.
+        measured: { width: NODE.width, height: leaf ? NODE.leafHeight : NODE.height },
         data: {
           value,
           unit: data.unit,
@@ -217,33 +298,31 @@ export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
           leaf,
           parentLabel: value.parent ? (labels.get(value.parent) ?? null) : null,
           rootLabel: data.metric_label,
-          state: stateOf(value),
-          onHover,
+          highlight,
+          stateOf: stateOf(value),
         },
       };
     });
-    const edges = data.tree.flatMap((n): Edge[] => {
+    const edges = data.tree.flatMap((n): KpiEdge[] => {
       if (n.parent === null || !labels.has(n.parent)) return [];
-      const lit = path.has(n.id);
       return [
         {
           id: `${n.parent}>${n.id}`,
           source: n.parent,
           target: n.id,
-          type: "default", // a smooth Bézier curve
-          zIndex: lit ? 1 : 0,
-          style: {
-            stroke: lit ? color.accent : EDGE[toneOf(n)],
+          type: "kpi",
+          data: {
+            tone: toneOf(n),
             // The width shows how much of the change flows through the branch.
-            strokeWidth: 1.5 + 4.5 * (Math.abs(n.contribution.value) / largest),
-            strokeOpacity: highlighted === null ? 0.45 : lit ? 0.9 : 0.15,
-            transition: "stroke 150ms, stroke-opacity 150ms",
+            width: 1.5 + 4.5 * (Math.abs(n.contribution.value) / largest),
+            highlight,
+            stateOf: stateOf(n),
           },
         },
       ];
     });
     return { nodes, edges, size: treeSize(placed) };
-  }, [data, highlighted, meta, onHover, tone]);
+  }, [data, highlight, meta, tone]);
 
   return (
     <div
@@ -265,6 +344,7 @@ export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
           nodes={nodes}
           edges={edges}
           nodeTypes={nodeTypes}
+          edgeTypes={edgeTypes}
           fitView
           fitViewOptions={FIT}
           minZoom={0.35}
@@ -290,4 +370,4 @@ export function KpiTree({ data, tone, highlighted, onHover }: KpiTreeProps) {
       </ReactFlowProvider>
     </div>
   );
-}
+});

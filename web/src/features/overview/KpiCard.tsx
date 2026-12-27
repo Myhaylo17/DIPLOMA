@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import type { Kpi } from "@/api/types";
+import { fade, TREND_WIDTH } from "@/components/chart/axis";
 import { Chart } from "@/components/chart/Chart";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type { ChartOption, LineSeriesOption } from "@/components/chart/echarts";
@@ -19,7 +20,8 @@ export function sparkline(kpi: Kpi): ChartOption {
       symbolSize: 7,
     })),
     showSymbol: true,
-    lineStyle: { color: color.accent, width: 1.75 },
+    lineStyle: { color: color.accent, width: TREND_WIDTH },
+    areaStyle: fade(color.accent),
     itemStyle: { color: color.accent },
   };
   return {
@@ -60,7 +62,7 @@ export function KpiCard({ kpi }: { kpi: Kpi }) {
   const option = useMemo(() => sparkline(kpi), [kpi]);
   const direction = kpi.higher_is_better ? "good-up" : "good-down";
   return (
-    <article className="panel min-w-0 rounded-card border border-line bg-surface p-4">
+    <article className="panel min-w-0 rounded-card border border-line bg-surface shadow-card p-4">
       <h2 className="text-sm text-ink-muted">{kpi.label}</h2>
       <p className="font-display text-2xl leading-tight font-semibold">
         <Num num={kpi.comparison} unit={kpi.unit} compact label={`${kpi.label}, P1`} />

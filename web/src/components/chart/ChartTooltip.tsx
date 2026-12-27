@@ -30,7 +30,7 @@ function Rows({ rows, lead }: { rows: TooltipRow[]; lead?: boolean }) {
           <dt className="text-ink-muted">{row.label}</dt>
           <dd
             className={cn(
-              "text-right whitespace-nowrap tabular-nums",
+              "text-right font-mono whitespace-nowrap tabular-nums lining-nums",
               lead && i === 0 ? "font-semibold" : "font-medium",
               row.tone && TONE[row.tone],
             )}

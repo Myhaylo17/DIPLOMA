@@ -10,15 +10,26 @@ import {
   Position,
   ReactFlow,
   ReactFlowProvider,
+  useReactFlow,
 } from "@xyflow/react";
 import "@xyflow/react/dist/base.css";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import type { LineageResponse } from "@/api/types";
 import { FlowViewport } from "@/components/FlowViewport";
 import { cn } from "@/lib/utils";
 import { color } from "@/theme/tokens";
 import { type Badge, type Status, STATUS_WORDS } from "./blast";
-import { HEADER, layout, LAYERS, type LineageNode, neighbour, NODE } from "./layout";
+import {
+  canvasHeight,
+  HEADER,
+  LANE_PAD,
+  layout,
+  LAYERS,
+  LEGIBLE,
+  type LineageNode,
+  neighbour,
+  NODE,
+} from "./layout";
 
 /** `idle` to `dimmed` come from a chosen node, the four statuses from the selected rules. */
 export type State = "idle" | "selected" | "related" | "impacted" | "dimmed" | Status;
@@ -43,6 +54,7 @@ interface TableData extends Record<string, unknown> {
 }
 type TableNode = Node<TableData, "table">;
 type HeaderNode = Node<{ title: string }, "header">;
+type LaneNode = Node<{ title: string; height: number }, "lane">;
 
 export const layerTitle = (layer: string) =>
   LAYERS.find((l) => l.layers.includes(layer))?.title ?? layer;
@@ -68,7 +80,35 @@ const ACCENT: Record<string, string> = {
   metric: "bg-accent",
 };
 
+/** Lets a long name break after an underscore: `bronze_cost_rule_` / `snapshots`. */
+function Name({ text }: { text: string }) {
+  return text.split(/(?<=_)/u).map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && <wbr />}
+      {part}
+    </Fragment>
+  ));
+}
+
+/** Moves the canvas when a node gets the focus outside of what is shown. */
+function useReveal() {
+  const flow = useReactFlow();
+  return (node: HTMLElement) => {
+    const canvas = node.closest(".react-flow")?.getBoundingClientRect();
+    if (!canvas || canvas.width === 0) return;
+    const box = node.getBoundingClientRect();
+    const shift = (from: number, to: number, start: number, end: number) =>
+      from < start ? start - from + 12 : to > end ? end - to - 12 : 0;
+    const dx = shift(box.left, box.right, canvas.left, canvas.right);
+    const dy = shift(box.top, box.bottom, canvas.top, canvas.bottom);
+    if (dx === 0 && dy === 0) return;
+    const { x, y, zoom } = flow.getViewport();
+    void flow.setViewport({ x: x + dx, y: y + dy, zoom });
+  };
+}
+
 function TableNodeView({ data }: NodeProps<TableNode>) {
+  const reveal = useReveal();
   const { node, view, reachable, onSelect, onMove } = data;
   const { state, chosen, badge } = view;
   const faded = state === "dimmed" || state === "unaffected";
@@ -83,13 +123,16 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
       onClick={() => {
         onSelect(node.id);
       }}
+      onFocus={(event) => {
+        reveal(event.currentTarget);
+      }}
       onKeyDown={(event) => {
         if (onMove(node.id, event.key)) event.preventDefault();
       }}
       className={cn(
         // React Flow switches pointer events off for nodes that cannot be dragged or selected.
         "nopan pointer-events-auto relative flex flex-col justify-center overflow-hidden",
-        "rounded-lg border bg-surface pr-2 pl-4 text-left shadow-sm hover:border-line-strong",
+        "rounded-lg border bg-surface pr-1.5 pl-3 text-left shadow-sm hover:border-line-strong",
         STYLE[state],
         chosen && state !== "selected" && "shadow-md ring-2 ring-accent",
       )}
@@ -107,7 +150,12 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
       {/* For edges inside a column and for lookups that run against the flow. */}
       <Handle id="side" type="target" position={Position.Right} className="opacity-0!" />
       <Handle id="back" type="source" position={Position.Left} className="opacity-0!" />
-      <span className="truncate font-mono text-xs font-medium">{node.label}</span>
+      <span
+        className="line-clamp-2 font-mono text-xs leading-[1.15] font-medium"
+        title={node.label}
+      >
+        <Name text={node.label} />
+      </span>
       {badge ? (
         <span
           data-testid={`lineage-badge-${node.id}`}
@@ -142,7 +190,26 @@ function HeaderView({ data }: NodeProps<HeaderNode>) {
   );
 }
 
-const nodeTypes = { table: TableNodeView, header: HeaderView };
+const LANE: Record<string, string> = {
+  "DQ Gate": "border-quarantine/15 bg-quarantine-tint/70",
+  Metrics: "border-accent/15 bg-accent-tint/70",
+};
+
+/** The band behind a column: one layer of the pipeline. */
+function LaneView({ data }: NodeProps<LaneNode>) {
+  return (
+    <div
+      aria-hidden
+      data-lane={data.title}
+      className={cn("rounded-card border", LANE[data.title] ?? "border-line bg-sunken/70")}
+      style={{ width: NODE.width + 2 * LANE_PAD, height: data.height }}
+    />
+  );
+}
+
+const nodeTypes = { table: TableNodeView, header: HeaderView, lane: LaneView };
+/** Given to React Flow up front: an unmeasured node is hidden for a frame after every update. */
+const MEASURED = { ...NODE };
 const FIT: FitViewOptions = { padding: "16px", maxZoom: 1.1, minZoom: 0.3 };
 
 interface GraphProps {
@@ -179,7 +246,9 @@ export function Graph({ data, viewOf, edgeOf, dimming, focus, onSelect }: GraphP
     const next = neighbour(placed.nodes, id, key);
     if (next === null) return false;
     setCurrent(next);
-    host.current?.querySelector<HTMLElement>(`[data-node="${CSS.escape(next)}"]`)?.focus();
+    host.current
+      ?.querySelector<HTMLElement>(`[data-node="${CSS.escape(next)}"]`)
+      ?.focus({ preventScroll: true });
     return true;
   };
   const select = (id: string) => {
@@ -194,17 +263,28 @@ export function Graph({ data, viewOf, edgeOf, dimming, focus, onSelect }: GraphP
     const titles = placed.headers.filter((h) => columns.has(h.x)).map((h) => `header:${h.title}`);
     return { ...FIT, nodes: [...ids, ...titles].map((id) => ({ id })) };
   }, [focusKey, placed]);
-  const nodes: (TableNode | HeaderNode)[] = [
+  const lane = { width: NODE.width + 2 * LANE_PAD, height: placed.size.height };
+  const nodes: (TableNode | HeaderNode | LaneNode)[] = [
+    ...placed.headers.map(({ title, x }): LaneNode => ({
+      id: `lane:${title}`,
+      type: "lane",
+      position: { x: x - LANE_PAD, y: 0 },
+      zIndex: -1,
+      measured: lane,
+      data: { title, height: lane.height },
+    })),
     ...placed.headers.map(({ title, x }): HeaderNode => ({
       id: `header:${title}`,
       type: "header",
       position: { x, y: HEADER - 26 },
+      measured: { width: NODE.width, height: 18 },
       data: { title },
     })),
     ...placed.nodes.map(({ node, x, y }): TableNode => ({
       id: node.id,
       type: "table",
       position: { x, y },
+      measured: MEASURED,
       data: {
         node,
         view: viewOf(node.id),
@@ -252,7 +332,7 @@ export function Graph({ data, viewOf, edgeOf, dimming, focus, onSelect }: GraphP
       role="group"
       aria-label={`Lineage graph of ${data.nodes.length} tables and metrics. Arrow keys move between them.`}
       className="relative overflow-hidden rounded-b-card"
-      style={{ height: Math.min(Math.max(placed.size.height + 40, 420), 640) }}
+      style={{ height: canvasHeight(placed.size, canvas.width || placed.size.width) }}
     >
       <ReactFlowProvider>
         <ReactFlow
@@ -283,7 +363,7 @@ export function Graph({ data, viewOf, edgeOf, dimming, focus, onSelect }: GraphP
             color={color.treeDot}
             bgColor={color.treeCanvas}
           />
-          <FlowViewport {...canvas} fit={fit} fitLabel="Fit the graph" />
+          <FlowViewport {...canvas} fit={fit} legible={LEGIBLE} fitLabel="Fit the graph" />
         </ReactFlow>
       </ReactFlowProvider>
     </div>

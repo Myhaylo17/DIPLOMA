@@ -11,7 +11,7 @@ export function CapabilityGate({ page }: { page: PageDef }) {
   return (
     <section
       aria-label="Not available"
-      className="max-w-3xl rounded-card border border-line bg-surface p-6"
+      className="max-w-3xl rounded-card border border-line bg-surface shadow-card p-6"
     >
       <h2 className="flex items-center gap-2 font-display text-base font-semibold">
         <Lock aria-hidden className="size-4 text-ink-muted" />

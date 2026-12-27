@@ -54,7 +54,7 @@ function HealthLine({ data }: { data: QualitySummary }) {
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-[22rem_minmax(0,1fr)]">
       <section
         aria-label="Data Health"
-        className="panel rounded-card border border-line bg-surface p-4"
+        className="panel rounded-card border border-line bg-surface shadow-card p-4"
       >
         <h2 className="text-sm text-ink-muted">Data Health</h2>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
@@ -88,7 +88,7 @@ function HealthLine({ data }: { data: QualitySummary }) {
       </section>
       <section
         aria-label="Row balance"
-        className="panel flex flex-wrap items-start gap-x-8 gap-y-3 rounded-card border border-line bg-surface p-4 font-display"
+        className="panel flex flex-wrap items-start gap-x-8 gap-y-3 rounded-card border border-line bg-surface shadow-card p-4 font-display"
       >
         <Figure label="Passed" num={s.rows_ok} />
         <span aria-hidden className="pt-4 text-lg text-ink-muted">

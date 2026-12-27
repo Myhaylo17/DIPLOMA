@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useDecompositionQuery } from "@/api/queries";
 import type { DecompositionQuery, DecompositionResponse, Num as NumValue } from "@/api/types";
-import { Chart } from "@/components/chart/Chart";
+import { Chart, type ChartProps } from "@/components/chart/Chart";
 import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
@@ -16,6 +16,7 @@ import { BreakdownTable } from "./BreakdownTable";
 import { BridgeView } from "./BridgeView";
 import { ConcentrationView } from "./ConcentrationView";
 import { DriversPanel } from "./DriversPanel";
+import { createHighlight, type HighlightStore, useHighlight } from "./highlight";
 import { KpiTree } from "./KpiTree";
 import {
   hasEntryExit,
@@ -82,6 +83,30 @@ function BalanceLine({ data }: { data: DecompositionResponse }) {
   );
 }
 
+/** The waterfall with the bar of the highlighted factor; a hover draws this chart again and no more. */
+function LinkedWaterfall({
+  data,
+  highlight,
+  ...chart
+}: Pick<ChartProps, "option" | "height" | "label"> & {
+  data: DecompositionResponse;
+  highlight: HighlightStore;
+}) {
+  const bars = useMemo(() => waterfallBars(data), [data]);
+  const at = useHighlight(highlight, (factor) => bars.findIndex((b) => b.id === factor));
+  return (
+    <Chart
+      {...chart}
+      highlight={at}
+      onHover={(event) => {
+        const mark = event?.data as { stepId?: unknown } | undefined;
+        const step = data.steps.find((s) => s.id === mark?.stepId && s.kind === "factor");
+        highlight.set(step?.id ?? null);
+      }}
+    />
+  );
+}
+
 /** The change between two periods: ledger, drivers, tree, waterfall and segments. */
 function PairView() {
   const { meta, scope, url } = useApp();
@@ -92,10 +117,7 @@ function PairView() {
     ...scope,
     ...(zeroMode ? { zero_mode: zeroMode as NonNullable<DecompositionQuery["zero_mode"]> } : {}),
   });
-  const [highlighted, setHighlighted] = useState<string | null>(null);
-  const highlight = useCallback((factor: string | null) => {
-    setHighlighted(factor);
-  }, []);
+  const [highlight] = useState(createHighlight);
 
   const data = query.data;
   const tone = useCallback(
@@ -164,7 +186,7 @@ function PairView() {
               className="flex flex-col"
               bodyClassName="flex flex-1 flex-col p-0"
             >
-              <KpiTree tone={tone} data={d} highlighted={highlighted} onHover={highlight} />
+              <KpiTree tone={tone} data={d} highlight={highlight} />
             </Panel>
             <Panel
               title="LMDI waterfall"
@@ -172,16 +194,12 @@ function PairView() {
               actions={zeroSwitch}
             >
               {option && (
-                <Chart
+                <LinkedWaterfall
+                  data={d}
+                  highlight={highlight}
                   option={option}
                   height={waterfallHeight(d, isComposite(d))}
-                  highlight={waterfallBars(d).findIndex((b) => b.id === highlighted)}
                   label={`Waterfall of ${d.metric_label} from ${byUnit(d.base_value.value, d.unit)} to ${byUnit(d.comparison_value.value, d.unit)}`}
-                  onHover={(event) => {
-                    const mark = event?.data as { stepId?: unknown } | undefined;
-                    const step = d.steps.find((s) => s.id === mark?.stepId && s.kind === "factor");
-                    highlight(step?.id ?? null);
-                  }}
                 />
               )}
               {mode && (

@@ -185,9 +185,9 @@ function Lineage({ data }: { data: LineageResponse }) {
 
   return (
     <div className="space-y-4">
-      <div className="grid items-start gap-4 lg:max-[1399px]:grid-cols-2 min-[1400px]:grid-cols-[minmax(0,1fr)_22rem]">
+      <div className="grid items-start gap-4 lg:max-[1799px]:grid-cols-2 min-[1800px]:grid-cols-[minmax(0,1fr)_22rem]">
         <Panel
-          className="lg:max-[1399px]:col-span-2"
+          className="lg:max-[1799px]:col-span-2"
           title="Path of the data"
           hint="Choose a node to see what it is built from and what is built from it."
           bodyClassName="p-0"
@@ -249,8 +249,8 @@ function Lineage({ data }: { data: LineageResponse }) {
         </Panel>
         <div
           className={cn(
-            "min-w-0 min-[1400px]:col-start-2 min-[1400px]:row-span-3 min-[1400px]:row-start-1",
-            !simulating && "lg:max-[1399px]:col-span-2",
+            "min-w-0 min-[1800px]:col-start-2 min-[1800px]:row-span-3 min-[1800px]:row-start-1",
+            !simulating && "lg:max-[1799px]:col-span-2",
           )}
         >
           {rules.catalogueQuery.isError ? (
@@ -273,7 +273,7 @@ function Lineage({ data }: { data: LineageResponse }) {
           )}
         </div>
         {simulating && (
-          <div className="min-w-0 min-[1400px]:col-start-1 min-[1400px]:row-start-2">
+          <div className="min-w-0 min-[1800px]:col-start-1 min-[1800px]:row-start-2">
             {rules.selectionQuery.isError && (
               <ErrorState
                 error={rules.selectionQuery.error}
