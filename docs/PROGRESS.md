@@ -1,5 +1,25 @@
 # Progress
 
+## Lineage badges and demo scenarios (branch `fix/lineage-badges-and-demo-scenarios`)
+Status: pull request into `main`, waits for the review of the human. Frontend only: `src/kpitree/`, the API and the data did not change.
+
+Done:
+- **Badges of the blast radius.** A badge has two short lines, the figure and what it is of ("1.5% of the value", "part of the change", "fewer quarantined"), instead of one line that was cut. Nodes are 64 px high (was 58) with a gap of 14 px (was 10).
+- **Visual test.** `visual_qa.spec.ts` checks at 1440 and 1280 px, for the two largest amounts and for every rule, that no badge is cut, leaves its node or the canvas, or covers another node. It fails on the build before the fix ("▼ 3,274 fewer quarantined" was cut).
+- **Demo scenarios.** The local `app_state.sqlite` (not in git) holds "Premium Rate +8%" and "Economy Rate +8%", both without filters, on one baseline. The draft `test` was deleted through the API. A smaller fleet in Kyiv was not used: on `S-42` it changes revenue by exactly 0, so there is nothing to compare.
+- **Report test.** It expected the names of offered scenarios and failed on a database with two saved ones; it now compares the sheet with the names the page was given.
+
+Evidence (2026-12-27, local, Windows):
+- `make check`: pytest 1399 passed, Vitest 665 passed (34 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe on a copy of `S-42`, no violation: 161 passed, 4 skipped, with two saved scenarios and with none. One earlier run without scenarios failed once in `1-overview` on a name inside axe-core that was wrong by one bit; see the memory note in `docs/known_limitations.md`.
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`) and `analytic_M.duckdb` equal to the baseline; `content_hash` `cc6e01ce63bbe38a…`.
+
+Open:
+- The four skipped tests of Release Diff need an older release. Tier T runs in CI only.
+- No independent review of the diff was made.
+
+Next: the human reviews the pull request; then the memory test and Phase 9 as below.
+
 ## Precision Studio UI (branch `feat/ui-ux-precision-studio`, ADR-0025)
 Status: pull request into `main`, waits for the review of the human. Frontend only: `src/kpitree/`, the API and the data did not change.
 

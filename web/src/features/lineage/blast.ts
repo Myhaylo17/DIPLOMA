@@ -31,15 +31,18 @@ export function encodeRules(
 export const unknownRules = (catalogue: readonly string[], codes: readonly string[]): string[] =>
   codes.filter((c) => !catalogue.includes(c));
 
-/** What a node looks like with the selected rules off. */
+/** What a node looks like with the selected rules off: two short lines, so that none is cut. */
 export interface Badge {
   text: string;
+  /** What the figure is of, when the figure alone would say too much. */
+  note: string | null;
   /** Direction of the amount, for the arrow; `null` when the size is unknown or not a change. */
   sign: number | null;
 }
 
 const MONEY = { compact: true } as const;
 const COUNT = { digits: 0 } as const;
+const PART = "part of the change";
 
 const signed = (value: number, text: string): string => `${arrow(value)} ${text}`;
 
@@ -50,9 +53,9 @@ export const metricOf = (
 ): BlastMetric | undefined => metrics.find((m) => node.id === `metric.${m.id}`);
 
 /**
- * The line a node shows: the direction by an arrow, the amount always called phantom and the
- * rows that stop being held back called quarantined. Partial effects say "part": the amount is
- * only one term of the metric. A node whose size is not known says so; an unaffected one has no line.
+ * What a node shows: the direction by an arrow, the amount always called phantom and the rows that
+ * stop being held back called quarantined. A partial effect says that the amount is only one term
+ * of the metric. A node whose size is not known says so; an unaffected one shows nothing.
  */
 export function badgeOf(
   node: BlastNode,
@@ -61,36 +64,34 @@ export function badgeOf(
 ): Badge | null {
   if (node.status === "unaffected") return null;
   if (node.status === "origin") {
-    return { text: `${selected} ${selected === 1 ? "rule" : "rules"} off`, sign: null };
+    return { text: `${selected} ${selected === 1 ? "rule" : "rules"} off`, note: null, sign: null };
   }
-  const phantom = (value: number, part: boolean): string =>
-    `${part ? "part " : ""}phantom ${byUnit(Math.abs(value), "money", MONEY)}`;
+  const phantom = (value: number): string =>
+    signed(value, `phantom ${byUnit(Math.abs(value), "money", MONEY)}`);
   if (metric?.value && (metric.effect === "direct" || metric.effect === "partial")) {
-    // One term of a metric has no share of its own that fits the box; the table gives it.
-    const part = metric.effect === "partial";
-    const share = metric.share && !part ? ` · ${percent(Math.abs(metric.share.value))}` : "";
+    const share = metric.share && `${percent(Math.abs(metric.share.value))} of the value`;
     return {
-      text: `${signed(metric.value.value, phantom(metric.value.value, part))}${share}`,
+      text: phantom(metric.value.value),
+      note: metric.effect === "partial" ? PART : share,
       sign: metric.value.value,
     };
   }
   if (node.rows) {
     const count = number(Math.abs(node.rows.value), COUNT);
     return {
-      text: signed(
-        node.rows.value,
-        node.rows.value < 0 ? `${count} fewer quarantined` : `${count} rows`,
-      ),
+      text: signed(node.rows.value, `${count} rows`),
+      note: node.rows.value < 0 ? "fewer quarantined" : null,
       sign: node.rows.value,
     };
   }
   if (node.value) {
     return {
-      text: signed(node.value.value, phantom(node.value.value, node.partial)),
+      text: phantom(node.value.value),
+      note: node.partial ? PART : null,
       sign: node.value.value,
     };
   }
-  return { text: "size not known", sign: null };
+  return { text: "size not known", note: null, sign: null };
 }
 
 /** Words for the status of a node, for screen readers and the table. */

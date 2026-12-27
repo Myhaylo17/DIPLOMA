@@ -255,6 +255,89 @@ for (const viewport of VIEWPORTS) {
   }
 }
 
+interface Box {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
+/** Whether two boxes share more than an edge; half a pixel is rounding. */
+const overlap = (a: Box, b: Box): boolean =>
+  Math.min(a.x + a.width, b.x + b.width) - Math.max(a.x, b.x) > 0.5 &&
+  Math.min(a.y + a.height, b.y + b.height) - Math.max(a.y, b.y) > 0.5;
+
+const inside = (a: Box, b: Box): boolean =>
+  a.x >= b.x - 0.5 &&
+  a.y >= b.y - 0.5 &&
+  a.x + a.width <= b.x + b.width + 0.5 &&
+  a.y + a.height <= b.y + b.height + 0.5;
+
+async function boxOf(locator: Locator): Promise<Box> {
+  const box = await locator.boundingBox();
+  if (!box) throw new Error("the element is not drawn");
+  return box;
+}
+
+for (const viewport of VIEWPORTS.filter((v) => v.width >= 1280)) {
+  for (const amount of ["the two largest amounts", "every rule"] as const) {
+    test(`the badges of the blast radius of ${amount} are whole at ${viewport.width} px`, async ({
+      page,
+    }) => {
+      const problems = watchConsole(page);
+      const answer = await page.request.get("/api/v1/lineage/blast-radius");
+      const { rules } = (await answer.json()) as {
+        rules: { code: string; phantom: { value: number } | null }[];
+      };
+      const size = (r: (typeof rules)[number]) => r.phantom?.value ?? 0;
+      const largest = [...rules].sort((a, b) => size(b) - size(a));
+      expect(size(largest[0] ?? { code: "", phantom: null })).toBeGreaterThan(0);
+      const on = amount === "every rule" ? rules : largest.slice(0, 2);
+
+      await page.setViewportSize(viewport);
+      await open(page, `/lineage?rules=${on.map((r) => r.code).join(",")}`);
+      const graph = page.getByTestId("lineage-graph");
+      const badges = graph.locator("[data-testid^=lineage-badge-]");
+      await expect(badges.filter({ hasText: "phantom" }).first()).toBeVisible();
+      // The graph is fitted to its canvas a moment after the answer has arrived.
+      await expect
+        .poll(async () => {
+          const before = await boxOf(badges.first());
+          await page.waitForTimeout(150);
+          return isDeepStrictEqual(before, await boxOf(badges.first()));
+        })
+        .toBe(true);
+
+      const canvas = await boxOf(graph);
+      const nodes: { id: string | null; box: Box }[] = [];
+      for (const node of await graph.locator("[data-node]").all()) {
+        nodes.push({ id: await node.getAttribute("data-node"), box: await boxOf(node) });
+      }
+      for (const badge of await badges.all()) {
+        const text = (await badge.textContent()) ?? "";
+        const cut = await badge.evaluate((el) =>
+          [el, ...el.children]
+            .filter((line) => line.scrollWidth > line.clientWidth)
+            .map((line) => line.textContent),
+        );
+        expect(cut, `cut off: ${text}`).toEqual([]);
+        const box = await boxOf(badge);
+        const own = `${(await badge.getAttribute("data-testid"))?.replace("lineage-badge-", "")}`;
+        const [home] = nodes.filter((n) => n.id === own);
+        if (!home) throw new Error(`no node for the badge ${own}`);
+        expect(inside(box, home.box), `${own}: "${text}" stays in its node`).toBe(true);
+        expect(inside(box, canvas), `${own}: "${text}" stays in the canvas`).toBe(true);
+        const hit = nodes.filter((n) => n.id !== own && overlap(box, n.box)).map((n) => n.id);
+        expect(hit, `${own}: "${text}" covers another node`).toEqual([]);
+      }
+      await expectAccessible(page);
+      await graph.scrollIntoViewIfNeeded();
+      await preview(page, `blast-${on.length}-${viewport.width}`);
+      expect(problems).toEqual([]);
+    });
+  }
+}
+
 test("a click on a node of the KPI tree explains it in words", async ({ page }) => {
   await open(page, "/tree");
   const nodes = page.locator("[data-testid^=tree-node-]");
