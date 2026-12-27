@@ -283,6 +283,22 @@ export function tilePath(tiles: Map<string, Tile>, id: string): Tile[] {
   return out;
 }
 
+/**
+ * A tile in a link: its factor and the values below it, not its id. An id counts positions, so on
+ * new data or under a filter the same id is another segment. The total needs no text.
+ */
+export function encodeFocus(tile: Tile): string | undefined {
+  if (tile.factor === null) return undefined;
+  const path = Object.entries(tile.path);
+  return path.length > 0 ? `${tile.factor}:${JSON.stringify(tile.path)}` : tile.factor;
+}
+
+/** The tile a link names; the total when it is not in this answer. */
+export function findFocus(root: Tile, tiles: Map<string, Tile>, text: string | undefined): Tile {
+  if (!text) return root;
+  return [...tiles.values()].find((t) => encodeFocus(t) === text && t.children?.length) ?? root;
+}
+
 /** Levels of the hierarchy that one view draws below the tile in focus. */
 const LEVELS_SHOWN = 2;
 

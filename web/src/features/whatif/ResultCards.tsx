@@ -40,7 +40,7 @@ function Card({
   return (
     <section
       aria-label={title}
-      className="panel relative min-w-0 overflow-hidden rounded-card border border-line bg-surface p-4"
+      className="panel relative min-w-0 overflow-hidden rounded-card border border-line bg-surface shadow-card p-4"
     >
       {risky && (
         <span aria-hidden className="extrapolated absolute inset-x-0 top-0 h-1.5 opacity-60" />
@@ -142,7 +142,7 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
       <UnmeasuredBanner id={bannerId} statement={statement} data={data} />
       <div
         className={cn(
-          "grid gap-4 sm:grid-cols-2",
+          "grid gap-1.5 sm:grid-cols-2",
           outcomes.length > 1 ? "2xl:grid-cols-4" : "2xl:grid-cols-3",
         )}
       >

@@ -14,6 +14,7 @@ import { EmptyState, QueryState } from "@/components/QueryState";
 import { Segmented } from "@/components/Segmented";
 import { byUnit, EMPTY, exactPercent, probability, timestamp } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { PageActions } from "@/shell/PageActions";
 import { PAGES } from "@/shell/pages";
 import { filterText, type ReportScope } from "@/shell/useReport";
 import { metricDirection, metricLabel, useApp } from "@/state/appContext";
@@ -101,7 +102,10 @@ function Picker({
 }) {
   const ids = picked.map((p) => p.scenario.id);
   return (
-    <fieldset className="panel rounded-card border border-line bg-surface p-3" data-print="hide">
+    <fieldset
+      className="panel rounded-card border border-line bg-surface shadow-card p-3"
+      data-print="hide"
+    >
       <legend className="sr-only">Scenarios to compare</legend>
       <p className="mb-2 text-xs text-ink-muted">
         Saved scenarios: pick up to {MAX_PICKED}. {ids.length} picked.
@@ -180,7 +184,7 @@ function Card({
   return (
     <section
       aria-label={`Scenario ${letter}: ${s.name}`}
-      className="panel min-w-0 rounded-card border border-line bg-surface p-4"
+      className="panel min-w-0 rounded-card border border-line bg-surface shadow-card p-4"
     >
       <h2 className="flex items-center gap-2 font-display text-base font-semibold">
         <span className="rounded-sm bg-accent px-1.5 text-sm text-white">{letter}</span>
@@ -521,9 +525,9 @@ export function ScenarioComparisonPage() {
   const query = useScenariosQuery(url.profile);
   return (
     <div className="space-y-4">
-      <div className="flex justify-end">
+      <PageActions>
         <ExecutiveReportButton />
-      </div>
+      </PageActions>
       <ScenarioManager>
         <QueryState
           query={query}

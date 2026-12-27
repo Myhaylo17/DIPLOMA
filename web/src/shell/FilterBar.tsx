@@ -156,7 +156,8 @@ export function FilterBar({ page }: { page: PageDef }) {
   );
 
   return (
-    <div
+    <section
+      aria-label="Filters"
       data-print="hide"
       // On a narrow window the bar has many lines: sticking, it would cover the page.
       className="top-0 z-30 md:sticky flex flex-wrap items-center gap-2 border-b border-line bg-surface px-6 py-2.5"
@@ -239,6 +240,6 @@ export function FilterBar({ page }: { page: PageDef }) {
           <Printer aria-hidden className="size-4" />
         </Button>
       </div>
-    </div>
+    </section>
   );
 }

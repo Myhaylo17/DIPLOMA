@@ -8,7 +8,7 @@ import openapi from "../../../../docs/openapi.json";
 import { type Call, fixtures, mockApi } from "@/test/api";
 import { renderApp } from "@/test/render";
 import { fanOption, tornadoBars } from "./charts";
-import { describeLevers } from "./LeverPanel";
+import { describeLevers, trackPosition } from "./LeverPanel";
 import { robustnessRows } from "./RobustnessPanel";
 import { outcomesOf } from "./ResultCards";
 import { UNMEASURED_COVERAGE } from "./unmeasured";
@@ -283,6 +283,96 @@ describe("saving a scenario", () => {
       name: "Plan A",
       levers: { [lever.id]: { [key]: 0.05 } },
     });
+  });
+
+  const posted = (calls: Call[]) =>
+    calls.filter((c) => c.init?.method === "POST" && c.url.pathname.endsWith("/scenarios"));
+
+  it("sends one request for a double Enter", async () => {
+    const calls = mockApi({
+      "/whatif/scenarios": ({ init }) => (init?.method === "POST" ? {} : { scenarios: [] }),
+    });
+    const user = userEvent.setup();
+    renderApp(link(0.05));
+    const open = await screen.findByRole("button", { name: "Save Scenario As..." });
+    await waitFor(() => {
+      expect(open).toBeEnabled();
+    });
+    await user.click(open);
+    const field = screen.getByRole("textbox", { name: "Name" });
+    await user.type(field, "Plan A");
+    // Both presses arrive before React draws the first one, so a disabled button cannot help.
+    const form = field.closest("form");
+    if (!form) throw new Error("no form");
+    act(() => {
+      form.requestSubmit();
+      form.requestSubmit();
+    });
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(posted(calls)).toHaveLength(1);
+  });
+
+  it("waits for the answer of the levers on screen", async () => {
+    let answers = 0;
+    mockApi({
+      "/whatif/simulate": () => (answers++ === 0 ? simulate : new Promise(() => undefined)),
+    });
+    renderApp(link(0.05));
+    const open = await screen.findByRole("button", { name: "Save Scenario As..." });
+    await waitFor(() => {
+      expect(open).toBeEnabled();
+    });
+    fireEvent.change(await slider(), { target: { value: "0.1" } });
+    // Past the pause of the draft: from here only the running request keeps the button off.
+    await screen.findByText("Updating…", {}, { timeout: 5000 });
+    await wait(DEBOUNCE_MS * 2);
+    expect(open).toBeDisabled();
+  }, 15_000);
+});
+
+describe("the track of a price lever", () => {
+  it("places a value where the browser places the thumb", () => {
+    expect(trackPosition(0, -0.3, 0.3)).toBe("calc(50% + 0px)");
+    expect(trackPosition(-0.3, -0.3, 0.3)).toBe("calc(0% + 8px)");
+    expect(trackPosition(0.3, -0.3, 0.3)).toBe("calc(100% + -8px)");
+    // A range wider than the slider ends at the end of the track.
+    expect(trackPosition(0.9, -0.3, 0.3)).toBe(trackPosition(0.3, -0.3, 0.3));
+  });
+
+  it("marks 0 % on every lever and the changes seen in history where the answer has them", async () => {
+    mockApi();
+    const [seen] = simulate.extrapolation;
+    if (!seen) throw new Error("fixture without a range");
+    const moved = { [seen.lever]: { [seen.key]: seen.value.value } };
+    renderApp(`/what-if?levers=${encodeURIComponent(JSON.stringify(moved))}`);
+    const input = await screen.findByRole("slider", { name: `${lever.label}, ${seen.key}` });
+    const track = input.parentElement as HTMLElement;
+    expect(within(track).getByTestId("zero-tick")).toHaveStyle({ left: "calc(50% + 0px)" });
+    expect((await within(track).findByTestId("seen-range")).style.left).toBe(
+      trackPosition(seen.range_low.value, lever.min, lever.max),
+    );
+    expect(screen.getAllByTestId("seen-range")).toHaveLength(simulate.extrapolation.length);
+    expect(screen.getByText(/seen in history$/)).toBeInTheDocument();
+  });
+});
+
+describe("the outcome in the link", () => {
+  it("opens as the link says, follows a click, and forgets an unknown one", async () => {
+    mockApi();
+    const user = userEvent.setup();
+    const { router } = renderApp(`${link(0.05)}&outcome=revenue`);
+    const group = await screen.findByRole("radiogroup", { name: /^Outcome/ });
+    const [first, second] = within(group).getAllByRole("radio");
+    expect(first).toBeChecked();
+    await user.click(second as HTMLElement);
+    expect(second).toBeChecked();
+    expect(router.state.location.search).toContain("outcome=profit");
+    await act(() => router.navigate(`${link(0.05)}&outcome=nonsense`));
+    const again = await screen.findByRole("radiogroup", { name: /^Outcome/ });
+    // The default of the page, as without the parameter.
+    expect(within(again).getAllByRole("radio").at(-1)).toBeChecked();
   });
 });
 
