@@ -1,5 +1,29 @@
 # Progress
 
+## Precision Studio UI (branch `feat/ui-ux-precision-studio`, ADR-0025)
+Status: pull request into `main`, waits for the review of the human. Frontend only: `src/kpitree/`, the API and the data did not change.
+
+Done:
+- **Design system.** New palette by tokens, cards with 8 px corners and a light shadow, trays for related cards, a tactile switch, tabular figures, 1.5 px trend lines with a light gradient. The data version moved from the header to the footer.
+- **KPI tree.** The flicker is gone. Before, one hover changed the style of nodes 30 times and rebuilt 28 elements on the profit tree; now neither happens and no box moves.
+- **Explain drawer.** Titles in words (A2-03), verdict first, proof one click below.
+- **What-If.** Three groups (Executive Verdict, Stochastic Projections, Decision Solver), a tick at 0 % and the seen range on the sliders, three counts over the operating zone, saving waits for the answer and sends one request (A4-03).
+- **Navigation.** The report button stands beside the page title, the filters are a named region (A5-07), Revenue/Profit and the treemap zoom are in the link (A4-01), the lineage graph is readable at 1440 px with a lane per layer (A5-09).
+- **Visual tests.** `web/e2e/visual_qa.spec.ts`: all 10 pages at 1440, 1280 and 375 px, the open drawer, the tree under the pointer.
+
+Evidence (2026-12-27, local, Windows):
+- `make check`: pytest 1399 passed, Vitest 665 passed (34 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe, no violation: copy of `S-42` 157 passed, 4 skipped; tier T 157 passed, 4 skipped (the four need an older release).
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`) and `analytic_M.duckdb` equal to the baseline; `content_hash` `cc6e01ce63bbe38a…`.
+
+Two older end-to-end tests were adapted, not weakened: one opens "Technical proof" before it reads the formula, one waits for the zoom, which now goes through the link.
+
+Open:
+- No independent review of the diff was made.
+- The four skipped tests of Release Diff did not run on this branch.
+
+Next: the human reviews the pull request; then the memory test and Phase 9 as below.
+
 ## Product UX and performance (branch `feat/product-ux-and-perf`, ADR-0024)
 Status: pull request into `main`, waits for the review of the human. Six improvements requested by the human on 2026-12-26. No ETL output, table or `content_hash` change.
 
