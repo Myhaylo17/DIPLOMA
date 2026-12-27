@@ -74,18 +74,19 @@ describe("badges", () => {
   it("calls the amount of a metric phantom, with an arrow and its share, never a loss", () => {
     const { node, metric } = sized(revenue);
     const badge = badgeOf(node, metric, 1);
-    expect(badge?.text).toBe(
-      `▲ phantom ${money(revenue.value?.value ?? 0)}${revenue.share ? ` · ${percent(revenue.share.value)}` : ""}`,
-    );
+    expect(badge?.text).toBe(`▲ phantom ${money(revenue.value?.value ?? 0)}`);
+    expect(revenue.share).not.toBeNull();
+    expect(badge?.note).toBe(`${percent(revenue.share?.value ?? 0)} of the value`);
     expect(badge?.sign).toBe(revenue.value?.value);
     expect(badge?.text).not.toMatch(/loss|lost|revenue lost/i);
   });
 
   it("says that a partial effect is only a part of the metric", () => {
     const { node, metric } = sized(profit);
-    expect(badgeOf(node, metric, 1)?.text).toBe(
-      `▲ part phantom ${money(profit.value?.value ?? 0)}`,
-    );
+    expect(badgeOf(node, metric, 1)).toMatchObject({
+      text: `▲ phantom ${money(profit.value?.value ?? 0)}`,
+      note: "part of the change",
+    });
   });
 
   it("counts rows that stop being quarantined as fewer quarantined", () => {
@@ -93,10 +94,14 @@ describe("badges", () => {
     const more = blast.nodes.find((n) => (n.rows?.value ?? 0) > 0);
     if (!fewer?.rows || !more?.rows) throw new Error("fixture without both row nodes");
     expect(badgeOf(fewer, undefined, 1)).toEqual({
-      text: expect.stringMatching(/^▼ [\d\s,.\u00a0\u202f]+ fewer quarantined$/) as string,
+      text: expect.stringMatching(/^▼ [\d\s,.\u00a0\u202f]+ rows$/) as string,
+      note: "fewer quarantined",
       sign: fewer.rows.value,
     });
-    expect(badgeOf(more, undefined, 1)?.text).toMatch(/^▲ [\d\s,.\u00a0\u202f]+ rows$/);
+    expect(badgeOf(more, undefined, 1)).toMatchObject({
+      text: expect.stringMatching(/^▲ [\d\s,.\u00a0\u202f]+ rows$/) as string,
+      note: null,
+    });
   });
 
   it("gives a table an amount called phantom, and the gate the number of rules", () => {
@@ -110,6 +115,7 @@ describe("badges", () => {
   it("marks a node of unknown size, and gives an unaffected one no line", () => {
     expect(badgeOf(nodeOf("reached"), undefined, 1)).toEqual({
       text: "size not known",
+      note: null,
       sign: null,
     });
     expect(badgeOf(nodeOf("unaffected"), undefined, 1)).toBeNull();

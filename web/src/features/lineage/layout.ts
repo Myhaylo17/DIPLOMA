@@ -6,10 +6,11 @@ export type LineageEdge = LineageResponse["edges"][number];
 
 /**
  * Six columns have to fit a window of 1440 px at full size: a wider node would be shrunk until its
- * text cannot be read. A long table name breaks after an underscore instead.
+ * text cannot be read. A long table name breaks after an underscore instead. The height holds a
+ * name of two lines and a badge of two lines.
  */
-export const NODE = { width: 156, height: 58 } as const;
-const GAP = { x: 28, y: 10 } as const;
+export const NODE = { width: 156, height: 64 } as const;
+const GAP = { x: 28, y: 14 } as const;
 export const HEADER = 36;
 /** How far a lane reaches past the nodes of its column. */
 export const LANE_PAD = 9;
@@ -44,7 +45,7 @@ export const LEGIBLE = 0.85;
 export function canvasHeight(size: Layout["size"], width: number): number {
   const scale = (width - 2 * MARGIN) / size.width;
   const zoom = Math.min(1.1, Math.max(LEGIBLE, scale));
-  return Math.round(Math.min(Math.max(size.height * zoom + 2 * MARGIN, 420), 820));
+  return Math.round(Math.min(Math.max(size.height * zoom + 2 * MARGIN, 420), 860));
 }
 
 /**

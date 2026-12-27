@@ -160,12 +160,13 @@ function TableNodeView({ data }: NodeProps<TableNode>) {
         <span
           data-testid={`lineage-badge-${node.id}`}
           className={cn(
-            "truncate text-xs font-semibold tabular-nums",
+            "text-xs leading-[1.2] font-semibold tabular-nums",
             state === "reached" && "font-medium italic",
             state === "origin" ? "text-quarantine" : "text-warning",
           )}
         >
-          {badge.text}
+          <span className="block truncate">{badge.text}</span>
+          {badge.note !== null && <span className="block truncate font-medium">{badge.note}</span>}
         </span>
       ) : (
         <span className="truncate text-xs text-ink-muted">

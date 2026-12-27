@@ -103,12 +103,22 @@ test("the scenario comparison downloads the same report with its scenarios", asy
   page,
 }, info) => {
   await offerScenarios(page);
+  // What the page was given: the saved scenarios of this database, or the offered ones.
+  const answer = page.waitForResponse(/\/whatif\/scenarios(\?|$)/);
   await open(page, "/scenarios");
+  const { scenarios } = (await (await answer).json()) as { scenarios: { name: string }[] };
+  expect(scenarios.length).toBeGreaterThan(1);
   const { book, fileName } = await download(page, info, "scenarios.xlsx");
   expect(fileName).toMatch(/^scenario-comparison_executive-report_\d{4}-\d\d-\d\d\.xlsx$/);
   const sheet = sheetOf(book, "Scenarios");
-  const names = rows(sheet).map((r) => r[0]);
-  expect(names.some((n) => text(n).startsWith("Smoke scenario"))).toBe(true);
+  const names = new Set(rows(sheet).map((r) => text(r[0])));
+  // The page picks the three newest; the list is oldest first.
+  expect([...names].sort()).toEqual(
+    scenarios
+      .slice(-3)
+      .map((s) => s.name)
+      .sort(),
+  );
   for (const row of rows(sheet)) {
     // Scenario, outcome, levers, filters, elasticity, then the figures.
     for (const value of row.slice(5, 10)) expect(typeof value).toBe("number");
