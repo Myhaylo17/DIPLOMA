@@ -223,10 +223,12 @@ describe("Scenario Backtest page", () => {
   it("switches between the outcomes", async () => {
     mockApi();
     const user = userEvent.setup();
-    renderApp("/backtest");
+    const { router } = renderApp("/backtest");
     const group = await screen.findByRole("radiogroup", { name: /^Outcome/ });
     expect(within(group).getAllByRole("radio")).toHaveLength(2);
     await user.click(within(group).getByRole("radio", { name: label(profit) }));
+    // The link keeps the choice, so it opens the same view for somebody else.
+    expect(router.state.location.search).toContain(`outcome=${profit.output}`);
     const card = await screen.findByRole("region", { name: `Forecast, ${label(profit)}` });
     expect(card).toHaveTextContent(plain(money(profit.predicted.value)));
     expect(

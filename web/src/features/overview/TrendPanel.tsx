@@ -1,7 +1,14 @@
 import { CalendarRange } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { OverviewResponse, Week } from "@/api/types";
-import { axisLabel, axisLine, crosshair, splitLine } from "@/components/chart/axis";
+import {
+  axisLabel,
+  axisLine,
+  crosshair,
+  fade,
+  splitLine,
+  TREND_WIDTH,
+} from "@/components/chart/axis";
 import { Chart } from "@/components/chart/Chart";
 import { ChartTable } from "@/components/ChartTable";
 import type { Column } from "@/components/DataTable";
@@ -123,7 +130,9 @@ export function trend(data: OverviewResponse, unit: string): ChartOption {
           name,
           symbol: "circle",
           symbolSize: 8,
-          lineStyle: { color: side.color, width: 2 },
+          lineStyle: { color: side.color, width: TREND_WIDTH },
+          // Only the period in question; two fills on top of each other would read as a third series.
+          ...(side.id === "comparison" ? { areaStyle: fade(side.color) } : {}),
           itemStyle: { color: side.color, borderColor: color.surface, borderWidth: 1.5 },
           data: weekly.map((w) => (w[side.days] === FULL_WEEK ? point(w) : { value: null })),
         },

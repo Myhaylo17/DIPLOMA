@@ -7,7 +7,9 @@ import { Notices } from "@/components/Notices";
 import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
+import { Tray } from "@/components/Tray";
 import { period, relativeChange } from "@/lib/format";
+import { PageActions } from "@/shell/PageActions";
 import { PAGES } from "@/shell/pages";
 import { metricDirection, metricLabel, segmentLabel, useApp } from "@/state/appContext";
 import { encodeSegment } from "@/state/urlState";
@@ -48,9 +50,9 @@ function Headline({ data }: { data: OverviewResponse }) {
             direction={direction}
             label={`Change of ${data.metric_label}`}
           />
+          {headline.change_pct && " "}
           {headline.change_pct && (
-            <span className="text-ink-muted">
-              {" "}
+            <span className="whitespace-nowrap text-ink-muted">
               (
               <Num
                 num={headline.change_pct}
@@ -87,7 +89,7 @@ function Headline({ data }: { data: OverviewResponse }) {
         <Link
           to={{ pathname: PAGES.tree.path, search: search.toString() }}
           data-print="hide"
-          className="inline-flex h-9 items-center gap-1.5 rounded bg-accent px-3.5 font-medium text-white hover:bg-[#1c4688]"
+          className="inline-flex h-9 items-center gap-1.5 rounded bg-accent px-3.5 font-medium text-white hover:bg-accent-hover"
         >
           Jump to Top Drop <ArrowRight aria-hidden className="size-4" />
         </Link>
@@ -118,9 +120,9 @@ export function OverviewPage() {
     >
       {(data) => (
         <div className="space-y-5">
-          <div className="flex justify-end">
+          <PageActions>
             <ExecutiveReportButton />
-          </div>
+          </PageActions>
           <Headline data={data} />
           <Panel
             title="What changed"
@@ -142,11 +144,11 @@ export function OverviewPage() {
               {(d) => <DriversSummary data={d} />}
             </QueryState>
           </Panel>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Tray className="sm:grid-cols-2 xl:grid-cols-4">
             {data.kpis.map((kpi) => (
               <KpiCard key={kpi.id} kpi={kpi} />
             ))}
-          </div>
+          </Tray>
           <div className="grid gap-4 xl:grid-cols-2">
             <TrendPanel data={data} />
             {data.matrix && (

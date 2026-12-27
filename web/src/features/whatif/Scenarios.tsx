@@ -1,5 +1,5 @@
 import { Save } from "lucide-react";
-import { type SubmitEvent, useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useSaveScenario, useScenariosQuery } from "@/api/queries";
 import type { Scenario, SimulateRequest } from "@/api/types";
@@ -19,28 +19,40 @@ import { describeLevers } from "./LeverPanel";
 interface SaveScenarioProps {
   request: SimulateRequest;
   disabled: boolean;
+  /** The answer on screen is not yet the one of these levers. */
+  updating: boolean;
 }
 
-export function SaveScenario({ request, disabled }: SaveScenarioProps) {
+export function SaveScenario({ request, disabled, updating }: SaveScenarioProps) {
   const { url } = useApp();
   const save = useSaveScenario(url.profile);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
+  // A second Enter before the first is drawn would save the name twice and be refused (409).
+  const running = useRef(false);
+  const blocked = disabled || updating;
 
   const change = (next: boolean) => {
     setOpen(next);
     if (next) {
       save.reset();
       setName("");
+      running.current = false;
     }
   };
   const submit = (event: SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
+    if (running.current || blocked || name.trim() === "") return;
+    running.current = true;
     save.mutate(
       { ...request, name: name.trim() },
       {
         onSuccess: () => {
+          // The lock stays until the window is opened again: it is still on screen for a moment.
           setOpen(false);
+        },
+        onError: () => {
+          running.current = false;
         },
       },
     );
@@ -53,7 +65,7 @@ export function SaveScenario({ request, disabled }: SaveScenarioProps) {
       title="Save scenario"
       hint="Stores the levers, the filters and the result on this data version."
       trigger={
-        <Button variant="default" disabled={disabled}>
+        <Button variant="default" disabled={blocked}>
           <Save aria-hidden className="size-4" /> Save Scenario As...
         </Button>
       }
@@ -65,7 +77,7 @@ export function SaveScenario({ request, disabled }: SaveScenarioProps) {
             type="submit"
             variant="default"
             size="default"
-            disabled={name.trim() === "" || save.isPending}
+            disabled={name.trim() === "" || save.isPending || blocked}
           >
             {save.isPending ? "Saving…" : "Save scenario"}
           </Button>

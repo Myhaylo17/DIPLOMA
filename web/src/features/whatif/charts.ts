@@ -1,6 +1,6 @@
 import { FAN_FIELD, type OutcomeId, TORNADO_FIELDS } from "@/api/contract";
 import type { FanPoint, Num, TornadoRow, WhatIfResponse } from "@/api/types";
-import { axisLabel, axisLine, crosshair, splitLine } from "@/components/chart/axis";
+import { axisLabel, axisLine, crosshair, splitLine, TREND_WIDTH } from "@/components/chart/axis";
 import { tooltipHtml } from "@/components/chart/ChartTooltip";
 import type {
   BarSeriesOption,
@@ -54,7 +54,7 @@ export function fanOption(
     name: "Median",
     symbol: "circle",
     symbolSize: 8,
-    lineStyle: { color: color.accent, width: 2 },
+    lineStyle: { color: color.accent, width: TREND_WIDTH },
     itemStyle: { color: color.accent, borderColor: color.surface, borderWidth: 1.5 },
     data: points.map((p) => item(p.level["0.5"])),
   };
@@ -63,7 +63,7 @@ export function fanOption(
     name: "Baseline",
     symbol: "circle",
     symbolSize: 6,
-    lineStyle: { color: color.basePeriod, width: 2, type: "dashed" },
+    lineStyle: { color: color.basePeriod, width: TREND_WIDTH, type: "dashed" },
     itemStyle: { color: color.basePeriod },
     data: points.map((p) => item(p.baseline)),
   };

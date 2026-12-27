@@ -118,6 +118,8 @@ test("zooming into a tile and back works with the pointer and with the keyboard"
   if (!box) throw new Error("no treemap");
   await chart.click({ position: { x: box.width * 0.2, y: box.height * 0.5 } });
   await expect(page.getByRole("combobox", { name: /^Tile/ })).not.toContainText("None");
+  // The zoom goes through the link: it has arrived when there is nothing deeper to zoom into.
+  await expect(page.getByRole("button", { name: "Zoom in" })).toBeDisabled();
   // The first step of the path leads straight back to the total, however deep the zoom went.
   if ((await here()) > 1) await crumbs(page).getByRole("button").nth(1).click();
   await expect(crumbs(page).locator("li")).toHaveCount(1);
@@ -131,7 +133,7 @@ test("zooming into a tile and back works with the pointer and with the keyboard"
   await expect(zoom).toBeEnabled();
   await zoom.focus();
   await page.keyboard.press("Enter");
-  expect(await here()).toBeGreaterThan(1);
+  await expect.poll(here).toBeGreaterThan(1);
   await expect(crumbs(page).locator("[aria-current=location]")).toBeVisible();
   await expect(page.getByRole("img", { name: /^Treemap/ })).toHaveAttribute(
     "aria-label",

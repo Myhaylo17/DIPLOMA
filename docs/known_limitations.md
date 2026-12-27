@@ -41,7 +41,7 @@ Of 23 `MEDIUM` findings 14 are fixed (M11 on 2026-12-24, ADR-0017; M9 and M20 on
 - Raw files are not compared with the hashes of their manifest.
 
 **State of the frontend (6)**
-- A scenario can be saved while the old answer is still on screen.
+- Closed on 2026-12-27 (ADR-0025): a scenario could be saved while the old answer was still on screen.
 - Duplicate ids in `compare` are not removed.
 - An incomplete period in a link is ignored without a message.
 - The currency of a workbook is wrong if the profile changes during the export.
@@ -90,13 +90,13 @@ IDs are those of `docs/audits/full_system_audit_post_expansion.md`. None changes
 - A3-07: a stray `.next.duckdb` of an archive is never removed.
 
 **Frontend and accessibility (8)**
-- A4-03: a double Enter sends two save requests; one scenario is stored, the second request gets 409.
+- A4-03, closed on 2026-12-27 (ADR-0025): a double Enter sent two save requests. Now one is sent, and the button waits for the answer of the levers on screen.
 - A4-04: unknown scenario ids in a link silently show the newest scenario.
 - A5-05: the hint of an option ("BR01") is not part of its accessible name.
 - A5-06: axe reports `aria-hidden-focus` while a list is open; the focus is in fact contained.
-- A5-07: the filter bar lies outside every landmark.
+- A5-07, closed on 2026-12-27: the filter bar is a region named "Filters".
 - A5-08: the four sparklines of Overview have no values for a screen reader.
-- A5-09: text in the lineage graph is 8.6 px high at a width of 1440 px.
+- A5-09, closed on 2026-12-27: the smallest text in the lineage graph is 12.3 px at a width of 1440 px (it was 8.6). At 1280 px it is 10.5 and at 375 px 10.2; there a part of the graph is reached by moving it.
 - A5-10: in print the table under Blast Radius is empty and the profile definition is cut.
 
 **Performance (2)**
@@ -104,8 +104,8 @@ IDs are those of `docs/audits/full_system_audit_post_expansion.md`. None changes
 - A6-04: the API finishes the computation of an aborted request.
 
 **Suggested for this branch, not done (4).** The audit listed them as "if time allows".
-- A2-03: six kinds of explain keys show a raw id as the title (`What-If: u_cap`).
-- A4-01: some switches (Revenue/Profit on What-If and Backtest, treemap zoom) are not in the URL, so a copied link opens another view.
+- A2-03, closed on 2026-12-27 (ADR-0025): the page writes the title in words. The API still answers with the raw one.
+- A4-01, closed on 2026-12-27: Revenue/Profit on What-If and Backtest and the zoom of the treemap are in the URL.
 - A4-05: a broken `levers` value in a link is dropped without a message.
 - A8-03: a contract violation in the ETL raises `TypeError` instead of `ContractError`; the load stops either way.
 
@@ -150,7 +150,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 **The computer of the measurements may have a memory fault.** On 2026-12-25 one query on unchanged files of tier L gave different answers in repeated runs; one value differed from the file in exactly one bit. With the wrong hash of 2026-12-24 and the native crashes (0xC0000005) this points to the RAM, which runs at 6000 MT/s with a rated base speed of 4800. No memory test was made. The stored results are protected by checks: every tier passed all checks against the ground truth, repeated ETL runs of S and M gave one content hash, and a second run of E1 to E4 gave the same numbers. The times could change if the memory has to be set to a lower speed.
 
 ## Found while fixing
-- The KPI tree fades the nodes outside the highlighted branch while the pointer rests on a factor (45 % opacity). This is the effect of M16, but it lasts only as long as the pointer stays.
+- The KPI tree marks the branch of the factor under the pointer. Since 2026-12-27 the other nodes lose their shadow and take the colour of the canvas; their text keeps its contrast.
 
 ## Behaviours to know (goal seek, source headers and saved scenarios, 2026-12-26)
 
@@ -161,3 +161,9 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 **A deleted scenario is gone.** There is no undo and no archive. The page asks before it deletes.
 
 **Text in a flat file is read as it is.** Since 2026-12-26 the loader states every option of the CSV reader and lets DuckDB detect nothing (ADR-0019, amendment). Before, a row that starts with `#` could be taken for a comment and left out. A file with a quote that nothing closes is refused, because the loader compares its row count with a second reader. The test fixture gives the same `content_hash` as before; the real hotel file is no longer on this computer, so E6 was not repeated with the new reader.
+
+## Behaviours to know (Precision Studio, 2026-12-27)
+
+**The seen range of a price slider appears after the lever has moved.** `/whatif/simulate` returns the observed range for moved price levers only, so a slider at 0 shows the tick of the baseline and no range.
+
+**A copied Explain title depends on the page.** The name of a group, month or lever comes from the answer the number was clicked in. If the page no longer has that answer, the title says "group 1" in place of the name.

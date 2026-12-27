@@ -49,10 +49,45 @@ interface SliderProps {
   value: number;
   /** What to know about this value: outside the seen range, or outside the filter. */
   note: string | null;
+  /** Changes of this value seen in history, when the answer names them. */
+  seen: { low: number; high: number } | null;
   onChange: (value: number) => void;
 }
 
-function Slider({ name, label, lever, value, note, onChange }: SliderProps) {
+/** Width of the thumb of a native slider: its centre does not reach the ends of the track. */
+const THUMB = 16;
+
+/** Where a value stands on the track, as the browser places the centre of the thumb. */
+export function trackPosition(value: number, min: number, max: number): string {
+  const share = Math.min(1, Math.max(0, (value - min) / (max - min)));
+  const shift = Math.round((0.5 - share) * THUMB * 100) / 100;
+  return `calc(${Math.round(share * 1e4) / 100}% + ${shift}px)`;
+}
+
+/** Behind the slider: the range of changes seen in history, and a tick at 0 %, the baseline. */
+function Track({ lever: { min, max }, seen }: Pick<SliderProps, "lever" | "seen">) {
+  const at = (value: number) => trackPosition(value, min, max);
+  return (
+    <span aria-hidden className="pointer-events-none absolute inset-0">
+      {seen && (
+        <span
+          data-testid="seen-range"
+          className="absolute top-1/2 h-3.5 -translate-y-1/2 rounded-sm border border-accent/40 bg-accent/15"
+          style={{ left: at(seen.low), right: `calc(100% - (${at(seen.high)}))` }}
+        />
+      )}
+      {min < 0 && max > 0 && (
+        <span
+          data-testid="zero-tick"
+          className="absolute inset-y-0.5 w-0.5 -translate-x-1/2 rounded-full bg-line-strong"
+          style={{ left: at(0) }}
+        />
+      )}
+    </span>
+  );
+}
+
+function Slider({ name, label, lever, value, note, seen, onChange }: SliderProps) {
   const id = useId();
   const { min, max, step } = lever;
   const shown = String(Math.round(value * 1000) / 10);
@@ -63,24 +98,27 @@ function Slider({ name, label, lever, value, note, onChange }: SliderProps) {
   };
   return (
     <div className="py-0.5">
-      <div className="grid grid-cols-[6.75rem_1fr_4.75rem] items-center gap-2">
+      <div className="grid grid-cols-[minmax(0,6.75rem)_minmax(5rem,1fr)_4.75rem] items-center gap-2">
         <span aria-hidden className={cn("truncate text-sm", value !== 0 && "font-medium")}>
           {name}
         </span>
-        <input
-          type="range"
-          aria-label={label}
-          aria-valuetext={exactPercent(value, { signed: true })}
-          {...(note ? { "aria-describedby": id } : {})}
-          min={min}
-          max={max}
-          step={step}
-          value={value}
-          onChange={(e) => {
-            set(e.currentTarget.valueAsNumber);
-          }}
-          className="h-6 w-full accent-accent"
-        />
+        <span className="relative flex h-6 items-center">
+          <Track lever={lever} seen={seen} />
+          <input
+            type="range"
+            aria-label={label}
+            aria-valuetext={exactPercent(value, { signed: true })}
+            {...(note ? { "aria-describedby": id } : {})}
+            min={min}
+            max={max}
+            step={step}
+            value={value}
+            onChange={(e) => {
+              set(e.currentTarget.valueAsNumber);
+            }}
+            className="relative m-0 h-6 w-full accent-accent"
+          />
+        </span>
         <span className="flex items-center gap-1">
           <input
             type="number"
@@ -244,9 +282,8 @@ export function LeverPanel({
           >
             {keysOf(lever).map((key) => {
               const name = keyLabel(meta, lever.id, key);
-              const risk = extrapolation.find(
-                (x) => x.lever === lever.id && x.key === key && x.extrapolation,
-              );
+              const history = extrapolation.find((x) => x.lever === lever.id && x.key === key);
+              const risk = history?.extrapolation ? history : null;
               return (
                 <Slider
                   key={key}
@@ -261,12 +298,28 @@ export function LeverPanel({
                         ? `Seen in history: ${percent(risk.range_low.value, { signed: true })} to ${percent(risk.range_high.value, { signed: true })}`
                         : null
                   }
+                  seen={
+                    history
+                      ? { low: history.range_low.value, high: history.range_high.value }
+                      : null
+                  }
                   onChange={(value) => {
                     onMove(lever.id, key, value);
                   }}
                 />
               );
             })}
+            {extrapolation.some((x) => x.lever === lever.id) && (
+              <p className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-ink-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="h-3 w-5 rounded-sm border border-accent/40 bg-accent/15" /> changes
+                  seen in history
+                </span>
+                <span className="inline-flex items-center gap-1.5">
+                  <i className="h-3.5 w-0.5 rounded-full bg-line-strong" /> 0%, the baseline
+                </span>
+              </p>
+            )}
           </LeverGroup>
         );
       })}

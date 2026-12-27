@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import { type Simulation, useSimulateQuery } from "@/api/queries";
 import { FAN_FIELD, OUTCOMES, type OutcomeId } from "@/api/contract";
 import type { FanPoint, MetaSchema, WhatIfResponse } from "@/api/types";
@@ -11,6 +11,7 @@ import { Num } from "@/components/Num";
 import { Panel } from "@/components/Panel";
 import { ErrorState, QueryState } from "@/components/QueryState";
 import { Segmented } from "@/components/Segmented";
+import { Tray } from "@/components/Tray";
 import { month, number, percent, period } from "@/lib/format";
 import type { ReportScope } from "@/shell/useReport";
 import { dimensionLabel, metricLabel, useApp, valueLabel, valueWithId } from "@/state/appContext";
@@ -222,9 +223,9 @@ interface ResultsProps {
 }
 
 function Results({ data, moved, draft, onMove, onSet }: ResultsProps) {
-  const { meta } = useApp();
+  const { meta, url } = useApp();
   const outcomes = outcomesOf(data);
-  const [picked, setPicked] = useState<OutcomeId | null>(null);
+  const picked = url.get("outcome");
   const selected = outcomes.find((o) => o.id === picked)?.id ?? outcomes.at(-1)?.id ?? OUTCOMES[0];
   const label = metricLabel(meta, selected);
 
@@ -240,41 +241,60 @@ function Results({ data, moved, draft, onMove, onSet }: ResultsProps) {
           </span>
         </p>
       )}
-      <ResultCards data={data} selected={selected} moved={moved} />
-      <Notices notices={data.notices.filter((n) => UNCHECKED.includes(n.code))} />
-      {outcomes.length > 1 && (
-        <div className="flex items-center gap-2">
-          <span className="text-sm text-ink-muted">Show</span>
-          <Segmented
-            label="Outcome of the interval, the probability and the charts"
-            value={selected}
-            options={outcomes.map(({ id }) => ({ value: id, label: metricLabel(meta, id) }))}
-            onChange={setPicked}
-          />
-        </div>
-      )}
-      <RobustnessPanel data={data} exportScope={scenarioScope(meta, data)} />
-      <FanPanel data={data} selected={selected} label={label} moved={moved} />
-      <TornadoPanel
-        data={data}
-        selected={selected}
-        label={label}
-        step={meta.whatif?.tornado_step ?? 0}
-        reaction={reaction(data)}
-      />
-      <GoalSeekPanel data={data} draft={draft} onApply={onSet} />
-      <SurfacePanel data={data} outcome={selected} draft={draft} onMove={onMove} />
-      {data.use_elasticity && <ElasticityPanel data={data} />}
-      <section className="rounded-card border border-line bg-surface px-4 py-3 text-sm">
-        <h2 className="font-medium">How to read the intervals</h2>
-        <p className="mt-1 max-w-prose text-ink-muted">
-          They are conditional on the model and its data: they cover the uncertainty of the estimate
-          and monthly noise, not every way the real market can surprise. The model was fitted on{" "}
-          {number(data.model.n_cells)} cells of{" "}
-          {period(data.model.window_start, data.model.window_end)}. The seed is derived from the
-          lever values, so the same levers always give the same numbers.
-        </p>
-      </section>
+      <Tray
+        title="Executive Verdict"
+        hint="What the scenario is expected to bring, and whether the data support it."
+        actions={
+          outcomes.length > 1 && (
+            <div className="flex items-center gap-2">
+              <span className="text-sm text-ink-muted">Show</span>
+              <Segmented
+                label="Outcome of the interval, the probability and the charts"
+                value={selected}
+                options={outcomes.map(({ id }) => ({ value: id, label: metricLabel(meta, id) }))}
+                onChange={(outcome) => {
+                  url.patch({ outcome });
+                }}
+              />
+            </div>
+          )
+        }
+      >
+        <ResultCards data={data} selected={selected} moved={moved} />
+        <Notices notices={data.notices.filter((n) => UNCHECKED.includes(n.code))} />
+        <RobustnessPanel data={data} exportScope={scenarioScope(meta, data)} />
+      </Tray>
+      <Tray
+        title="Stochastic Projections"
+        hint="How the outcome may spread over the months, and what drives it."
+      >
+        <FanPanel data={data} selected={selected} label={label} moved={moved} />
+        <TornadoPanel
+          data={data}
+          selected={selected}
+          label={label}
+          step={meta.whatif?.tornado_step ?? 0}
+          reaction={reaction(data)}
+        />
+        {data.use_elasticity && <ElasticityPanel data={data} />}
+        <section className="rounded-card border border-line bg-surface shadow-card px-4 py-3 text-sm">
+          <h2 className="font-medium">How to read the intervals</h2>
+          <p className="mt-1 max-w-prose text-ink-muted">
+            They are conditional on the model and its data: they cover the uncertainty of the
+            estimate and monthly noise, not every way the real market can surprise. The model was
+            fitted on {number(data.model.n_cells)} cells of{" "}
+            {period(data.model.window_start, data.model.window_end)}. The seed is derived from the
+            lever values, so the same levers always give the same numbers.
+          </p>
+        </section>
+      </Tray>
+      <Tray
+        title="Decision Solver"
+        hint="From a wanted result back to the levers, and where a pair of levers stops paying off."
+      >
+        <GoalSeekPanel data={data} draft={draft} onApply={onSet} />
+        <SurfacePanel data={data} outcome={selected} draft={draft} onMove={onMove} />
+      </Tray>
       {/* The banner above already says this one, with the numbers. */}
       <Notices
         notices={data.notices.filter((n) => !["extrapolation_risk", ...UNCHECKED].includes(n.code))}
@@ -309,6 +329,8 @@ export function WhatIfPage() {
         <SaveScenario
           request={request}
           disabled={!moved || pending || brokenFilter || !query.isSuccess}
+          // The old answer is still on screen: a run saved now would not be the one that is read.
+          updating={query.isFetching || query.isPlaceholderData}
         />
       </div>
       <div className="min-w-0 space-y-4">

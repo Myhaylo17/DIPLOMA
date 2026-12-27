@@ -36,7 +36,7 @@ const TOOLTIP = {
   padding: 0,
   borderWidth: 0,
   backgroundColor: "transparent",
-  extraCssText: "box-shadow:none;z-index:40;",
+  extraCssText: "box-shadow:none;z-index:40;pointer-events:none;",
 } as const;
 
 /** Reads the `explainKey` a series attached to its data item. */

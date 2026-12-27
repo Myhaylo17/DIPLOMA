@@ -51,6 +51,8 @@ export const NO_SCOPE = {
   map_y: undefined,
   conc_dims: undefined,
   conc_scope: undefined,
+  conc_zoom: undefined,
+  outcome: undefined,
   backtest_from: undefined,
   backtest_to: undefined,
 } as const;

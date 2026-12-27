@@ -69,7 +69,12 @@ function RuleRow({
 }) {
   const id = useId();
   return (
-    <li className={cn("flex items-start gap-2.5 px-4 py-2.5", on && "bg-warning-tint")}>
+    <li
+      className={cn(
+        "-mt-px flex items-start gap-2.5 border-t border-line px-4 py-2.5",
+        on && "bg-warning-tint",
+      )}
+    >
       <input
         id={id}
         type="checkbox"
@@ -106,7 +111,7 @@ export function RulesPanel({
     <Panel
       title="Simulate DQ Rule Failure"
       hint="Switch a rule off to see which rows would pass the gate and what they would reach."
-      bodyClassName="p-0"
+      bodyClassName="@container overflow-hidden rounded-b-card p-0"
       actions={
         <Button disabled={picked.length === 0 && unknown.length === 0} onClick={onClear}>
           Clear
@@ -135,7 +140,8 @@ export function RulesPanel({
       {rules.length === 0 ? (
         <EmptyState title="This profile has no error rules." />
       ) : (
-        <ul className="divide-y divide-line">
+        // One column beside the graph, two where the panel has the width of the page.
+        <ul className="grid @3xl:grid-cols-2">
           {rules.map((rule) => (
             <RuleRow
               key={rule.code}

@@ -4,9 +4,15 @@ import type { LineageResponse } from "@/api/types";
 export type LineageNode = LineageResponse["nodes"][number];
 export type LineageEdge = LineageResponse["edges"][number];
 
-export const NODE = { width: 208, height: 56 } as const;
-const GAP = { x: 72, y: 14 } as const;
+/**
+ * Six columns have to fit a window of 1440 px at full size: a wider node would be shrunk until its
+ * text cannot be read. A long table name breaks after an underscore instead.
+ */
+export const NODE = { width: 156, height: 58 } as const;
+const GAP = { x: 28, y: 10 } as const;
 export const HEADER = 36;
+/** How far a lane reaches past the nodes of its column. */
+export const LANE_PAD = 9;
 
 /** Titles of the pipeline's layers; results of the quality gate share the column of silver. */
 export const LAYERS: { title: string; layers: string[] }[] = [
@@ -28,6 +34,17 @@ export interface Layout {
   nodes: Placed[];
   headers: { title: string; x: number }[];
   size: { width: number; height: number };
+}
+
+const MARGIN = 16;
+/** Below this the 12 px of a node's name are too small to read: the graph is moved, not shrunk. */
+export const LEGIBLE = 0.85;
+
+/** Height of the canvas at which the graph fills the given width. */
+export function canvasHeight(size: Layout["size"], width: number): number {
+  const scale = (width - 2 * MARGIN) / size.width;
+  const zoom = Math.min(1.1, Math.max(LEGIBLE, scale));
+  return Math.round(Math.min(Math.max(size.height * zoom + 2 * MARGIN, 420), 820));
 }
 
 /**
@@ -77,7 +94,7 @@ export function layout(nodes: LineageNode[], edges: LineageEdge[]): Layout {
     nodes: placed,
     headers: columns.map((c, i) => ({ title: c.title, x: i * (NODE.width + GAP.x) })),
     size: {
-      width: columns.length * (NODE.width + GAP.x) - GAP.x,
+      width: columns.length * (NODE.width + GAP.x) - GAP.x + 2 * LANE_PAD,
       height: HEADER + tallest * (NODE.height + GAP.y),
     },
   };

@@ -49,7 +49,7 @@ function ReleaseCard({ role, release }: { role: string; release: Release | undef
   return (
     <section
       aria-label={role}
-      className="min-w-0 rounded-card border border-line bg-surface px-4 py-3"
+      className="min-w-0 rounded-card border border-line bg-surface shadow-card px-4 py-3"
     >
       <p className="text-xs text-ink-muted">{role}</p>
       <p className="font-mono text-sm font-medium break-all">{release?.version ?? EMPTY}</p>
@@ -544,7 +544,7 @@ function Answer({ data }: { data: ReleaseDiffResponse }) {
       ) : (
         <section
           aria-label={data.status === "single_release" ? "Only one release" : "Not comparable"}
-          className="rounded-card border border-line bg-surface"
+          className="rounded-card border border-line bg-surface shadow-card"
         >
           <EmptyState
             title={

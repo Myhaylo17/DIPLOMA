@@ -18,7 +18,7 @@ import type { ChartOption, CustomSeriesOption } from "@/components/chart/echarts
 import { arrow, changeByUnit, exactPercent, percent } from "@/lib/format";
 import { dimensionLabel, valueLabel } from "@/state/appContext";
 import type { Filters, Levers } from "@/state/urlState";
-import { color } from "@/theme/tokens";
+import { color, rgb } from "@/theme/tokens";
 import { EVERYTHING, keyLabel } from "./LeverPanel";
 
 /** Points per axis; the API accepts odd numbers from 5 to 21. */
@@ -178,10 +178,12 @@ export function toIndex(values: number[], value: number): number {
   return b === a ? i : i + (value - a) / (b - a);
 }
 
-const NEUTRAL: RGB = [236, 239, 242];
-const GAIN: RGB = [0, 120, 90];
-const LOSS: RGB = [185, 58, 38];
-type RGB = [number, number, number];
+type RGB = readonly [number, number, number];
+/** The fill of a cell without a change; the legend draws the same. */
+export const NEUTRAL_FILL = color.surfaceSunken;
+const NEUTRAL = rgb(NEUTRAL_FILL);
+const GAIN = rgb(color.positive);
+const LOSS = rgb(color.negative);
 /** The strongest cell is not the darkest colour: the hatching has to stay visible on it. */
 const STRONGEST = 0.7;
 /** A change that is not zero must not look like none. */
@@ -259,6 +261,10 @@ export interface Summary {
   unclaimed: number;
   /** Cells without hatching that lose. */
   losses: number;
+  /** Of the hatched: the reaction of demand is not measured. */
+  unmeasured: number;
+  /** Of the hatched: outside the changes seen in history, or with the reaction switched off. */
+  outside: number;
   /** Hatched cells that do not lose the output that safety refers to. */
   looksFine: number;
 }
@@ -270,6 +276,8 @@ export function summarize(surface: SurfaceResponse): Summary {
     safe: cells.filter((c) => c.safe).length,
     total: cells.length,
     unclaimed: unclaimed.length,
+    unmeasured: cells.filter((c) => hatchOf(c.reliability) === "cross").length,
+    outside: cells.filter((c) => hatchOf(c.reliability) === "diagonal").length,
     losses: cells.filter((c) => c.reliability === "in_observed_range" && !c.safe).length,
     looksFine: unclaimed.filter((c) => (cellValue(c, surface.output) ?? 0) >= 0).length,
   };
@@ -466,7 +474,7 @@ export function surfaceOption(view: SurfaceView): ChartOption {
               ...lines.map((shape) => ({
                 type: "line" as const,
                 shape,
-                style: { stroke: "#fff", lineWidth: 5, opacity: 0.9 },
+                style: { stroke: color.surface, lineWidth: 5, opacity: 0.9 },
               })),
               ...lines.map((shape) => ({
                 type: "line" as const,
@@ -485,7 +493,7 @@ export function surfaceOption(view: SurfaceView): ChartOption {
                           [mx - 9, my],
                         ],
                       },
-                      style: { fill: color.accent, stroke: "#fff", lineWidth: 2 },
+                      style: { fill: color.accent, stroke: color.surface, lineWidth: 2 },
                     },
                   ]
                 : []),

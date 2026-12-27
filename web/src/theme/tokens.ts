@@ -1,27 +1,36 @@
 /** Colour tokens for code that cannot read CSS variables (ECharts options). Mirrors index.css. */
 export const color = {
-  nav: "#14212e",
-  canvas: "#f3f5f7",
+  nav: "#0a101d",
+  canvas: "#f6f8fa",
   surface: "#ffffff",
-  surfaceSunken: "#f8f9fb",
-  line: "#dce2e8",
-  lineStrong: "#7c8a98",
-  ink: "#15202b",
-  inkMuted: "#566472",
-  accent: "#2456a6",
-  accentTint: "#e8eff9",
-  basePeriod: "#7c8a98",
-  positive: "#00785a",
-  positiveTint: "#e2f3ec",
-  negative: "#b93a26",
-  negativeTint: "#fbeae6",
-  warning: "#8a5a00",
-  warningTint: "#fff3d6",
-  quarantine: "#6b4596",
-  quarantineTint: "#f1eaf8",
+  surfaceSunken: "#f0f3f7",
+  line: "#e2e8f0",
+  lineStrong: "#64748b",
+  ink: "#0f172a",
+  inkMuted: "#475569",
+  accent: "#3730a3",
+  accentHover: "#2e268a",
+  accentTint: "#eef2ff",
+  basePeriod: "#64748b",
+  positive: "#065f46",
+  positiveTint: "#ecfdf5",
+  negative: "#9f1239",
+  negativeTint: "#fff1f2",
+  warning: "#92400e",
+  warningTint: "#fef3c7",
+  quarantine: "#5b21b6",
+  quarantineTint: "#f5f3ff",
   treeCanvas: "#f8fafc",
   treeDot: "#cbd5e1",
 } as const;
+
+/** The channels of a token, for fills that are mixed or fade out. */
+export function rgb(hex: string): [number, number, number] {
+  const at = (i: number) => parseInt(hex.slice(i, i + 2), 16);
+  return [at(1), at(3), at(5)];
+}
+
+export const alpha = (hex: string, opacity: number) => `rgba(${rgb(hex).join(", ")}, ${opacity})`;
 
 /**
  * Identity of a series, in fixed order (never by rank): blue, orange, aqua, yellow, magenta, green,

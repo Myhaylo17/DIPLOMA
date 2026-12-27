@@ -1,6 +1,6 @@
 import { Layers } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
-import type { HealthResponse, MetaSchema } from "@/api/types";
+import type { MetaSchema } from "@/api/types";
 import { Select } from "@/components/Select";
 import { cn } from "@/lib/utils";
 import { NO_SCOPE, type UrlState } from "@/state/urlState";
@@ -10,7 +10,6 @@ interface SidebarProps {
   meta: MetaSchema | undefined;
   /** Every profile there is, also when the chosen one has no data. */
   profiles: MetaSchema["profiles"];
-  health: HealthResponse | undefined;
   url: UrlState;
 }
 
@@ -55,7 +54,7 @@ function NavItem({ page, enabled }: { page: PageDef; enabled: boolean }) {
   );
 }
 
-export function Sidebar({ meta, profiles, health, url }: SidebarProps) {
+export function Sidebar({ meta, profiles, url }: SidebarProps) {
   return (
     <aside
       data-print="hide"
@@ -97,12 +96,6 @@ export function Sidebar({ meta, profiles, health, url }: SidebarProps) {
           </div>
         ))}
       </nav>
-
-      {health?.data["run_id"] && (
-        <p className="px-4 py-3 font-mono text-xs break-all text-nav-muted max-xl:hidden">
-          {health.data["run_id"]}
-        </p>
-      )}
     </aside>
   );
 }

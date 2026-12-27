@@ -32,7 +32,9 @@ import {
   buildTiles,
   dimensionOrders,
   effectTone,
+  encodeFocus,
   FIGURE_HELP,
+  findFocus,
   indexTiles,
   isExact,
   isRead,
@@ -437,9 +439,11 @@ const pathLabel = (meta: MetaSchema, path: Record<string, string>) =>
 function TreemapPanel({ data, tiles }: { data: ConcentrationResponse; tiles: Tile }) {
   const { meta, url } = useApp();
   const index = useMemo(() => indexTiles(tiles), [tiles]);
-  const [focusId, setFocusId] = useState(tiles.id);
   const [selectedId, setSelectedId] = useState("");
-  const focus = index.get(focusId) ?? tiles;
+  const focus = findFocus(tiles, index, url.get("conc_zoom"));
+  const zoomTo = (tile: Tile) => {
+    url.patch({ conc_zoom: encodeFocus(tile) });
+  };
   const trail = tilePath(index, focus.id);
   const selected = index.get(selectedId) ?? null;
   const option = useMemo(() => treemapOption(focus, data, meta), [focus, data, meta]);
@@ -468,7 +472,7 @@ function TreemapPanel({ data, tiles }: { data: ConcentrationResponse; tiles: Til
           size="sm"
           disabled={trail.length < 2}
           onClick={() => {
-            setFocusId(trail.at(-2)?.id ?? tiles.id);
+            zoomTo(trail.at(-2) ?? tiles);
           }}
         >
           <ZoomOut aria-hidden className="size-4" />
@@ -488,7 +492,7 @@ function TreemapPanel({ data, tiles }: { data: ConcentrationResponse; tiles: Til
                   size="sm"
                   className="px-1.5 text-accent"
                   onClick={() => {
-                    setFocusId(t.id);
+                    zoomTo(t);
                   }}
                 >
                   {t.name}
@@ -507,7 +511,7 @@ function TreemapPanel({ data, tiles }: { data: ConcentrationResponse; tiles: Til
           const tile = id === undefined ? undefined : index.get(id);
           if (!tile) return;
           setSelectedId(tile.id);
-          if (tile.children?.length && tile.id !== focus.id) setFocusId(tile.id);
+          if (tile.children?.length && tile.id !== focus.id) zoomTo(tile);
         }}
       />
       <ul
@@ -535,7 +539,7 @@ function TreemapPanel({ data, tiles }: { data: ConcentrationResponse; tiles: Til
         <Button
           disabled={!zoomable}
           onClick={() => {
-            if (zoomable) setFocusId(zoomable.id);
+            if (zoomable) zoomTo(zoomable);
           }}
         >
           <ZoomIn aria-hidden className="size-4" />

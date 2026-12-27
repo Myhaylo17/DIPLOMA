@@ -1,7 +1,7 @@
 /** A known period predicted from what was known before it, against what happened (ADR-0022). */
 import { TriangleAlert } from "lucide-react";
-import { type ReactNode, useMemo, useState } from "react";
-import { OUTCOMES, type OutcomeId } from "@/api/contract";
+import { type ReactNode, useMemo } from "react";
+import { OUTCOMES } from "@/api/contract";
 import { useBacktestQuery } from "@/api/queries";
 import type {
   Backtest,
@@ -132,7 +132,7 @@ function Card({ title, note, children }: { title: string; note: ReactNode; child
   return (
     <section
       aria-label={title}
-      className="panel min-w-0 rounded-card border border-line bg-surface p-4"
+      className="panel min-w-0 rounded-card border border-line bg-surface shadow-card p-4"
     >
       <h2 className="text-sm text-ink-muted">{title}</h2>
       <div className="mt-1 font-display text-2xl leading-tight font-semibold">{children}</div>
@@ -222,7 +222,7 @@ function FrozenRates({ outcome, message }: { outcome: BacktestOutcome; message: 
   return (
     <p
       role="note"
-      className="max-w-prose rounded-card border border-line bg-surface px-4 py-3 text-sm"
+      className="max-w-prose rounded-card border border-line bg-surface shadow-card px-4 py-3 text-sm"
     >
       {message} It is worth{" "}
       <Num
@@ -602,10 +602,10 @@ function GroupsPanel({ result, scope }: TablePanelProps) {
 }
 
 function Results({ data, result }: { data: BacktestResponse; result: Backtest }) {
-  const { meta } = useApp();
+  const { meta, url } = useApp();
   const outcomes = outcomesOf(result);
   const scope = scopeOf(data, result);
-  const [picked, setPicked] = useState<OutcomeId | null>(null);
+  const picked = url.get("outcome");
   const selected = outcomes.find((o) => o.output === picked) ?? outcomes[0];
   if (!selected) return null;
   const label = metricLabel(meta, selected.output);
@@ -619,7 +619,9 @@ function Results({ data, result }: { data: BacktestResponse; result: Backtest })
             label="Outcome of the cards and the charts"
             value={selected.output}
             options={outcomes.map((o) => ({ value: o.output, label: metricLabel(meta, o.output) }))}
-            onChange={setPicked}
+            onChange={(outcome) => {
+              url.patch({ outcome });
+            }}
           />
         </div>
       )}
@@ -643,7 +645,7 @@ function NotEnoughHistory({ data }: { data: BacktestResponse }) {
       <section
         aria-label="Not enough history"
         role="status"
-        className="rounded-card border border-line bg-surface"
+        className="rounded-card border border-line bg-surface shadow-card"
       >
         <EmptyState title="There is not enough history to test the model on this horizon">
           {data.message ?? "The model cannot be fitted before the horizon."}

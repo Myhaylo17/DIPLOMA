@@ -17,6 +17,8 @@ import {
   contrast,
   dimensionOrders,
   effectTone,
+  encodeFocus,
+  findFocus,
   indexTiles,
   isExact,
   mix,
@@ -607,6 +609,26 @@ describe("the treemap", () => {
     await user.click(nav().getByRole("button", { name: data.metric_label }));
     expect(nav().queryByText(factor.name)).not.toBeInTheDocument();
     expect(nav().getByRole("button", { name: "Zoom out" })).toBeDisabled();
+  });
+
+  it("keeps the zoom in the link by the names of the segment, not by a position", async () => {
+    const { router } = await open();
+    click(factor.id);
+    click(klass.id);
+    const text = new URLSearchParams(router.state.location.search).get("conc_zoom") ?? "";
+    expect(text).toBe(encodeFocus(klass));
+    expect(text).toContain(JSON.stringify(klass.path));
+    const index = new Map(
+      [root, ...(root.children ?? []), ...(factor.children ?? [])].map((t) => [t.id, t]),
+    );
+    expect(findFocus(root, index, text)).toBe(klass);
+    // A segment that this answer does not have leads to the total, not to a neighbour.
+    expect(findFocus(root, index, `${factor.factor ?? ""}:{"x":"gone"}`)).toBe(root);
+    expect(findFocus(root, index, undefined)).toBe(root);
+    // Back in the browser is one step out.
+    await act(() => router.navigate(-1));
+    const nav = within(screen.getByRole("navigation", { name: "Zoom path" }));
+    expect(nav.getByText(factor.name)).toHaveAttribute("aria-current", "location");
   });
 
   it("zooms by the buttons without a pointer", async () => {

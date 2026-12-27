@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import type { OutcomeId } from "@/api/contract";
 import { type Simulation, useSurfaceQuery } from "@/api/queries";
 import type { SurfaceCell, SurfaceResponse } from "@/api/types";
@@ -11,7 +11,7 @@ import { Panel } from "@/components/Panel";
 import { EmptyState, QueryState } from "@/components/QueryState";
 import { Select } from "@/components/Select";
 import { Button } from "@/components/ui/button";
-import { byUnit, exactPercent } from "@/lib/format";
+import { byUnit, exactPercent, number } from "@/lib/format";
 import { metricLabel, useApp } from "@/state/appContext";
 import type { Levers } from "@/state/urlState";
 import {
@@ -65,7 +65,7 @@ function Legend({ scale, outcome }: { scale: string; outcome: string }) {
         Loss
       </li>
       <li className={item}>
-        <span aria-hidden className="size-3.5 rounded-xs border border-line bg-[#eceff2]" />
+        <span aria-hidden className="size-3.5 rounded-xs border border-line bg-sunken" />
         No change
       </li>
       <li>
@@ -78,7 +78,7 @@ function Legend({ scale, outcome }: { scale: string; outcome: string }) {
             y1="3"
             x2="22"
             y2="3"
-            stroke="#15202b"
+            className="stroke-ink"
             strokeWidth="2"
             strokeDasharray="6 4"
           />
@@ -106,41 +106,51 @@ function Legend({ scale, outcome }: { scale: string; outcome: string }) {
 /** The notice that belongs to the count of cells without a loss. */
 const UNCHECKED = "no_observed_range";
 
+function Chip({ label, value, swatch }: { label: string; value: string; swatch?: ReactNode }) {
+  return (
+    <div className="flex min-w-0 flex-1 basis-36 flex-col rounded border border-line bg-sunken px-3 py-2">
+      <dt className="flex items-center gap-1.5 text-xs text-ink-muted">
+        {swatch}
+        {label}
+      </dt>
+      <dd className="font-display text-lg leading-tight font-semibold tabular-nums">{value}</dd>
+    </div>
+  );
+}
+
+/** Three counts and, under them, only what the counts cannot say themselves. */
 function Summary({ surface, outcome }: { surface: SurfaceResponse; outcome: OutcomeId }) {
   const { meta } = useApp();
   const s = summarize(surface);
   const output = metricLabel(meta, surface.output);
   const groups = surface.unidentified_groups.map((g) => groupName(meta, g));
-  const sentences = [
+  const note = [
     s.safe > 0
-      ? `${s.safe} of ${s.total} cells show no loss in ${output} at the point estimate, with no price change outside what the data show. That is not a probability: close to the break-even line a loss is almost as likely as a gain.`
-      : `No cell can be counted as free of a loss in ${output}.${
-          s.unclaimed === s.total
-            ? " Every cell is hatched: its price change is outside what the data show."
-            : ` All ${s.losses} cells without hatching lose ${output}.`
-        }`,
-    ...(s.looksFine > 0
-      ? [
-          `${s.looksFine} more cells with no loss in ${output} are hatched, so they are not counted.`,
-        ]
-      : []),
+      ? `The counted cells show no loss in ${output} at the point estimate. That is not a probability: near the break-even line a loss is almost as likely as a gain.`
+      : `No cell can be counted as free of a loss in ${output}.`,
+    ...(s.looksFine > 0 ? [`${s.looksFine} more are hatched, so they are not counted.`] : []),
     ...(groups.length > 0
       ? [
           `The data do not show how demand of ${list.format(groups)} reacts to the price, so cells that change their price are not counted.`,
         ]
       : []),
-    ...(s.unclaimed > 0 && groups.length === 0
-      ? [`${s.unclaimed} hatched cells lie outside what the data show.`]
-      : []),
     // Capacity, demand and cost are never checked against history: said next to the count.
     ...surface.notices.filter((n) => n.code === UNCHECKED).map((n) => n.message),
     ...(outcome === surface.output
       ? []
-      : [
-          `The map shows the change in ${metricLabel(meta, outcome)}; the count in the text refers to ${output}.`,
-        ]),
+      : [`The map shows ${metricLabel(meta, outcome)}; the counts refer to ${output}.`]),
   ];
-  return <p className="max-w-prose text-sm">{sentences.join(" ")}</p>;
+  const count = (n: number) => number(n, { digits: 0 });
+  return (
+    <div className="space-y-2">
+      <dl data-testid="surface-chips" className="flex flex-wrap gap-1.5">
+        <Chip label="No-loss cells" value={`${count(s.safe)} of ${count(s.total)}`} />
+        <Chip label="Extrapolated" value={count(s.outside)} swatch={<Swatch hatch="diagonal" />} />
+        <Chip label="Unmeasured" value={count(s.unmeasured)} swatch={<Swatch hatch="cross" />} />
+      </dl>
+      <p className="max-w-prose text-xs text-ink-muted">{note.join(" ")}</p>
+    </div>
+  );
 }
 
 interface BodyProps {

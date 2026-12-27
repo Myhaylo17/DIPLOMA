@@ -1,5 +1,5 @@
 import { Tooltip } from "radix-ui";
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { useHealthQuery, useMetaQuery } from "@/api/queries";
 import { Badge } from "@/components/Badge";
@@ -12,6 +12,7 @@ import { defaultPeriods, useUrlState } from "@/state/urlState";
 import { CapabilityGate } from "./CapabilityGate";
 import { DataUpdated } from "./DataUpdated";
 import { FilterBar } from "./FilterBar";
+import { PageActionsSlot } from "./PageActions";
 import { isAvailable, pageAt, type PageDef } from "./pages";
 import { Sidebar } from "./Sidebar";
 
@@ -33,21 +34,35 @@ function usePageChange(page: PageDef) {
   return heading;
 }
 
-function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string, string> }) {
+function PageHeader({
+  page,
+  evidence,
+  actions,
+}: {
+  page: PageDef;
+  evidence: Record<string, string>;
+  /** Receives the element that `PageActions` of the page are drawn into. */
+  actions: (slot: HTMLElement | null) => void;
+}) {
   const heading = usePageChange(page);
   return (
     <header className="mb-5">
-      <h1
-        ref={heading}
-        tabIndex={-1}
-        className="font-display text-lg font-semibold focus:outline-none"
-      >
-        {page.label}
-      </h1>
-      <p className="text-ink-muted">
-        <span className="sr-only">What this screen shows: </span>
-        {page.shows}
-      </p>
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h1
+            ref={heading}
+            tabIndex={-1}
+            className="font-display text-lg font-semibold focus:outline-none"
+          >
+            {page.label}
+          </h1>
+          <p className="text-ink-muted">
+            <span className="sr-only">What this screen shows: </span>
+            {page.shows}
+          </p>
+        </div>
+        <div ref={actions} className="empty:hidden" />
+      </div>
       {page.zone === "audit" && (
         <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 border-y border-line py-2 font-mono text-xs">
           {Object.entries(evidence).map(([label, value]) => (
@@ -65,6 +80,7 @@ function PageHeader({ page, evidence }: { page: PageDef; evidence: Record<string
 export function AppShell() {
   const url = useUrlState();
   const { pathname } = useLocation();
+  const [slot, setSlot] = useState<HTMLElement | null>(null);
   const page = pageAt(pathname);
   const metaQuery = useMetaQuery(url.profile);
   const health = useHealthQuery(url.profile);
@@ -95,11 +111,10 @@ export function AppShell() {
 
   const evidence: Record<string, string> = {};
   if (health.data) {
-    const { data, data_label, data_version } = health.data;
+    const { data, data_label } = health.data;
     evidence["data"] = data_label;
     if (data["run_id"]) evidence["run"] = data["run_id"];
     if (data["as_of"]) evidence["as of"] = date(data["as_of"]);
-    if (data_version) evidence["version"] = data_version;
   }
 
   return (
@@ -111,12 +126,7 @@ export function AppShell() {
         Skip to content
       </a>
       <div className="bg-nav print:hidden">
-        <Sidebar
-          meta={meta}
-          profiles={(meta ?? fallback)?.profiles ?? []}
-          health={health.data}
-          url={url}
-        />
+        <Sidebar meta={meta} profiles={(meta ?? fallback)?.profiles ?? []} url={url} />
       </div>
       <div className="min-w-0 flex-1">
         {metaQuery.isError ? (
@@ -144,13 +154,18 @@ export function AppShell() {
                 <FilterBar page={page} />
                 <DataUpdated version={app.meta.data_version} />
                 <main id="main" className="mx-auto max-w-[1680px] px-6 py-5">
-                  <PageHeader page={page} evidence={evidence} />
-                  <ErrorBoundary resetKey={page.path}>
-                    {isAvailable(page, meta) ? <Outlet /> : <CapabilityGate page={page} />}
-                  </ErrorBoundary>
-                  <footer className="mt-6 flex items-center gap-2 text-xs text-ink-muted">
+                  <PageHeader page={page} evidence={evidence} actions={setSlot} />
+                  <PageActionsSlot value={slot}>
+                    <ErrorBoundary resetKey={page.path}>
+                      {isAvailable(page, meta) ? <Outlet /> : <CapabilityGate page={page} />}
+                    </ErrorBoundary>
+                  </PageActionsSlot>
+                  <footer className="mt-6 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-ink-muted">
                     <Badge>{app.meta.profile.data_label}</Badge>
-                    Click a number to see its formula, SQL and lineage.
+                    <span>Click a number to see its formula, SQL and lineage.</span>
+                    <span className="ml-auto font-mono break-all">
+                      Data version {app.meta.data_version}
+                    </span>
                   </footer>
                 </main>
               </ExplainProvider>

@@ -41,7 +41,8 @@ export function Num({ num, unit, text, direction, className, label, ...style }: 
         explain(num.explain_key);
       }}
       className={cn(
-        "rounded-xs decoration-1 underline-offset-4 hover:underline focus-visible:underline",
+        // Dotted at rest says "this opens"; the hover changes paint only, never the size.
+        "rounded-xs tabular-nums lining-nums underline decoration-line-strong/60 decoration-dotted decoration-1 underline-offset-4 hover:bg-accent-tint/60 hover:decoration-accent hover:decoration-solid focus-visible:decoration-accent focus-visible:decoration-solid",
         direction && toneClass(flat ? 0 : num.value, direction),
         className,
       )}

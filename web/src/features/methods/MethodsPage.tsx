@@ -342,7 +342,7 @@ function ExperimentCard({ experiment: e, runId }: { experiment: Experiment; runI
   const run = e.runs.find((r) => r.file === file) ?? defaultRun(e.runs, runId);
   const live = e.id === "e2";
   return (
-    <article className="flex flex-col rounded-card border border-line bg-surface p-4">
+    <article className="flex flex-col rounded-card border border-line bg-surface shadow-card p-4">
       <div className="flex items-start justify-between gap-2">
         <h3 className="font-medium">{e.title}</h3>
         <span className="flex shrink-0 gap-1">
