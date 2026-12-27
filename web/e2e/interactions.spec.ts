@@ -110,6 +110,8 @@ test("a break-even explains itself and does not rest on the estimate", async ({ 
     .first()
     .click();
   const drawer = page.getByTestId("explain-drawer");
+  // Part of the formula, one click under the verdict.
+  await drawer.getByText("Technical proof").click();
   await expect(drawer.getByText(/does not use the estimated elasticity/)).toBeVisible();
   await expect(drawer.getByText(/sampling error, not bias/)).toBeVisible();
   await expectAccessible(page);
