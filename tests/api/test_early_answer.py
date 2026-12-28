@@ -8,12 +8,14 @@ import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager, suppress
 from dataclasses import dataclass
 from pathlib import Path
 
 import duckdb
 import pytest
 import uvicorn
+from fastapi import FastAPI
 
 from _auth import as_user
 from _ingest import ingest_settings
@@ -23,6 +25,8 @@ from kpitree.api.scenarios import ScenarioStore
 from kpitree.api.visitor import ACCESS
 from kpitree.api.workspace_store import WorkspaceStore
 from kpitree.etl.worker import disk_is_full
+
+NAME = f"__Host-{ACCESS}"
 
 
 @dataclass(frozen=True)
@@ -36,24 +40,29 @@ class Line:
         """The headers of an upload of ``length`` bytes."""
         return (
             "POST /api/v1/ingest/upload HTTP/1.1\r\nHost: localhost\r\n"
-            f"Cookie: {ACCESS}={self.token}\r\n"
+            f"Cookie: {NAME}={self.token}\r\n"
             f"Content-Type: multipart/form-data; boundary=x\r\nContent-Length: {length}\r\n\r\n"
         ).encode()
 
 
-@pytest.fixture
-def site(tmp_path: Path) -> Iterator[Line]:
+@contextmanager
+def _serve(app: FastAPI) -> Iterator[Line]:
     """A real server: the test client has no connection that could be reset."""
-    app = create_app(ingest_settings(tmp_path, ingest_max_mb=1))
     server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     while not server.started:
         time.sleep(0.01)
     port = server.servers[0].sockets[0].getsockname()[1]
-    yield Line(port, as_user(app).cookies[ACCESS])
+    yield Line(port, as_user(app).cookies[NAME])
     server.should_exit = True
     thread.join()
+
+
+@pytest.fixture
+def site(tmp_path: Path) -> Iterator[Line]:
+    with _serve(create_app(ingest_settings(tmp_path, ingest_max_mb=1))) as line:
+        yield line
 
 
 def _all(line: socket.socket) -> bytes:
@@ -115,7 +124,7 @@ def test_a_body_that_was_read_keeps_the_connection(site: Line) -> None:
 
 
 def test_a_full_disk_is_named(site: Line, monkeypatch: pytest.MonkeyPatch) -> None:
-    async def full(*_: object) -> None:
+    async def full(*_: object, **__: object) -> None:
         raise OSError(errno.ENOSPC, "No space left on device")
 
     monkeypatch.setattr(ingest_service, "receive_file", full)
@@ -154,7 +163,35 @@ def test_the_first_writes_of_a_new_state_file_may_come_together(tmp_path: Path) 
                     max_workspaces=10,
                     max_total=10,
                     max_waiting=10,
+                    max_waiting_total=10,
                 )
 
             list(pool.map(write, range(8)))
             assert len(WorkspaceStore(path).workspaces()) == 6
+
+
+def test_a_body_that_never_comes_frees_its_place(tmp_path: Path) -> None:
+    cfg = ingest_settings(tmp_path, ingest_receive_idle_seconds=0.5)
+    with (
+        _serve(create_app(cfg)) as site,
+        socket.create_connection(("127.0.0.1", site.port), timeout=30) as line,
+    ):
+        line.sendall(site.head(1000) + b"--x\r\n")
+        answer = _all(line)
+    assert answer.startswith(b"HTTP/1.1 408") and b"upload_timeout" in answer
+    assert list(cfg.uploads_dir.iterdir()) == []
+
+
+def test_a_body_that_trickles_ends_too(tmp_path: Path) -> None:
+    cfg = ingest_settings(tmp_path, ingest_receive_timeout_seconds=1)
+    with (
+        _serve(create_app(cfg)) as site,
+        socket.create_connection(("127.0.0.1", site.port), timeout=0.1) as line,
+    ):
+        line.sendall(site.head(10**6) + b"--x\r\n")
+        answer, began = b"", time.monotonic()
+        while not answer and time.monotonic() - began < 20:
+            line.sendall(b"1")
+            with suppress(TimeoutError):
+                answer = line.recv(12)
+    assert answer == b"HTTP/1.1 408" and time.monotonic() - began < 10

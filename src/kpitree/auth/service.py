@@ -117,8 +117,16 @@ class AuthService:
             raise AuthError("invalid_email", "This is not an e-mail address.") from exc
         return found.normalized.lower()
 
-    def request_code(self, email: str, ip: str) -> str:
-        """Send a code; returns the address as it is stored.
+    def request_code(self, email: str, ip: str, earlier: str | None) -> tuple[str, str]:
+        """Send a code; returns the address as it is stored, and the id of the code.
+
+        The id goes back to the browser that asked, and only there the code can be tried. So
+        nobody else can use up its attempts, or replace it by asking for another one.
+
+        Args:
+            email: Where to send it.
+            ip: Who asks.
+            earlier: The id of the code this browser asked for before; it ends.
 
         Raises:
             AuthError: ``invalid_email``, ``otp_rate_limited`` or ``email_not_sent``.
@@ -126,7 +134,10 @@ class AuthService:
         cfg, now = self.cfg, self._now()
         address = self._address(email)
         code = f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
+        code_id = new_token()
         wait = self.store.add_code(
+            code_id=code_id,
+            earlier=earlier,
             email=address,
             code_hash=self._keys.digest("otp", address, code),
             ip_hash=self._keys.digest("ip", ip),
@@ -146,13 +157,13 @@ class AuthService:
             self.sender.send_code(address, code, int(CODE_LIFE.total_seconds() // 60))
         except EmailNotSentError as exc:
             log.error("a sign-in code was not sent: %s", exc)
-            self.store.drop_code(address, now)
+            self.store.drop_code(code_id, now)
             raise AuthError(
                 "email_not_sent", "The code could not be sent. Try again in a minute."
             ) from exc
-        return address
+        return address, code_id
 
-    def verify_code(self, email: str, code: str) -> User:
+    def verify_code(self, email: str, code: str, code_id: str | None) -> User:
         """The user whose code this is; creates the account at the first sign-in.
 
         Raises:
@@ -160,7 +171,7 @@ class AuthService:
         """
         address = self._address(email)
         digest = self._keys.digest("otp", address, code)
-        result = self.store.check_code(address, digest, self._now(), MAX_ATTEMPTS)
+        result = self.store.check_code(code_id or "", address, digest, self._now(), MAX_ATTEMPTS)
         if result.user is not None:
             return result.user
         if result.attempts_left is None:
@@ -227,16 +238,22 @@ class AuthService:
 
     # ---- sessions ----
 
-    def _access(self, user: User, session_id: str) -> str:
+    def _access(self, user: User, session_id: str, came_with: str | None = None) -> str:
+        """``came_with`` is the refresh token sent in the same answer: a browser that shows this
+        access token has got that one too."""
         claims = {"sub": user.id, "sid": session_id}
+        if came_with is not None:
+            claims["new"] = token_hash(came_with)
         return self._keys.sign("access", claims, self._now(), ACCESS_LIFE)
 
     def sign_in(self, user: User, old: Visit, user_agent: str | None, ip: str) -> Tokens:
         """A new session; one that this browser had before ends."""
         if old.session_id:
-            self.store.revoke(self._now(), old.session_id, None)
-        refresh = new_token()
-        session_id = self.store.add_session(
+            self.store.revoke(self._now(), old.session_id)
+        session_id = new_token()
+        refresh = f"{session_id}.{new_token()}"
+        self.store.add_session(
+            session_id=session_id,
             user_id=user.id,
             token_hash=token_hash(refresh),
             now=self._now(),
@@ -248,25 +265,28 @@ class AuthService:
 
     def visit(self, access: str | None, refresh: str | None) -> Visit:
         """Who sent these cookies. The access token is not enough: the session is looked up, so
-        signing out counts at once. An expired access token is renewed with the refresh token."""
+        signing out counts at once. An expired access token is renewed with the refresh token,
+        which names its session, so a token that was replaced long ago is still recognized."""
         now = self._now()
         claims = self._keys.read("access", access, now)
         if claims is not None:
             session_id = str(claims.get("sid"))
-            user = self.store.session_user(session_id, now)
-            if user is not None:
-                return Visit(user, session_id)
+            session = self.store.session(session_id, now)
+            if session is not None:
+                if not session.arrived and claims.get("new"):
+                    self.store.arrived(session_id, str(claims["new"]))
+                return Visit(session.user, session_id)
         elif refresh:
-            fresh = new_token()
-            found = self.store.renew(token_hash(refresh), token_hash(fresh), now, GRACE)
+            session_id = refresh.partition(".")[0]
+            fresh = f"{session_id}.{new_token()}"
+            found = self.store.renew(session_id, token_hash(refresh), token_hash(fresh), now, GRACE)
             if found is not None:
-                tokens = Tokens(
-                    self._access(found.user, found.session_id), fresh if found.rotated else None
-                )
-                return Visit(found.user, found.session_id, tokens)
+                new = fresh if found.rotated else None
+                tokens = Tokens(self._access(found.user, session_id, new), new)
+                return Visit(found.user, session_id, tokens)
         return Visit(stale=bool(access or refresh))
 
-    def sign_out(self, visit: Visit, refresh: str | None) -> None:
+    def sign_out(self, visit: Visit) -> None:
         """End the session of this browser."""
-        hashed = token_hash(refresh) if refresh else None
-        self.store.revoke(self._now(), visit.session_id, hashed)
+        if visit.session_id:
+            self.store.revoke(self._now(), visit.session_id)

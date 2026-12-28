@@ -83,3 +83,19 @@ export async function expectNoSidewaysScroll(page: Page): Promise<void> {
   );
   expect(over).toBeLessThanOrEqual(0);
 }
+
+/** Accessible, and neither the page nor the window scrolls sideways, on a laptop and a phone. */
+export async function check(page: Page): Promise<void> {
+  const size = page.viewportSize();
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    // The charts follow the new width a moment later.
+    await expect(() => expectNoSidewaysScroll(page)).toPass({ timeout: 5_000 });
+    const windows = page.locator("[role=dialog],[role=alertdialog]");
+    for (const box of await windows.all()) {
+      expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
+    }
+    await expectAccessible(page);
+  }
+  if (size) await page.setViewportSize(size);
+}

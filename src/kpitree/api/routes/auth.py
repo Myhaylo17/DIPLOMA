@@ -9,7 +9,7 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field
 
 from kpitree.api.errors import ERROR_RESPONSES, ApiError, ErrorResponse
-from kpitree.api.visitor import OAUTH, REFRESH, Auth, Cookies, VisitDep, Visitor, client_ip
+from kpitree.api.visitor import OAUTH, OTP, Auth, Cookies, VisitDep, Visitor, client_ip
 from kpitree.auth.errors import AuthError
 from kpitree.auth.service import CODE_LENGTH, CODE_LIFE
 from kpitree.auth.store import User
@@ -139,12 +139,15 @@ def auth_me(visitor: Visitor, response: Response) -> Me:
     status_code=202,
     responses=_errors(_429="Too many codes were asked for", _502="The mail service failed"),
 )
-def otp_request(body: OtpRequest, request: Request, auth: Auth) -> OtpSent:
-    """Send a six-digit code to an address."""
+def otp_request(
+    body: OtpRequest, request: Request, response: Response, auth: Auth, cookies: Cookies
+) -> OtpSent:
+    """Send a six-digit code to an address. It works only in the browser that asked for it."""
     try:
-        email = auth.request_code(body.email, client_ip(request))
+        email, asked = auth.request_code(body.email, client_ip(request), request.cookies.get(OTP))
     except AuthError as exc:
         _refuse(exc)
+    cookies.keep_otp(response, asked)
     return OtpSent(
         email=email,
         expires_in_seconds=int(CODE_LIFE.total_seconds()),
@@ -163,12 +166,12 @@ def otp_verify(
 ) -> Me:
     """Sign in with the code; the first time this creates the account."""
     try:
-        user = auth.verify_code(body.email, body.code)
+        user = auth.verify_code(body.email, body.code, request.cookies.get(OTP))
     except AuthError as exc:
-        request.state.cookies_set = False
         _refuse(exc)
     agent = request.headers.get("user-agent")
-    cookies.keep(response, auth.sign_in(user, visit, agent, client_ip(request)))
+    cookies.keep(request, response, auth.sign_in(user, visit, agent, client_ip(request)))
+    cookies.forget_otp(response)
     return Me(user=_user_out(user))
 
 
@@ -177,8 +180,8 @@ def logout(
     request: Request, response: Response, auth: Auth, visit: VisitDep, cookies: Cookies
 ) -> None:
     """End the session of this browser. For a guest nothing happens."""
-    auth.sign_out(visit, request.cookies.get(REFRESH))
-    cookies.forget(response)
+    auth.sign_out(visit)
+    cookies.forget(request, response)
 
 
 @router.get(
@@ -191,11 +194,9 @@ def oauth_start(
     provider: Provider,
     auth: Auth,
     cookies: Cookies,
-    request: Request,
     next: Annotated[str | None, Query(description="Page to return to.", max_length=4000)] = None,
 ) -> Response:
     """Send the browser to the provider."""
-    request.state.cookies_set = False  # the session stays as it is
     try:
         url, cookie = auth.start_oauth(provider, next)
     except AuthError as exc:
@@ -229,9 +230,7 @@ def oauth_callback(
         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
     )
     cookies.forget_oauth(response)
-    if user is None:
-        request.state.cookies_set = False
-    else:
+    if user is not None:
         agent = request.headers.get("user-agent")
-        cookies.keep(response, auth.sign_in(user, visit, agent, client_ip(request)))
+        cookies.keep(request, response, auth.sign_in(user, visit, agent, client_ip(request)))
     return response

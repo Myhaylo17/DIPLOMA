@@ -8628,7 +8628,7 @@
     },
     "/api/v1/auth/otp/request": {
       "post": {
-        "description": "Send a six-digit code to an address.",
+        "description": "Send a six-digit code to an address. It works only in the browser that asked for it.",
         "operationId": "auth_otp_request",
         "requestBody": {
           "content": {

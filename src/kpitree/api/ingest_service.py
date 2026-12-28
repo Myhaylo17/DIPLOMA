@@ -16,6 +16,7 @@ import os
 import re
 import secrets
 import shutil
+import threading
 import unicodedata
 from contextlib import suppress
 from dataclasses import dataclass
@@ -278,6 +279,7 @@ class IngestService:
         self._worker = WorkerProcess(self.settings)
         self._tasks: set[asyncio.Task[None]] = set()  # the loop keeps weak references only
         self._active: set[str] = set()  # jobs that this process is going to finish
+        self._counting = threading.Lock()  # two uploads at once must not both take the last place
         self._receiving: set[str] = set()  # uploads that arrive or are inspected now
 
     # ---- lifespan ----
@@ -318,30 +320,44 @@ class IngestService:
                 if now - path.stat().st_mtime > self.settings.ingest_upload_ttl_seconds:
                     remove_tree(path, self.settings.uploads_dir, attempts=1)
 
-    def _evict(self) -> bool:
-        """Remove the oldest upload that is probably abandoned; ``True`` when there is room."""
+    def _of(self, owner_id: str) -> list[Path]:
+        """The uploads of one person."""
+        found = []
+        for path in self._upload_dirs():
+            with suppress(OSError):
+                if (path / _OWNER).read_text(encoding="utf-8") == owner_id:
+                    found.append(path)
+        return found
+
+    def _evict(self, own: list[Path]) -> bool:
+        """Remove the oldest upload of a person that is probably abandoned; ``True`` when there is
+        room."""
         ages: list[tuple[float, Path]] = []
         now = datetime.now(UTC).timestamp()
-        for path in self._upload_dirs():
+        for path in own:
             with suppress(OSError):  # without a description it is still being received
                 ages.append((now - (path / _DESCRIPTION).stat().st_mtime, path))
         age, oldest = max(ages, default=(0.0, Path()))
         return age > _IN_USE_SECONDS and remove_tree(oldest, self.settings.uploads_dir, attempts=1)
 
     def _new_upload_dir(self, owner_id: str) -> Path:
-        self._expire()
-        if len(self._upload_dirs()) >= self.settings.ingest_max_uploads and not self._evict():
-            raise ApiError(
-                429,
-                "too_many_uploads",
-                "Too many files wait to be used. Load one of them, or try again later.",
-                headers=_RETRY,
-            )
-        path = self.settings.uploads_dir / f"up_{secrets.token_hex(16)}"
-        self._receiving.add(path.name)
-        path.mkdir(parents=True)
-        (path / _OWNER).write_text(owner_id, encoding="utf-8")
-        return path
+        cfg = self.settings
+        with self._counting:
+            self._expire()
+            own = self._of(owner_id)
+            full = len(own) >= cfg.ingest_max_uploads and not self._evict(own)
+            if full or len(self._upload_dirs()) >= cfg.ingest_max_uploads_total:
+                raise ApiError(
+                    429,
+                    "too_many_uploads",
+                    "Too many files wait to be used. Load one of them, or try again later.",
+                    headers=_RETRY,
+                )
+            path = cfg.uploads_dir / f"up_{secrets.token_hex(16)}"
+            self._receiving.add(path.name)
+            path.mkdir(parents=True)
+            (path / _OWNER).write_text(owner_id, encoding="utf-8")
+            return path
 
     async def upload(self, request: Request, visitor: User | None) -> UploadResponse:
         """Receive, check and describe one file.
@@ -378,7 +394,13 @@ class IngestService:
 
     async def _receive(self, request: Request, path: Path, owner_id: str) -> UploadResponse:
         received = path / "received"
-        name, size = await receive_file(request, received, self.settings.ingest_max_bytes)
+        name, size = await receive_file(
+            request,
+            received,
+            self.settings.ingest_max_bytes,
+            idle=self.settings.ingest_receive_idle_seconds,
+            total=self.settings.ingest_receive_timeout_seconds,
+        )
         extension = split_name(name)[1]
         if extension not in EXTENSIONS:
             raise ApiError(
@@ -607,6 +629,7 @@ class IngestService:
                 max_workspaces=cfg.ingest_max_workspaces,
                 max_total=cfg.ingest_max_workspaces_total,
                 max_waiting=cfg.ingest_max_waiting_jobs,
+                max_waiting_total=cfg.ingest_max_waiting_jobs_total,
             )
         except DuplicateNameError as exc:
             raise duplicate from exc

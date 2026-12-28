@@ -23,7 +23,7 @@ from kpitree.api.routes.whatif import (
     run_whatif,
     whatif_maker,
 )
-from kpitree.api.scenarios import DuplicateScenarioError, StoredScenario
+from kpitree.api.scenarios import DuplicateScenarioError, StoredScenario, TooManyScenariosError
 
 router = APIRouter(tags=["whatif"], responses=ERROR_RESPONSES)
 
@@ -101,6 +101,15 @@ def _name_taken(name: str) -> ApiError:
     )
 
 
+def _too_many(most: int) -> ApiError:
+    return ApiError(
+        409,
+        "too_many_scenarios",
+        f"This data set already has {most} saved scenarios. Delete one first.",
+        details={"max_scenarios": most},
+    )
+
+
 def _unknown_scenario(scenario_id: str) -> ApiError:
     return ApiError(
         404,
@@ -154,6 +163,9 @@ def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
     # Asked before the simulation, which is slow; the unique key decides between two at once.
     if ctx.state.scenarios.exists(ctx.catalog.profile.id, name):
         raise _name_taken(name)
+    most = ctx.state.settings.max_scenarios
+    if ctx.state.scenarios.count(ctx.catalog.profile.id) >= most:
+        raise _too_many(most)
     req = SimulateRequest(
         levers=body.levers, use_elasticity=body.use_elasticity, filters=body.filters
     )
@@ -168,9 +180,12 @@ def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
             use_elasticity=req.use_elasticity,
             filters_json=json.dumps(req.filters, sort_keys=True),
             results_json=out.model_dump_json(),
+            most=most,
         )
     except DuplicateScenarioError as exc:
         raise _name_taken(name) from exc
+    except TooManyScenariosError as exc:
+        raise _too_many(most) from exc
     return _scenario_out(ctx, stored)
 
 

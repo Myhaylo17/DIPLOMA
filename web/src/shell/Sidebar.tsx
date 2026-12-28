@@ -1,5 +1,9 @@
-import { NavLink, useLocation } from "react-router-dom";
+import { useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
+import { isOwnProfile } from "@/api/ownData";
 import type { MetaSchema } from "@/api/types";
+import { AccountPanel } from "@/features/auth/AccountPanel";
+import { useAuthReturn } from "@/features/auth/address";
 import { DatasetPanel } from "@/features/ingest/DatasetPanel";
 import { cn } from "@/lib/utils";
 import type { UrlState } from "@/state/urlState";
@@ -54,16 +58,38 @@ function NavItem({ page, enabled }: { page: PageDef; enabled: boolean }) {
 }
 
 export function Sidebar({ meta, profiles, url }: SidebarProps) {
+  const back = useAuthReturn(url);
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  /** Grows with every sign-out: the wizard and its messages start from nothing. */
+  const [visit, setVisit] = useState(0);
+  const startUpload = back.upload && visit === 0;
+
+  const signOut = async () => {
+    setVisit((n) => n + 1);
+    // At once, so that no page is left that would ask about the workspace again.
+    if (isOwnProfile(url.profile)) {
+      await navigate({ pathname }, { replace: true, flushSync: true });
+    }
+  };
+
   return (
     <aside
       data-print="hide"
-      className="sticky top-0 flex h-screen w-14 shrink-0 flex-col overflow-y-auto bg-nav text-nav-text xl:w-60"
+      className="sticky top-0 flex h-screen w-14 shrink-0 scroll-pb-16 flex-col overflow-y-auto bg-nav text-nav-text xl:w-60"
     >
       <p className="px-4 pt-5 pb-4 font-display text-base leading-tight font-semibold text-white max-xl:px-2 max-xl:text-center max-xl:text-xs">
         KPI Tree <span className="block max-xl:hidden">&amp; What-If Simulator</span>
       </p>
 
-      <DatasetPanel meta={meta} profiles={profiles} url={url} />
+      <DatasetPanel
+        key={visit}
+        meta={meta}
+        profiles={profiles}
+        url={url}
+        startUpload={startUpload}
+        failure={startUpload ? back.error : null}
+      />
 
       <nav aria-label="Pages" className="flex-1">
         {ZONES.map((zone) => (
@@ -75,6 +101,8 @@ export function Sidebar({ meta, profiles, url }: SidebarProps) {
           </div>
         ))}
       </nav>
+
+      <AccountPanel failure={back.upload ? null : back.error} onSignOut={signOut} />
     </aside>
   );
 }

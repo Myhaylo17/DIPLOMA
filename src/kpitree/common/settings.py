@@ -63,9 +63,14 @@ class Settings(BaseSettings):
     ingest_min_months: int = Field(default=2, ge=2)
     ingest_max_workspaces: int = Field(default=20, ge=1)  # of one person
     ingest_max_workspaces_total: int = Field(default=200, ge=1)
-    ingest_max_uploads: int = Field(default=5, ge=1)
+    ingest_max_uploads: int = Field(default=5, ge=1)  # of one person
+    ingest_max_uploads_total: int = Field(default=20, ge=1)
     ingest_upload_ttl_seconds: int = Field(default=3600, ge=1)
-    ingest_max_waiting_jobs: int = Field(default=5, ge=1)
+    ingest_max_waiting_jobs: int = Field(default=5, ge=1)  # of one person
+    ingest_max_waiting_jobs_total: int = Field(default=20, ge=1)
+    ingest_receive_idle_seconds: float = Field(default=60, gt=0)  # without a byte
+    ingest_receive_timeout_seconds: float = Field(default=7200, gt=0)
+    max_scenarios: int = Field(default=50, ge=1)  # of one data set
     ingest_memory_limit: str = Field(
         default="1GB", validation_alias=_hosted("ingest_memory_limit", "DUCKDB_MEMORY_LIMIT")
     )

@@ -1,6 +1,7 @@
 /** One TanStack Query hook per endpoint. Every hook passes the abort signal to `fetch`. */
 import {
   keepPreviousData,
+  MutationCache,
   type Query,
   QueryCache,
   QueryClient,
@@ -19,6 +20,7 @@ import {
   hasCode,
   isUnknownScenario,
 } from "./client";
+import { endSession, ingestJobKey, profileOf, WORKSPACES } from "./ownData";
 import type {
   BacktestQuery,
   BacktestResponse,
@@ -66,14 +68,6 @@ import type {
 
 const versionOf = (data: unknown) =>
   (data as { data_version?: string | null } | undefined)?.data_version;
-
-/** Profile a cached answer belongs to; `undefined` is the default profile. */
-function profileOf({ queryKey: [endpoint, scope] }: Query): string | undefined {
-  // An explain key names its profile itself: `kind:...:p=<profile>:...:n=<node>`.
-  if (endpoint === "explain") return /:p=([^:]+)/u.exec(String(scope))?.[1];
-  if (typeof scope === "object" && scope !== null) return (scope as { profile?: string }).profile;
-  return typeof scope === "string" ? scope : undefined;
-}
 
 /** A publication settles in one or two rounds; more in a short time means that answers disagree. */
 const MAX_ROUNDS = 3;
@@ -123,8 +117,13 @@ function followVersion(
 
 export function createQueryClient(): QueryClient {
   const rounds = new Map<string | undefined, number[]>();
+  const onError = (error: unknown) => {
+    if (hasCode(error, "sign_in_required")) endSession(client);
+  };
   const client: QueryClient = new QueryClient({
+    mutationCache: new MutationCache({ onError }),
     queryCache: new QueryCache({
+      onError,
       onSuccess: (data, query) => {
         followVersion(client, rounds, data, query as Query);
       },
@@ -360,7 +359,6 @@ export const useExplainQuery = (key: string | null) =>
 
 /** A build that was left alone shows up in the list; after this time nobody waits for it. */
 const WATCH_MS = 30 * 60_000;
-const WORKSPACES = ["workspaces"];
 
 export interface PendingWorkspace {
   workspaceId: string;
@@ -400,7 +398,6 @@ export const useRunIngest = () =>
     mutationFn: (body: IngestRunRequest) => apiPost<IngestRunResponse>("/ingest/run", body),
   });
 
-export const ingestJobKey = (id: string) => ["ingest-job", id];
 export const isFinished = (job: IngestJob | undefined): boolean =>
   job?.status === "succeeded" || job?.status === "failed";
 

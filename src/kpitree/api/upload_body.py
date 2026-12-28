@@ -7,6 +7,7 @@ streams, and the only copy goes to the directory of the upload.
 
 from __future__ import annotations
 
+import asyncio
 import unicodedata
 from collections.abc import AsyncGenerator
 from pathlib import Path
@@ -73,10 +74,25 @@ class _OneFileParser(MultiPartParser):
         super().on_part_data(data, start, end)
 
 
-async def _counted(request: Request, max_bytes: int) -> AsyncGenerator[bytes, None]:
-    """The body, stopped when it is longer than the limit (whatever Content-Length said)."""
+async def _counted(
+    request: Request, max_bytes: int, idle: float, total: float
+) -> AsyncGenerator[bytes, None]:
+    """The body, stopped when it is longer than the limit (whatever Content-Length said) or when
+    it does not come: a request that only waits would keep a place that others need."""
     size = 0
-    async for chunk in body_of(request):
+    body = body_of(request)
+    clock = asyncio.get_running_loop().time
+    end = clock() + total
+    while True:
+        try:
+            async with asyncio.timeout_at(min(clock() + idle, end)):
+                chunk = await anext(body, None)
+        except TimeoutError as exc:
+            raise ApiError(
+                408, "upload_timeout", "The file did not arrive in time. Upload it again."
+            ) from exc
+        if chunk is None:
+            return
         size += len(chunk)
         if size > max_bytes + OVERHEAD:
             raise too_large(max_bytes)
@@ -94,19 +110,24 @@ def check_length(request: Request, max_bytes: int) -> None:
         raise too_large(max_bytes)
 
 
-async def receive_file(request: Request, target: Path, max_bytes: int) -> tuple[str, int]:
+async def receive_file(
+    request: Request, target: Path, max_bytes: int, *, idle: float, total: float
+) -> tuple[str, int]:
     """Write the one file of a multipart request to ``target``; returns its name and size.
 
     The name is only for display (see :func:`shown_name`).
 
     Raises:
         ApiError: 413 ``file_too_large``, or 422 ``invalid_upload`` if the body is not a multipart
-            form with exactly one part ``file``.
+            form with exactly one part ``file``, or 408 ``upload_timeout`` if nothing came for
+            ``idle`` seconds or not everything within ``total`` seconds.
     """
     kind = request.headers.get("content-type", "")
     if kind.partition(";")[0].strip().lower() != "multipart/form-data":
         raise _invalid("Send the file as a form (multipart/form-data) with one part named 'file'.")
-    parser = _OneFileParser(request.headers, _counted(request, max_bytes), target, max_bytes)
+    parser = _OneFileParser(
+        request.headers, _counted(request, max_bytes, idle, total), target, max_bytes
+    )
     try:
         form = await parser.parse()
     except MultiPartException as exc:

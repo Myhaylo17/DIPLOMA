@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import os
 import sqlite3
+import time
 from collections.abc import Iterator
 from contextlib import closing
 from pathlib import Path
@@ -139,6 +141,23 @@ def test_a_name_says_nothing_about_the_data_of_others(world: World) -> None:
     assert again["suggested_name"] == "Ann's sales 2"
     refused = error_of(start(world.ann, again, "ANN'S SALES"), 409)
     assert refused["code"] == "duplicate_workspace_name"
+
+
+def test_uploads_of_one_person_do_not_block_another(tmp_path: Path) -> None:
+    cfg = ingest_settings(tmp_path, ingest_max_uploads=2, ingest_max_uploads_total=3)
+    app = create_app(cfg)
+    with as_user(app, "ann") as ann:
+        bob, eve = as_user(app, "bob"), as_user(app, "eve")
+        mine = [uploaded(ann, "a.csv", csv_bytes(rows()))["upload_id"] for _ in range(2)]
+        for name in mine:  # old enough to be taken for abandoned
+            description = cfg.uploads_dir / name / "upload.json"
+            os.utime(description, (time.time() - 1000,) * 2)
+        uploaded(bob, "b.csv", csv_bytes(rows()))
+        refused = upload(eve, "e.csv", csv_bytes(rows()))
+        assert error_of(refused, 429)["code"] == "too_many_uploads"
+        assert all((cfg.uploads_dir / name).is_dir() for name in mine)
+        uploaded(ann, "c.csv", csv_bytes(rows()))  # takes the place of her own oldest one
+        assert sum((cfg.uploads_dir / name).is_dir() for name in mine) == 1
 
 
 def test_the_limits_count_per_person_and_for_the_server(tmp_path: Path) -> None:

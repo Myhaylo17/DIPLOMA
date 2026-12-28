@@ -12,10 +12,12 @@ from typing import Any
 
 import httpx
 import pytest
+from fastapi import Request
 from fastapi.testclient import TestClient
 from pydantic import ValidationError
 
 from _auth import API, SITE, Site, auth_settings, me, sign_in
+from kpitree.api.visitor import client_ip
 from kpitree.auth.email import (
     ConsoleEmailSender,
     EmailNotSentError,
@@ -23,9 +25,11 @@ from kpitree.auth.email import (
     SMTPEmailSender,
     make_sender,
 )
+from kpitree.auth.settings import AuthSettings
 from kpitree.common.settings import Settings
 
 ANN = "ann@example.com"
+ACCESS, REFRESH = "__Host-kpitree_access", "__Host-kpitree_refresh"
 
 
 @pytest.fixture
@@ -80,7 +84,7 @@ def test_the_state_file_holds_hashes_only(site: Site) -> None:
     for name in ("email_otp_codes", "sessions"):
         ((ip,),) = table(site, f"SELECT ip_hash FROM {name}")
         assert re.fullmatch("[0-9a-f]{64}", ip)
-    for name in ("kpitree_access", "kpitree_refresh"):
+    for name in (ACCESS, REFRESH):
         assert client.cookies[name] not in text
 
 
@@ -97,11 +101,33 @@ def test_a_wrong_code_counts_and_the_fifth_ends_it(site: Site) -> None:
 
 
 def test_parallel_guesses_get_no_extra_attempts(site: Site) -> None:
-    code = site.code_for(site.browser(), ANN)
+    client = site.browser()
+    code = site.code_for(client, ANN)
+
+    def guess(_: int) -> httpx.Response:
+        tab = site.browser()
+        tab.cookies.update(client.cookies)
+        return verify(tab, wrong(code))
+
     with ThreadPoolExecutor(12) as pool:
-        answers = list(pool.map(lambda _: verify(site.browser(), wrong(code)), range(24)))
+        answers = list(pool.map(guess, range(24)))
     assert [a.json()["code"] for a in answers].count("invalid_code") == 4
     assert table(site, "SELECT attempts FROM email_otp_codes") == [(5,)]
+
+
+def test_a_code_belongs_to_the_browser_that_asked(site: Site) -> None:
+    """Somebody else can neither use up its attempts nor replace it, and learns nothing."""
+    client, other = site.browser(), site.browser()
+    code = site.code_for(client, ANN)
+    for _ in range(6):
+        assert verify(other, wrong(code)).json()["code"] == "code_expired"
+    assert verify(other, code).json()["code"] == "code_expired"
+    site.clock.move(seconds=60)
+    theirs = site.code_for(other, ANN)
+    for _ in range(5):
+        verify(other, wrong(theirs))
+    assert table(site, "SELECT attempts FROM email_otp_codes ORDER BY created_at") == [(0,), (5,)]
+    sign_in(client, ANN, code)
 
 
 def test_a_code_expires_and_works_once(site: Site) -> None:
@@ -128,8 +154,9 @@ def test_a_new_code_replaces_the_old_one_and_belongs_to_one_address(site: Site) 
 
 @pytest.mark.parametrize("code", ["", "12345", "1234567", "12345a", "\uff11" * 6, "123456\n"])
 def test_only_six_digits_are_a_code(site: Site, code: str) -> None:
-    site.code_for(site.browser(), ANN)
-    assert verify(site.browser(), code).json()["code"] == "validation_error"
+    client = site.browser()
+    site.code_for(client, ANN)
+    assert verify(client, code).json()["code"] == "validation_error"
     assert table(site, "SELECT attempts FROM email_otp_codes") == [(0,)]
 
 
@@ -177,6 +204,23 @@ def test_the_limits_count_the_network_address_too(api_cfg: Settings, tmp_path: P
     assert ask(client, "a5@example.com").status_code == 429
 
 
+@pytest.mark.parametrize(
+    ("first", "second", "same"),
+    [
+        ("2001:db8:1:2::1", "2001:db8:1:2:ffff::9", True),  # one connection has the whole /64
+        ("2001:db8:1:2::1", "2001:db8:1:3::1", False),
+        ("192.0.2.1", "::ffff:192.0.2.1", True),
+        ("192.0.2.1", "192.0.2.2", False),
+        ("fe80::1%eth0", "fe80::1", True),
+    ],
+)
+def test_an_ipv6_connection_counts_as_one_address(first: str, second: str, same: bool) -> None:
+    def seen(host: str) -> str:
+        return client_ip(Request({"type": "http", "client": (host, 1)}))
+
+    assert (seen(first) == seen(second)) is same
+
+
 def test_parallel_requests_send_one_code(site: Site) -> None:
     with ThreadPoolExecutor(8) as pool:
         answers = list(pool.map(lambda _: ask(site.browser()).status_code, range(8)))
@@ -202,7 +246,9 @@ def test_the_cookies_are_closed_to_scripts_and_other_sites(site: Site) -> None:
     client = site.browser()
     answer = verify(client, site.code_for(client, ANN))
     cookies = _set_cookies(answer)
-    assert set(cookies) == {"kpitree_access", "kpitree_refresh"}
+    dropped = cookies.pop("kpitree_otp").lower()
+    assert "max-age=0" in dropped and "path=/api/v1/auth/otp" in dropped
+    assert set(cookies) == {ACCESS, REFRESH}
     for text in cookies.values():
         flags = {f.strip().lower() for f in text.split(";")[1:]}
         assert {"httponly", "secure", "samesite=lax", "path=/"} <= flags
@@ -235,8 +281,8 @@ def test_an_old_access_token_is_renewed_without_a_word(site: Site) -> None:
     # The answer is an error, and still brings the new cookies.
     assert client.get(f"{API}/ingest/jobs/none").status_code == 404
     after = dict(client.cookies)
-    assert after["kpitree_access"] != before["kpitree_access"]
-    assert after["kpitree_refresh"] != before["kpitree_refresh"]
+    assert after[ACCESS] != before[ACCESS]
+    assert after[REFRESH] != before[REFRESH]
     assert me(client) is not None and dict(client.cookies) == after
 
 
@@ -258,12 +304,57 @@ def test_a_copied_refresh_token_ends_the_session(site: Site) -> None:
     owner = site.signed_in(ANN)
     copy = dict(owner.cookies)
     site.clock.move(minutes=16)
-    assert me(owner) is not None  # the owner has a new token now
+    assert me(owner) is not None and me(owner) is not None  # has a new token now, and uses it
     site.clock.move(minutes=16)
     thief = site.browser()
     thief.cookies.update(copy)
     assert me(thief) is None
     assert me(owner) is None
+
+
+def test_a_copy_that_was_renewed_twice_ends_the_session_too(site: Site) -> None:
+    owner = site.signed_in(ANN)
+    thief = site.browser()
+    thief.cookies.set(REFRESH, owner.cookies[REFRESH])
+    for _ in range(2):
+        site.clock.move(minutes=16)
+        assert me(thief) is not None
+        assert me(thief) is not None
+    assert me(owner) is None  # its token was replaced long ago: somebody has a copy
+    assert me(thief) is None
+
+
+def test_a_renewal_that_got_lost_does_not_sign_out(site: Site) -> None:
+    client = site.signed_in(ANN)
+    for _ in range(3):
+        site.clock.move(minutes=16)
+        lost = site.browser()  # the answer with the new token never reaches the client
+        lost.cookies.update(client.cookies)
+        assert me(lost) is not None
+        site.clock.move(minutes=2)
+        assert me(client) is not None
+    # Once the new token has been used, the old one is a copy again.
+    old = dict(client.cookies)
+    site.clock.move(minutes=16)
+    assert me(client) is not None and me(client) is not None
+    site.clock.move(minutes=2)
+    thief = site.browser()
+    thief.cookies.update(old)
+    assert me(thief) is None and me(client) is None
+
+
+@pytest.mark.parametrize("bad", ["code", "next"])
+def test_a_refused_request_still_brings_the_new_tokens(site: Site, bad: str) -> None:
+    client = site.signed_in(ANN)
+    site.clock.move(minutes=16)
+    old = client.cookies[REFRESH]
+    if bad == "code":
+        answer = verify(client, "abc")
+    else:
+        url = f"{API}/auth/oauth/google/start"
+        answer = client.get(url, params={"next": "/" + "x" * 4001})
+    assert answer.status_code == 422
+    assert client.cookies[REFRESH] != old
 
 
 def test_a_session_ends_after_thirty_days(site: Site) -> None:
@@ -274,7 +365,7 @@ def test_a_session_ends_after_thirty_days(site: Site) -> None:
     assert me(client) is None and not client.cookies
 
 
-@pytest.mark.parametrize("name", ["kpitree_access", "kpitree_refresh"])
+@pytest.mark.parametrize("name", [ACCESS, REFRESH])
 @pytest.mark.parametrize("value", ["x", "a.b.c", "eyJhbGciOiJub25lIn0.eyJzdWIiOiIxIn0."])
 def test_made_up_tokens_are_no_session(site: Site, name: str, value: str) -> None:
     site.signed_in(ANN)
@@ -287,7 +378,7 @@ def test_a_token_for_one_purpose_is_none_for_another(site: Site) -> None:
     client = site.browser()
     client.get(f"{API}/auth/oauth/google/start")
     thief = site.browser()
-    thief.cookies.set("kpitree_access", client.cookies["kpitree_oauth"])
+    thief.cookies.set(ACCESS, client.cookies["kpitree_oauth"])
     assert me(thief) is None
 
 
@@ -307,6 +398,9 @@ def test_signing_in_again_ends_the_session_of_this_browser(site: Site) -> None:
 @pytest.mark.parametrize(
     ("headers", "status"),
     [
+        ({"origin": "http://evil.test", "host": "evil.test"}, 403),
+        ({"origin": "http://localhost:9", "host": "localhost:8"}, 403),
+        ({"origin": "http://127.0.0.1:8000", "host": "127.0.0.1:8000"}, 202),
         ({"origin": "https://evil.test"}, 403),
         ({"origin": "null"}, 403),
         ({"origin": "https://kpi.test.evil.test"}, 403),
@@ -325,11 +419,21 @@ def test_another_site_cannot_send_requests(
         assert answer.json()["code"] == "cross_site_request" and answer.json()["trace_id"]
 
 
+def test_the_access_log_does_not_hold_the_code_of_a_provider(site: Site) -> None:
+    path = f"{API}/auth/oauth/google/callback"
+    args = ("127.0.0.1:1", "GET", f"{path}?state=a&code=secret", "1.1", 302)
+    form = '%s - "%s %s HTTP/%s" %d'
+    log = logging.getLogger("uvicorn.access")
+    record = log.makeRecord(log.name, logging.INFO, "", 0, form, args, None)
+    log.filter(record)
+    assert path in record.getMessage() and "secret" not in record.getMessage()
+
+
 def test_guests_leave_no_trace(site: Site) -> None:
     client = site.browser()
     for route in ("/auth/me", "/auth/providers", "/workspaces", "/overview", "/health"):
         assert client.get(f"{API}{route}").status_code == 200
-    client.cookies.set("kpitree_refresh", "made-up")
+    client.cookies.set(REFRESH, "made-up")
     assert me(client) is None
     assert not site.db.exists()
 
@@ -447,3 +551,12 @@ def test_half_a_configuration_stops_the_start(changes: dict[str, Any]) -> None:
 def test_secrets_do_not_show_in_a_log() -> None:
     text = repr(auth_settings(smtp_password="hidden-1", resend_api_key="hidden-2"))
     assert "hidden" not in text and "google-secret" not in text and "s" * 40 not in text
+
+
+def test_a_mistake_in_the_settings_does_not_print_secrets(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AUTH_SECRET", "too-short")
+    monkeypatch.setenv("RESEND_API_KEY", "re_live_1234")
+    with pytest.raises(ValidationError) as refused:
+        AuthSettings(_env_file=None)  # type: ignore[call-arg]
+    assert "AUTH_SECRET needs" in str(refused.value)
+    assert "too-short" not in str(refused.value) and "re_live" not in str(refused.value)

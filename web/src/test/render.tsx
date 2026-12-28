@@ -8,12 +8,13 @@ import { appRoutes } from "@/routes";
 /** Mounts the whole application at a URL, on the recorded API. */
 export function renderApp(url = "/") {
   const router = createMemoryRouter(appRoutes, { initialEntries: [url] });
+  const client = createQueryClient();
   const view = render(
-    <QueryClientProvider client={createQueryClient()}>
+    <QueryClientProvider client={client}>
       <RouterProvider router={router} />
     </QueryClientProvider>,
   );
-  return { ...view, router };
+  return { ...view, router, client };
 }
 
 /** Picks an option of one of our drop-downs, found by the start of its name. */

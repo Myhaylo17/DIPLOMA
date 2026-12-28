@@ -1,4 +1,5 @@
 import type {
+  AuthProviders,
   BacktestResponse,
   BenchmarksResponse,
   BlastResponse,
@@ -114,6 +115,14 @@ export const ingestLimits: IngestLimits = {
   ],
 };
 
+/** A server without a provider and without a mail service, as it is started on a laptop. */
+export const authProviders: AuthProviders = {
+  providers: [{ id: "email_otp", label: "Email", kind: "otp" }],
+  email_delivery: "console",
+  resend_after_seconds: 60,
+  code_length: 6,
+};
+
 export interface Call {
   url: URL;
   init: RequestInit | undefined;
@@ -124,6 +133,8 @@ type Handler = (call: Call) => unknown;
 const DEFAULTS: Record<string, Handler> = {
   "/meta/schema": () => fixtures.meta,
   "/health": () => fixtures.health,
+  "/auth/me": () => ({ user: null }),
+  "/auth/providers": () => authProviders,
   "/workspaces": () => workspaces,
   "/ingest/limits": () => ingestLimits,
   "/overview": () => fixtures.overview,

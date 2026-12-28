@@ -57,17 +57,21 @@ CREATE TABLE IF NOT EXISTS sessions (
   refresh_token_hash  TEXT NOT NULL UNIQUE,
   previous_token_hash TEXT,
   rotated_at          TEXT,
+  arrived             INTEGER NOT NULL DEFAULT 1,
   created_at          TEXT NOT NULL,
   expires_at          TEXT NOT NULL,
   revoked_at          TEXT,
   user_agent          TEXT,
   ip_hash             TEXT
-);
-CREATE INDEX IF NOT EXISTS sessions_previous ON sessions (previous_token_hash)
+)
 """
 KEEP_CODES = timedelta(days=1)  # longer than the hour that the limits look back
 KEEP_SESSIONS = timedelta(days=7)  # after their end
-_END_CODES = "UPDATE email_otp_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL"
+_END_CODE = "UPDATE email_otp_codes SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL"
+_LIVE = (
+    "FROM sessions s JOIN users u ON u.id = s.user_id "
+    "WHERE s.id = ? AND s.revoked_at IS NULL AND s.expires_at > ?"
+)
 _USER = "u.id, u.email, u.email_verified, u.display_name, u.avatar_url"
 
 
@@ -102,9 +106,16 @@ class Checked:
 class Renewed:
     """A session found by its refresh token; ``rotated`` says that the new token was stored."""
 
-    session_id: str
     user: User
     rotated: bool
+
+
+@dataclass(frozen=True)
+class Session:
+    """A session that is neither revoked nor over; ``arrived``: its last token was received."""
+
+    user: User
+    arrived: bool
 
 
 def _at(moment: datetime) -> str:
@@ -138,6 +149,8 @@ class AuthStore:
     def add_code(
         self,
         *,
+        code_id: str,
+        earlier: str | None,
         email: str,
         code_hash: str,
         ip_hash: str,
@@ -146,7 +159,7 @@ class AuthStore:
         by_email: OtpLimits,
         by_ip: OtpLimits,
     ) -> timedelta | None:
-        """Store a new code, which replaces the earlier ones of this address.
+        """Store a new code; the one with the id ``earlier`` ends.
 
         Returns:
             ``None``, or how long to wait when a limit is reached; then nothing is stored.
@@ -169,40 +182,44 @@ class AuthStore:
                         (value, _at(now - hour)),
                     ).fetchall()
                 ]
-                if times:
+                if times and limits.pause:  # another request may have been first by a moment
                     waits.append(times[0] + limits.pause - now)
                 if len(times) >= limits.per_hour:
                     waits.append(times[limits.per_hour - 1] + hour - now)
             if max(waits) > timedelta(0):
                 return max(waits)
-            con.execute(_END_CODES, (_at(now), email))
+            con.execute(_END_CODE, (_at(now), earlier))
             con.execute(
                 "INSERT INTO email_otp_codes (id, email, code_hash, ip_hash, expires_at, "
                 "created_at) VALUES (?, ?, ?, ?, ?, ?)",
-                (uuid.uuid4().hex, email, code_hash, ip_hash, _at(now + life), _at(now)),
+                (code_id, email, code_hash, ip_hash, _at(now + life), _at(now)),
             )
         return None
 
-    def drop_code(self, email: str, now: datetime) -> None:
+    def drop_code(self, code_id: str, now: datetime) -> None:
         """The code did not reach its owner: it cannot be used; it still counts for the limits."""
         with write_transaction(self.path, DDL) as con:
-            con.execute(_END_CODES, (_at(now), email))
+            con.execute(_END_CODE, (_at(now), code_id))
 
-    def check_code(self, email: str, code_hash: str, now: datetime, max_attempts: int) -> Checked:
+    def check_code(
+        self, code_id: str, email: str, code_hash: str, now: datetime, max_attempts: int
+    ) -> Checked:
         """Count the attempt, then compare. The right code is used up and signs its owner in.
 
         Counting and comparing are one transaction, so parallel guesses cannot get more attempts.
         """
+        valid = (
+            "SELECT code_hash, attempts FROM email_otp_codes WHERE id = ? AND email = ? "
+            "AND consumed_at IS NULL AND expires_at > ? AND attempts < ?"
+        )
+        asked = (code_id, email, _at(now), max_attempts)
+        if self._one(valid, asked) is None:  # a made-up request never waits for the write lock
+            return Checked()
         with write_transaction(self.path, DDL) as con:
-            row = con.execute(
-                "SELECT id, code_hash, attempts FROM email_otp_codes WHERE email = ? "
-                "AND consumed_at IS NULL AND expires_at > ? AND attempts < ? "
-                "ORDER BY created_at DESC LIMIT 1",
-                (email, _at(now), max_attempts),
-            ).fetchone()
+            row = con.execute(valid, asked).fetchone()
             if row is None:
                 return Checked()
-            code_id, stored, attempts = str(row[0]), str(row[1]), int(row[2]) + 1
+            stored, attempts = str(row[0]), int(row[1]) + 1
             right = compare_digest(stored, code_hash)
             done = _at(now) if right or attempts >= max_attempts else None
             con.execute(
@@ -248,15 +265,15 @@ class AuthStore:
     def add_session(
         self,
         *,
+        session_id: str,
         user_id: str,
         token_hash: str,
         now: datetime,
         life: timedelta,
         user_agent: str | None,
         ip_hash: str,
-    ) -> str:
-        """A new session; returns its id."""
-        session_id = uuid.uuid4().hex
+    ) -> None:
+        """A new session."""
         with write_transaction(self.path, DDL) as con:
             con.execute("DELETE FROM sessions WHERE expires_at < ?", (_at(now - KEEP_SESSIONS),))
             con.execute(
@@ -264,64 +281,64 @@ class AuthStore:
                 "user_agent, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (session_id, user_id, token_hash, _at(now), _at(now + life), user_agent, ip_hash),
             )
-        return session_id
 
-    def session_user(self, session_id: str, now: datetime) -> User | None:
-        """The user of a session that is neither revoked nor over."""
-        row = self._one(
-            f"SELECT {_USER} FROM sessions s JOIN users u ON u.id = s.user_id "
-            "WHERE s.id = ? AND s.revoked_at IS NULL AND s.expires_at > ?",
-            (session_id, _at(now)),
-        )
-        return None if row is None else _user(row)
+    def session(self, session_id: str, now: datetime) -> Session | None:
+        """A session that is neither revoked nor over."""
+        row = self._one(f"SELECT {_USER}, s.arrived {_LIVE}", (session_id, _at(now)))
+        return None if row is None else Session(_user(row[:5]), bool(row[5]))
+
+    def arrived(self, session_id: str, token_hash: str) -> None:
+        """The browser has the refresh token of the last renewal."""
+        with write_transaction(self.path, DDL) as con:
+            con.execute(
+                "UPDATE sessions SET arrived = 1 WHERE id = ? AND refresh_token_hash = ?",
+                (session_id, token_hash),
+            )
 
     def renew(
-        self, token_hash: str, new_hash: str, now: datetime, grace: timedelta
+        self, session_id: str, token_hash: str, new_hash: str, now: datetime, grace: timedelta
     ) -> Renewed | None:
         """Replace the refresh token of a session.
 
         Requests that were sent together all carry the old token. Within ``grace`` it still names
-        the session, but does not replace the token again. After that somebody holds a copy, and
-        the session ends for everybody.
+        the session, but does not replace the token again. Later it may do that only if the new
+        token never arrived, for example because the page was closed. Any other token means that
+        somebody holds a copy, and the session ends for everybody.
         """
-        known = "SELECT 1 FROM sessions WHERE refresh_token_hash = ? OR previous_token_hash = ?"
-        if self._one(known, (token_hash, token_hash)) is None:
+        if self.session(session_id, now) is None:
             return None
         with write_transaction(self.path, DDL) as con:
             row = con.execute(
-                f"SELECT {_USER}, s.id, s.refresh_token_hash = ?, s.rotated_at FROM sessions s "
-                "JOIN users u ON u.id = s.user_id WHERE (s.refresh_token_hash = ? "
-                "OR s.previous_token_hash = ?) AND s.revoked_at IS NULL AND s.expires_at > ?",
-                (token_hash, token_hash, token_hash, _at(now)),
+                f"SELECT {_USER}, s.refresh_token_hash, s.previous_token_hash, s.rotated_at, "
+                f"s.arrived {_LIVE}",
+                (session_id, _at(now)),
             ).fetchone()
             if row is None:
                 return None
-            user, session_id, current, rotated_at = _user(row[:5]), str(row[5]), row[6], row[7]
-            if current:
+            user, (current, previous, rotated_at, arrived) = _user(row[:5]), row[5:]
+            if token_hash == previous:
+                if now - datetime.fromisoformat(rotated_at) <= grace:
+                    return Renewed(user, rotated=False)
+                again = not arrived
+            else:
+                again = token_hash == current
+            if again:
                 con.execute(
                     "UPDATE sessions SET refresh_token_hash = ?, previous_token_hash = ?, "
-                    "rotated_at = ? WHERE id = ?",
+                    "rotated_at = ?, arrived = 0 WHERE id = ?",
                     (new_hash, token_hash, _at(now), session_id),
                 )
-                return Renewed(session_id, user, rotated=True)
-            if now - datetime.fromisoformat(rotated_at) <= grace:
-                return Renewed(session_id, user, rotated=False)
+                return Renewed(user, rotated=True)
             con.execute("UPDATE sessions SET revoked_at = ? WHERE id = ?", (_at(now), session_id))
         return None
 
-    def revoke(self, now: datetime, session_id: str | None, token_hash: str | None) -> None:
-        """End the session named by its id or by its refresh token."""
-        known = (
-            "SELECT id FROM sessions WHERE id = ? OR refresh_token_hash = ? "
-            "OR previous_token_hash = ?"
-        )
-        row = self._one(known, (session_id, token_hash, token_hash))
-        if row is not None:
-            with write_transaction(self.path, DDL) as con:
-                con.execute(
-                    "UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
-                    (_at(now), row[0]),
-                )
+    def revoke(self, now: datetime, session_id: str) -> None:
+        """End a session."""
+        with write_transaction(self.path, DDL) as con:
+            con.execute(
+                "UPDATE sessions SET revoked_at = ? WHERE id = ? AND revoked_at IS NULL",
+                (_at(now), session_id),
+            )
 
 
 def _by_email(con: sqlite3.Connection, email: str, now: datetime) -> User | None:

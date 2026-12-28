@@ -1,7 +1,8 @@
 /** Where the upload wizard stands. It outlives the window: closing it loses nothing typed. */
 import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
-import { ingestJobKey, isFinished } from "@/api/queries";
+import { ingestJobKey } from "@/api/ownData";
+import { isFinished } from "@/api/queries";
 import type { IngestJob, IngestUpload } from "@/api/types";
 import { type Draft, draftOf } from "./mapping";
 

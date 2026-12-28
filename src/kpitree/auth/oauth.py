@@ -21,6 +21,7 @@ log = logging.getLogger("kpitree.auth")
 ProviderId = Literal["google", "facebook"]
 _KEYS_LIVE = 3600.0  # the keys of Google are asked for again after an hour
 _KEYS_PAUSE = 60.0  # and at most this often for a key that is not among them
+_KEYS_KEPT = 86400.0  # while Google does not answer they are used for a day
 
 
 class ProviderError(Exception):
@@ -102,7 +103,7 @@ class Google:
         self._http = http
         self._lock = threading.Lock()
         self._keys: jwt.PyJWKSet | None = None
-        self._read_at = 0.0
+        self._read_at = self._asked_at = 0.0
 
     def start_url(self, *, state: str, verifier: str, nonce: str, redirect_uri: str) -> str:
         """See :class:`OAuthProvider`."""
@@ -119,19 +120,27 @@ class Google:
         }
         return f"{self.AUTHORIZE}?{urlencode(query)}"
 
+    def _known(self, kid: str) -> jwt.PyJWK | None:
+        return next((k for k in self._keys.keys if k.key_id == kid), None) if self._keys else None
+
     def _key(self, kid: str) -> jwt.PyJWK:
         with self._lock:
-            age = time.monotonic() - self._read_at
-            for attempt in (0, 1):
-                if self._keys is not None and (attempt or age < _KEYS_LIVE):
-                    for key in self._keys.keys:
-                        if key.key_id == kid:
-                            return key
-                    if attempt or age < _KEYS_PAUSE:
-                        break
-                self._keys = jwt.PyJWKSet.from_dict(_answer(self._http.get(self.KEYS)))
-                self._read_at = time.monotonic()
-        raise ProviderError("the ID token names an unknown key")
+            now = time.monotonic()
+            key = self._known(kid)
+            old = now - self._read_at >= _KEYS_LIVE
+            if self._keys is None or ((key is None or old) and now - self._asked_at > _KEYS_PAUSE):
+                self._asked_at = now
+                try:
+                    self._keys = jwt.PyJWKSet.from_dict(_answer(self._http.get(self.KEYS)))
+                    self._read_at = now
+                    key = self._known(kid)
+                except (httpx.HTTPError, jwt.PyJWTError, ProviderError):
+                    if key is None:
+                        raise
+                    log.warning("the keys of Google cannot be read, the ones we have are used")
+            if key is None or now - self._read_at > _KEYS_KEPT:
+                raise ProviderError("the ID token names an unknown key")
+        return key
 
     def identity(self, *, code: str, verifier: str, nonce: str, redirect_uri: str) -> Identity:
         """See :class:`OAuthProvider`."""

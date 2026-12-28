@@ -21,7 +21,11 @@ class AuthSettings(BaseSettings):
     """Who may sign in and how. The variables have no prefix."""
 
     model_config = SettingsConfigDict(
-        env_file=".env", extra="ignore", frozen=True, env_ignore_empty=True
+        env_file=".env",
+        extra="ignore",
+        frozen=True,
+        env_ignore_empty=True,
+        hide_input_in_errors=True,  # a mistake in one value must not print the secrets
     )
 
     # Where people open the application; the providers send them back there.

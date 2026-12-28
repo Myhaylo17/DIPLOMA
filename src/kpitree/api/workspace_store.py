@@ -210,6 +210,7 @@ class WorkspaceStore:
         max_workspaces: int,
         max_total: int,
         max_waiting: int,
+        max_waiting_total: int,
     ) -> None:
         """Add a workspace that is being built and its queued job.
 
@@ -235,7 +236,8 @@ class WorkspaceStore:
             if int(con.execute(live).fetchone()[0]) > max_total:
                 raise TooManyWorkspacesError(server=True)
             waiting = "SELECT count(*) FROM ingest_jobs WHERE status = 'queued'"
-            if int(con.execute(waiting).fetchone()[0]) >= max_waiting:
+            own = int(con.execute(waiting + " AND owner_id = ?", (owner_id,)).fetchone()[0])
+            if own >= max_waiting or con.execute(waiting).fetchone()[0] >= max_waiting_total:
                 raise TooManyJobsError
             con.execute(
                 "INSERT INTO ingest_jobs (job_id, workspace_id, workspace_name, status, "

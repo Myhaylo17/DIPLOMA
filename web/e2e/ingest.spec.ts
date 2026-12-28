@@ -1,12 +1,14 @@
 /**
  * A file goes through the UI, the real API and the real pipeline, and every page shows it. The API
- * is shared with the other specs: each test has a workspace name of its own and removes it.
+ * is shared with the other specs: each test has an account and a workspace name of its own and
+ * removes the workspace.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, expectNoSidewaysScroll, open, watchConsole } from "./helpers";
+import { newAddress, signInByApi } from "./auth";
+import { check, expectAccessible, open, watchConsole } from "./helpers";
 
 const SCREENS = process.env["SCREENS"] === "1";
 const SCREENS_DIR = path.resolve(import.meta.dirname, "../../docs/screens");
@@ -26,11 +28,13 @@ interface Meta {
 test.describe.configure({ timeout: 2 * BUILD_MS });
 
 let name = "";
-test.beforeEach(() => {
+test.beforeEach(async ({ page }) => {
   const info = test.info();
   name = `E2E ${Date.now()}-${info.workerIndex}-${info.repeatEachIndex}`;
+  await signInByApi(page.request, newAddress(SCREENS ? "analyst" : "e2e"));
 });
-test.afterEach(async ({ request }) => {
+// With the cookies of the page: nobody else sees the workspace, so nobody else can delete it.
+test.afterEach(async ({ page: { request } }) => {
   const answer = await request.get("/api/v1/workspaces");
   if (!answer.ok()) return;
   const { workspaces } = (await answer.json()) as Listed;
@@ -80,22 +84,6 @@ async function start(page: Page): Promise<void> {
   await open(page, "/");
   await page.getByRole("button", { name: "Upload dataset" }).click();
   await expect(page.getByRole("heading", { name: "Choose a file" })).toBeFocused();
-}
-
-/** Accessible, and neither the page nor the window scrolls sideways, on a laptop and a phone. */
-async function check(page: Page): Promise<void> {
-  const size = page.viewportSize();
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    // The charts follow the new width a moment later.
-    await expect(() => expectNoSidewaysScroll(page)).toPass({ timeout: 5_000 });
-    const windows = page.locator("[role=dialog],[role=alertdialog]");
-    for (const box of await windows.all()) {
-      expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-    }
-    await expectAccessible(page);
-  }
-  if (size) await page.setViewportSize(size);
 }
 
 async function screenshot(page: Page, file: string, whole = false): Promise<void> {

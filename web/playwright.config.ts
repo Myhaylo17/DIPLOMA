@@ -9,8 +9,7 @@ const external = process.env["E2E_BASE_URL"];
 const baseURL = external ?? "http://localhost:5173";
 /** The console sender puts every sign-in code here; `e2e/auth.ts` reads them. */
 const outbox =
-  process.env["E2E_OUTBOX"] ??
-  path.resolve(import.meta.dirname, "../.claude-tmp/e2e-outbox.jsonl");
+  process.env["E2E_OUTBOX"] ?? path.resolve(import.meta.dirname, "../.claude-tmp/e2e-outbox.jsonl");
 process.env["E2E_OUTBOX"] = outbox;
 
 export default defineConfig({

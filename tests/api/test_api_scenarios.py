@@ -132,6 +132,17 @@ def test_a_name_of_80_characters_is_accepted(client: TestClient) -> None:
     assert r.status_code == 200 and r.json()["name"] == "я" * 80
 
 
+def test_a_data_set_has_room_for_so_many_scenarios(api_cfg: Settings, tmp_path: Path) -> None:
+    changes = {"app_state_db": tmp_path / "state.sqlite", "max_scenarios": 2}
+    with TestClient(create_app(api_cfg.model_copy(update=changes))) as client:
+        first = _save(client, "A")
+        _save(client, "B")
+        full = client.post(URL, json={"name": "C", "levers": {}})
+        _check_error(full, 409, "too_many_scenarios")
+        assert client.delete(f"{URL}/{first['id']}").status_code == 204
+        _save(client, "C")
+
+
 def test_a_scenario_of_another_profile_is_unknown(
     two_profiles: tuple[Settings, FlatResult], tmp_path: Path
 ) -> None:

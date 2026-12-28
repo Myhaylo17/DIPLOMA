@@ -172,7 +172,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Uploads are for one machine.** Each belongs to the account that sent it, but whoever runs the server can read its files. On a host without a persistent disk they are gone after a restart, and so are the accounts. Only one instance may use a data directory.
 
-**1 GB is the limit of DuckDB, not of the process.** The child process that loads a file needed up to 1249 MiB, and with the API up to 1505 MiB (15 million rows, Windows, ADR-0027). A smaller host needs a lower `DUCKDB_MEMORY_LIMIT` and lower limits for a file; these combinations were not measured.
+**1 GB is the limit of DuckDB, not of the process.** The child process that loads a file needed up to 1249 MiB, and with the API up to 1505 MiB (15 million rows, Windows, ADR-0027). On the Linux machines of the CI it was up to 1368 and 1757 MiB, with 5 million rows. A smaller host needs a lower `DUCKDB_MEMORY_LIMIT` and lower limits for a file; these combinations were not measured.
 
 **One file at a time.** While a file is being loaded, the check of another upload waits; a job may take up to 600 seconds. With 5 unused uploads the next one is refused, unless the oldest has lain for more than two minutes; it is removed then, and whoever still wanted it has to upload the file again.
 
@@ -192,12 +192,14 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Google, Facebook and real mail were not tried.** Tests replace the providers, the mail server and Resend with stand-ins that follow their documentation. A real sign-in needs credentials of the host.
 
-**Saved scenarios on a built-in data set are shared.** Whoever opens the application sees them and can delete them, with or without an account. Scenarios on an own workspace are as private as the workspace.
+**Saved scenarios on a built-in data set are shared.** Whoever opens the application sees them and can delete them, with or without an account. A data set holds 50 of them; then one has to be deleted first. Scenarios on an own workspace are as private as the workspace.
 
 **Facebook always gets an account of its own.** Facebook does not document that an address is verified, so it is not joined with the account of the same address. The two do not share data sets.
 
-**Somebody can use up the codes of an address.** Five codes an hour are sent to one address, whoever asks for them. Its owner may have to wait, or sign in with a provider. Behind a proxy that `FORWARDED_ALLOW_IPS` does not name, all visitors together have five codes an hour.
+**Somebody can use up the codes of an address.** Five codes an hour are sent to one address, whoever asks for them. Its owner may have to wait, or sign in with a provider. Whoever asks can also try five numbers per code, 600 a day, which finds the right one with a chance of about 0.06 % a day. Behind a proxy that `FORWARDED_ALLOW_IPS` does not name, all visitors together have five codes an hour.
 
 **Workspaces from before the accounts are not shown.** They have no owner. Their files stay in `data/workspaces/` until somebody deletes them there.
+
+**Safari needs `AUTH_COOKIE_SECURE=false` on `http://localhost`.** It does not keep secure cookies there; Chrome and Firefox do. This was not tried.
 
 **There is no page for the account.** An account cannot be deleted or joined with another one in the application, and signing out ends the session of this browser only.

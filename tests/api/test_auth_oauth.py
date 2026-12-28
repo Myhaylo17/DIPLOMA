@@ -14,7 +14,7 @@ import httpx
 import pytest
 
 from _auth import API, OTHER_KEY, SITE, Site, auth_settings, me
-from kpitree.auth.oauth import challenge
+from kpitree.auth.oauth import Google, ProviderError, challenge
 from kpitree.auth.service import safe_next, with_error
 from kpitree.common.settings import Settings
 
@@ -262,3 +262,24 @@ def test_the_return_path_stays_in_the_application(site: Site, path: str) -> None
 
 def test_the_error_joins_the_query() -> None:
     assert with_error("/a?b=1&auth_error=old&c=", "x") == "/a?b=1&c=&auth_error=x"
+
+
+def test_the_keys_of_google_are_kept_while_it_does_not_answer(
+    site: Site, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    now = [1000.0]
+    monkeypatch.setattr("kpitree.auth.oauth.time.monotonic", lambda: now[0])
+    google = site.auth.providers["google"]
+    assert isinstance(google, Google)
+    assert google._key("k1")
+    site.providers.status = 503
+    now[0] += 7200
+    assert google._key("k1")
+    asked = len(site.providers.seen)
+    assert google._key("k1") and len(site.providers.seen) == asked  # not at every sign-in
+    now[0] += 86400
+    with pytest.raises(ProviderError):
+        google._key("k1")
+    site.providers.status = 200
+    now[0] += 61
+    assert google._key("k1")

@@ -135,6 +135,10 @@ export const isUnknownScenario = (error: unknown): boolean =>
 /** A small valid file to try the upload with; a plain link, so the browser saves it. */
 export const SAMPLE_URL = buildUrl("/ingest/sample");
 
+/** Leads to a provider and from there back to `next`; the browser goes there itself. */
+export const oauthStartUrl = (provider: string, next: string): string =>
+  buildUrl(`/auth/oauth/${encodeURIComponent(provider)}/start`, { next });
+
 /** Path of the explanation of a number; the key contains `:`, `@` and `%`, so it is encoded. */
 export function explainPath(key: string): string {
   return `/lineage/explain/${encodeURIComponent(key)}`;

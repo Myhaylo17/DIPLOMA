@@ -139,7 +139,7 @@ export interface paths {
         put?: never;
         /**
          * Otp Request
-         * @description Send a six-digit code to an address.
+         * @description Send a six-digit code to an address. It works only in the browser that asked for it.
          */
         post: operations["auth_otp_request"];
         delete?: never;

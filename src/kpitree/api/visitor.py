@@ -6,8 +6,10 @@ also on an error. A request without our cookies costs nothing and touches no dat
 
 from __future__ import annotations
 
+import logging
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from ipaddress import IPv6Address, IPv6Network, ip_address
 from typing import Annotated, Final
 from urllib.parse import urlsplit
 
@@ -15,16 +17,19 @@ from fastapi import Depends, FastAPI, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from kpitree.api.errors import ApiError, error_response
-from kpitree.auth.service import OAUTH_LIFE, SESSION_LIFE, AuthService, Tokens, Visit
+from kpitree.auth.service import CODE_LIFE, OAUTH_LIFE, SESSION_LIFE, AuthService, Tokens, Visit
 from kpitree.auth.store import User
 
 ACCESS: Final = "kpitree_access"
 REFRESH: Final = "kpitree_refresh"
+OTP: Final = "kpitree_otp"
+OTP_PATH: Final = "/api/v1/auth/otp"
 OAUTH: Final = "kpitree_oauth"
 OAUTH_PATH: Final = "/api/v1/auth/oauth"
 UPLOAD_PATH: Final = "/api/v1/ingest/upload"
 MAX_BODY: Final = 1024 * 1024
 _SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
+_LOCAL = frozenset({"localhost", "127.0.0.1", "::1"})
 
 
 @dataclass(frozen=True)
@@ -32,6 +37,11 @@ class CookieJar:
     """Sets the cookies: never readable by scripts, not sent with requests of other sites."""
 
     secure: bool
+
+    def name(self, plain: str) -> str:
+        """The name of a session cookie. With the prefix a browser takes it from this host only,
+        not from a neighbour under the same domain."""
+        return f"__Host-{plain}" if self.secure else plain
 
     def _set(self, response: Response, name: str, value: str, seconds: float, path: str) -> None:
         response.set_cookie(
@@ -47,18 +57,28 @@ class CookieJar:
     def _drop(self, response: Response, name: str, path: str) -> None:
         response.delete_cookie(name, path=path, secure=self.secure, httponly=True, samesite="lax")
 
-    def keep(self, response: Response, tokens: Tokens) -> None:
+    def keep(self, request: Request, response: Response, tokens: Tokens) -> None:
         """Store new tokens. Both live as long as the session: the server sees by itself that an
         access token is over, and renews it."""
         life = SESSION_LIFE.total_seconds()
-        self._set(response, ACCESS, tokens.access, life, "/")
+        self._set(response, self.name(ACCESS), tokens.access, life, "/")
         if tokens.refresh is not None:
-            self._set(response, REFRESH, tokens.refresh, life, "/")
+            self._set(response, self.name(REFRESH), tokens.refresh, life, "/")
+        request.state.cookies_set = True
 
-    def forget(self, response: Response) -> None:
+    def forget(self, request: Request, response: Response) -> None:
         """Remove both tokens."""
-        self._drop(response, ACCESS, "/")
-        self._drop(response, REFRESH, "/")
+        self._drop(response, self.name(ACCESS), "/")
+        self._drop(response, self.name(REFRESH), "/")
+        request.state.cookies_set = True
+
+    def keep_otp(self, response: Response, value: str) -> None:
+        """Store which code this browser has asked for."""
+        self._set(response, OTP, value, CODE_LIFE.total_seconds(), OTP_PATH)
+
+    def forget_otp(self, response: Response) -> None:
+        """The code is used."""
+        self._drop(response, OTP, OTP_PATH)
 
     def keep_oauth(self, response: Response, value: str) -> None:
         """Store what the callback of a provider will be compared with."""
@@ -74,7 +94,12 @@ def _foreign(request: Request, allowed: frozenset[str]) -> bool:
     origin = request.headers.get("origin")
     if origin is None:
         return request.headers.get("sec-fetch-site") == "cross-site"
-    return origin.lower() not in allowed and urlsplit(origin).netloc != request.headers.get("host")
+    if origin.lower() in allowed:
+        return False
+    # On this machine also under another name or port. A host name alone proves nothing: a site can
+    # let its own name point here.
+    parts = urlsplit(origin)
+    return parts.hostname not in _LOCAL or parts.netloc != request.headers.get("host")
 
 
 def _too_much(request: Request) -> ApiError | None:
@@ -99,6 +124,7 @@ def install_visitors(app: FastAPI, service: AuthService, origins: list[str]) -> 
     jar = CookieJar(service.cfg.auth_cookie_secure)
     app.state.auth = service
     app.state.cookies = jar
+    logging.getLogger("uvicorn.access").addFilter(_hide_answers)
 
     @app.middleware("http")
     async def visitor(
@@ -112,7 +138,8 @@ def install_visitors(app: FastAPI, service: AuthService, origins: list[str]) -> 
             return error_response(request, refused)
         if (problem := _too_much(request)) is not None:
             return error_response(request, problem)
-        access, refresh = request.cookies.get(ACCESS), request.cookies.get(REFRESH)
+        access = request.cookies.get(jar.name(ACCESS))
+        refresh = request.cookies.get(jar.name(REFRESH))
         if not access and not refresh:
             request.state.visit = Visit()
             return await call_next(request)
@@ -124,9 +151,9 @@ def install_visitors(app: FastAPI, service: AuthService, origins: list[str]) -> 
         if getattr(request.state, "cookies_set", False):
             return response  # signing in or out has written its own
         if visit.tokens is not None:
-            jar.keep(response, visit.tokens)
+            jar.keep(request, response, visit.tokens)
         elif visit.stale:
-            jar.forget(response)
+            jar.forget(request, response)
         return response
 
 
@@ -139,7 +166,6 @@ def get_auth(request: Request) -> AuthService:
 def get_cookies(request: Request) -> CookieJar:
     """The cookies of the application, for a route that signs in or out."""
     jar: CookieJar = request.app.state.cookies
-    request.state.cookies_set = True
     return jar
 
 
@@ -167,8 +193,28 @@ def get_user(visitor: Annotated[User | None, Depends(get_visitor)]) -> User:
 
 def client_ip(request: Request) -> str:
     """The network address of the client, as uvicorn sees it (``FORWARDED_ALLOW_IPS`` names the
-    proxies it believes)."""
-    return request.client.host if request.client else "unknown"
+    proxies it believes). Of IPv6 the first 64 bits: one connection has all addresses of its /64."""
+    text = request.client.host if request.client else "unknown"
+    try:
+        address = ip_address(text.partition("%")[0])
+    except ValueError:
+        return text
+    if isinstance(address, IPv6Address):
+        if address.ipv4_mapped is None:
+            return str(IPv6Network((address, 64), strict=False))
+        address = address.ipv4_mapped
+    return str(address)
+
+
+def _hide_answers(record: logging.LogRecord) -> bool:
+    """The access log of uvicorn names each address with its query. The one a provider sends the
+    browser back to holds a code."""
+    if isinstance(record.args, tuple):
+        record.args = tuple(
+            a.partition("?")[0] if isinstance(a, str) and a.startswith(OAUTH_PATH) else a
+            for a in record.args
+        )
+    return True
 
 
 Auth = Annotated[AuthService, Depends(get_auth)]

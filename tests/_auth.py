@@ -193,7 +193,9 @@ def as_user(app: FastAPI, name: str = "owner") -> TestClient:
     who = Identity("google", name, f"{name}@gmail.com", True, None, None)
     user = service.store.user_of(who, datetime.now(UTC))
     client = TestClient(app)
-    client.cookies.set(ACCESS, service.sign_in(user, Visit(), None, "test").access)
+    client.cookies.set(
+        app.state.cookies.name(ACCESS), service.sign_in(user, Visit(), None, "test").access
+    )
     return client
 
 
