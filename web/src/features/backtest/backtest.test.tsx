@@ -322,6 +322,18 @@ describe("Scenario Backtest page", () => {
     expect(screen.queryByText(/tests the method, not a market/)).not.toBeInTheDocument();
   });
 
+  it("speaks of capacity only where the data set has one", async () => {
+    mockApi();
+    const { unmount } = renderApp("/backtest");
+    const question = () => screen.findByRole("region", { name: "Question" });
+    expect(await question()).toHaveTextContent(/did to prices and capacity\./);
+    unmount();
+    const capabilities = { ...meta.capabilities, capacity_cap: false };
+    mockApi({ "/meta/schema": () => ({ ...meta, capabilities }) });
+    renderApp("/backtest");
+    expect(await question()).toHaveTextContent(/Had we known the prices of .* did to prices\./);
+  });
+
   it("does not grade the model", async () => {
     mockApi();
     renderApp("/backtest");

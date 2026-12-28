@@ -57,7 +57,16 @@ ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
     503: {"model": ErrorResponse, "description": "Analytic data not available (retry shortly)"},
 }
 
-_HTTP_CODES = {404: "not_found", 405: "method_not_allowed", 409: "conflict"}
+_HTTP_CODES = {
+    400: "bad_request",
+    403: "forbidden",
+    404: "not_found",
+    405: "method_not_allowed",
+    409: "conflict",
+    413: "payload_too_large",
+    415: "unsupported_media_type",
+    429: "too_many_requests",
+}
 
 
 def trace_id_of(request: Request) -> str:

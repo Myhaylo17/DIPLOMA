@@ -298,7 +298,7 @@ test("the profile can be switched on a narrow screen", async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 });
   await open(page, "/");
   await expectAccessible(page);
-  await page.getByRole("combobox", { name: /^Profile/ }).click();
+  await page.getByRole("combobox", { name: /^Dataset/ }).click();
   await expect(page.getByRole("option").first()).toBeVisible();
   await page.keyboard.press("Escape");
   const wider = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);

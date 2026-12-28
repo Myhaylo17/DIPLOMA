@@ -71,6 +71,12 @@ class VersionedCache[T]:
                 if pending.callers == 0:
                     del self._pending[full]
 
+    def drop(self, profile: str) -> None:
+        """Remove every entry of a profile (its data are deleted)."""
+        with self._lock:
+            for old in [k for k in self._entries if k[0] == profile]:
+                del self._entries[old]
+
     def _touch(self, full: _Key) -> T:
         self._entries.move_to_end(full)
         return self._entries[full]

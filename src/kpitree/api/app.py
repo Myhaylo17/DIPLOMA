@@ -4,7 +4,8 @@ from __future__ import annotations
 
 import logging
 import uuid
-from collections.abc import Awaitable, Callable
+from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
@@ -12,6 +13,7 @@ from fastapi.routing import APIRoute
 
 from kpitree.api.context import AppState, load_catalogs
 from kpitree.api.errors import install_error_handlers
+from kpitree.api.ingest_service import IngestService
 from kpitree.api.routes import (
     audit,
     backtest,
@@ -21,6 +23,7 @@ from kpitree.api.routes import (
     decomposition,
     goal_seek,
     health,
+    ingest,
     lineage,
     meta,
     overview,
@@ -36,6 +39,17 @@ from kpitree.common.settings import Settings
 
 API_PREFIX = "/api/v1"
 log = logging.getLogger("kpitree.api")
+
+
+@asynccontextmanager
+async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
+    """Uploads that a stopped process left behind are cleaned up; ours are stopped at the end."""
+    service: IngestService = app.state.ingest
+    await service.start()
+    try:
+        yield
+    finally:
+        await service.close()
 
 
 def _operation_id(route: APIRoute) -> str:
@@ -62,8 +76,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             "(Europe/Kyiv). Every number is `{value, explain_key}`."
         ),
         generate_unique_id_function=_operation_id,
+        lifespan=_lifespan,
     )
     app.state.kpitree = AppState(cfg, load_catalogs(cfg), ScenarioStore(cfg.app_state_db))
+    app.state.ingest = IngestService(app.state.kpitree)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cfg.cors_origin_list,
@@ -99,4 +115,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(quality.router, prefix=API_PREFIX)
     app.include_router(blast.router, prefix=API_PREFIX)
     app.include_router(lineage.router, prefix=API_PREFIX)
+    app.include_router(ingest.router, prefix=API_PREFIX)
     return app

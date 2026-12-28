@@ -10,26 +10,15 @@ The names returned here are the only ones that reach SQL; the text of a header n
 from __future__ import annotations
 
 import csv
-import re
 from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from pathlib import Path
 
 from kpitree.common.errors import ConfigError, ContractError
-from kpitree.contracts.ingest import FlatIngest, source_name
+from kpitree.contracts.ingest import FlatIngest, normalize
 
-_OTHER = re.compile(r"[^a-z0-9]+")
+__all__ = ["column_names", "count_rows", "normalize", "read_headers"]
 _HINT = "state the header of a column as `<name>: <header>` in ingest.column_mapping"
-
-
-def normalize(header: str) -> str:
-    """The name of a header the profile does not map; empty if it has no Latin letter or digit.
-
-    Lower case; every run of other characters than ``a-z0-9`` becomes one ``_``, none at the ends
-    (this drops a BOM and spaces); ``col_`` before a leading digit; ``_src`` after an internal name.
-    """
-    name = _OTHER.sub("_", header.lower()).strip("_")
-    return source_name(f"col_{name}" if name[:1].isdigit() else name)
 
 
 def read_headers(source: Path, delimiter: str) -> list[str]:

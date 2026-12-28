@@ -45,8 +45,7 @@ WITH rejected AS (
   WHERE CAST($batch_id AS VARCHAR) IS NULL OR batch_id = $batch_id
 ), typed AS (
   SELECT rule_code, {quantity} AS quantity,
-         TRY_CAST(json_extract_string(payload, CAST($amount_path AS VARCHAR)) AS DECIMAL(18, 2))
-           AS amount,
+         {amount} AS amount,
          CAST($currency_path AS VARCHAR) IS NULL OR coalesce(
            json_extract_string(payload, CAST($currency_path AS VARCHAR)) = $currency, FALSE
          ) AS same_currency

@@ -19,7 +19,7 @@ from kpitree.contracts.pipeline import QUARANTINE_RECORDS, DqRule
 from kpitree.metrics.lineage import GATE, LineageGraph
 from kpitree.metrics.meta import data_span
 from kpitree.metrics.models import Catalog, ImpactDef, ProductMetric, SumMetric
-from kpitree.metrics.quality import QualitySummary, quality_summary, quantity_term
+from kpitree.metrics.quality import QualitySummary, fill, payload_terms, quality_summary
 from kpitree.metrics.sql import Period, Query, segment_measures_query
 
 _FILE = "blast.sql"
@@ -125,7 +125,6 @@ def impact_query(catalog: Catalog) -> Query | None:
     if quality is None:
         return None
     counted = quality.impact.counted if quality.impact is not None else None
-    terms = [quantity_term(i) for i in range(len(quality.quantity_fields))]
     text = statement("kpitree.metrics", _FILE, "blast_by_rule", folder="queries")
     params: dict[str, object] = {
         "amount_path": f"$.{quality.amount_field}",
@@ -135,7 +134,7 @@ def impact_query(catalog: Catalog) -> Query | None:
         "counted_values": counted.values if counted else None,
         **{f"quantity_path_{i}": f"$.{f}" for i, f in enumerate(quality.quantity_fields)},
     }
-    return Query(text.replace("{quantity}", " + ".join(terms) or "1"), params)
+    return Query(fill(text, payload_terms(quality, catalog.profile.ingest)), params)
 
 
 def rule_impacts(con: duckdb.DuckDBPyConnection, catalog: Catalog) -> RuleImpacts:

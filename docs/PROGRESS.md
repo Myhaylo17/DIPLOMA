@@ -1,5 +1,31 @@
 # Progress
 
+## Data ingest through the UI and isolated workspaces (branch `feat/ui-data-ingest`, ADR-0026)
+Status: pull request into `main`, waits for the review of the human.
+
+Done:
+- **Upload.** "Upload dataset" in the sidebar: CSV, Parquet, JSON and NDJSON up to 25 MB, 1,000,000 rows and 100 columns. Three steps: upload, map columns, build and verify. The server suggests a mapping; it asks when dates or decimals can be read in two ways.
+- **Workspaces.** Every upload gets `data/workspaces/<id>/` and a row in `app_state.sqlite`. Its id is a profile id, so every page, link and explain key works with `?profile=`. A workspace can be deleted, the built-in data sets cannot.
+- **Pipeline.** The flat pipeline of ADR-0019 in a child process: DuckDB with 256 MB and two threads, one job at a time, `analytic.duckdb.tmp` and `os.replace`.
+- **What-If** on uploads only where the elasticity can be estimated, with standard errors that fit few segments (A-055).
+- **Dataset selector** in the sidebar replaces the profile selector.
+
+Independent review (fresh context): 2 Must-Fix, 5 Should-Fix, 4 Minor. All are fixed except one, which is only reduced and documented: the What-If fit of an upload runs in the API process (the regression matrix is now limited to 5 instead of 15 million numbers).
+
+Evidence (2026-12-28, local, Windows):
+- `make check`: pytest 1722 passed, Vitest 722 passed (38 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe on a copy of `S-42`, no violation: 165 passed, 4 skipped, twice in a row on the final code. The run before failed once on `/methods` with a syntax error in a bundle that is valid on disk; the cause is not proven, see the memory note in `docs/known_limitations.md`.
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`), `analytic_M.duckdb` and `app_state.sqlite` equal to the baseline; `content_hash` `cc6e01ce63bbe38a…`.
+- Memory of the child: peak 464 MiB for a CSV of 19.4 MB with 750,000 rows, 5.5 s.
+
+Open:
+- The API process and the child together do not fit into a host with 512 MB.
+- The four skipped tests of Release Diff need an older release.
+- The fixes after the review were checked by tests, not by a second review.
+- Disabled pages still say "Not available for this profile", while the selector says "Dataset".
+
+Next: the human reviews the pull request; then the memory test and Phase 9 as below.
+
 ## Lineage badges and demo scenarios (branch `fix/lineage-badges-and-demo-scenarios`)
 Status: pull request into `main`, waits for the review of the human. Frontend only: `src/kpitree/`, the API and the data did not change.
 

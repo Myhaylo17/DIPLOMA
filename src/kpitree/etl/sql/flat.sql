@@ -24,15 +24,14 @@ ORDER BY extract_seq;
 -- name: typed
 CREATE OR REPLACE TABLE typed AS
 SELECT extract_seq, _payload, {columns},
-       CAST(try_strptime({year} || '-' || {month} || '-' || {day}, ['%Y-%B-%d', '%Y-%m-%d'])
-            AS DATE) AS event_date,
-       {units} AS units,
-       TRY_CAST({price} AS DECIMAL(12, 2)) AS unit_price,
-       CASE WHEN list_contains($cancelled_values, trim({cancel})) THEN TRUE
-            WHEN list_contains($kept_values, trim({cancel})) THEN FALSE
-       END AS cancelled,  -- NULL: neither, for a rule to reject
+       {event_date} AS event_date,
+       _units AS units,
+       {unit_price} AS unit_price,
+       _stated AS stated_value,
+       {total} AS price_total,
+       {cancelled} AS cancelled,  -- NULL: neither, for a rule to reject
        row_number() OVER (PARTITION BY _row_hash ORDER BY extract_seq) > 1 AS _is_copy
-FROM src_rows;
+FROM (SELECT *, {units} AS _units, {stated} AS _stated FROM src_rows);
 
 -- name: dq_hits
 CREATE OR REPLACE TABLE dq_hits AS
@@ -102,14 +101,26 @@ SELECT extract_seq, {dims},
        {booked} AS booked_date,
        units,
        unit_price,
-       CAST(units * unit_price AS DECIMAL(12, 2)) AS price_total,
+       price_total,
        cancelled
 FROM typed
 WHERE extract_seq NOT IN (SELECT extract_seq FROM dq_hits)
 ORDER BY extract_seq;
 
 -- name: start_dates
-SELECT min(start_date), max(start_date) FROM silver_bookings;
+SELECT min(start_date), max(start_date),
+       bool_and(day(start_date) = 1) OR bool_and(start_date = last_day(start_date))
+FROM silver_bookings;
+
+-- name: left_out_months
+SELECT count(*), list(DISTINCT strftime(start_date, '%Y-%m') ORDER BY strftime(start_date, '%Y-%m'))
+FROM silver_bookings
+WHERE start_date < $start OR start_date >= $end;
+
+-- name: rounded_rows
+SELECT count(*)
+FROM typed
+WHERE price_total <> {exact} AND extract_seq NOT IN (SELECT extract_seq FROM dq_hits);
 
 -- name: gold_kpi_daily
 CREATE OR REPLACE TABLE gold_kpi_daily AS
@@ -138,6 +149,18 @@ SELECT "date", {dims},
 FROM nights
 FULL JOIN starts USING ("date", {dims})
 WHERE "date" <= $last
+ORDER BY "date", {dims};
+
+-- name: gold_kpi_daily_on_date
+CREATE OR REPLACE TABLE gold_kpi_daily AS
+SELECT start_date AS "date", {dims},
+       CAST(coalesce(sum(units) FILTER (WHERE NOT cancelled), 0) AS BIGINT) AS units_sold,
+       CAST(count(*) FILTER (WHERE NOT cancelled) AS BIGINT) AS bookings_count,
+       CAST(count(*) FILTER (WHERE cancelled) AS BIGINT) AS cancelled_count,
+       CAST(coalesce(sum(price_total) FILTER (WHERE NOT cancelled), 0) AS DECIMAL(12, 2))
+         AS revenue
+FROM silver_bookings
+GROUP BY ALL
 ORDER BY "date", {dims};
 
 -- name: gold_kpi_agg

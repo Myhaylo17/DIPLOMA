@@ -24,6 +24,7 @@ from fastapi import Depends, Query, Request
 
 from kpitree.api.errors import ApiError
 from kpitree.api.scenarios import ScenarioStore
+from kpitree.api.workspaces import WorkspaceManager
 from kpitree.common import db
 from kpitree.common.errors import ConfigError
 from kpitree.common.releases import VERSION_LENGTH
@@ -47,6 +48,7 @@ class AppState:
     Attributes:
         cache: Fitted What-If models.
         held_back: What each error rule holds back (the slow query of the blast radius).
+        workspaces: Uploaded data sets; their ids are profile ids too (ADR-0026).
     """
 
     settings: Settings
@@ -56,6 +58,15 @@ class AppState:
     held_back: VersionedCache[RuleImpacts] = field(
         default_factory=lambda: VersionedCache(IMPACT_CAPACITY)
     )
+    workspaces: WorkspaceManager = field(init=False)
+
+    def __post_init__(self) -> None:
+        self.workspaces = WorkspaceManager(self.settings, self.forget)
+
+    def forget(self, profile: str) -> None:
+        """Drop the stored results of a profile whose data are deleted."""
+        self.cache.drop(profile)
+        self.held_back.drop(profile)
 
 
 def load_catalogs(settings: Settings) -> dict[str, Catalog]:
@@ -188,15 +199,16 @@ def get_state(request: Request) -> AppState:
 
 
 def profile_catalog(state: AppState, profile: str | None) -> Catalog:
-    """Catalog of ``profile`` (the default one when omitted).
+    """Catalog of ``profile``: a built-in one (the default when omitted) or a ready workspace.
 
     Raises:
-        ApiError: 404 ``unknown_profile``.
+        ApiError: 404 ``unknown_profile``, also for a deleted or unfinished workspace.
     """
     pid = profile or state.settings.profile
-    if pid not in state.catalogs:
+    catalog = state.catalogs.get(pid) or state.workspaces.catalog(pid)
+    if catalog is None:
         raise ApiError(404, "unknown_profile", "No such profile.", details={"profile": pid})
-    return state.catalogs[pid]
+    return catalog
 
 
 ProfileParam = Annotated[

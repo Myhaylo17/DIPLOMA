@@ -1,9 +1,8 @@
-import { Layers } from "lucide-react";
 import { NavLink, useLocation } from "react-router-dom";
 import type { MetaSchema } from "@/api/types";
-import { Select } from "@/components/Select";
+import { DatasetPanel } from "@/features/ingest/DatasetPanel";
 import { cn } from "@/lib/utils";
-import { NO_SCOPE, type UrlState } from "@/state/urlState";
+import type { UrlState } from "@/state/urlState";
 import { isAvailable, PAGE_LIST, type PageDef, ZONES } from "./pages";
 
 interface SidebarProps {
@@ -64,27 +63,7 @@ export function Sidebar({ meta, profiles, url }: SidebarProps) {
         KPI Tree <span className="block max-xl:hidden">&amp; What-If Simulator</span>
       </p>
 
-      <div className="mb-3 border-y border-nav-raised px-4 py-3 max-xl:px-2">
-        <p aria-hidden className="mb-1 text-xs text-nav-muted max-xl:hidden">
-          Profile
-        </p>
-        <Select
-          label="Profile"
-          variant="nav"
-          icon={Layers}
-          value={meta?.profile.id ?? url.profile ?? ""}
-          options={profiles.map((p) => ({ value: p.id, label: p.label }))}
-          onChange={(profile) => {
-            // Another profile has other metrics, dimensions and dates: start from its defaults.
-            url.patch({ ...NO_SCOPE, profile });
-          }}
-        />
-        {meta && (
-          <p className="mt-2 inline-block rounded-sm border border-nav-muted/50 px-1.5 py-0.5 text-xs max-xl:hidden">
-            {meta.profile.data_label}
-          </p>
-        )}
-      </div>
+      <DatasetPanel meta={meta} profiles={profiles} url={url} />
 
       <nav aria-label="Pages" className="flex-1">
         {ZONES.map((zone) => (

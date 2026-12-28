@@ -1,0 +1,121 @@
+"""Data ingest: ``/ingest/*`` (sample, upload, run, job) and ``/workspaces`` (ADR-0026)."""
+
+from __future__ import annotations
+
+from typing import Annotated, Any
+
+from fastapi import APIRouter, Depends, Path, Request, Response
+
+from kpitree.api.errors import ERROR_RESPONSES, ErrorResponse
+from kpitree.api.ingest_schemas import (
+    IngestJobResponse,
+    IngestRunRequest,
+    IngestRunResponse,
+    UploadResponse,
+    WorkspaceListResponse,
+)
+from kpitree.api.ingest_service import IngestService
+from kpitree.contracts.sample import sample_csv
+
+router = APIRouter(tags=["ingest"], responses=ERROR_RESPONSES)
+
+
+def _errors(**texts: str) -> dict[int | str, dict[str, Any]]:
+    return {int(k[1:]): {"model": ErrorResponse, "description": text} for k, text in texts.items()}
+
+
+_FILE_BODY = {
+    "requestBody": {
+        "required": True,
+        "content": {
+            "multipart/form-data": {
+                "schema": {
+                    "type": "object",
+                    "required": ["file"],
+                    "properties": {"file": {"type": "string", "format": "binary"}},
+                }
+            }
+        },
+    }
+}
+JobId = Annotated[str, Path(description="Job id of `POST /ingest/run`.")]
+WorkspaceId = Annotated[str, Path(description="Workspace id of `GET /workspaces`.")]
+
+
+def get_service(request: Request) -> IngestService:
+    """The ingest service of the application."""
+    service: IngestService = request.app.state.ingest
+    return service
+
+
+Service = Annotated[IngestService, Depends(get_service)]
+
+
+@router.get(
+    "/ingest/sample",
+    operation_id="ingest_sample",
+    response_class=Response,
+    responses={200: {"content": {"text/csv": {"schema": {"type": "string"}}}}},
+)
+async def ingest_sample() -> Response:
+    """A small valid CSV (synthetic) to try the upload with."""
+    return Response(
+        sample_csv(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="sample.csv"'},
+    )
+
+
+@router.post(
+    "/ingest/upload",
+    operation_id="ingest_upload",
+    response_model=UploadResponse,
+    openapi_extra=_FILE_BODY,
+    responses=_errors(
+        _413="The file is larger than the limit",
+        _415="Not one of the accepted file types",
+        _429="Too many files wait to be used",
+    ),
+)
+async def ingest_upload(request: Request, service: Service) -> UploadResponse:
+    """Accept one CSV, Parquet, JSON or NDJSON file; describe it and suggest a mapping."""
+    return await service.upload(request)
+
+
+@router.post(
+    "/ingest/run",
+    operation_id="ingest_run",
+    response_model=IngestRunResponse,
+    status_code=202,
+    responses=_errors(
+        _409="A workspace with this name exists, or there are too many workspaces",
+        _429="Too many jobs wait",
+    ),
+)
+async def ingest_run(body: IngestRunRequest, service: Service) -> IngestRunResponse:
+    """Start the pipeline in the background; one job runs at a time, others wait."""
+    return await service.run(body)
+
+
+@router.get("/ingest/jobs/{job_id}", operation_id="ingest_job", response_model=IngestJobResponse)
+def ingest_job(job_id: JobId, service: Service) -> IngestJobResponse:
+    """Status, current stage and data-quality counts of a job."""
+    return service.job(job_id)
+
+
+@router.get("/workspaces", operation_id="workspaces", response_model=WorkspaceListResponse)
+def workspaces(service: Service) -> WorkspaceListResponse:
+    """The protected base data set and every uploaded workspace that is ready."""
+    return service.workspaces()
+
+
+@router.delete(
+    "/workspaces/{workspace_id}",
+    operation_id="delete_workspace",
+    status_code=204,
+    response_class=Response,
+    responses=_errors(_403="A built-in data set cannot be deleted"),
+)
+def delete_workspace(workspace_id: WorkspaceId, service: Service) -> None:
+    """Delete an uploaded workspace, its files and its saved scenarios."""
+    service.delete(workspace_id)

@@ -179,7 +179,12 @@ def _read(ctx: Ctx, batch_id: str | None) -> tuple[QualitySummary, QuarantineVal
     if profile.quality is None:
         return s, None
     return s, quarantine_value(
-        ctx.con, batch_id, profile.quality, profile.currency.code, ctx.catalog.dq_rules
+        ctx.con,
+        batch_id,
+        profile.quality,
+        profile.currency.code,
+        ctx.catalog.dq_rules,
+        profile.ingest,
     )
 
 

@@ -13,6 +13,7 @@ Like the other contracts this module only declares types and never touches stora
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
 from typing import Annotated, Final, Literal
@@ -20,6 +21,7 @@ from typing import Annotated, Final, Literal
 import pyarrow as pa
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
 
+from kpitree.common.values import DateFormat, Decimal
 from kpitree.contracts.pipeline import (
     DQ_BATCH_SUMMARY,
     ETL_META,
@@ -32,7 +34,16 @@ from kpitree.contracts.schemas import Field as TableField
 
 Column = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=63)]
 # Fields the adapter derives from the source columns; rules may test them by these names.
-DERIVED_FIELDS: Final[tuple[str, ...]] = ("event_date", "units", "unit_price", "cancelled")
+# `stated_value` is the amount or the unit price as the file gives it, `price_total` the value of
+# the row; it is empty when the row is worth more than the money type can hold.
+DERIVED_FIELDS: Final[tuple[str, ...]] = (
+    "event_date",
+    "units",
+    "unit_price",
+    "cancelled",
+    "stated_value",
+    "price_total",
+)
 # A header as the file has it; spaces around it do not matter.
 Header = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1)]
 # Ending of a source column whose own name is an internal one.
@@ -72,9 +83,22 @@ INTERNAL_NAMES: Final[frozenset[str]] = frozenset(DERIVED_FIELDS) | {
 }
 
 
+_OTHER: Final = re.compile(r"[^a-z0-9]+")
+
+
 def source_name(name: str) -> str:
     """Name of the source column ``name``: ``units`` of the file is ``units_src`` here."""
     return f"{name}{SOURCE_SUFFIX}" if name in INTERNAL_NAMES else name
+
+
+def normalize(header: str) -> str:
+    """The name of a header the profile does not map; empty if it has no Latin letter or digit.
+
+    Lower case; every run of other characters than ``a-z0-9`` becomes one ``_``, none at the ends
+    (this drops a BOM and spaces); ``col_`` before a leading digit; ``_src`` after an internal name.
+    """
+    name = _OTHER.sub("_", header.lower()).strip("_")
+    return source_name(f"col_{name}" if name[:1].isdigit() else name)
 
 
 class _Strict(BaseModel):
@@ -138,11 +162,11 @@ class FlatRule(_Strict):
             raise ValueError(f"rule {self.code}: a copy can only be flagged, not rejected")
         return self
 
-    def as_rule(self) -> DqRule:
-        """Catalog entry shown in the UI."""
+    def as_rule(self, rows: str = "bookings") -> DqRule:
+        """Catalog entry shown in the UI; ``rows`` is what the text calls the records."""
         what = "every column equals an earlier row" if self.when is None else self.when.text()
         if not self.include_cancelled:
-            what += " (kept bookings only)"
+            what += f" (kept {rows} only)"
         return DqRule(
             self.code,
             self.name,
@@ -161,6 +185,13 @@ class ArrivalDate(_Strict):
     year: Column
     month: Column
     day: Column
+
+
+class EventDate(_Strict):
+    """One column that holds the date, in a stated format; a time of day after it is ignored."""
+
+    column: Column
+    format: DateFormat
 
 
 class CancelFlag(_Strict):
@@ -182,26 +213,47 @@ class CancelFlag(_Strict):
 
 
 class FlatIngest(_Strict):
-    """``ingest`` section of a profile: how to read one flat booking file.
+    """``ingest`` section of a profile: how to read one flat file with one row per event.
 
-    Value of a kept booking = ``units x unit_price``, spread evenly over its units (one unit per
-    day from the start date), so the daily values add up to the booking exactly.
+    Value of a kept row = ``amount``, or ``units x unit_price``. With ``spread: daily`` it is
+    spread evenly over the units (one unit per day from the start date, a stay), so the daily
+    values add up to the row exactly. With ``spread: none`` everything is booked on the row's date
+    (a sale).
 
     ``column_mapping`` gives a header a name of the profile's choice (``{name: header}``). Every
-    other header is normalized (:func:`kpitree.etl.headers.normalize`).
+    other header is normalized (:func:`normalize`).
+
+    ``lenient`` reads values as people write them (:mod:`kpitree.common.values`): blanks around a
+    value do not count, numbers may group thousands and use the separator ``decimal``, the words of
+    ``cancelled`` are compared in lower case, and a number of units with a fraction is unreadable
+    instead of rounded. Without it a number has to be a plain SQL literal.
     """
 
     kind: Literal["flat_bookings"]
     source_table: Column
     delimiter: Literal[",", ";", "\t", "|"] = ","
+    lenient: bool = False
+    decimal: Decimal = "."
     column_mapping: dict[Column, Header] = {}
-    arrival: ArrivalDate
-    units: list[Column] = Field(min_length=1)
-    unit_price: Column
+    arrival: ArrivalDate | EventDate
+    units: list[Column] = []  # none: every row is one unit
+    unit_price: Column | None = None
+    amount: Column | None = None  # value of the whole row, instead of a unit price
     lead_time: Column | None = None  # days between the booking and the start
-    cancelled: CancelFlag
+    cancelled: CancelFlag | None = None  # none: every row counts
+    spread: Literal["daily", "none"] = "daily"
     dimensions: dict[Column, Column]  # gold column -> source column
     rules: list[FlatRule] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _value(self) -> FlatIngest:
+        if (self.unit_price is None) == (self.amount is None):
+            raise ValueError("give either `unit_price` or `amount`")
+        if self.amount is not None and self.spread == "daily":
+            raise ValueError("`amount` cannot be spread over days without a rest: use a unit price")
+        if self.decimal == "," and not self.lenient:
+            raise ValueError("a decimal comma needs `lenient: true`")
+        return self
 
     @model_validator(mode="after")
     def _rules(self) -> FlatIngest:
@@ -238,13 +290,11 @@ class FlatIngest(_Strict):
     def source_columns(self) -> tuple[str, ...]:
         """Every source column the pipeline reads, in the order of first use."""
         names = [
-            self.arrival.year,
-            self.arrival.month,
-            self.arrival.day,
+            *self.date_columns,
             *self.units,
-            self.unit_price,
+            self.value_column,
             *([self.lead_time] if self.lead_time else []),
-            self.cancelled.column,
+            *([self.cancelled.column] if self.cancelled else []),
             *self.dimensions.values(),
         ]
         for rule in self.rules:
@@ -253,9 +303,23 @@ class FlatIngest(_Strict):
         return tuple(dict.fromkeys(names))
 
     @property
+    def date_columns(self) -> tuple[str, ...]:
+        """The columns the date is made of."""
+        a = self.arrival
+        return (a.column,) if isinstance(a, EventDate) else (a.year, a.month, a.day)
+
+    @property
+    def value_column(self) -> str:
+        """The column with the money: the amount or the unit price."""
+        column = self.amount or self.unit_price
+        assert column is not None  # checked when the section is validated
+        return column
+
+    @property
     def dq_rules(self) -> tuple[DqRule, ...]:
         """The rule catalog, in the order error rules are applied in."""
-        return tuple(r.as_rule() for r in self.rules)
+        rows = "bookings" if self.spread == "daily" else "rows"
+        return tuple(r.as_rule(rows) for r in self.rules)
 
 
 @dataclass(frozen=True)
@@ -301,8 +365,31 @@ _WARNINGS = make_spec(
 )
 
 
+# What the tables hold when a row is booked on its own date (`spread: none`).
+_BOOKED_ON_DATE: Final[dict[str, str]] = {
+    "start_date": "Date of the row.",
+    "booked_date": "Empty: the file has no lead time.",
+    "units": "Number of units; 1 when the file has no quantity.",
+    "unit_price": "Price of one unit.",
+    "price_total": "Value of the row.",
+    "cancelled": "Cancelled rows earn nothing.",
+    "units_sold": "Units of kept rows on the day.",
+    "bookings_count": "Kept rows on the day.",
+    "cancelled_count": "Cancelled rows on the day.",
+    "revenue": "Value of kept rows, booked on their date.",
+}
+
+
+def _described(fields: list[TableField], ingest: FlatIngest) -> list[TableField]:
+    if ingest.spread == "daily":
+        return fields
+    return [(n, t, null, _BOOKED_ON_DATE.get(n, text)) for n, t, null, text in fields]
+
+
 def flat_tables(ingest: FlatIngest) -> FlatTables:
     """Table contracts of one flat source."""
+    booking, measures = _described(_BOOKING, ingest), _described(_MEASURES, ingest)
+    row = "booking" if ingest.spread == "daily" else "row"
     source = [
         (c, pa.string(), True, "As in the source file (empty, NULL and NA are null).")
         for c in ingest.source_columns
@@ -317,7 +404,9 @@ def flat_tables(ingest: FlatIngest) -> FlatTables:
         raw=make_spec(
             name,
             "raw",
-            "one row per booking in the source file (the columns the pipeline reads)",
+            "one row per booking in the source file (the columns the pipeline reads)"
+            if ingest.spread == "daily"
+            else "one row of the source file (the columns the pipeline reads)",
             [_SEQ, *source],
             ("extract_seq",),
         ),
@@ -332,22 +421,24 @@ def flat_tables(ingest: FlatIngest) -> FlatTables:
         silver=make_spec(
             "silver_bookings",
             "silver",
-            "one accepted booking",
-            [_SEQ, *dims, *_BOOKING],
+            f"one accepted {row}",
+            [_SEQ, *dims, *booking],
             ("extract_seq",),
         ),
         daily=make_spec(
             "gold_kpi_daily",
             "gold",
-            "one (day, segment) with units or starting bookings",
-            [_DAY, *dims, *_MEASURES],
+            "one (day, segment) with units or starting bookings"
+            if ingest.spread == "daily"
+            else "one (day, segment) with rows",
+            [_DAY, *dims, *measures],
             ("date", *dim_names),
         ),
         monthly=make_spec(
             "gold_kpi_agg",
             "gold",
             "one (month, segment); complete months only",
-            [_MONTH, *dims, *_MEASURES],
+            [_MONTH, *dims, *measures],
             ("period", *dim_names),
         ),
         warnings=_WARNINGS,

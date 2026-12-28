@@ -30,7 +30,7 @@ from kpitree.contracts.schemas import BOOKINGS
 from kpitree.engine.factors import FactorSpec, ProductSpec, Term, check_telescopes
 
 Identifier = Annotated[str, StringConstraints(pattern=r"^[a-z][a-z0-9_]*$", max_length=63)]
-DataLabel = Literal["Synthetic (calibrated)", "Real data"]
+DataLabel = Literal["Synthetic (calibrated)", "Real data", "Uploaded data"]
 
 
 class _Strict(BaseModel):
@@ -182,6 +182,8 @@ class MeasureText(_Strict):
     label: str | None = None
     description: str | None = None
     name: Identifier | None = None
+    #: ``count`` where the quantity of the domain is not a number of days.
+    unit: Literal["days", "count"] | None = None
 
 
 class FactorText(_Strict):
@@ -421,6 +423,8 @@ class ElasticityModel(_Strict):
     revenue: Identifier
     group_by: Identifier
     window_months: int | None = Field(default=None, ge=12)
+    # "serial" for data with few segments per group, where "cluster" is far too narrow (ADR-0026)
+    standard_errors: Literal["cluster", "serial"] = "cluster"
 
 
 LeverKind = Literal["price", "capacity", "demand", "cost"]
@@ -455,6 +459,8 @@ class WhatIf(_Strict):
     elasticity: ElasticityModel
     costs: WhatIfCosts = WhatIfCosts()
     levers: dict[Identifier, Lever]
+    #: A caveat on the estimated reaction to the price, shown with every result.
+    notice: str | None = None
 
 
 KpiUnit = Literal["money", "share", "days", "count"]

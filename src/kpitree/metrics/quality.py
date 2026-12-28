@@ -7,6 +7,7 @@ the SLA line is 98 % (KB §3.11). A negative margin is an alert on gold (R09), n
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from dataclasses import dataclass
 from datetime import datetime
 from decimal import Decimal
@@ -16,6 +17,9 @@ import duckdb
 
 from kpitree.common.errors import RequestError
 from kpitree.common.sql import statement
+from kpitree.common.values import Decimal as DecimalSign
+from kpitree.common.values import number_sql, whole_sql
+from kpitree.contracts.ingest import FlatIngest
 from kpitree.contracts.pipeline import DqRule
 from kpitree.metrics.models import QualityDef
 from kpitree.metrics.sql import Query
@@ -235,11 +239,39 @@ class QuarantineValue:
     query: Query
 
 
-def quantity_term(index: int) -> str:
-    return (
-        "CAST(TRY_CAST(json_extract_string(payload, "
-        f"CAST($quantity_path_{index} AS VARCHAR)) AS INTEGER) AS BIGINT)"
-    )
+def _payload(parameter: str) -> str:
+    """Text of the payload field whose JSON path is the bound ``parameter``."""
+    return f"json_extract_string(payload, CAST(${parameter} AS VARCHAR))"
+
+
+def payload_terms(quality: QualityDef, ingest: FlatIngest | None) -> dict[str, str]:
+    """The parts of ``quality.sql`` and ``blast.sql`` that read numbers and words of a payload.
+
+    Numbers are plain SQL literals, or written as people do (``1 234,50``) when the profile's
+    ``ingest`` section is ``lenient``; they are then read exactly as the pipeline read them.
+    """
+    sign: DecimalSign | None = ingest.decimal if ingest is not None and ingest.lenient else None
+    terms = []
+    for i in range(len(quality.quantity_fields)):
+        text = _payload(f"quantity_path_{i}")
+        if sign is not None:
+            text = whole_sql(number_sql(text, sign))
+        terms.append(f"CAST(TRY_CAST({text} AS INTEGER) AS BIGINT)")
+    amount, counted = _payload("amount_path"), f"trim({_payload('counted_path')})"
+    if sign is not None:
+        amount, counted = number_sql(amount, sign), f"lower({counted})"
+    return {
+        "quantity": " + ".join(terms) or "1",
+        "amount": f"TRY_CAST({amount} AS DECIMAL(18, 2))",
+        "counted": counted,
+    }
+
+
+def fill(text: str, terms: Mapping[str, str]) -> str:
+    """The statement with its ``{name}`` parts put in (constant SQL from :func:`payload_terms`)."""
+    for name, term in terms.items():
+        text = text.replace(f"{{{name}}}", term)
+    return text
 
 
 def quarantine_value(
@@ -248,13 +280,13 @@ def quarantine_value(
     quality: QualityDef,
     currency: str,
     rules: tuple[DqRule, ...],
+    ingest: FlatIngest | None = None,
 ) -> QuarantineValue:
     """Value of the rejected rows of ``batch_id`` (all batches when ``None``).
 
     The fields are JSON keys of the raw payload, bound as ``$.<field>`` paths; the text of the
-    query depends only on how many quantity fields there are.
+    query depends only on how many quantity fields there are and how ``ingest`` reads numbers.
     """
-    terms = [quantity_term(i) for i in range(len(quality.quantity_fields))]
     text = statement("kpitree.metrics", _FILE, "quarantine_value", folder="queries")
     params: dict[str, object] = {
         "batch_id": batch_id,
@@ -263,7 +295,7 @@ def quarantine_value(
         "currency": currency,
         **{f"quantity_path_{i}": f"$.{f}" for i, f in enumerate(quality.quantity_fields)},
     }
-    query = Query(text.replace("{quantity}", " + ".join(terms) or "1"), params)
+    query = Query(fill(text, payload_terms(quality, ingest)), params)
     order = {r.code: i for i, r in enumerate(rules)}
     rows = sorted(_run(con, query), key=lambda r: (order.get(str(r[0]), len(order)), str(r[0])))
     per_rule = tuple(

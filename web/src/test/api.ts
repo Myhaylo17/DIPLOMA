@@ -19,6 +19,7 @@ import type {
   ReleaseDiffResponse,
   SurfaceResponse,
   WhatIfResponse,
+  WorkspaceList,
 } from "@/api/types";
 import backtest from "./fixtures/backtest.json";
 import benchmarks from "./fixtures/benchmarks.json";
@@ -75,6 +76,31 @@ export const fixtures = {
   explain: explain as unknown as ExplainResponse,
 };
 
+/** The built-in data sets of the recorded schema and the limits of the contract. */
+export const workspaces: WorkspaceList = {
+  workspaces: fixtures.meta.profiles.map((p, i) => ({
+    id: p.id,
+    name: p.label,
+    kind: i === 0 ? "base" : "builtin",
+    readonly: true,
+    data_label: p.data_label,
+    run_id: null,
+    source_file: null,
+    rows_passed: null,
+    rows_quarantined: null,
+    created_at: null,
+  })),
+  ingest: {
+    max_bytes: 26_214_400,
+    max_rows: 1_000_000,
+    max_columns: 100,
+    max_segment_values: 50,
+    min_months: 2,
+    max_workspaces: 20,
+    extensions: [".csv", ".parquet", ".json", ".jsonl", ".ndjson"],
+  },
+};
+
 export interface Call {
   url: URL;
   init: RequestInit | undefined;
@@ -85,6 +111,7 @@ type Handler = (call: Call) => unknown;
 const DEFAULTS: Record<string, Handler> = {
   "/meta/schema": () => fixtures.meta,
   "/health": () => fixtures.health,
+  "/workspaces": () => workspaces,
   "/overview": () => fixtures.overview,
   "/decomposition": ({ url }) =>
     url.searchParams.get("metric_id") === fixtures.decompositionSum.metric_id

@@ -74,3 +74,17 @@ describe("axis ticks", () => {
     expect(f.tick(value, unit)).toBe(text);
   });
 });
+
+describe("fileSize and count", () => {
+  it("shows a limit of whole megabytes without a fraction", () => {
+    expect(f.fileSize(26_214_400)).toBe("25 MB");
+    expect(f.fileSize(1_258_291)).toBe("1.2 MB");
+    expect(f.fileSize(2048)).toBe("2 KB");
+    expect(f.fileSize(820)).toBe("820 bytes");
+  });
+
+  it("puts the noun into the right number", () => {
+    expect(f.count(1, "row")).toBe("1 row");
+    expect(f.count(1204, "row")).toBe("1,204 rows");
+  });
+});

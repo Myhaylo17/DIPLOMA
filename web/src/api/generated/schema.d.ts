@@ -178,6 +178,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingest/jobs/{job_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ingest Job
+         * @description Status, current stage and data-quality counts of a job.
+         */
+        get: operations["ingest_job"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest Run
+         * @description Start the pipeline in the background; one job runs at a time, others wait.
+         */
+        post: operations["ingest_run"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/sample": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ingest Sample
+         * @description A small valid CSV (synthetic) to try the upload with.
+         */
+        get: operations["ingest_sample"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/ingest/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ingest Upload
+         * @description Accept one CSV, Parquet, JSON or NDJSON file; describe it and suggest a mapping.
+         */
+        post: operations["ingest_upload"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/lineage": {
         parameters: {
             query?: never;
@@ -462,6 +542,46 @@ export interface paths {
          */
         post: operations["whatif_surface"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Workspaces
+         * @description The protected base data set and every uploaded workspace that is ready.
+         */
+        get: operations["workspaces"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/workspaces/{workspace_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Workspace
+         * @description Delete an uploaded workspace, its files and its saved scenarios.
+         */
+        delete: operations["delete_workspace"];
         options?: never;
         head?: never;
         patch?: never;
@@ -889,6 +1009,16 @@ export interface components {
             whatif: boolean;
             /** Whatif Note */
             whatif_note: string | null;
+        };
+        /**
+         * ChoiceOut
+         * @description An option of a list: id for the request, label for people.
+         */
+        ChoiceOut: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
         };
         /**
          * CompareResponse
@@ -1505,6 +1635,153 @@ export interface components {
             status: "ok" | "no_data";
         };
         /**
+         * IngestColumn
+         * @description A column of the uploaded file.
+         *
+         *     ``date_formats`` lists every format that nearly all values fit (ids of
+         *     :class:`UploadResponse.date_formats`); more than one means that the file does not say which.
+         *     ``distinct`` counts different values and stops at ``max_segment_values + 1``.
+         */
+        IngestColumn: {
+            /** Date Formats */
+            date_formats: string[];
+            /** Distinct */
+            distinct: number;
+            /** Empty */
+            empty: number;
+            /** Name */
+            name: string;
+            /**
+             * Type
+             * @enum {string}
+             */
+            type: "integer" | "number" | "date" | "boolean" | "text";
+        };
+        /**
+         * IngestJobResponse
+         * @description State of an ingest job.
+         *
+         *     ``stage`` is the step that runs, or the last one that ran. The row counts are ``None`` until
+         *     the data-quality gate has finished: ``rows_in = rows_passed + rows_quarantined``.
+         */
+        IngestJobResponse: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            error: components["schemas"]["JobErrorOut"] | null;
+            /** Finished At */
+            finished_at: string | null;
+            /** Job Id */
+            job_id: string;
+            /** Notes */
+            notes: string[];
+            /** Quarantined By Rule */
+            quarantined_by_rule: components["schemas"]["RuleRowsOut"][];
+            /** Rows In */
+            rows_in: number | null;
+            /** Rows Passed */
+            rows_passed: number | null;
+            /** Rows Quarantined */
+            rows_quarantined: number | null;
+            /** Rows Warned */
+            rows_warned: number | null;
+            /** Stage */
+            stage: ("raw" | "bronze" | "dq_gate" | "silver" | "gold" | "publish") | null;
+            /** Stages */
+            stages: components["schemas"]["StageOut"][];
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /** Workspace Id */
+            workspace_id: string;
+            /** Workspace Name */
+            workspace_name: string;
+        };
+        /**
+         * IngestLimits
+         * @description What the server accepts; shown before a file is chosen.
+         */
+        IngestLimits: {
+            /** Extensions */
+            extensions: string[];
+            /** Max Bytes */
+            max_bytes: number;
+            /** Max Columns */
+            max_columns: number;
+            /** Max Rows */
+            max_rows: number;
+            /** Max Segment Values */
+            max_segment_values: number;
+            /** Max Workspaces */
+            max_workspaces: number;
+            /** Min Months */
+            min_months: number;
+        };
+        /**
+         * IngestRunRequest
+         * @description Start the pipeline for an upload.
+         *
+         *     ``column_mapping`` is ``target id -> column name``. ``date_format`` may be omitted when the
+         *     date column fits exactly one format, and ``decimal_separator`` when the file has only one;
+         *     ``currency`` defaults to the one of the base data set.
+         */
+        IngestRunRequest: {
+            /** Column Mapping */
+            column_mapping: {
+                [key: string]: string;
+            };
+            /** Currency */
+            currency?: string | null;
+            /** Date Format */
+            date_format?: string | null;
+            /** Decimal Separator */
+            decimal_separator?: ("." | ",") | null;
+            /** Upload Id */
+            upload_id: string;
+            /** Workspace Name */
+            workspace_name: string;
+        };
+        /**
+         * IngestRunResponse
+         * @description The accepted job; ask ``GET /ingest/jobs/{job_id}`` how it goes.
+         */
+        IngestRunResponse: {
+            /** Job Id */
+            job_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "succeeded" | "failed";
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /**
+         * IngestTarget
+         * @description A field of the metric model that a column can be mapped to.
+         *
+         *     ``required`` targets need a column. Of the targets that share a ``one_of`` group exactly one
+         *     needs a column. ``accepts`` lists the column types that fit.
+         */
+        IngestTarget: {
+            /** Accepts */
+            accepts: ("integer" | "number" | "date" | "boolean" | "text")[];
+            /** Description */
+            description: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+            /** One Of */
+            one_of: string | null;
+            /** Required */
+            required: boolean;
+        };
+        /**
          * IntervalOut
          * @description Central interval of the change; ``coverage`` is 0.50 (P25-P75), 0.90 or 0.95.
          */
@@ -1513,6 +1790,16 @@ export interface components {
             coverage: number;
             high: components["schemas"]["Num"];
             low: components["schemas"]["Num"];
+        };
+        /**
+         * JobErrorOut
+         * @description Why a job failed: a stable code and a sentence that says what to do.
+         */
+        JobErrorOut: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
         };
         /**
          * KpiMeta
@@ -2399,6 +2686,18 @@ export interface components {
             title: string;
         };
         /**
+         * RuleRowsOut
+         * @description Rows that one data-quality rule quarantined.
+         */
+        RuleRowsOut: {
+            /** Code */
+            code: string;
+            /** Rows */
+            rows: number;
+            /** Title */
+            title: string;
+        };
+        /**
          * RunOut
          * @description One result file.
          */
@@ -2636,6 +2935,24 @@ export interface components {
              */
             date: string;
             value: components["schemas"]["Num"] | null;
+        };
+        /**
+         * StageOut
+         * @description A step of the pipeline, in the order they run.
+         */
+        StageOut: {
+            /**
+             * Id
+             * @enum {string}
+             */
+            id: "raw" | "bronze" | "dq_gate" | "silver" | "gold" | "publish";
+            /** Label */
+            label: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "done" | "failed";
         };
         /**
          * StepOut
@@ -2930,6 +3247,62 @@ export interface components {
             leading: boolean;
         };
         /**
+         * UploadResponse
+         * @description An accepted file: its shape, a preview and a suggested mapping (``target id -> column``).
+         *
+         *     ``preview`` holds up to five rows as text, cells in the order of ``columns``.
+         *     ``decimal_separators`` lists how the numbers may be read, the likely way first; more than one
+         *     means that the file does not say which (``1.250``), and the run has to name it.
+         */
+        UploadResponse: {
+            /** Columns */
+            columns: components["schemas"]["IngestColumn"][];
+            /** Currencies */
+            currencies: components["schemas"]["ChoiceOut"][];
+            /** Date Formats */
+            date_formats: components["schemas"]["ChoiceOut"][];
+            /**
+             * Decimal Separator
+             * @enum {string}
+             */
+            decimal_separator: "." | ",";
+            /** Decimal Separators */
+            decimal_separators: components["schemas"]["ChoiceOut"][];
+            /** Default Currency */
+            default_currency: string;
+            /** Delimiter */
+            delimiter: string | null;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** File Name */
+            file_name: string;
+            /**
+             * Format
+             * @enum {string}
+             */
+            format: "csv" | "parquet" | "json" | "ndjson";
+            limits: components["schemas"]["IngestLimits"];
+            /** Preview */
+            preview: (string | null)[][];
+            /** Rows */
+            rows: number;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Suggested Mapping */
+            suggested_mapping: {
+                [key: string]: string;
+            };
+            /** Suggested Name */
+            suggested_name: string;
+            /** Targets */
+            targets: components["schemas"]["IngestTarget"][];
+            /** Upload Id */
+            upload_id: string;
+        };
+        /**
          * VersionOut
          * @description A version of the audited table (``valid_to`` is ``null`` while the version is open).
          */
@@ -3036,6 +3409,47 @@ export interface components {
             unmeasured?: components["schemas"]["UnmeasuredOut"] | null;
             /** Use Elasticity */
             use_elasticity: boolean;
+        };
+        /**
+         * WorkspaceListResponse
+         * @description The base data set first, then the other built-in ones, then uploads (newest first).
+         */
+        WorkspaceListResponse: {
+            ingest: components["schemas"]["IngestLimits"];
+            /** Workspaces */
+            workspaces: components["schemas"]["WorkspaceOut"][];
+        };
+        /**
+         * WorkspaceOut
+         * @description A data set the application can show. ``id`` is the value of the ``profile`` parameter.
+         *
+         *     ``readonly`` data sets ship with the application and cannot be deleted. The fields about the
+         *     file are ``None`` for them.
+         */
+        WorkspaceOut: {
+            /** Created At */
+            created_at: string | null;
+            /** Data Label */
+            data_label: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "base" | "builtin" | "upload";
+            /** Name */
+            name: string;
+            /** Readonly */
+            readonly: boolean;
+            /** Rows Passed */
+            rows_passed: number | null;
+            /** Rows Quarantined */
+            rows_quarantined: number | null;
+            /** Run Id */
+            run_id: string | null;
+            /** Source File */
+            source_file: string | null;
         };
         /**
          * ZeroModeOut
@@ -3522,6 +3936,253 @@ export interface operations {
             };
             /** @description Invalid request */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ingest_job: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Job id of `POST /ingest/run`. */
+                job_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestJobResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ingest_run: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IngestRunRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestRunResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description A workspace with this name exists, or there are too many workspaces */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many jobs wait */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ingest_sample: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/csv": string;
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ingest_upload: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description The file is larger than the limit */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Not one of the accepted file types */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Too many files wait to be used */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4323,6 +4984,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SurfaceResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    workspaces: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkspaceListResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    delete_workspace: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description Workspace id of `GET /workspaces`. */
+                workspace_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description A built-in data set cannot be deleted */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
             /** @description Unknown profile, scenario or explain key */
