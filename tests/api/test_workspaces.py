@@ -358,7 +358,10 @@ def test_the_child_gets_every_setting_and_its_own_limits(
 ) -> None:
     monkeypatch.setenv("KPITREE_DATA_DIR", "elsewhere")
     monkeypatch.setenv("KPITREE_UNKNOWN", "x")
+    monkeypatch.setenv("DUCKDB_MEMORY_LIMIT", "9GB")
+    cfg = cfg.model_copy(update={"ingest_memory_limit": "256MB", "ingest_threads": 2})
     env = child_env(cfg, tmp_path / "work")
+    assert "DUCKDB_MEMORY_LIMIT" not in env
     ours = {k: v for k, v in env.items() if k.startswith("KPITREE_")}
     assert set(ours) == {f"KPITREE_{n.upper()}" for n in Settings.model_fields}
     for name in ours:

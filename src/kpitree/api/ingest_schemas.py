@@ -12,7 +12,7 @@ from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-FileFormat = Literal["csv", "parquet", "json", "ndjson"]
+FileFormat = Literal["csv", "csv_gz", "parquet", "json", "ndjson"]
 ColumnType = Literal["integer", "number", "date", "boolean", "text"]
 JobStatus = Literal["queued", "running", "succeeded", "failed"]
 StageStatus = Literal["pending", "running", "done", "failed"]
@@ -28,8 +28,20 @@ class _Request(BaseModel):
 # ---- upload ----------------------------------------------------------------------------------
 
 
+class IngestFormat(BaseModel):
+    """A type of file that is accepted. ``compact`` files are several times smaller than CSV."""
+
+    extension: str
+    label: str
+    compact: bool
+
+
 class IngestLimits(BaseModel):
-    """What the server accepts; shown before a file is chosen."""
+    """What the server accepts; shown before a file is chosen.
+
+    ``max_unpacked_bytes`` is the text a compressed file may unpack to. From ``compact_from_rows``
+    rows on a compact format is recommended. ``timeout_seconds`` is the longest a build may take.
+    """
 
     max_bytes: int
     max_rows: int
@@ -37,7 +49,11 @@ class IngestLimits(BaseModel):
     max_segment_values: int
     min_months: int
     max_workspaces: int
+    max_unpacked_bytes: int
+    timeout_seconds: float
+    compact_from_rows: int
     extensions: list[str]
+    formats: list[IngestFormat]
 
 
 class IngestColumn(BaseModel):
@@ -205,4 +221,3 @@ class WorkspaceListResponse(BaseModel):
     """The base data set first, then the other built-in ones, then uploads (newest first)."""
 
     workspaces: list[WorkspaceOut]
-    ingest: IngestLimits

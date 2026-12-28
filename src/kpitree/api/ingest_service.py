@@ -1,9 +1,10 @@
 """Uploads and ingest jobs (ADR-0026).
 
-An upload is a file and its description in a directory of its own; it expires. A job copies the
+An upload is a file and its description in a directory of its own; it expires. A job links the
 file into a new workspace, writes the generated profile and lets the worker process run the flat
-pipeline there. One child runs at a time, so two files never add up their memory. The workspace
-becomes visible in one step, after its database is published and the What-If was tried on it.
+pipeline there; afterwards only the profile and the database stay. One child runs at a time, so two
+files never add up their memory. The workspace becomes visible in one step, after its database is
+published and the What-If was tried on it.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from kpitree.api.errors import ApiError
 from kpitree.api.ingest_schemas import (
     ChoiceOut,
     IngestColumn,
+    IngestFormat,
     IngestJobResponse,
     IngestLimits,
     IngestRunRequest,
@@ -56,13 +58,17 @@ from kpitree.api.workspaces import remove_tree
 from kpitree.common.settings import Settings
 from kpitree.common.values import DATE_FORMATS, DECIMALS, Decimal
 from kpitree.contracts.upload import (
+    COMPACT_EXTENSIONS,
+    COMPACT_FROM_ROWS,
     CURRENCIES,
     EXTENSIONS,
+    FORMAT_LABELS,
     SOURCE_STEM,
     TARGET_BY_ID,
     TARGETS,
     TEXT_COPY,
     printable,
+    split_name,
     suggest_mapping,
     yes_means_cancelled,
 )
@@ -104,7 +110,14 @@ def limits_out(settings: Settings) -> IngestLimits:
         max_segment_values=settings.ingest_max_segment_values,
         min_months=settings.ingest_min_months,
         max_workspaces=settings.ingest_max_workspaces,
+        max_unpacked_bytes=settings.ingest_max_unpacked_bytes,
+        timeout_seconds=settings.ingest_job_timeout_seconds,
+        compact_from_rows=COMPACT_FROM_ROWS,
         extensions=list(EXTENSIONS),
+        formats=[
+            IngestFormat(extension=e, label=FORMAT_LABELS[f], compact=e in COMPACT_EXTENSIONS)
+            for e, f in EXTENSIONS.items()
+        ],
     )
 
 
@@ -341,7 +354,7 @@ class IngestService:
     async def _receive(self, request: Request, path: Path, max_bytes: int) -> UploadResponse:
         received = path / "received"
         name, size = await receive_file(request, received, max_bytes)
-        extension = Path(name).suffix.lower()
+        extension = split_name(name)[1]
         if extension not in EXTENSIONS:
             raise ApiError(
                 415,
@@ -353,6 +366,10 @@ class IngestService:
         await asyncio.to_thread(os.replace, received, path / f"{SOURCE_STEM}{extension}")
         async with self._lock:
             found = await asyncio.to_thread(self._inspect, path, extension)
+        # From here on everything reads the text copy; a packed original would only fill the disk.
+        original = path / f"{SOURCE_STEM}{extension}"
+        if original.name != TEXT_COPY:
+            await asyncio.to_thread(original.unlink)
         response = self._describe(path.name, name, size, extension, found)
         text = response.model_dump_json()
         await asyncio.to_thread((path / _DESCRIPTION).write_text, text, encoding="utf-8")
@@ -394,7 +411,7 @@ class IngestService:
             format=EXTENSIONS[extension],
             size_bytes=size,
             rows=found.rows,
-            delimiter=found.delimiter if extension == ".csv" else None,
+            delimiter=found.delimiter if extension in (".csv", ".csv.gz") else None,
             decimal_separator=found.decimal_separator,
             decimal_separators=[
                 ChoiceOut(id=d, label=DECIMALS[d]) for d in found.decimal_separators
@@ -425,7 +442,7 @@ class IngestService:
             date_formats=[ChoiceOut(id=i, label=f.label) for i, f in DATE_FORMATS.items()],
             currencies=[ChoiceOut(id=c, label=f"{c}, {n}") for c, (n, _) in CURRENCIES.items()],
             default_currency=base if base in CURRENCIES else next(iter(CURRENCIES)),
-            suggested_name=self._free_name(Path(name).stem),
+            suggested_name=self._free_name(split_name(name)[0]),
             limits=limits_out(self.settings),
             expires_at=expires.replace(microsecond=0),
         )
@@ -568,15 +585,16 @@ class IngestService:
             ) from exc
 
     def _fill(self, workspace_id: str, upload_id: str, profile: Profile) -> None:
-        """Copy the file into the workspace (the upload stays for another try) and add the
-        profile."""
+        """Put the file into the workspace (the upload stays for another try) and add the
+        profile. A second name for the same file takes no space; a copy is the way out where the
+        file system has no hard links."""
         raw = self.settings.workspace_dir(workspace_id) / "raw"
         raw.mkdir(parents=True)
-        source = self.settings.uploads_dir / upload_id
-        for extension in EXTENSIONS:
-            for name in {f"{SOURCE_STEM}{extension}", TEXT_COPY}:
-                if (source / name).is_file() and not (raw / name).exists():
-                    shutil.copyfile(source / name, raw / name)
+        source = self.settings.uploads_dir / upload_id / TEXT_COPY
+        try:
+            os.link(source, raw / TEXT_COPY)
+        except OSError:
+            shutil.copyfile(source, raw / TEXT_COPY)
         self._write_profile(profile)
 
     def _write_profile(self, profile: Profile) -> None:
@@ -626,6 +644,7 @@ class IngestService:
             )
             remove_tree(work, work.parent)
             if isinstance(out, RunResult):
+                remove_tree(work.with_name("raw"), work.parent)  # the database holds the result
                 notes = [*job.notes, *out.notes, *self._finish_profile(job, out)]
                 self.store.succeed(job.job_id, job.workspace_id, out.run_id, notes)
                 remove_tree(self.settings.uploads_dir / job.upload_id, self.settings.uploads_dir)
@@ -735,7 +754,7 @@ class IngestService:
             )
             for w in self.manager.ready()
         ]
-        return WorkspaceListResponse(workspaces=out, ingest=limits_out(self.settings))
+        return WorkspaceListResponse(workspaces=out)
 
     def delete(self, workspace_id: str) -> None:
         """Delete an uploaded workspace.

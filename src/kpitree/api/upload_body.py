@@ -17,24 +17,35 @@ from starlette.formparsers import MultiPartException, MultiPartParser
 
 from kpitree.api.errors import ApiError
 
+DISK_CHUNK = 2 * 1024 * 1024  # the body reaches the disk in pieces of this size
+# The server reads the rest of a refused body to keep the connection. Up to this size that is
+# cheap and the client surely gets the answer; for more the connection is closed instead.
+DRAIN = 32 * 1024 * 1024
 OVERHEAD = 64 * 1024  # boundaries and headers around the file
 MAX_NAME = 120
 _HIDDEN = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
 
 
-def too_large(max_bytes: int) -> ApiError:
-    """413 ``file_too_large``."""
+def too_large(max_bytes: int, length: int | None) -> ApiError:
+    """413 ``file_too_large`` for a body of ``length`` bytes (``None``: nobody said)."""
     return ApiError(
         413,
         "file_too_large",
         f"The file is larger than {max_bytes / 2**20:,.0f} MB. Keep only the columns and rows you "
-        "need, or save it as Parquet.",
+        "need, or save it as .parquet or .csv.gz.",
         details={"max_bytes": max_bytes},
+        headers={"Connection": "close"} if length is None or length > DRAIN else None,
     )
 
 
 def _invalid(message: str) -> ApiError:
     return ApiError(422, "invalid_upload", message)
+
+
+def stated_length(headers: Headers) -> int | None:
+    """The Content-Length header, or ``None`` when it is missing or not a number."""
+    text = headers.get("content-length", "")
+    return int(text[:20]) if text.isascii() and text.isdigit() else None
 
 
 class _OneFileParser(MultiPartParser):
@@ -46,6 +57,7 @@ class _OneFileParser(MultiPartParser):
         super().__init__(headers, stream, max_files=1, max_fields=0)
         self._target = target
         self._max_bytes = max_bytes
+        self._length = stated_length(headers)
         self._size = 0
 
     def on_headers_finished(self) -> None:
@@ -54,14 +66,14 @@ class _OneFileParser(MultiPartParser):
         if part.file is not None:
             # The parent has opened a file in the system's temporary directory (still empty).
             self._files_to_close_on_error.pop().close()
-            own = self._target.open("wb")
+            own = self._target.open("wb", buffering=DISK_CHUNK)
             self._files_to_close_on_error.append(own)  # type: ignore[arg-type]
             part.file = UploadFile(own, size=0, filename=part.file.filename)
 
     def on_part_data(self, data: bytes, start: int, end: int) -> None:
         self._size += end - start
         if self._size > self._max_bytes:
-            raise too_large(self._max_bytes)
+            raise too_large(self._max_bytes, self._length)
         super().on_part_data(data, start, end)
 
 
@@ -71,7 +83,7 @@ async def _counted(request: Request, max_bytes: int) -> AsyncGenerator[bytes, No
     async for chunk in request.stream():
         size += len(chunk)
         if size > max_bytes + OVERHEAD:
-            raise too_large(max_bytes)
+            raise too_large(max_bytes, stated_length(request.headers))
         yield chunk
 
 
@@ -81,9 +93,9 @@ def check_length(request: Request, max_bytes: int) -> None:
     Raises:
         ApiError: 413 ``file_too_large``.
     """
-    text = request.headers.get("content-length", "")
-    if text.isascii() and text.isdigit() and int(text[:20]) > max_bytes + OVERHEAD:
-        raise too_large(max_bytes)
+    length = stated_length(request.headers)
+    if length is not None and length > max_bytes + OVERHEAD:
+        raise too_large(max_bytes, length)
 
 
 async def receive_file(request: Request, target: Path, max_bytes: int) -> tuple[str, int]:

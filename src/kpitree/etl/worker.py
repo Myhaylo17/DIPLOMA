@@ -30,6 +30,7 @@ from kpitree.etl.unpack import UnusableFileError
 LOG = logging.getLogger("kpitree.etl.worker")
 # Small Arrow batches: they lie outside the memory limit of DuckDB.
 _CONFIG = EtlConfig(batch_rows=8_192, row_group_size=32_768)
+_NICE = 10  # requests to the API go before the pipeline
 _NO_MEMORY = "The file needs more memory than the server allows. Keep fewer rows or columns."
 
 Message = StageEvent | RunResult | WorkerError
@@ -116,6 +117,8 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if args[:1] == ["--child"]:
         args = args[1:]
+        if sys.platform != "win32":  # Windows: the API starts us with a lower priority
+            os.nice(_NICE)
         threading.Thread(target=_end_with_parent, daemon=True).start()
     settings = Settings()
     configure_logging(settings.log_level)

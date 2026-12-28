@@ -7,7 +7,6 @@
 CREATE OR REPLACE TABLE src_rows AS
 SELECT row_number() OVER () AS extract_seq,
        sha256(CAST(to_json(_source_row) AS VARCHAR)) AS _row_hash,
-       CAST(to_json(_source_row) AS VARCHAR) AS _payload,
        _source_row.*
 FROM src AS _source_row;
 
@@ -23,15 +22,19 @@ ORDER BY extract_seq;
 
 -- name: typed
 CREATE OR REPLACE TABLE typed AS
-SELECT extract_seq, _payload, {columns},
+SELECT extract_seq, {columns},
        {event_date} AS event_date,
        _units AS units,
        {unit_price} AS unit_price,
        _stated AS stated_value,
        {total} AS price_total,
        {cancelled} AS cancelled,  -- NULL: neither, for a rule to reject
-       row_number() OVER (PARTITION BY _row_hash ORDER BY extract_seq) > 1 AS _is_copy
-FROM (SELECT *, {units} AS _units, {stated} AS _stated FROM src_rows);
+       coalesce(extract_seq > _first, FALSE) AS _is_copy
+FROM (SELECT *, {units} AS _units, {stated} AS _stated FROM src_rows)
+LEFT JOIN (
+    -- Only the rows that occur more than once: no sort of the whole file.
+    SELECT _row_hash, min(extract_seq) AS _first FROM src_rows GROUP BY 1 HAVING count(*) > 1
+) USING (_row_hash);
 
 -- name: dq_hits
 CREATE OR REPLACE TABLE dq_hits AS
@@ -50,16 +53,16 @@ SELECT $batch_id AS batch_id,
        _h._hit.name AS rule_name,
        'error' AS severity,
        _h._hit.reason AS reason,
-       _t._payload AS raw_payload,
+       CAST(to_json(struct_pack({payload})) AS VARCHAR) AS raw_payload,
        CAST($detected_at AS TIMESTAMPTZ) AS detected_at
 FROM dq_hits AS _h
-JOIN typed AS _t USING (extract_seq)
+JOIN src_rows AS _t USING (extract_seq)
 ORDER BY _t.extract_seq;
 
 -- name: warning
 SELECT extract_seq, {code} AS _rule_code, {reason} AS _reason
-FROM typed
-WHERE ({condition}) AND extract_seq NOT IN (SELECT extract_seq FROM dq_hits)
+FROM typed ANTI JOIN dq_hits USING (extract_seq)
+WHERE ({condition})
 
 -- name: dq_warnings
 CREATE OR REPLACE TABLE dq_warnings AS
@@ -103,8 +106,7 @@ SELECT extract_seq, {dims},
        unit_price,
        price_total,
        cancelled
-FROM typed
-WHERE extract_seq NOT IN (SELECT extract_seq FROM dq_hits)
+FROM typed ANTI JOIN dq_hits USING (extract_seq)
 ORDER BY extract_seq;
 
 -- name: start_dates
@@ -119,8 +121,8 @@ WHERE start_date < $start OR start_date >= $end;
 
 -- name: rounded_rows
 SELECT count(*)
-FROM typed
-WHERE price_total <> {exact} AND extract_seq NOT IN (SELECT extract_seq FROM dq_hits);
+FROM typed ANTI JOIN dq_hits USING (extract_seq)
+WHERE price_total <> {exact};
 
 -- name: gold_kpi_daily
 CREATE OR REPLACE TABLE gold_kpi_daily AS
@@ -177,6 +179,9 @@ ORDER BY period, {dims};
 
 -- name: dq_alerts
 CREATE OR REPLACE TABLE dq_alerts AS SELECT * FROM dq_alerts_src;
+
+-- name: publish_table
+CREATE TABLE {published} AS {select};
 
 -- name: etl_meta
 CREATE OR REPLACE TABLE etl_meta AS SELECT key, value FROM etl_meta_src;

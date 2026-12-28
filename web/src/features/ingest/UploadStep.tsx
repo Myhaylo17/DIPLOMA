@@ -27,6 +27,13 @@ export function refusalOf(files: File[], limits: IngestLimits): string | null {
   return null;
 }
 
+/**
+ * What the file dialog offers. Some systems know only the last part of a name, so `.csv.gz` also
+ * stands there as `.gz`; what is chosen is checked again.
+ */
+export const dialogTypes = (extensions: string[]): string =>
+  [...new Set(extensions.flatMap((e) => [e, e.slice(e.lastIndexOf("."))]))].join(",");
+
 /** A file dropped beside the zone would replace the application in the browser tab. */
 function useNoStrayDrops() {
   useEffect(() => {
@@ -82,6 +89,7 @@ export function UploadStep({ limits, notice, onAccepted }: UploadStepProps) {
     setOver(inside);
   };
   const shown = refusal ?? error;
+  const compact = limits.formats.filter((f) => f.compact).map((f) => f.extension);
 
   return (
     <div className="space-y-4">
@@ -160,7 +168,7 @@ export function UploadStep({ limits, notice, onAccepted }: UploadStepProps) {
         type="file"
         hidden
         aria-label="File to upload"
-        accept={limits.extensions.join(",")}
+        accept={dialogTypes(limits.extensions)}
         onChange={(event) => {
           const files = [...(event.currentTarget.files ?? [])];
           // The same file can be chosen again after it was corrected.
@@ -169,12 +177,20 @@ export function UploadStep({ limits, notice, onAccepted }: UploadStepProps) {
         }}
       />
       <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-2">
-        <p id={`${id}-limits`} className="max-w-prose text-xs text-ink-muted">
-          Up to {fileSize(limits.max_bytes)}, {count(limits.max_rows, "row")} and{" "}
-          {count(limits.max_columns, "column")}. The dates must cover at least{" "}
-          {count(limits.min_months, "complete month")}. A segment can have up to{" "}
-          {count(limits.max_segment_values, "value")}.
-        </p>
+        <div id={`${id}-limits`} className="max-w-prose space-y-1 text-xs text-ink-muted">
+          <p>
+            Up to {fileSize(limits.max_bytes)}, {count(limits.max_rows, "row")} and{" "}
+            {count(limits.max_columns, "column")}. The dates must cover at least{" "}
+            {count(limits.min_months, "complete month")}. A segment can have up to{" "}
+            {count(limits.max_segment_values, "value")}.
+          </p>
+          {compact.length > 0 && (
+            <p>
+              For more than {count(limits.compact_from_rows, "row")} use {orList(compact)}: such a
+              file is several times smaller than plain text, so it arrives sooner.
+            </p>
+          )}
+        </div>
         <a
           href={SAMPLE_URL}
           download

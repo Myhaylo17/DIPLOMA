@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import gzip
 import json
 import math
 import os
@@ -45,7 +46,7 @@ STAGES = ["raw", "bronze", "dq_gate", "silver", "gold", "publish"]
 
 @pytest.fixture(scope="module")
 def cfg(tmp_path_factory: pytest.TempPathFactory) -> Settings:
-    return ingest_settings(tmp_path_factory.mktemp("ingest"))
+    return ingest_settings(tmp_path_factory.mktemp("ingest"), ingest_max_workspaces=40)
 
 
 @pytest.fixture(scope="module")
@@ -78,6 +79,15 @@ def _files() -> dict[str, tuple[str, bytes]]:
         "byte order mark": ("c.csv", csv_bytes(table, bom=True)),
         "tab": ("d.CSV", csv_bytes(table, delimiter="\t")),
         "vertical bar": ("e.csv", csv_bytes(table, delimiter="|")),
+        "gzip": ("j.csv.gz", gzip.compress(csv_bytes(table))),
+        "gzip in two parts": (
+            "k.CSV.GZ",
+            gzip.compress(csv_bytes(table)[:99]) + gzip.compress(csv_bytes(table)[99:]),
+        ),
+        "gzip and decimal comma": (
+            "l.csv.gz",
+            gzip.compress(csv_bytes(table, delimiter=";", decimal=",")),
+        ),
         "parquet": ("f.parquet", parquet_bytes(table)),
         "json lines": ("g.jsonl", json_bytes(table, lines=True)),
         "json lines in .json": ("h.json", json_bytes(table, lines=True)),
@@ -254,11 +264,11 @@ def test_the_value_of_rejected_rows_is_read_with_the_decimal_comma(client: TestC
 
 
 @pytest.mark.slow
-def test_a_file_near_the_limit_fits_in_the_memory_of_the_worker(
-    client: TestClient, cfg: Settings
+def test_a_large_file_fits_in_the_memory_of_a_small_worker(
+    tmp_path: Path,
 ) -> None:
     """About 25 MB and 780,000 rows with a DuckDB limit of 256 MB and two threads."""
-    assert (cfg.ingest_memory_limit, cfg.ingest_threads) == ("256MB", 2)
+    cfg = ingest_settings(tmp_path, ingest_memory_limit="256MB", ingest_threads=2)
     lines, cents, first = [], 0, date(2022, 1, 1)
     for i in range(780_000):
         price, quantity = 100 + i * 7919 % 9900, 1 + i % 9
@@ -266,8 +276,9 @@ def test_a_file_near_the_limit_fits_in_the_memory_of_the_worker(
         day = first + timedelta(days=i * 31 % 1096)
         lines.append(f"{day},Product {i % 8},R{i % 5},{quantity},{price / 100:.2f}")
     data = ("date,product,region,quantity,price\n" + "\n".join(lines)).encode()
-    assert 24_000_000 < len(data) < cfg.ingest_max_bytes
-    ws = loaded(client, "large.csv", data)
+    assert len(data) > 24_000_000
+    with TestClient(create_app(cfg)) as client:
+        ws = loaded(client, "large.csv", data)
     assert _query(cfg, ws, "SELECT sum(revenue) FROM gold_kpi_agg") == [(Decimal(cents) / 100,)]
     assert _query(cfg, ws, "SELECT count(DISTINCT period) FROM gold_kpi_agg") == [(36,)]
 
@@ -404,5 +415,45 @@ def test_no_file_of_a_workspace_stays_open(
     copy = target.with_name("copy")
     shutil.copyfile(target, copy)
     os.replace(copy, target)  # fails on Windows while a reader has the file open
-    assert not (cfg.workspace_dir(ws) / "tmp").exists()
-    assert not target.with_name("analytic.duckdb.tmp").exists()
+    left = sorted(p.name for p in cfg.workspace_dir(ws).iterdir())
+    assert left == ["analytic.duckdb", "profile.yaml"]  # neither the raw file nor a layer
+
+
+def test_the_published_file_holds_the_served_tables_and_no_empty_space(
+    client: TestClient, cfg: Settings, sample: dict[str, Any]
+) -> None:
+    ws = sample["workspace_id"]
+    tables = _query(cfg, ws, "SELECT table_name FROM duckdb_tables() ORDER BY 1")
+    assert [t for (t,) in tables] == [
+        "dq_alerts", "dq_batch_summary", "dq_warnings", "etl_meta", "gold_kpi_agg",
+        "gold_kpi_daily", "quarantine_records",
+    ]  # fmt: skip
+    ((free,),) = _query(cfg, ws, "SELECT free_blocks FROM pragma_database_size()")
+    assert free == 0
+
+
+def test_an_upload_keeps_the_text_copy_only(client: TestClient, cfg: Settings) -> None:
+    up = uploaded(client, "packed.csv.gz", gzip.compress(csv_bytes(rows())))
+    assert (up["format"], up["delimiter"], up["suggested_name"]) == ("csv_gz", ",", "packed")
+    left = sorted(p.name for p in (cfg.uploads_dir / up["upload_id"]).iterdir())
+    assert left == ["source.csv", "upload.json"]
+
+
+def test_a_file_system_without_hard_links_gets_a_copy(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    def refuse(*_: object) -> None:
+        raise OSError("no hard links here")
+
+    monkeypatch.setattr("kpitree.api.ingest_service.os.link", refuse)
+    loaded(client, "copied.csv", csv_bytes(rows()))
+
+
+def test_the_limits_are_those_of_the_server(client: TestClient, cfg: Settings) -> None:
+    out = client.get(f"{API}/ingest/limits").json()
+    assert out["max_bytes"] == 2048 * 2**20 == cfg.ingest_max_bytes
+    assert (out["max_rows"], out["timeout_seconds"]) == (15_000_000, 600)
+    assert out["extensions"] == [f["extension"] for f in out["formats"]]
+    assert {f["extension"] for f in out["formats"] if f["compact"]} == {".parquet", ".csv.gz"}
+    assert out["compact_from_rows"] == 2_000_000
+    assert uploaded(client, "limits.csv", csv_bytes(rows()))["limits"] == out

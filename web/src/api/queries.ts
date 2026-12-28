@@ -38,6 +38,7 @@ import type {
   GoalSeekResponse,
   HealthResponse,
   IngestJob,
+  IngestLimits,
   IngestRunRequest,
   IngestRunResponse,
   IngestUpload,
@@ -378,6 +379,14 @@ export const useWorkspacesQuery = (pending: PendingWorkspace | null) =>
       Date.now() - pending.since < WATCH_MS
         ? 4000
         : false,
+  });
+
+/** What the server accepts: its configuration, so it does not change while the tab is open. */
+export const useIngestLimitsQuery = () =>
+  useQuery({
+    queryKey: ["ingest-limits"],
+    queryFn: ({ signal }) => apiGet<IngestLimits>("/ingest/limits", {}, signal),
+    staleTime: Infinity,
   });
 
 export const useUploadFile = () =>

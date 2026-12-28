@@ -198,6 +198,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/ingest/limits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Ingest Limits
+         * @description How large a file may be and which types are accepted, as this server is configured.
+         */
+        get: operations["ingest_limits"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/ingest/run": {
         parameters: {
             query?: never;
@@ -249,7 +269,7 @@ export interface paths {
         put?: never;
         /**
          * Ingest Upload
-         * @description Accept one CSV, Parquet, JSON or NDJSON file; describe it and suggest a mapping.
+         * @description Accept one CSV (plain or gzip), Parquet, JSON or NDJSON file and suggest a mapping.
          */
         post: operations["ingest_upload"];
         delete?: never;
@@ -1658,6 +1678,18 @@ export interface components {
             type: "integer" | "number" | "date" | "boolean" | "text";
         };
         /**
+         * IngestFormat
+         * @description A type of file that is accepted. ``compact`` files are several times smaller than CSV.
+         */
+        IngestFormat: {
+            /** Compact */
+            compact: boolean;
+            /** Extension */
+            extension: string;
+            /** Label */
+            label: string;
+        };
+        /**
          * IngestJobResponse
          * @description State of an ingest job.
          *
@@ -1704,10 +1736,17 @@ export interface components {
         /**
          * IngestLimits
          * @description What the server accepts; shown before a file is chosen.
+         *
+         *     ``max_unpacked_bytes`` is the text a compressed file may unpack to. From ``compact_from_rows``
+         *     rows on a compact format is recommended. ``timeout_seconds`` is the longest a build may take.
          */
         IngestLimits: {
+            /** Compact From Rows */
+            compact_from_rows: number;
             /** Extensions */
             extensions: string[];
+            /** Formats */
+            formats: components["schemas"]["IngestFormat"][];
             /** Max Bytes */
             max_bytes: number;
             /** Max Columns */
@@ -1716,10 +1755,14 @@ export interface components {
             max_rows: number;
             /** Max Segment Values */
             max_segment_values: number;
+            /** Max Unpacked Bytes */
+            max_unpacked_bytes: number;
             /** Max Workspaces */
             max_workspaces: number;
             /** Min Months */
             min_months: number;
+            /** Timeout Seconds */
+            timeout_seconds: number;
         };
         /**
          * IngestRunRequest
@@ -3283,7 +3326,7 @@ export interface components {
              * Format
              * @enum {string}
              */
-            format: "csv" | "parquet" | "json" | "ndjson";
+            format: "csv" | "csv_gz" | "parquet" | "json" | "ndjson";
             limits: components["schemas"]["IngestLimits"];
             /** Preview */
             preview: (string | null)[][];
@@ -3415,7 +3458,6 @@ export interface components {
          * @description The base data set first, then the other built-in ones, then uploads (newest first).
          */
         WorkspaceListResponse: {
-            ingest: components["schemas"]["IngestLimits"];
             /** Workspaces */
             workspaces: components["schemas"]["WorkspaceOut"][];
         };
@@ -3973,6 +4015,53 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IngestJobResponse"];
+                };
+            };
+            /** @description Unknown profile, scenario or explain key */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Invalid request */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            /** @description Analytic data not available (retry shortly) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+        };
+    };
+    ingest_limits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["IngestLimits"];
                 };
             };
             /** @description Unknown profile, scenario or explain key */

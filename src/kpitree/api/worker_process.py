@@ -17,7 +17,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import IO
 
-from pydantic import ValidationError
+from pydantic import AliasChoices, ValidationError
 
 from kpitree.api.workspaces import INTERRUPTED
 from kpitree.common.settings import Settings
@@ -32,6 +32,13 @@ from kpitree.contracts.worker import (
 log = logging.getLogger("kpitree.api")
 MODULE = "kpitree.etl.worker"
 _LOG_LINES = 60  # tail of the child's log that is kept
+# Limits a host may set without the prefix (ADR-0027); the child gets them with it.
+_SHORT_NAMES = frozenset(
+    str(name)
+    for field in Settings.model_fields.values()
+    if isinstance(field.validation_alias, AliasChoices)
+    for name in field.validation_alias.choices
+)
 Outcome = InspectionResult | RunResult | WorkerError
 
 
@@ -41,7 +48,11 @@ def child_env(settings: Settings, work: Path) -> dict[str, str]:
     Every setting is stated, so neither ``.env`` nor a variable of this process can give the child
     other limits or paths.
     """
-    env = {k: v for k, v in os.environ.items() if not k.upper().startswith("KPITREE_")}
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.upper().startswith("KPITREE_") and k.upper() not in _SHORT_NAMES
+    }
     cfg = settings.model_copy(
         update={
             "duckdb_memory_limit": settings.ingest_memory_limit,
@@ -88,7 +99,7 @@ class WorkerProcess:
         interrupted = WorkerError(code="interrupted", message=INTERRUPTED)
         flags = 0
         if sys.platform == "win32":  # a statement: mypy skips it on the other platforms
-            flags = subprocess.CREATE_NO_WINDOW
+            flags = subprocess.CREATE_NO_WINDOW | subprocess.BELOW_NORMAL_PRIORITY_CLASS
         with self._guard:
             if self.closing:
                 return interrupted

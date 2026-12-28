@@ -14,9 +14,10 @@ from typing import Final, Literal
 
 from kpitree.contracts.worker import ColumnInfo, ColumnType
 
-FileFormat = Literal["csv", "parquet", "json", "ndjson"]
+FileFormat = Literal["csv", "csv_gz", "parquet", "json", "ndjson"]
 EXTENSIONS: Final[dict[str, FileFormat]] = {
     ".csv": "csv",
+    ".csv.gz": "csv_gz",
     ".parquet": "parquet",
     ".json": "json",
     ".jsonl": "ndjson",
@@ -24,6 +25,29 @@ EXTENSIONS: Final[dict[str, FileFormat]] = {
 }
 SOURCE_STEM: Final = "source"  # the file as uploaded: source.<ext>
 TEXT_COPY: Final = "source.csv"  # what the pipeline reads; the file itself when it is a CSV
+FORMAT_LABELS: Final[dict[FileFormat, str]] = {
+    "csv": "CSV",
+    "csv_gz": "CSV, compressed with gzip",
+    "parquet": "Parquet",
+    "json": "JSON, a flat list of records",
+    "ndjson": "JSON lines, one record per line",
+}
+# From this many rows on a compact format is worth its trouble: the upload is several times smaller.
+COMPACT_FROM_ROWS: Final = 2_000_000
+COMPACT_EXTENSIONS: Final = (".parquet", ".csv.gz")
+
+
+def split_name(name: str) -> tuple[str, str]:
+    """``("sales", ".csv.gz")``: the name and the accepted extension in lower case.
+
+    The extension of any other file is its last suffix, which no caller accepts.
+    """
+    for extension in sorted(EXTENSIONS, key=len, reverse=True):
+        if name.lower().endswith(extension):
+            return name[: -len(extension)], extension
+    stem, dot, last = name.rpartition(".")
+    return (stem, f".{last.lower()}") if dot else (name, "")
+
 
 # ---- names of columns ------------------------------------------------------------------------
 

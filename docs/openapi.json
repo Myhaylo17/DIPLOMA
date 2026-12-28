@@ -3079,6 +3079,30 @@
         "title": "IngestColumn",
         "type": "object"
       },
+      "IngestFormat": {
+        "description": "A type of file that is accepted. ``compact`` files are several times smaller than CSV.",
+        "properties": {
+          "compact": {
+            "title": "Compact",
+            "type": "boolean"
+          },
+          "extension": {
+            "title": "Extension",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "extension",
+          "label",
+          "compact"
+        ],
+        "title": "IngestFormat",
+        "type": "object"
+      },
       "IngestJobResponse": {
         "description": "State of an ingest job.\n\n``stage`` is the step that runs, or the last one that ran. The row counts are ``None`` until\nthe data-quality gate has finished: ``rows_in = rows_passed + rows_quarantined``.",
         "properties": {
@@ -3237,13 +3261,24 @@
         "type": "object"
       },
       "IngestLimits": {
-        "description": "What the server accepts; shown before a file is chosen.",
+        "description": "What the server accepts; shown before a file is chosen.\n\n``max_unpacked_bytes`` is the text a compressed file may unpack to. From ``compact_from_rows``\nrows on a compact format is recommended. ``timeout_seconds`` is the longest a build may take.",
         "properties": {
+          "compact_from_rows": {
+            "title": "Compact From Rows",
+            "type": "integer"
+          },
           "extensions": {
             "items": {
               "type": "string"
             },
             "title": "Extensions",
+            "type": "array"
+          },
+          "formats": {
+            "items": {
+              "$ref": "#/components/schemas/IngestFormat"
+            },
+            "title": "Formats",
             "type": "array"
           },
           "max_bytes": {
@@ -3262,6 +3297,10 @@
             "title": "Max Segment Values",
             "type": "integer"
           },
+          "max_unpacked_bytes": {
+            "title": "Max Unpacked Bytes",
+            "type": "integer"
+          },
           "max_workspaces": {
             "title": "Max Workspaces",
             "type": "integer"
@@ -3269,6 +3308,10 @@
           "min_months": {
             "title": "Min Months",
             "type": "integer"
+          },
+          "timeout_seconds": {
+            "title": "Timeout Seconds",
+            "type": "number"
           }
         },
         "required": [
@@ -3278,7 +3321,11 @@
           "max_segment_values",
           "min_months",
           "max_workspaces",
-          "extensions"
+          "max_unpacked_bytes",
+          "timeout_seconds",
+          "compact_from_rows",
+          "extensions",
+          "formats"
         ],
         "title": "IngestLimits",
         "type": "object"
@@ -7177,6 +7224,7 @@
           "format": {
             "enum": [
               "csv",
+              "csv_gz",
               "parquet",
               "json",
               "ndjson"
@@ -7581,9 +7629,6 @@
       "WorkspaceListResponse": {
         "description": "The base data set first, then the other built-in ones, then uploads (newest first).",
         "properties": {
-          "ingest": {
-            "$ref": "#/components/schemas/IngestLimits"
-          },
           "workspaces": {
             "items": {
               "$ref": "#/components/schemas/WorkspaceOut"
@@ -7593,8 +7638,7 @@
           }
         },
         "required": [
-          "workspaces",
-          "ingest"
+          "workspaces"
         ],
         "title": "WorkspaceListResponse",
         "type": "object"
@@ -9070,6 +9114,58 @@
         ]
       }
     },
+    "/api/v1/ingest/limits": {
+      "get": {
+        "description": "How large a file may be and which types are accepted, as this server is configured.",
+        "operationId": "ingest_limits",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestLimits"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Ingest Limits",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
     "/api/v1/ingest/run": {
       "post": {
         "description": "Start the pipeline in the background; one job runs at a time, others wait.",
@@ -9206,7 +9302,7 @@
     },
     "/api/v1/ingest/upload": {
       "post": {
-        "description": "Accept one CSV, Parquet, JSON or NDJSON file; describe it and suggest a mapping.",
+        "description": "Accept one CSV (plain or gzip), Parquet, JSON or NDJSON file and suggest a mapping.",
         "operationId": "ingest_upload",
         "requestBody": {
           "content": {

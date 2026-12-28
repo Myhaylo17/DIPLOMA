@@ -153,7 +153,6 @@ export function DatasetPanel({ meta, profiles, url }: DatasetPanelProps) {
       {dialog === "wizard" && (
         <UploadWizard
           wizard={wizard}
-          workspaces={query}
           onClose={() => {
             wizard.leave();
             setDialog(null);

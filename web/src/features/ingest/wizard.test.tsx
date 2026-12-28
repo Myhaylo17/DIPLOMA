@@ -1,7 +1,7 @@
 /** The first two steps of the upload wizard, on hand-written answers of the API. */
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import type { IngestRunRequest, IngestUpload } from "@/api/types";
-import { workspaces } from "@/test/api";
+import { ingestLimits } from "@/test/api";
 import {
   button,
   currentStep,
@@ -26,7 +26,14 @@ describe("step 1: the file", () => {
     expect(await screen.findByRole("heading", { name: "Choose a file" })).toHaveFocus();
     expect(currentStep()).toHaveTextContent("Upload");
     const zone = await screen.findByRole("button", { name: /^Drop a file/ });
-    expect(zone).toHaveAccessibleDescription(/Up to 25 MB, 1,000,000 rows and 100 columns/);
+    expect(zone).toHaveAccessibleDescription(/Up to 2 GB, 15,000,000 rows and 100 columns/);
+    expect(zone).toHaveAccessibleDescription(
+      /For more than 2,000,000 rows use \.csv\.gz or \.parquet/,
+    );
+    expect(screen.getByLabelText("File to upload")).toHaveAttribute(
+      "accept",
+      ".csv,.csv.gz,.gz,.parquet,.json,.jsonl,.ndjson",
+    );
     expect(screen.getByRole("link", { name: "Download sample CSV" })).toHaveAttribute(
       "href",
       "/api/v1/ingest/sample",
@@ -40,13 +47,15 @@ describe("step 1: the file", () => {
     const drop = (files: File[]) => fireEvent.drop(zone, { dataTransfer: { files } });
     drop([file("orders.xlsx")]);
     expect(await screen.findByRole("alert")).toHaveTextContent(
-      "“orders.xlsx” cannot be read. Save it as .csv, .parquet, .json, .jsonl or .ndjson",
+      "“orders.xlsx” cannot be read. Save it as .csv, .csv.gz, .parquet, .json, .jsonl or .ndjson",
     );
-    const large = file("LARGE.CSV");
-    Object.defineProperty(large, "size", { value: 26_214_400 * 2 });
+    drop([file("orders.json.gz")]);
+    expect(await screen.findByRole("alert")).toHaveTextContent("“orders.json.gz” cannot be read");
+    const large = file("LARGE.CSV.GZ");
+    Object.defineProperty(large, "size", { value: ingestLimits.max_bytes * 1.5 });
     drop([large]);
-    expect(await screen.findByRole("alert")).toHaveTextContent("has 50 MB; the limit is 25 MB");
-    expect(zone).toHaveAccessibleDescription(/the limit is 25 MB\. Choose/);
+    expect(await screen.findByRole("alert")).toHaveTextContent("has 3 GB; the limit is 2 GB");
+    expect(zone).toHaveAccessibleDescription(/the limit is 2 GB\. Choose/);
     drop([file(), file()]);
     expect(await screen.findByRole("alert")).toHaveTextContent("one file at a time");
     expect(to("/ingest/upload")).toHaveLength(0);
@@ -56,7 +65,7 @@ describe("step 1: the file", () => {
     let broken = true;
     const { user } = await openWizard({
       overrides: {
-        "/workspaces": () => (broken ? refuse(500, "internal_error", "Boom.") : workspaces),
+        "/ingest/limits": () => (broken ? refuse(500, "internal_error", "Boom.") : ingestLimits),
       },
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Boom.");

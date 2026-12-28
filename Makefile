@@ -1,4 +1,4 @@
-.PHONY: e2e screens e5 e5-table e6 figures experiment-data experiments-all setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
+.PHONY: load load-heavy e2e screens e5 e5-table e6 figures experiment-data experiments-all setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -31,10 +31,21 @@ imports:
 	uv run lint-imports
 
 test-fast:
-	uv run pytest -m "not slow" -x -q
+	uv run pytest -m "not slow and not load" -x -q
 
 test:
 	uv run pytest -q
+
+# Load and stress tests of the ingest on a server of their own (ADR-0027). Their files go to
+# .claude-tmp/load and are removed; the table goes to experiments/results/history/.
+load: export LOAD_REPORT ?= experiments/results/history/ingest_load
+load:
+	uv run pytest tests/load -m "load and not heavy" -q -s
+
+# The same with 15 million rows: about 5 GB of disk and some minutes.
+load-heavy: export LOAD_REPORT ?= experiments/results/history/ingest_load_15m
+load-heavy:
+	uv run pytest tests/load -m heavy -q -s
 
 web-check:
 	@if [ -f $(WEB_DIR)/package.json ]; then \

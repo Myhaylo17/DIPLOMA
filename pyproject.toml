@@ -40,6 +40,8 @@ dev = [
   "pyarrow-stubs>=26.0.1.20261221",
   "scipy-stubs>=1.18.1.1",
   "matplotlib>=3.9",
+  "psutil>=6",
+  "types-psutil>=7.2.2.20261223",
 ]
 
 [build-system]
@@ -77,8 +79,13 @@ ignore_missing_imports = true  # no stubs; used only at the estimation boundary
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-addopts = "-ra --strict-markers"
-markers = ["slow: slow tests, excluded from check-fast"]
+# The load tests need minutes and an idle machine: `make load`, `make load-heavy`.
+addopts = "-ra --strict-markers -m 'not load'"
+markers = [
+  "slow: slow tests, excluded from check-fast",
+  "load: load and stress tests of the ingest (make load)",
+  "heavy: load tests with 15 million rows (make load-heavy)",
+]
 
 # ---- import-linter: ADR-0003 -------------------------------------------------
 [tool.importlinter]

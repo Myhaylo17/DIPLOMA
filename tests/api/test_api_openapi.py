@@ -63,6 +63,9 @@ EXEMPT: dict[str, str] = {
     "IngestLimits.max_segment_values": "limit of an upload (configuration)",
     "IngestLimits.min_months": "limit of an upload (configuration)",
     "IngestLimits.max_workspaces": "limit of an upload (configuration)",
+    "IngestLimits.max_unpacked_bytes": "limit of an upload (configuration)",
+    "IngestLimits.timeout_seconds": "limit of an upload (configuration)",
+    "IngestLimits.compact_from_rows": "from here on a compact format is advised (configuration)",
     "UploadResponse.size_bytes": "size of a file that is not loaded yet",
     "UploadResponse.rows": "size of a file that is not loaded yet; no data set to explain it with",
     "IngestColumn.empty": "count in a file that is not loaded yet",
@@ -127,7 +130,7 @@ def test_every_operation_documents_the_error_model_and_has_a_unique_id(api_cfg: 
             assert "422" in op["responses"], (method, path)
             body = op["responses"]["422"]["content"]["application/json"]["schema"]
             assert body["$ref"].endswith("/ErrorResponse"), (method, path)
-    assert len(ids) == len(set(ids)) == 29
+    assert len(ids) == len(set(ids)) == 30
 
 
 def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
@@ -155,6 +158,7 @@ def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
     } <= paths
     # The ingest was Could priority; the human approved it on 2026-12-28 (ADR-0026).
     assert {p for p in paths if "ingest" in p or "workspaces" in p} == {
+        "/api/v1/ingest/limits",
         "/api/v1/ingest/sample",
         "/api/v1/ingest/upload",
         "/api/v1/ingest/run",
