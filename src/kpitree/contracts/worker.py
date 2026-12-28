@@ -92,6 +92,9 @@ class RunResult(_Message):
     notes: list[str] = []
 
 
+STORAGE_FULL = "The disk of the server is full. Delete a workspace, or try a smaller file."
+
+
 class WorkerError(_Message):
     """The file cannot be used; ``message`` is for people and holds no path and no SQL."""
 

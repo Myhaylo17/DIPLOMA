@@ -15,26 +15,23 @@ from fastapi import Request
 from starlette.datastructures import Headers, UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from kpitree.api.early_answer import body_of
 from kpitree.api.errors import ApiError
 
 DISK_CHUNK = 2 * 1024 * 1024  # the body reaches the disk in pieces of this size
-# The server reads the rest of a refused body to keep the connection. Up to this size that is
-# cheap and the client surely gets the answer; for more the connection is closed instead.
-DRAIN = 32 * 1024 * 1024
 OVERHEAD = 64 * 1024  # boundaries and headers around the file
 MAX_NAME = 120
 _HIDDEN = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
 
 
-def too_large(max_bytes: int, length: int | None) -> ApiError:
-    """413 ``file_too_large`` for a body of ``length`` bytes (``None``: nobody said)."""
+def too_large(max_bytes: int) -> ApiError:
+    """413 ``file_too_large``."""
     return ApiError(
         413,
         "file_too_large",
         f"The file is larger than {max_bytes / 2**20:,.0f} MB. Keep only the columns and rows you "
         "need, or save it as .parquet or .csv.gz.",
         details={"max_bytes": max_bytes},
-        headers={"Connection": "close"} if length is None or length > DRAIN else None,
     )
 
 
@@ -57,7 +54,6 @@ class _OneFileParser(MultiPartParser):
         super().__init__(headers, stream, max_files=1, max_fields=0)
         self._target = target
         self._max_bytes = max_bytes
-        self._length = stated_length(headers)
         self._size = 0
 
     def on_headers_finished(self) -> None:
@@ -73,17 +69,17 @@ class _OneFileParser(MultiPartParser):
     def on_part_data(self, data: bytes, start: int, end: int) -> None:
         self._size += end - start
         if self._size > self._max_bytes:
-            raise too_large(self._max_bytes, self._length)
+            raise too_large(self._max_bytes)
         super().on_part_data(data, start, end)
 
 
 async def _counted(request: Request, max_bytes: int) -> AsyncGenerator[bytes, None]:
     """The body, stopped when it is longer than the limit (whatever Content-Length said)."""
     size = 0
-    async for chunk in request.stream():
+    async for chunk in body_of(request):
         size += len(chunk)
         if size > max_bytes + OVERHEAD:
-            raise too_large(max_bytes, stated_length(request.headers))
+            raise too_large(max_bytes)
         yield chunk
 
 
@@ -95,7 +91,7 @@ def check_length(request: Request, max_bytes: int) -> None:
     """
     length = stated_length(request.headers)
     if length is not None and length > max_bytes + OVERHEAD:
-        raise too_large(max_bytes, length)
+        raise too_large(max_bytes)
 
 
 async def receive_file(request: Request, target: Path, max_bytes: int) -> tuple[str, int]:

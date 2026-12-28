@@ -56,6 +56,7 @@ _COLUMNS = {
     "api_mib": "Peak API, MiB",
     "both_mib": "Peak both, MiB",
     "after_mib": "API after, MiB",
+    "db_mib": "Database, MiB",
     "health_ms": "/health median / p95 / max, ms",
 }
 

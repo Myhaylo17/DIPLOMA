@@ -63,6 +63,7 @@ def _load(
         if not server.workers():
             break
         time.sleep(0.05)
+    database = server.root / "data" / "workspaces" / workspace / "analytic.duckdb"
     assert server.workers() == []  # all of its memory is back with the system
     after = server.api_memory()
     worst = max(usage.both_peak, receiving.both_peak)
@@ -79,6 +80,7 @@ def _load(
             "api_mib": round(max(usage.api_peak, receiving.api_peak)),
             "both_mib": round(worst),
             "after_mib": round(after),
+            "db_mib": round(database.stat().st_size / 2**20, 1),
             "health_ms": f"{usage.health_median:.0f} / {usage.health_p95:.0f} / {max(latency):.0f}",
         }
     )
@@ -186,30 +188,33 @@ def test_an_overload_is_refused_at_once_and_leaves_nothing(
 
 
 def test_a_body_without_a_length_is_stopped_while_it_streams(small: Server) -> None:
-    """Nobody says how large it is: the server stops reading soon after the limit."""
-    sent = 0
+    """Nobody says how large it is. The client gets the answer, and what it still sends goes neither
+    to the disk nor to memory."""
+    before = small.api_memory()
 
     def body() -> Iterator[bytes]:
-        nonlocal sent
         yield (
             b'--xx\r\nContent-Disposition: form-data; name="file"; filename="a.csv"\r\n\r\n'
             b"date,product,price\n"
         )
-        for _ in range(2000):  # 2 GB, if somebody read them
-            sent += 2**20
+        for _ in range(1000):
             yield b"1" * 2**20
 
     headers = {"content-type": "multipart/form-data; boundary=xx"}
-    try:
+    with small.watched() as usage:
         response = small.client.post("/ingest/upload", content=body(), headers=headers)
+    assert (response.status_code, response.json()["code"]) == (413, "file_too_large")
+    assert response.headers["connection"] == "close"
+    assert usage.api_peak - before < 100 and usage.failures == 0
+    assert small.left() == []
+
+
+def test_a_client_that_sends_a_large_file_gets_the_answer(small: Server, files: Files) -> None:
+    """Refused by its stated length before a byte is read; the answer must not be lost."""
+    big = files.path(2_000_000, ".csv")  # 125 MB
+    for _ in range(3):
+        response = small.upload(big)
         assert (response.status_code, response.json()["code"]) == (413, "file_too_large")
-    except Exception as exc:  # the server may close the line before the client stops sending
-        assert type(exc).__name__ in ("WriteError", "ReadError", "RemoteProtocolError"), exc
-    assert sent < 200 * 2**20
-    for _ in range(50):
-        if small.left() == []:
-            break
-        time.sleep(0.1)
     assert small.left() == []
 
 
@@ -234,10 +239,13 @@ def test_five_jobs_at_once_run_one_after_the_other(server: Server, files: Files)
         assert [a.status_code for a in answers] == [202] * 5, [a.text for a in answers]
         jobs = [a.json()["job_id"] for a in answers]
         while True:
-            seen = [server.client.get(f"/ingest/jobs/{j}").json()["status"] for j in jobs]
+            # One query sees all jobs at the same moment; five requests would not.
+            seen = [job for _, job in _states(server)][-5:]
             most = max(most, seen.count("running"))
             if set(seen) <= {"succeeded", "failed"}:
                 break
+            time.sleep(0.01)
+        assert all(server.finished(j)["status"] == "succeeded" for j in jobs)
     assert seen == ["succeeded"] * 5
     assert most == 1
     assert usage.worker_peak < WORKER_MIB and usage.failures == 0

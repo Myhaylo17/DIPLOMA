@@ -10,6 +10,7 @@ published and the What-If was tried on it.
 from __future__ import annotations
 
 import asyncio
+import errno
 import logging
 import os
 import re
@@ -74,6 +75,7 @@ from kpitree.contracts.upload import (
 )
 from kpitree.contracts.worker import (
     STAGES,
+    STORAGE_FULL,
     InspectionResult,
     RunResult,
     StageEvent,
@@ -273,6 +275,7 @@ class IngestService:
         self._worker = WorkerProcess(self.settings)
         self._tasks: set[asyncio.Task[None]] = set()  # the loop keeps weak references only
         self._active: set[str] = set()  # jobs that this process is going to finish
+        self._receiving: set[str] = set()  # uploads that arrive or are inspected now
 
     # ---- lifespan ----
 
@@ -306,6 +309,8 @@ class IngestService:
     def _expire(self) -> None:
         now = datetime.now(UTC).timestamp()
         for path in self._upload_dirs():
+            if path.name in self._receiving:  # a slow line may need longer than the TTL
+                continue
             with suppress(OSError):
                 if now - path.stat().st_mtime > self.settings.ingest_upload_ttl_seconds:
                     remove_tree(path, self.settings.uploads_dir, attempts=1)
@@ -330,6 +335,7 @@ class IngestService:
                 headers=_RETRY,
             )
         path = self.settings.uploads_dir / f"up_{secrets.token_hex(16)}"
+        self._receiving.add(path.name)
         path.mkdir(parents=True)
         return path
 
@@ -339,6 +345,19 @@ class IngestService:
         Raises:
             ApiError: see the contract in ``docs/adr/0026``; nothing of a refused file is kept.
         """
+        try:
+            return await self._upload(request)
+        except ApiError as exc:
+            exc.unread_body = True
+            raise
+        except OSError as exc:
+            if exc.errno != errno.ENOSPC:
+                raise
+            full = ApiError(507, "storage_full", STORAGE_FULL)
+            full.unread_body = True
+            raise full from exc
+
+    async def _upload(self, request: Request) -> UploadResponse:
         max_bytes = self.settings.ingest_max_bytes
         check_length(request, max_bytes)
         path = await asyncio.to_thread(self._new_upload_dir)
@@ -350,6 +369,8 @@ class IngestService:
         except BaseException:  # also when the client goes away
             await asyncio.to_thread(remove_tree, path, self.settings.uploads_dir)
             raise
+        finally:
+            self._receiving.discard(path.name)
 
     async def _receive(self, request: Request, path: Path, max_bytes: int) -> UploadResponse:
         received = path / "received"
@@ -390,6 +411,8 @@ class IngestService:
             raise ApiError(503, "shutting_down", "The server is stopping. Upload the file again.")
         if out.code == "file_too_large":
             raise ApiError(413, out.code, out.message)
+        if out.code == "storage_full":
+            raise ApiError(507, out.code, out.message)
         if out.code in ("out_of_memory", "timeout"):
             raise ApiError(413, "file_too_large", out.message)
         if out.code == "internal_error":  # the file made the reader fail in a way nobody foresaw

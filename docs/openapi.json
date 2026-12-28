@@ -9393,6 +9393,16 @@
               }
             },
             "description": "Analytic data not available (retry shortly)"
+          },
+          "507": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The disk of the server is full"
           }
         },
         "summary": "Ingest Upload",

@@ -82,6 +82,7 @@ async def ingest_sample() -> Response:
         _413="The file is larger than the limit",
         _415="Not one of the accepted file types",
         _429="Too many files wait to be used",
+        _507="The disk of the server is full",
     ),
 )
 async def ingest_upload(request: Request, service: Service) -> UploadResponse:

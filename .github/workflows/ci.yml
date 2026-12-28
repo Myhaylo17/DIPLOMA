@@ -47,9 +47,9 @@ jobs:
           enable-cache: true
       - run: uv python install 3.12
       - run: uv sync --all-groups --frozen
-      - run: make load
+      - run: make load LOAD_REPORT=.claude-tmp/load-report
       - name: Table of the results
-        run: cat experiments/results/history/ingest_load_*.md >> "$GITHUB_STEP_SUMMARY"
+        run: cat .claude-tmp/load-report_*.md >> "$GITHUB_STEP_SUMMARY"
 
   web:
     runs-on: ubuntu-latest

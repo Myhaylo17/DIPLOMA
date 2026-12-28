@@ -6,14 +6,14 @@
 - Changes in ADR-0026: the limits, the memory of the child, what stays on disk
 
 ## Context
-ADR-0026 accepts 25 MB and one million rows. The human asked for 2 GB and 15 million rows on the same machine, with limits a host can set, `.csv.gz`, and proof by load tests. The first version loaded 15 million rows in 119 s, but it left a database of 2.9 GB and 0.6 GB of Parquet behind for a result that needs a few megabytes.
+ADR-0026 accepts 25 MB and one million rows. The human asked for 2 GB and 15 million rows on the same machine, with limits a host can set, `.csv.gz`, and proof by load tests. The pipeline of ADR-0026 leaves every layer in the published database and as Parquet, although the application reads only a few small tables of the result.
 
 ## Decision
 - **Limits.** `INGEST_MAX_MB`, `INGEST_MAX_ROWS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_THREADS` and `INGEST_TIMEOUT_SEC` have no prefix, as asked for; the `KPITREE_INGEST_…` names work too and win, because the API hands its limits to the child through them. The API's own DuckDB keeps `KPITREE_DUCKDB_…`. `GET /ingest/limits` returns the limits and formats; `GET /workspaces` no longer does.
-- **Receiving.** The body is written to disk in pieces of 2 MiB. When it passes the limit the answer is 413 and the file is deleted. If the rest of the body is large or its size is unknown, the connection is closed: a server that keeps it open would read the remaining gigabytes first.
+- **Receiving.** The body is written to disk in pieces of 2 MiB. When it passes the limit the answer is 413 and the file is deleted. Closing the connection at once would reset it, and browsers then show no answer. So the answer goes out first, what still arrives is thrown away for at most 30 s (3 s without a byte), and then the connection is closed.
 - **`.csv.gz`** is unpacked by the child as a stream with its own limit (`INGEST_MAX_UNPACKED_MB`), so a small file cannot fill the disk.
 - **A database for the work.** The child builds all layers in `tmp/<name>.work.duckdb` with `preserve_insertion_order = false` and spills to the same directory. Then it copies the tables the application reads into a new file, which is published with `os.replace`. A workspace gets no bronze or silver Parquet. `raw/` and `tmp/` are removed after publication, so a workspace is `profile.yaml` and `analytic.duckdb`.
-- **SQL.** Copies of a row are found by grouping hashes instead of a window over all rows, and the source row is kept as JSON only for rows in quarantine. The content hash of a file is the same as before the change (checked with 2 and 15 million rows and the hotel fixture).
+- **SQL.** Copies of a row are found by grouping hashes instead of a window over all rows, and the source row is kept as JSON only for rows in quarantine. The content hash of a file does not change by this.
 - **The child has a lower priority** than the API, so pages stay quick while a file is loaded.
 - **The wizard** recommends `.csv.gz` or `.parquet` above two million rows, because the upload is several times smaller.
 

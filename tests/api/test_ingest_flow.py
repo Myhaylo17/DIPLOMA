@@ -8,7 +8,9 @@ import math
 import os
 import random
 import shutil
+import sqlite3
 from collections.abc import Iterator
+from contextlib import closing
 from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
@@ -345,15 +347,18 @@ def test_rows_outside_the_complete_months_are_reported(client: TestClient) -> No
 # ---- queue -----------------------------------------------------------------------------------
 
 
-def test_two_jobs_run_one_after_the_other(client: TestClient) -> None:
+def test_two_jobs_run_one_after_the_other(client: TestClient, cfg: Settings) -> None:
     ups = [uploaded(client, f"q{i}.csv", csv_bytes(rows())) for i in (1, 2)]
     first, second = (start(client, u).json() for u in ups)
+    ids = [j["job_id"] for j in (first, second)]
     seen = []
-    while True:
-        a, b = (client.get(f"{API}/ingest/jobs/{j['job_id']}").json() for j in (first, second))
-        seen.append((a["status"], b["status"]))
-        if b["status"] in ("succeeded", "failed"):
-            break
+    # One query sees both jobs at the same moment; two requests would not.
+    with closing(sqlite3.connect(cfg.app_state_db)) as con:
+        while not seen or seen[-1][1] not in ("succeeded", "failed"):
+            sql = "SELECT job_id, status FROM ingest_jobs WHERE job_id IN (?, ?)"
+            states = dict(con.execute(sql, ids).fetchall())
+            seen.append((states[ids[0]], states[ids[1]]))
+    a, b = (client.get(f"{API}/ingest/jobs/{i}").json() for i in ids)
     assert (a["status"], b["status"]) == ("succeeded", "succeeded")
     assert ("running", "running") not in seen
     assert ("running", "queued") in seen

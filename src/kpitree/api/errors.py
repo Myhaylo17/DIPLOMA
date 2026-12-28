@@ -10,12 +10,13 @@ import logging
 from typing import Any
 
 import duckdb
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, Request, Response
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from kpitree.api.early_answer import AnswerBeforeBody
 from kpitree.common.errors import EngineError, KpiTreeError, RequestError
 
 log = logging.getLogger("kpitree.api")
@@ -43,6 +44,7 @@ class ApiError(Exception):
         headers: dict[str, str] | None = None,
     ) -> None:
         super().__init__(message)
+        self.unread_body = False  # the client may still be sending (see early_answer)
         self.status = status
         self.code = code
         self.message = message
@@ -108,8 +110,9 @@ def install_error_handlers(app: FastAPI) -> None:
     """Register handlers that turn every failure into :class:`ErrorResponse`."""
 
     @app.exception_handler(ApiError)
-    async def _api(request: Request, exc: ApiError) -> JSONResponse:
-        return _json(request, exc.status, exc.code, exc.message, exc.details, exc.headers)
+    async def _api(request: Request, exc: ApiError) -> Response:
+        response = _json(request, exc.status, exc.code, exc.message, exc.details, exc.headers)
+        return AnswerBeforeBody(response) if exc.unread_body else response
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
