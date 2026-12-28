@@ -8,6 +8,7 @@ job is done, and the time ``/health`` needs meanwhile.
 from __future__ import annotations
 
 import gzip
+import json
 import os
 import shutil
 import socket
@@ -28,6 +29,7 @@ import httpx
 import psutil
 
 from _support import ROOT
+from kpitree.auth.settings import AuthSettings
 from kpitree.common import db
 from kpitree.common.settings import Settings
 
@@ -145,6 +147,7 @@ class Server:
             k: v
             for k, v in os.environ.items()
             if not k.startswith(("KPITREE_", "INGEST_", "DUCKDB_"))
+            and k.lower() not in AuthSettings.model_fields
         }
         env |= {
             "KPITREE_DATA_DIR": str(root / "data"),
@@ -154,6 +157,9 @@ class Server:
             "KPITREE_DUCKDB_MEMORY_LIMIT": "512MB",
             "KPITREE_API_PORT": str(port),
             "KPITREE_LOG_LEVEL": "WARNING",
+            "AUTH_COOKIE_SECURE": "false",  # the client of the tests speaks plain http
+            "OTP_IP_RESEND_SECONDS": "0",
+            "EMAIL_OUTBOX_FILE": str(root / "codes.jsonl"),
             **limits,
         }
         base = ROOT / "data" / "gold" / "analytic.duckdb"
@@ -172,6 +178,14 @@ class Server:
         self.process = psutil.Process(self._process.pid)
         self.client = httpx.Client(base_url=f"http://127.0.0.1:{port}{API}", timeout=900)
         self._wait()
+        self._sign_in()
+
+    def _sign_in(self) -> None:
+        email = {"email": "load@example.com"}
+        assert self.client.post("/auth/otp/request", json=email).status_code == 202
+        lines = (self.root / "codes.jsonl").read_text(encoding="utf-8").splitlines()
+        code = {"code": json.loads(lines[-1])["code"]}
+        assert self.client.post("/auth/otp/verify", json=email | code).status_code == 200
 
     def _wait(self) -> None:
         for _ in range(300):

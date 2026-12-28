@@ -153,6 +153,6 @@ def test_the_version_is_read_before_the_file_is_opened_and_checked_after(
         lambda s, p: (opened.append(1), real_open(s, p))[1],
     )
     state = create_app(api_cfg).state.kpitree
-    with context.open_ctx(state, None) as ctx:
+    with context.open_ctx(state, None, None) as ctx:
         assert ctx.file_version == real(api_cfg.analytic_db)
     assert len(opened) == 2  # reopened once after the version changed

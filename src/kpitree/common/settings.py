@@ -61,7 +61,8 @@ class Settings(BaseSettings):
     ingest_max_columns: int = Field(default=100, ge=1)
     ingest_max_segment_values: int = Field(default=50, ge=1)
     ingest_min_months: int = Field(default=2, ge=2)
-    ingest_max_workspaces: int = Field(default=20, ge=1)
+    ingest_max_workspaces: int = Field(default=20, ge=1)  # of one person
+    ingest_max_workspaces_total: int = Field(default=200, ge=1)
     ingest_max_uploads: int = Field(default=5, ge=1)
     ingest_upload_ttl_seconds: int = Field(default=3600, ge=1)
     ingest_max_waiting_jobs: int = Field(default=5, ge=1)

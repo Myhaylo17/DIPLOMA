@@ -8,22 +8,41 @@ import threading
 import time
 from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass
 from pathlib import Path
 
 import duckdb
 import pytest
 import uvicorn
 
+from _auth import as_user
 from _ingest import ingest_settings
 from kpitree.api import early_answer, ingest_service
 from kpitree.api.app import create_app
 from kpitree.api.scenarios import ScenarioStore
+from kpitree.api.visitor import ACCESS
 from kpitree.api.workspace_store import WorkspaceStore
 from kpitree.etl.worker import disk_is_full
 
 
+@dataclass(frozen=True)
+class Line:
+    """Where the server listens, and who is signed in there."""
+
+    port: int
+    token: str
+
+    def head(self, length: int) -> bytes:
+        """The headers of an upload of ``length`` bytes."""
+        return (
+            "POST /api/v1/ingest/upload HTTP/1.1\r\nHost: localhost\r\n"
+            f"Cookie: {ACCESS}={self.token}\r\n"
+            f"Content-Type: multipart/form-data; boundary=x\r\nContent-Length: {length}\r\n\r\n"
+        ).encode()
+
+
 @pytest.fixture
-def port(tmp_path: Path) -> Iterator[int]:
+def site(tmp_path: Path) -> Iterator[Line]:
     """A real server: the test client has no connection that could be reset."""
     app = create_app(ingest_settings(tmp_path, ingest_max_mb=1))
     server = uvicorn.Server(uvicorn.Config(app, port=0, log_level="warning"))
@@ -31,16 +50,10 @@ def port(tmp_path: Path) -> Iterator[int]:
     thread.start()
     while not server.started:
         time.sleep(0.01)
-    yield server.servers[0].sockets[0].getsockname()[1]
+    port = server.servers[0].sockets[0].getsockname()[1]
+    yield Line(port, as_user(app).cookies[ACCESS])
     server.should_exit = True
     thread.join()
-
-
-def _head(length: int) -> bytes:
-    return (
-        "POST /api/v1/ingest/upload HTTP/1.1\r\nHost: localhost\r\n"
-        f"Content-Type: multipart/form-data; boundary=x\r\nContent-Length: {length}\r\n\r\n"
-    ).encode()
 
 
 def _all(line: socket.socket) -> bytes:
@@ -50,10 +63,10 @@ def _all(line: socket.socket) -> bytes:
     return got
 
 
-def test_a_client_that_reads_only_after_sending_gets_the_answer(port: int) -> None:
+def test_a_client_that_reads_only_after_sending_gets_the_answer(site: Line) -> None:
     size = 40 * 2**20
-    with socket.create_connection(("127.0.0.1", port), timeout=30) as line:
-        line.sendall(_head(size))
+    with socket.create_connection(("127.0.0.1", site.port), timeout=30) as line:
+        line.sendall(site.head(size))
         for _ in range(40):
             line.sendall(b"1" * 2**20)
         answer = _all(line)
@@ -62,35 +75,38 @@ def test_a_client_that_reads_only_after_sending_gets_the_answer(port: int) -> No
 
 
 def test_a_client_that_waits_gets_the_answer_at_once_and_is_let_go(
-    port: int, monkeypatch: pytest.MonkeyPatch
+    site: Line, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     monkeypatch.setattr(early_answer, "IDLE_SECONDS", 0.5)
     began = time.monotonic()
-    with socket.create_connection(("127.0.0.1", port), timeout=30) as line:
-        line.sendall(_head(2**40))
+    with socket.create_connection(("127.0.0.1", site.port), timeout=30) as line:
+        line.sendall(site.head(2**40))
         assert line.recv(12) == b"HTTP/1.1 413"
         assert time.monotonic() - began < 0.5
         _all(line)
     assert time.monotonic() - began < 5
 
 
-def test_a_client_that_never_stops_is_cut_off(port: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_client_that_never_stops_is_cut_off(site: Line, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(early_answer, "LINGER_SECONDS", 1.0)
     began = time.monotonic()
-    with socket.create_connection(("127.0.0.1", port), timeout=30) as line, pytest.raises(OSError):
-        line.sendall(_head(2**40))
+    with (
+        socket.create_connection(("127.0.0.1", site.port), timeout=30) as line,
+        pytest.raises(OSError),
+    ):
+        line.sendall(site.head(2**40))
         while time.monotonic() - began < 20:
             line.sendall(b"1" * 1000)
             time.sleep(0.01)
     assert time.monotonic() - began < 10
 
 
-def test_a_body_that_was_read_keeps_the_connection(port: int) -> None:
+def test_a_body_that_was_read_keeps_the_connection(site: Line) -> None:
     body = b"--x\r\nContent-Disposition: form-data; name=other\r\n\r\n1\r\n--x--\r\n"
     began = time.monotonic()
-    with socket.create_connection(("127.0.0.1", port), timeout=30) as line:
+    with socket.create_connection(("127.0.0.1", site.port), timeout=30) as line:
         for _ in range(2):
-            line.sendall(_head(len(body)) + body)
+            line.sendall(site.head(len(body)) + body)
             answer = line.recv(65536)
             assert answer.startswith(b"HTTP/1.1 422") and b"connection: close" not in answer.lower()
             while b"}" not in answer:
@@ -98,14 +114,14 @@ def test_a_body_that_was_read_keeps_the_connection(port: int) -> None:
     assert time.monotonic() - began < 2
 
 
-def test_a_full_disk_is_named(port: int, monkeypatch: pytest.MonkeyPatch) -> None:
+def test_a_full_disk_is_named(site: Line, monkeypatch: pytest.MonkeyPatch) -> None:
     async def full(*_: object) -> None:
         raise OSError(errno.ENOSPC, "No space left on device")
 
     monkeypatch.setattr(ingest_service, "receive_file", full)
-    with socket.create_connection(("127.0.0.1", port), timeout=30) as line:
-        line.sendall(_head(4) + b"abcd")
-        answer = line.recv(65536)
+    with socket.create_connection(("127.0.0.1", site.port), timeout=30) as line:
+        line.sendall(site.head(4) + b"abcd")
+        answer = _all(line)
     assert answer.startswith(b"HTTP/1.1 507") and b"storage_full" in answer
 
 
@@ -132,9 +148,11 @@ def test_the_first_writes_of_a_new_state_file_may_come_together(tmp_path: Path) 
                 WorkspaceStore(path).reserve(
                     job_id=f"j{i}",
                     workspace_id=f"w{i}",
+                    owner_id=f"u{i % 2}",
                     name=f"n{i}",
                     source_file="a.csv",
                     max_workspaces=10,
+                    max_total=10,
                     max_waiting=10,
                 )
 

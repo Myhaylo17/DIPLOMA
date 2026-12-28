@@ -3,6 +3,9 @@
 Like the scenarios: one short connection per call, WAL, values bound as parameters. The tables are
 made when the first job starts. Reading never makes them, so an API that is not used for uploads
 leaves the state file as it is.
+
+Every workspace and job has an owner (ADR-0028). A row from the time before accounts has none and
+belongs to nobody.
 """
 
 from __future__ import annotations
@@ -17,7 +20,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
-from kpitree.common.sqlite import use_wal
+from kpitree.common.sqlite import write_transaction
 from kpitree.contracts.worker import GateCounts, StageId
 
 WorkspaceStatus = Literal["building", "ready", "deleting"]
@@ -34,10 +37,9 @@ CREATE TABLE IF NOT EXISTS workspaces (
   run_id           TEXT,
   rows_passed      INTEGER,
   rows_quarantined INTEGER,
-  created_at       TEXT NOT NULL
+  created_at       TEXT NOT NULL,
+  owner_id         TEXT
 );
-CREATE UNIQUE INDEX IF NOT EXISTS workspaces_name ON workspaces (name_key)
-  WHERE status <> 'deleting';
 CREATE TABLE IF NOT EXISTS ingest_jobs (
   job_id           TEXT PRIMARY KEY,
   workspace_id     TEXT NOT NULL,
@@ -53,26 +55,31 @@ CREATE TABLE IF NOT EXISTS ingest_jobs (
   error_code       TEXT,
   error_message    TEXT,
   created_at       TEXT NOT NULL,
-  finished_at      TEXT
-);
+  finished_at      TEXT,
+  owner_id         TEXT
+)
 """
 _JOB = (
     "SELECT job_id, workspace_id, workspace_name, status, stage, rows_in, rows_passed, "
     "rows_quarantined, rows_warned, by_rule_json, notes_json, error_code, error_message, "
-    "created_at, finished_at FROM ingest_jobs "
+    "created_at, finished_at, owner_id FROM ingest_jobs "
 )
 _WORKSPACE = (
     "SELECT workspace_id, name, status, source_file, run_id, rows_passed, rows_quarantined, "
-    "created_at FROM workspaces "
+    "created_at, owner_id FROM workspaces "
 )
 
 
 class DuplicateNameError(Exception):
-    """A live workspace has this name."""
+    """A live workspace of this owner has the name."""
 
 
 class TooManyWorkspacesError(Exception):
-    """The limit of workspaces is reached."""
+    """The limit of workspaces is reached: of the owner, or of the ``server``."""
+
+    def __init__(self, server: bool) -> None:
+        super().__init__()
+        self.server = server
 
 
 class TooManyJobsError(Exception):
@@ -100,6 +107,7 @@ class StoredWorkspace:
     rows_passed: int | None
     rows_quarantined: int | None
     created_at: datetime
+    owner_id: str | None
 
 
 @dataclass(frozen=True)
@@ -117,6 +125,7 @@ class StoredJob:
     rows_warned: int | None
     created_at: datetime
     finished_at: datetime | None
+    owner_id: str | None
     error: tuple[str, str] | None = None
     by_rule: list[RuleRows] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
@@ -140,18 +149,9 @@ class WorkspaceStore:
     @contextmanager
     def _write(self) -> Iterator[sqlite3.Connection]:
         """One write transaction; the lock is taken first, so what is read in it stays true."""
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        with closing(sqlite3.connect(self.path, timeout=10, isolation_level=None)) as con:
-            use_wal(con)
-            con.execute("BEGIN IMMEDIATE")
-            try:
-                for statement in DDL.split(";"):
-                    con.execute(statement)
-                yield con
-            except BaseException:
-                con.execute("ROLLBACK")
-                raise
-            con.execute("COMMIT")
+        with write_transaction(self.path, DDL) as con:
+            _add_owners(con)
+            yield con
 
     def _read(self, sql: str, params: Sequence[object] = ()) -> list[tuple[object, ...]]:
         """Rows of a query; none when nothing was ever uploaded."""
@@ -160,6 +160,8 @@ class WorkspaceStore:
         with closing(sqlite3.connect(self.path, timeout=10)) as con:
             if not _has_tables(con):
                 return []
+            if not _has_owners(con):  # a file from before the accounts, not started yet
+                sql = sql.replace("owner_id", "NULL")
             return con.execute(sql, tuple(params)).fetchall()
 
     def exists(self) -> bool:
@@ -168,6 +170,15 @@ class WorkspaceStore:
             return False
         with closing(sqlite3.connect(self.path, timeout=10)) as con:
             return _has_tables(con)
+
+    def migrate(self) -> None:
+        """Add the owners to tables of an earlier version, if there are such tables."""
+        if self.exists():
+            with closing(sqlite3.connect(self.path, timeout=10)) as con:
+                done = _has_owners(con)
+            if not done:
+                with self._write():
+                    pass
 
     # ---- workspaces ----
 
@@ -181,25 +192,29 @@ class WorkspaceStore:
         rows = self._read(_WORKSPACE + "WHERE workspace_id = ?", (workspace_id,))
         return _workspace(rows[0]) if rows else None
 
-    def name_taken(self, name: str) -> bool:
-        """Whether a live workspace has this name."""
-        sql = "SELECT 1 FROM workspaces WHERE name_key = ? AND status <> 'deleting'"
-        return bool(self._read(sql, (name_key(name),)))
+    def name_taken(self, name: str, owner_id: str) -> bool:
+        """Whether a live workspace of the owner has this name."""
+        sql = (
+            "SELECT 1 FROM workspaces WHERE name_key = ? AND owner_id = ? AND status <> 'deleting'"
+        )
+        return bool(self._read(sql, (name_key(name), owner_id)))
 
     def reserve(
         self,
         *,
         job_id: str,
         workspace_id: str,
+        owner_id: str,
         name: str,
         source_file: str,
         max_workspaces: int,
+        max_total: int,
         max_waiting: int,
     ) -> None:
         """Add a workspace that is being built and its queued job.
 
         Raises:
-            DuplicateNameError: a live workspace has the name.
+            DuplicateNameError: a live workspace of the owner has the name.
             TooManyWorkspacesError: no room for another workspace.
             TooManyJobsError: no room in the queue. Nothing is added in any of these cases.
         """
@@ -208,21 +223,24 @@ class WorkspaceStore:
             try:
                 con.execute(
                     "INSERT INTO workspaces (workspace_id, name, name_key, status, source_file, "
-                    "created_at) VALUES (?, ?, ?, 'building', ?, ?)",
-                    (workspace_id, name, name_key(name), source_file, now),
+                    "created_at, owner_id) VALUES (?, ?, ?, 'building', ?, ?, ?)",
+                    (workspace_id, name, name_key(name), source_file, now, owner_id),
                 )
             except sqlite3.IntegrityError as exc:
                 raise DuplicateNameError(name) from exc
             live = "SELECT count(*) FROM workspaces WHERE status <> 'deleting'"
-            if int(con.execute(live).fetchone()[0]) > max_workspaces:
-                raise TooManyWorkspacesError
+            own = int(con.execute(live + " AND owner_id = ?", (owner_id,)).fetchone()[0])
+            if own > max_workspaces:
+                raise TooManyWorkspacesError(server=False)
+            if int(con.execute(live).fetchone()[0]) > max_total:
+                raise TooManyWorkspacesError(server=True)
             waiting = "SELECT count(*) FROM ingest_jobs WHERE status = 'queued'"
             if int(con.execute(waiting).fetchone()[0]) >= max_waiting:
                 raise TooManyJobsError
             con.execute(
                 "INSERT INTO ingest_jobs (job_id, workspace_id, workspace_name, status, "
-                "created_at) VALUES (?, ?, ?, 'queued', ?)",
-                (job_id, workspace_id, name, now),
+                "created_at, owner_id) VALUES (?, ?, ?, 'queued', ?, ?)",
+                (job_id, workspace_id, name, now, owner_id),
             )
             con.execute(
                 "DELETE FROM ingest_jobs WHERE status IN ('succeeded', 'failed') AND job_id NOT IN "
@@ -230,15 +248,15 @@ class WorkspaceStore:
                 (JOBS_KEPT,),
             )
 
-    def mark_deleting(self, workspace_id: str) -> bool:
-        """Hide a ready workspace; ``False`` if there is none with this id."""
+    def mark_deleting(self, workspace_id: str, owner_id: str) -> bool:
+        """Hide a ready workspace; ``False`` if the owner has none with this id."""
         if not self.exists():
             return False
         with self._write() as con:
             cursor = con.execute(
                 "UPDATE workspaces SET status = 'deleting' WHERE workspace_id = ? "
-                "AND status = 'ready'",
-                (workspace_id,),
+                "AND owner_id = ? AND status = 'ready'",
+                (workspace_id, owner_id),
             )
             return cursor.rowcount > 0
 
@@ -337,6 +355,22 @@ def _has_tables(con: sqlite3.Connection) -> bool:
     return int(row[0]) == 2
 
 
+def _has_owners(con: sqlite3.Connection) -> bool:
+    return "owner_id" in {r[1] for r in con.execute("PRAGMA table_info(workspaces)").fetchall()}
+
+
+def _add_owners(con: sqlite3.Connection) -> None:
+    """Two people may use the same name, so a name is unique for its owner only."""
+    if not _has_owners(con):
+        con.execute("DROP INDEX IF EXISTS workspaces_name")
+        for table in ("workspaces", "ingest_jobs"):
+            con.execute(f"ALTER TABLE {table} ADD COLUMN owner_id TEXT")
+    con.execute(
+        "CREATE UNIQUE INDEX IF NOT EXISTS workspaces_owner_name ON workspaces "
+        "(owner_id, name_key) WHERE status <> 'deleting'"
+    )
+
+
 def _count(value: object) -> int | None:
     return None if value is None else int(str(value))
 
@@ -351,6 +385,7 @@ def _workspace(r: tuple[object, ...]) -> StoredWorkspace:
         rows_passed=_count(r[5]),
         rows_quarantined=_count(r[6]),
         created_at=datetime.fromisoformat(str(r[7])),
+        owner_id=None if r[8] is None else str(r[8]),
     )
 
 
@@ -370,4 +405,5 @@ def _job(r: tuple[object, ...]) -> StoredJob:
         error=None if r[11] is None else (str(r[11]), str(r[12])),
         created_at=datetime.fromisoformat(str(r[13])),
         finished_at=None if r[14] is None else datetime.fromisoformat(str(r[14])),
+        owner_id=None if r[15] is None else str(r[15]),
     )

@@ -18,6 +18,7 @@ from kpitree.api.context import AppState, Ctx, ProfileParam, get_state, profile_
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
 from kpitree.api.explain import Explanation
 from kpitree.api.keys import KeyMaker, Num
+from kpitree.api.visitor import Visitor
 from kpitree.metrics.benchmarks import ExperimentResult, list_experiments
 from kpitree.metrics.models import Catalog
 
@@ -111,10 +112,12 @@ def build_benchmarks(results: list[ExperimentResult], profile: str) -> Benchmark
 
 @router.get("/benchmarks", operation_id="benchmarks", response_model=BenchmarksResponse)
 def get_benchmarks(
-    state: Annotated[AppState, Depends(get_state)], profile: ProfileParam = None
+    state: Annotated[AppState, Depends(get_state)],
+    visitor: Visitor,
+    profile: ProfileParam = None,
 ) -> BenchmarksResponse:
     """Stored results of the experiments that concern the profile (`not_run`: no file yet)."""
-    catalog = profile_catalog(state, profile)
+    catalog = profile_catalog(state, profile, visitor)
     results = _experiments(state.settings.results_dir, catalog)
     return build_benchmarks(results, catalog.profile.id)
 

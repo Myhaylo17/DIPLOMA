@@ -1,3 +1,4 @@
+import path from "node:path";
 import { defineConfig } from "@playwright/test";
 
 /**
@@ -6,6 +7,11 @@ import { defineConfig } from "@playwright/test";
  */
 const external = process.env["E2E_BASE_URL"];
 const baseURL = external ?? "http://localhost:5173";
+/** The console sender puts every sign-in code here; `e2e/auth.ts` reads them. */
+const outbox =
+  process.env["E2E_OUTBOX"] ??
+  path.resolve(import.meta.dirname, "../.claude-tmp/e2e-outbox.jsonl");
+process.env["E2E_OUTBOX"] = outbox;
 
 export default defineConfig({
   testDir: "./e2e",
@@ -32,6 +38,13 @@ export default defineConfig({
             url: "http://127.0.0.1:8000/api/v1/health",
             reuseExistingServer: true,
             timeout: 60_000,
+            // Every test signs in from one address, so only the limit per e-mail address stays.
+            env: {
+              EMAIL_PROVIDER: "console",
+              EMAIL_OUTBOX_FILE: outbox,
+              OTP_IP_RESEND_SECONDS: "0",
+              OTP_IP_MAX_PER_HOUR: "1000",
+            },
           },
           { command: "pnpm dev", url: baseURL, reuseExistingServer: true, timeout: 60_000 },
         ],

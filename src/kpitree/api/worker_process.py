@@ -20,6 +20,7 @@ from typing import IO
 from pydantic import AliasChoices, ValidationError
 
 from kpitree.api.workspaces import INTERRUPTED
+from kpitree.auth.settings import AuthSettings
 from kpitree.common.settings import Settings
 from kpitree.contracts.worker import (
     MESSAGES,
@@ -39,6 +40,8 @@ _SHORT_NAMES = frozenset(
     if isinstance(field.validation_alias, AliasChoices)
     for name in field.validation_alias.choices
 )
+# The process that reads a file from outside has no use for the secrets of the sign-in.
+_SECRETS = frozenset(name.upper() for name in AuthSettings.model_fields)
 Outcome = InspectionResult | RunResult | WorkerError
 
 
@@ -51,7 +54,7 @@ def child_env(settings: Settings, work: Path) -> dict[str, str]:
     env = {
         k: v
         for k, v in os.environ.items()
-        if not k.upper().startswith("KPITREE_") and k.upper() not in _SHORT_NAMES
+        if not k.upper().startswith("KPITREE_") and k.upper() not in _SHORT_NAMES | _SECRETS
     }
     cfg = settings.model_copy(
         update={
