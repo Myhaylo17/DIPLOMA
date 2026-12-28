@@ -19,18 +19,18 @@ ADR-0026 accepts 25 MB and one million rows. The human asked for 2 GB and 15 mil
 
 ## Consequences
 - Load tests (`make load`, `make load-heavy`) run on a real server and measure memory, time and `/health` from outside. CI runs `make load` on Linux. Results: `experiments/results/history/ingest_load*.md`.
-- Measured on 2026-12-28 (Windows, synthetic rows, commit `d7786e1`, runs `ingest_load_20261228T120130Z` and `ingest_load_15m_20261228T120712Z`):
+- Measured on 2026-12-28 (Windows, synthetic rows, commit `84881c4`, runs `ingest_load_20261228T123656Z` and `ingest_load_15m_20261228T124239Z`):
 
-  | Rows | Format | ETL, s | Peak worker, MiB | Peak API, MiB | `/health` median / p95 / max, ms |
-  |---|---|---|---|---|---|
-  | 200,000 | .csv | 2.2 | 242 | 272 | 22 / 31 / 32 |
-  | 2,000,000 | .parquet | 8.9 | 911 | 274 | 24 / 35 / 46 |
-  | 2,000,000 | .csv.gz | 8.7 | 913 | 278 | 26 / 41 / 48 |
-  | 5,000,000 | .parquet | 21.3 | 1206 | 280 | 25 / 40 / 67 |
-  | 5,000,000 | .csv.gz | 21.0 | 1206 | 282 | 24 / 44 / 50 |
-  | 15,000,000 | .csv | 69.2 | 1244 | 255 | 26 / 45 / 57 |
-  | 15,000,000 | .csv.gz | 67.0 | 1248 | 257 | 27 / 47 / 60 |
-  | 15,000,000 | .parquet | 71.0 | 1237 | 261 | 25 / 47 / 56 |
+  | Rows | Format | ETL, s | Peak worker, MiB | Peak API, MiB | Database, MiB | `/health` median / p95 / max, ms |
+  |---|---|---|---|---|---|---|
+  | 200,000 | .csv | 2.1 | 237 | 270 | 1.5 | 23 / 35 / 36 |
+  | 2,000,000 | .parquet | 8.8 | 1045 | 277 | 1.5 | 26 / 39 / 45 |
+  | 2,000,000 | .csv.gz | 8.6 | 938 | 276 | 1.5 | 24 / 36 / 57 |
+  | 5,000,000 | .parquet | 21.3 | 1207 | 279 | 1.8 | 25 / 43 / 63 |
+  | 5,000,000 | .csv.gz | 20.9 | 1209 | 286 | 1.8 | 25 / 41 / 46 |
+  | 15,000,000 | .csv | 68.3 | 1246 | 252 | 3.0 | 27 / 44 / 54 |
+  | 15,000,000 | .csv.gz | 68.2 | 1249 | 257 | 3.0 | 27 / 47 / 78 |
+  | 15,000,000 | .parquet | 70.1 | 1239 | 260 | 3.0 | 27 / 47 / 59 |
 - The memory limit is that of DuckDB. Python and Arrow come on top, so a host needs about 2 GB for the defaults, or lower limits.
 - Disk: while a CSV is loaded, the file and the work database exist together. A packed file is also unpacked first. What DuckDB spills comes on top.
 - One child at a time, as before: the inspection of a second upload waits behind a running build, up to `INGEST_TIMEOUT_SEC`.

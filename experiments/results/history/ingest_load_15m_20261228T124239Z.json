@@ -1,0 +1,53 @@
+{
+  "run_at": "2026-12-28T12:42:39+00:00",
+  "commit": "84881c4",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpus": 16,
+  "memory_gib": 31.2,
+  "duckdb": "2.0.1",
+  "data": "Synthetic",
+  "results": [
+    {
+      "case": "T3 heavy",
+      "rows": "15,000,000",
+      "format": ".csv",
+      "file_mb": 975.7,
+      "upload_s": 34.4,
+      "etl_s": 68.3,
+      "worker_mib": 1246,
+      "api_mib": 252,
+      "both_mib": 1495,
+      "after_mib": 252,
+      "db_mib": 3.0,
+      "health_ms": "27 / 44 / 54"
+    },
+    {
+      "case": "T3 heavy",
+      "rows": "15,000,000",
+      "format": ".csv.gz",
+      "file_mb": 283.5,
+      "upload_s": 37.0,
+      "etl_s": 68.2,
+      "worker_mib": 1249,
+      "api_mib": 257,
+      "both_mib": 1505,
+      "after_mib": 250,
+      "db_mib": 3.0,
+      "health_ms": "27 / 47 / 78"
+    },
+    {
+      "case": "T3 heavy",
+      "rows": "15,000,000",
+      "format": ".parquet",
+      "file_mb": 191.3,
+      "upload_s": 42.4,
+      "etl_s": 70.1,
+      "worker_mib": 1239,
+      "api_mib": 260,
+      "both_mib": 1497,
+      "after_mib": 256,
+      "db_mib": 3.0,
+      "health_ms": "27 / 47 / 59"
+    }
+  ]
+}

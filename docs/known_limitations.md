@@ -172,7 +172,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Uploads are for one machine and for data that may be seen.** There is no login: everyone who can open the application sees every workspace and can delete it. On a host without a persistent disk they are gone after a restart. Only one instance may use a data directory.
 
-**1 GB is the limit of DuckDB, not of the process.** The child process that loads a file needed up to 1248 MiB, and with the API up to 1503 MiB (15 million rows, Windows, ADR-0027). A smaller host needs a lower `DUCKDB_MEMORY_LIMIT` and lower limits for a file; these combinations were not measured.
+**1 GB is the limit of DuckDB, not of the process.** The child process that loads a file needed up to 1249 MiB, and with the API up to 1505 MiB (15 million rows, Windows, ADR-0027). A smaller host needs a lower `DUCKDB_MEMORY_LIMIT` and lower limits for a file; these combinations were not measured.
 
 **One file at a time.** While a file is being loaded, the check of another upload waits; a job may take up to 600 seconds. With 5 unused uploads the next one is refused, unless the oldest has lain for more than two minutes; it is removed then, and whoever still wanted it has to upload the file again.
 
