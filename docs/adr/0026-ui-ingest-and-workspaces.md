@@ -1,6 +1,6 @@
 # ADR-0026: Data ingest through the UI and isolated workspaces
 
-- Status: accepted
+- Status: accepted; limits, memory of the child and kept files changed by ADR-0027
 - Date: 2026-12-28
 - Relates to: ADR-0003, ADR-0008, ADR-0014, ADR-0017, ADR-0019, ADR-0024
 - Changes: A-033 (the Could endpoint `ingest/upload` is now approved by the human)

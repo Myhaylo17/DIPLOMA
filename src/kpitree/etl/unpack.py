@@ -1,4 +1,4 @@
-"""Parquet and JSON uploads as the CSV text that the flat pipeline reads (ADR-0026).
+"""Parquet, JSON and gzip uploads as the CSV text that the flat pipeline reads (ADR-0026).
 
 The copy holds every value as written: decimals and large integers keep their digits, dates become
 ISO text. Both readers stream, so the memory needed does not grow with the file, and both refuse
@@ -8,7 +8,9 @@ what is not a flat table before it is unpacked.
 from __future__ import annotations
 
 import csv
+import gzip
 import json
+import zlib
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from decimal import Decimal
@@ -79,6 +81,28 @@ def _broken(kind: str, more: str = "") -> UnusableFileError:
     return UnusableFileError("unreadable_file", f"{text} {more}".strip())
 
 
+# ---- gzip ------------------------------------------------------------------------------------
+
+
+def gzip_to_csv(source: Path, target: Path, limits: Limits) -> None:
+    """Unpack a ``.csv.gz``; the size is counted while it grows, so a bomb stops at the limit.
+
+    Reading to the end also checks the length and the checksum that gzip stores.
+
+    Raises:
+        UnusableFileError: ``unreadable_file`` for a damaged or cut file, ``file_too_large``.
+    """
+    size = 0
+    try:
+        with gzip.open(source, "rb") as packed, target.open("wb") as out:
+            while chunk := packed.read(CHUNK):
+                size += len(chunk)
+                limits.check_bytes(size)
+                out.write(chunk)
+    except (gzip.BadGzipFile, EOFError, zlib.error) as exc:
+        raise _broken("a gzip file", "Pack the CSV file again.") from exc
+
+
 def fixed_notation(number: str) -> str:
     """``1.5e3`` as ``1500``; a number too large or too small for that stays as it is."""
     if "e" not in number.lower():
@@ -116,7 +140,9 @@ def _open_parquet(source: Path) -> pq.ParquetFile:
         with pq.ParquetFile(source, pre_buffer=False) as probe:
             schema = probe.schema_arrow
         texts = [f.name for f in schema if _is_text(f.type)]
-        return pq.ParquetFile(source, pre_buffer=False, read_dictionary=texts)
+        return pq.ParquetFile(
+            source, pre_buffer=False, read_dictionary=texts, page_checksum_verification=True
+        )
     except (pa.ArrowException, OSError, ValueError) as exc:
         raise _broken("Parquet") from exc
 

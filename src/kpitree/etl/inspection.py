@@ -1,8 +1,9 @@
 """What an uploaded file holds: shape, column types, date formats, a preview (ADR-0026).
 
-Runs in the ingest worker, never in the API process. A Parquet or JSON file is written as CSV text
-first (:mod:`kpitree.etl.unpack`); everything after that is one path. The file is judged by the
-same reader and the same expressions the pipeline uses later, so what is offered here can be loaded.
+Runs in the ingest worker, never in the API process. A Parquet, JSON or gzip file is written as
+CSV text first (:mod:`kpitree.etl.unpack`); everything after that is one path. The file is judged by
+the same reader and the same expressions the pipeline uses later, so what is offered here can be
+loaded.
 
 A type is given to a column when at least 95 % of its values fit it: a few broken rows are the
 business of the data-quality gate, not a reason to refuse a column.
@@ -43,7 +44,13 @@ from kpitree.contracts.upload import (
 from kpitree.contracts.worker import ColumnInfo, ColumnType, InspectionResult
 from kpitree.etl.headers import read_headers
 from kpitree.etl.io import read_text
-from kpitree.etl.unpack import Limits, UnusableFileError, json_to_csv, parquet_to_csv
+from kpitree.etl.unpack import (
+    Limits,
+    UnusableFileError,
+    gzip_to_csv,
+    json_to_csv,
+    parquet_to_csv,
+)
 
 FITS: Final = 0.95  # share of the values that must fit a type
 SAMPLE_BYTES: Final = 256 * 1024  # start of the file the delimiter is found in
@@ -299,7 +306,7 @@ def _cell(value: str | None) -> str | None:
 
 
 def inspect_upload(directory: Path, extension: str, settings: Settings) -> InspectionResult:
-    """Describe ``source<extension>`` in ``directory``; a Parquet or JSON file gets a CSV copy.
+    """Describe ``source<extension>`` in ``directory``; any other file than a CSV gets a CSV copy.
 
     Raises:
         UnusableFileError: if the file is not a flat table within the limits.
@@ -310,9 +317,12 @@ def inspect_upload(directory: Path, extension: str, settings: Settings) -> Inspe
     delimiter: Delimiter = ","
     if source.stat().st_size == 0:
         raise UnusableFileError("empty_file", "The file is empty.")
-    if extension == ".csv":
-        _check_text(source)
-        delimiter = detect_delimiter(source)
+    is_csv = extension in (".csv", ".csv.gz")
+    if is_csv:
+        if source != text:
+            gzip_to_csv(source, text, limits)
+        _check_text(text)
+        delimiter = detect_delimiter(text)
     elif extension == ".parquet":
         parquet_to_csv(source, text, limits, check_headers)
     else:
@@ -328,22 +338,21 @@ def inspect_upload(directory: Path, extension: str, settings: Settings) -> Inspe
 
     names = [f"c{i}" for i in range(len(headers))]
     work = settings.duckdb_temp_dir / "inspect.duckdb"
-    con = db.connect(work, settings=settings)  # a file, so that a large table can leave the memory
+    # A file, so that a large table can leave the memory. The order of its rows means nothing.
+    con = db.connect(work, settings=settings, keep_order=False)
     try:
         read_text(con, text, names, delimiter).create_view("src", replace=True)
         con.execute("CREATE TABLE src_rows AS SELECT * FROM src")
         if int(scalar(con, "SELECT count(*) FROM src_rows")) != rows:
             raise _unreadable("Not all rows could be read. Look for a quote that is not closed.")
         columns = [_Column(con, n, rows) for n in names]
-        preview = con.execute(
-            f"SELECT * FROM src_rows ORDER BY rowid LIMIT {PREVIEW_ROWS}"
-        ).fetchall()
+        preview = con.execute(f"SELECT * FROM src LIMIT {PREVIEW_ROWS}").fetchall()
     except (duckdb.InvalidInputException, duckdb.ConversionException) as exc:
         raise _unreadable("The rows of the file cannot be read as a table.") from exc
     finally:
         con.close()
     # Parquet and JSON have numbers of their own, always written with a point.
-    decimals: list[Decimal] = _decimals(columns) if extension == ".csv" else ["."]
+    decimals: list[Decimal] = _decimals(columns) if is_csv else ["."]
     most = settings.ingest_max_segment_values + 1
     return InspectionResult(
         rows=rows,

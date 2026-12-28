@@ -4,6 +4,7 @@
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { gzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
 import { expectAccessible, expectNoSidewaysScroll, open, watchConsole } from "./helpers";
 
@@ -290,6 +291,36 @@ test("a file that cannot be used is refused with a reason and a way on", async (
   await give("teams.csv", ownFile().text);
   await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
   await expect(reason).toHaveCount(0);
+});
+
+test("a packed file is read like the text in it, and the limits come from the server", async ({
+  page,
+}) => {
+  const problems = watchConsole(page);
+  const limits = (await (await page.request.get("/api/v1/ingest/limits")).json()) as {
+    max_rows: number;
+    extensions: string[];
+  };
+  await start(page);
+  await expect(wizard(page)).toContainText(
+    `${new Intl.NumberFormat("en-US").format(limits.max_rows)} rows`,
+  );
+  await expect(wizard(page)).toContainText("use .csv.gz or .parquet");
+  for (const extension of limits.extensions) await expect(wizard(page)).toContainText(extension);
+  const file = ownFile();
+  await page.locator("input[type=file]").setInputFiles({
+    name: "teams.csv.gz",
+    mimeType: "application/gzip",
+    buffer: gzipSync(file.text),
+  });
+  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
+  await expect(wizard(page)).toContainText("separated by semicolon · decimal comma");
+  await wizard(page).getByRole("textbox", { name: "Workspace name" }).fill(name);
+  await build(page);
+  const rows = wizard(page).locator("dl > div").filter({ hasText: "Rows read" }).locator("dd");
+  await expect(rows).toHaveText(String(file.passed + file.quarantined));
+  await check(page);
+  expect(problems).toEqual([]);
 });
 
 test("thousands that look like decimals are asked for, never guessed", async ({ page }) => {

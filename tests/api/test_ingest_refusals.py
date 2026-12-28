@@ -4,6 +4,7 @@
 
 from __future__ import annotations
 
+import gzip
 import io
 import json
 import sqlite3
@@ -49,7 +50,7 @@ INJECTION = 'x"; DROP TABLE gold_kpi_agg; --'
 def cfg(tmp_path_factory: pytest.TempPathFactory) -> Settings:
     root = tmp_path_factory.mktemp("refusals")
     return ingest_settings(
-        root, ingest_max_bytes=MAX_BYTES, ingest_max_rows=5000, ingest_max_uploads=1000
+        root, ingest_max_mb=MAX_BYTES / 2**20, ingest_max_rows=5000, ingest_max_uploads=1000
     )
 
 
@@ -73,6 +74,13 @@ def _long_quote() -> bytes:
     return b'date,product,price\n2024-01-01,"never closed,1\n2024-01-02,b,2\n'
 
 
+def _flipped(data: bytes) -> bytes:
+    """One wrong byte inside the packed data: the checksum at the end notices."""
+    at = len(data) - 6  # inside the checksum itself, so that the text still unpacks
+    return data[:at] + bytes([data[at] ^ 0xFF]) + data[at + 1 :]
+
+
+PACKED = gzip.compress(csv_bytes(rows()))
 BROKEN: dict[str, tuple[str, bytes, int, str]] = {
     "empty csv": ("a.csv", b"", 422, "empty_file"),
     "blank csv": ("a.csv", b"\xef\xbb\xbf \r\n \r\n", 422, "empty_file"),
@@ -87,6 +95,17 @@ BROKEN: dict[str, tuple[str, bytes, int, str]] = {
     "text as parquet": ("a.parquet", b"date,price\n1,2\n", 422, "unreadable_file"),
     "cut parquet": ("a.parquet", parquet_bytes(rows())[:-200], 422, "unreadable_file"),
     "magic only": ("a.parquet", b"PAR1" + b"\0" * 64 + b"PAR1", 422, "unreadable_file"),
+    "text as gzip": ("a.csv.gz", b"date,price\n1,2\n", 422, "unreadable_file"),
+    "empty gzip file": ("a.csv.gz", b"", 422, "empty_file"),
+    "nothing in gzip": ("a.csv.gz", gzip.compress(b""), 422, "empty_file"),
+    "cut gzip": ("a.csv.gz", PACKED[:-20], 422, "unreadable_file"),
+    "gzip with a wrong checksum": ("a.csv.gz", _flipped(PACKED), 422, "unreadable_file"),
+    "text after gzip": ("a.csv.gz", PACKED + b"more", 422, "unreadable_file"),
+    "packed twice": ("a.csv.gz", gzip.compress(PACKED), 422, "unreadable_file"),
+    "too many rows in gzip": ("a.csv.gz", gzip.compress(b"a,b\n" + b"1,2\n" * 5001), 422, "too_many_rows"),
+    "injection in a packed header": ("a.csv.gz", gzip.compress(_with_header("date", INJECTION, "price")), 422, "unsafe_column_name"),
+    "gzip of another file": ("a.gz", PACKED, 415, "unsupported_file_type"),
+    "packed json": ("a.json.gz", gzip.compress(b"[]"), 415, "unsupported_file_type"),
     "csv as json": ("a.json", b"date,price\n1,2\n", 422, "unreadable_file"),
     "cut json": ("a.json", json_bytes(rows(), lines=False)[:-40], 422, "unreadable_file"),
     "broken line": ("a.jsonl", b'{"a": 1}\n{"a": \n{"a": 2}\n', 422, "unreadable_file"),
@@ -138,6 +157,16 @@ def test_a_parquet_file_that_unpacks_to_too_much_is_refused(tmp_path: Path) -> N
     assert len(data) < 1_000_000
     with TestClient(create_app(ingest_settings(tmp_path))) as client:
         assert error_of(upload(client, "bomb.parquet", data), 413)["code"] == "file_too_large"
+
+
+def test_a_gzip_bomb_is_stopped_at_the_limit(tmp_path: Path) -> None:
+    """64 MB of one letter in 64 kB: refused while it is unpacked, before it fills the disk."""
+    data = gzip.compress(b"a,b\n" + b"x" * (64 * 2**20))
+    assert len(data) < 100_000
+    cfg = ingest_settings(tmp_path, ingest_max_unpacked_mb=2)
+    with TestClient(create_app(cfg)) as client:
+        assert error_of(upload(client, "bomb.csv.gz", data), 413)["code"] == "file_too_large"
+        assert list(cfg.uploads_dir.iterdir()) == []
 
 
 # ---- size ------------------------------------------------------------------------------------
@@ -499,3 +528,13 @@ def test_nothing_of_a_failed_job_is_left(client: TestClient, cfg: Settings) -> N
     on_disk = {p.name for p in cfg.workspaces_dir.iterdir()} - {"_uploads"}
     assert on_disk == set(states)
     assert not {f for f in failed for r in runs if r.startswith(f)}
+
+
+def test_a_changed_byte_in_a_parquet_file_with_checksums_is_noticed(client: TestClient) -> None:
+    sink = io.BytesIO()
+    table = pa.table({"a": [f"{i:08d}" for i in range(1000)], "b": range(1000)})
+    pq.write_table(table, sink, write_page_checksum=True, compression="none", use_dictionary=False)
+    data = sink.getvalue()
+    at = data.index(b"00000500")
+    changed = data[:at] + b"1" + data[at + 1 :]
+    assert error_of(upload(client, "a.parquet", changed), 422)["code"] == "unreadable_file"

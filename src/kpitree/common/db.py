@@ -17,6 +17,7 @@ from typing import Any
 import duckdb
 
 from kpitree.common.settings import Settings
+from kpitree.common.sql import ident
 
 BUSINESS_TZ = "Europe/Kyiv"
 
@@ -27,6 +28,7 @@ def connect(
     read_only: bool = False,
     settings: Settings | None = None,
     memory_limit: str | None = None,
+    keep_order: bool = True,
 ) -> duckdb.DuckDBPyConnection:
     """Open a configured DuckDB connection.
 
@@ -35,6 +37,8 @@ def connect(
         read_only: Open the file read-only (the API always does).
         settings: Settings to read limits from; defaults to the environment.
         memory_limit: Override of ``settings.duckdb_memory_limit`` (e.g. a CLI flag).
+        keep_order: ``False`` lets a statement without ``ORDER BY`` return and store its rows in
+            any order, which needs less memory (DuckDB: ``preserve_insertion_order``).
 
     Returns:
         A connection; the caller owns it and must close it.
@@ -48,10 +52,21 @@ def connect(
             "memory_limit": memory_limit or cfg.duckdb_memory_limit,
             "threads": cfg.duckdb_threads,
             "temp_directory": str(cfg.duckdb_temp_dir),
+            "preserve_insertion_order": keep_order,
         },
     )
     con.execute("SET TimeZone = 'UTC'")
     return con
+
+
+def attach(con: duckdb.DuckDBPyConnection, path: Path, name: str) -> None:
+    """Open the database file ``path`` next to the one of ``con`` under ``name``.
+
+    ``ATTACH`` takes no bound parameter, so the path becomes a quoted literal. It is built by the
+    server; no request can name one.
+    """
+    literal = path.as_posix().replace("'", "''")
+    con.execute(f"ATTACH '{literal}' AS {ident(name)}")
 
 
 def fetch_one(

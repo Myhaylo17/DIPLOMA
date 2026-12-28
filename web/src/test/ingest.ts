@@ -10,7 +10,7 @@ import type {
   Workspace,
   WorkspaceList,
 } from "@/api/types";
-import { type Call, fixtures, mockApi, workspaces } from "./api";
+import { type Call, fixtures, ingestLimits, mockApi, workspaces } from "./api";
 import { renderApp } from "./render";
 
 export const WORKSPACE_ID = "ws_0123456789ab";
@@ -78,7 +78,7 @@ export const upload = {
   ],
   default_currency: "UAH",
   suggested_name: "orders",
-  limits: workspaces.ingest,
+  limits: ingestLimits,
   expires_at: "2026-01-01T01:00:00Z",
 } satisfies IngestUpload;
 
@@ -169,7 +169,6 @@ export function ingestServer({ jobs = [], uploads = [], overrides = {} }: Server
   let list = [...uploads];
   let asked = 0;
   const answer = (): WorkspaceList => ({
-    ...workspaces,
     workspaces: [...workspaces.workspaces, ...list],
   });
   const calls = mockApi({

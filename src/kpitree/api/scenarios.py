@@ -13,6 +13,8 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
+from kpitree.common.sqlite import use_wal
+
 SCHEMA_VERSION = 1
 DDL = """
 CREATE TABLE IF NOT EXISTS scenarios (
@@ -71,7 +73,7 @@ class ScenarioStore:
         if version > SCHEMA_VERSION:
             con.close()
             raise SchemaVersionError(f"state schema {version} is newer than {SCHEMA_VERSION}")
-        con.execute("PRAGMA journal_mode = WAL")
+        use_wal(con)
         con.executescript(DDL)
         if version < SCHEMA_VERSION:
             con.execute(f"PRAGMA user_version = {SCHEMA_VERSION}")

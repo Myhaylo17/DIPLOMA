@@ -1,4 +1,4 @@
-"""Data ingest: ``/ingest/*`` (sample, upload, run, job) and ``/workspaces`` (ADR-0026)."""
+"""Data ingest: ``/ingest/*`` (limits, sample, upload, run, job) and ``/workspaces`` (ADR-0026)."""
 
 from __future__ import annotations
 
@@ -9,12 +9,13 @@ from fastapi import APIRouter, Depends, Path, Request, Response
 from kpitree.api.errors import ERROR_RESPONSES, ErrorResponse
 from kpitree.api.ingest_schemas import (
     IngestJobResponse,
+    IngestLimits,
     IngestRunRequest,
     IngestRunResponse,
     UploadResponse,
     WorkspaceListResponse,
 )
-from kpitree.api.ingest_service import IngestService
+from kpitree.api.ingest_service import IngestService, limits_out
 from kpitree.contracts.sample import sample_csv
 
 router = APIRouter(tags=["ingest"], responses=ERROR_RESPONSES)
@@ -51,6 +52,12 @@ def get_service(request: Request) -> IngestService:
 Service = Annotated[IngestService, Depends(get_service)]
 
 
+@router.get("/ingest/limits", operation_id="ingest_limits", response_model=IngestLimits)
+def ingest_limits(service: Service) -> IngestLimits:
+    """How large a file may be and which types are accepted, as this server is configured."""
+    return limits_out(service.settings)
+
+
 @router.get(
     "/ingest/sample",
     operation_id="ingest_sample",
@@ -75,10 +82,11 @@ async def ingest_sample() -> Response:
         _413="The file is larger than the limit",
         _415="Not one of the accepted file types",
         _429="Too many files wait to be used",
+        _507="The disk of the server is full",
     ),
 )
 async def ingest_upload(request: Request, service: Service) -> UploadResponse:
-    """Accept one CSV, Parquet, JSON or NDJSON file; describe it and suggest a mapping."""
+    """Accept one CSV (plain or gzip), Parquet, JSON or NDJSON file and suggest a mapping."""
     return await service.upload(request)
 
 

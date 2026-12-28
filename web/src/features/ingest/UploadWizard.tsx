@@ -1,6 +1,5 @@
 /** Upload a file, map its columns, build a workspace: three steps in one window (ADR-0026). */
-import type { UseQueryResult } from "@tanstack/react-query";
-import type { WorkspaceList } from "@/api/types";
+import { useIngestLimitsQuery } from "@/api/queries";
 import { Modal } from "@/components/Modal";
 import { QueryState } from "@/components/QueryState";
 import { BuildStep } from "./BuildStep";
@@ -11,8 +10,6 @@ import type { Wizard } from "./useWizard";
 
 interface UploadWizardProps {
   wizard: Wizard;
-  /** Holds the limits of the server. */
-  workspaces: UseQueryResult<WorkspaceList>;
   onClose: () => void;
   onOpenWorkspace: (id: string) => void;
   onDeleteWorkspace: (id: string, name: string) => void;
@@ -21,13 +18,13 @@ interface UploadWizardProps {
 
 export function UploadWizard({
   wizard,
-  workspaces,
   onClose,
   onOpenWorkspace,
   onDeleteWorkspace,
   onCloseAutoFocus,
 }: UploadWizardProps) {
   const { step, draft, job, notice } = wizard;
+  const limits = useIngestLimitsQuery();
   const restart = () => {
     wizard.restart();
   };
@@ -64,9 +61,9 @@ export function UploadWizard({
             onBack={restart}
           />
         ) : (
-          <QueryState query={workspaces} height={240}>
-            {({ ingest }) => (
-              <UploadStep limits={ingest} notice={notice} onAccepted={wizard.accept} />
+          <QueryState query={limits} height={240}>
+            {(accepted) => (
+              <UploadStep limits={accepted} notice={notice} onAccepted={wizard.accept} />
             )}
           </QueryState>
         )}

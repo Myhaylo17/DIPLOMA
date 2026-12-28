@@ -15,8 +15,10 @@ from fastapi import Request
 from starlette.datastructures import Headers, UploadFile
 from starlette.formparsers import MultiPartException, MultiPartParser
 
+from kpitree.api.early_answer import body_of
 from kpitree.api.errors import ApiError
 
+DISK_CHUNK = 2 * 1024 * 1024  # the body reaches the disk in pieces of this size
 OVERHEAD = 64 * 1024  # boundaries and headers around the file
 MAX_NAME = 120
 _HIDDEN = frozenset({"Cc", "Cf", "Cs", "Co", "Cn", "Zl", "Zp"})
@@ -28,13 +30,19 @@ def too_large(max_bytes: int) -> ApiError:
         413,
         "file_too_large",
         f"The file is larger than {max_bytes / 2**20:,.0f} MB. Keep only the columns and rows you "
-        "need, or save it as Parquet.",
+        "need, or save it as .parquet or .csv.gz.",
         details={"max_bytes": max_bytes},
     )
 
 
 def _invalid(message: str) -> ApiError:
     return ApiError(422, "invalid_upload", message)
+
+
+def stated_length(headers: Headers) -> int | None:
+    """The Content-Length header, or ``None`` when it is missing or not a number."""
+    text = headers.get("content-length", "")
+    return int(text[:20]) if text.isascii() and text.isdigit() else None
 
 
 class _OneFileParser(MultiPartParser):
@@ -54,7 +62,7 @@ class _OneFileParser(MultiPartParser):
         if part.file is not None:
             # The parent has opened a file in the system's temporary directory (still empty).
             self._files_to_close_on_error.pop().close()
-            own = self._target.open("wb")
+            own = self._target.open("wb", buffering=DISK_CHUNK)
             self._files_to_close_on_error.append(own)  # type: ignore[arg-type]
             part.file = UploadFile(own, size=0, filename=part.file.filename)
 
@@ -68,7 +76,7 @@ class _OneFileParser(MultiPartParser):
 async def _counted(request: Request, max_bytes: int) -> AsyncGenerator[bytes, None]:
     """The body, stopped when it is longer than the limit (whatever Content-Length said)."""
     size = 0
-    async for chunk in request.stream():
+    async for chunk in body_of(request):
         size += len(chunk)
         if size > max_bytes + OVERHEAD:
             raise too_large(max_bytes)
@@ -81,8 +89,8 @@ def check_length(request: Request, max_bytes: int) -> None:
     Raises:
         ApiError: 413 ``file_too_large``.
     """
-    text = request.headers.get("content-length", "")
-    if text.isascii() and text.isdigit() and int(text[:20]) > max_bytes + OVERHEAD:
+    length = stated_length(request.headers)
+    if length is not None and length > max_bytes + OVERHEAD:
         raise too_large(max_bytes)
 
 

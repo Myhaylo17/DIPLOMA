@@ -33,7 +33,7 @@ import duckdb
 import pyarrow as pa
 import yaml
 
-from kpitree.common.db import connect, fetch_one, scalar
+from kpitree.common.db import attach, connect, fetch_one, scalar
 from kpitree.common.errors import ConfigError, ContractError, DataQualityError
 from kpitree.common.hashing import file_sha256
 from kpitree.common.settings import Settings, is_workspace_id
@@ -70,6 +70,7 @@ ETL_VERSION = "1.0.0"
 PKG = "kpitree.etl"
 _PROFILE_ID = re.compile(r"^[a-z][a-z0-9_]{0,62}$")
 LOG = logging.getLogger(__name__)
+_PUBLISHED = "published"  # the new database while the served tables are copied to it
 # Called when a stage starts; with the counts of the gate when the DQ gate has finished.
 Progress = Callable[[StageId, GateCounts | None], None]
 
@@ -136,8 +137,10 @@ def _sql(name: str, **parts: str) -> str:
     return statement(PKG, "flat.sql", name).format(**parts)
 
 
-def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Path) -> None:
+def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Path) -> list[str]:
     """``src_rows``: the file as text, numbered in file order, with a hash of the whole row.
+
+    Returns the names of all columns of the file, in file order.
 
     Raises:
         ContractError: if the headers do not fit the profile or DuckDB did not read every row.
@@ -156,6 +159,7 @@ def _load_source(con: duckdb.DuckDBPyConnection, ingest: FlatIngest, source: Pat
             loaded=loaded,
             hint="look for a quote that is not closed",
         )
+    return names
 
 
 def _warn_shadowed(names: list[str], ingest: FlatIngest) -> None:
@@ -295,10 +299,13 @@ def _reason(rule: FlatRule, ingest: FlatIngest, params: dict[str, object]) -> st
 def _build_dq(
     con: duckdb.DuckDBPyConnection,
     ingest: FlatIngest,
+    names: list[str],
     *,
     batch_id: str,
     now: datetime,
 ) -> None:
+    """Rejected rows, warnings and their summary. ``names`` are the columns of the file: the
+    payload of a rejected row holds all of them, and only rejected rows get one."""
     errors = [r for r in ingest.rules if r.severity == "error"]
     warnings = [r for r in ingest.rules if r.severity == "warning"]
 
@@ -316,7 +323,10 @@ def _build_dq(
     hit = f"CASE {' '.join(cases)} END" if cases else "NULL"
     con.execute(_sql("dq_hits", hit=hit), params)
     con.execute(
-        _sql("quarantine_records"),
+        _sql(
+            "quarantine_records",
+            payload=", ".join(f"{ident(n)} := _t.{ident(n)}" for n in names),
+        ),
         {"batch_id": batch_id, "source_table": ingest.source_table, "detected_at": now},
     )
 
@@ -525,6 +535,26 @@ def _export(
         )
 
 
+def _copy_served(con: duckdb.DuckDBPyConnection, tables: FlatTables, target: Path) -> None:
+    """Write the served tables to the new file ``target``.
+
+    DuckDB does not give the space of dropped tables back, so the tables of the work stay in a
+    database of their own: 15 million rows left a file of 2.9 GB for 3 MB of results (ADR-0027).
+    """
+    attach(con, target, _PUBLISHED)
+    for spec in tables.served:
+        published = f"{ident(_PUBLISHED)}.{ident(spec.name)}"
+        con.execute(
+            _sql("publish_table", published=published, select=select_ordered(spec, spec.name))
+        )
+    con.execute(f"DETACH {ident(_PUBLISHED)}")  # writes the checkpoint
+
+
+def _remove_database(path: Path) -> None:
+    for stale in (path, path.with_name(path.name + ".wal")):
+        stale.unlink(missing_ok=True)
+
+
 def run_flat(
     profile: str,
     source: Path,
@@ -597,20 +627,23 @@ def _run(
     tables = flat_tables(ingest)
     next_name = f"{target.name}.tmp" if is_workspace_id(profile) else f"{target.stem}.next.duckdb"
     next_db = target.with_name(next_name)
-    for stale in (next_db, next_db.with_name(next_db.name + ".wal")):
-        stale.unlink(missing_ok=True)
+    work_db = settings.duckdb_temp_dir / f"{target.stem}.work.duckdb"
+    _remove_database(next_db)
+    _remove_database(work_db)
     next_db.parent.mkdir(parents=True, exist_ok=True)
     now = datetime.now(UTC)
 
-    con = connect(next_db, settings=settings)
+    # A file and not the memory, so that tables larger than the limit can leave it. Statements
+    # that need an order say so; the others may store their rows as they come.
+    con = connect(work_db, settings=settings, keep_order=False)
     try:
         progress("raw", None)
-        _load_source(con, ingest, source)
+        names = _load_source(con, ingest, source)
         progress("bronze", None)
         _build_bronze(con, ingest, source, table=tables.bronze.name, batch_id=run_id, now=now)
         progress("dq_gate", None)
         _typed(con, ingest)
-        _build_dq(con, ingest, batch_id=run_id, now=now)
+        _build_dq(con, ingest, names, batch_id=run_id, now=now)
         progress("dq_gate", _gate_counts(con, ingest))
         progress("silver", None)
         span = _build_silver(con, ingest, tables)
@@ -619,13 +652,14 @@ def _run(
         start, end = _build_gold(con, ingest, tables, span, settings.ingest_min_months)
         notes = _notes(con, ingest, start, end)
         progress("publish", None)
-        _export(con, settings.layer_dir("bronze", profile), (tables.bronze,), cfg)
-        _export(
-            con,
-            settings.layer_dir("silver", profile),
-            (tables.silver, pc.QUARANTINE_RECORDS, tables.warnings, pc.DQ_BATCH_SUMMARY),
-            cfg,
-        )
+        if not is_workspace_id(profile):  # nothing reads the layers of a workspace (ADR-0027)
+            _export(con, settings.layer_dir("bronze", profile), (tables.bronze,), cfg)
+            _export(
+                con,
+                settings.layer_dir("silver", profile),
+                (tables.silver, pc.QUARANTINE_RECORDS, tables.warnings, pc.DQ_BATCH_SUMMARY),
+                cfg,
+            )
         hashed = (tables.bronze, tables.silver, *tables.served)
         counts: dict[str, int] = {}
         hashes: dict[str, str] = {}
@@ -657,12 +691,12 @@ def _run(
         by_rule = {
             str(code): int(rows) for code, rows in con.execute(_sql("rows_by_rule")).fetchall()
         }
-        _drop_working(con, tables)
+        _copy_served(con, tables, next_db)
         expected = {s.name: counts[s.name] for s in tables.served if s.name != pc.ETL_META.name}
         expected[pc.ETL_META.name] = len(meta)
-        con.execute("CHECKPOINT")
     finally:
         con.close()
+        _remove_database(work_db)
     validate(next_db, expected, settings=settings)
     archive_outgoing(target, content_hash, monthly_table=pc.GOLD_KPI_AGG.name, settings=settings)
     publish(next_db, target, retries=cfg.publish_retries, pause_seconds=cfg.publish_retry_seconds)
@@ -681,13 +715,6 @@ def _run(
         database=target,
         notes=notes,
     )
-
-
-def _drop_working(con: duckdb.DuckDBPyConnection, tables: FlatTables) -> None:
-    """Only the served tables stay in the published file."""
-    con.execute("DROP VIEW IF EXISTS src")
-    for table in ("src_rows", "typed", "dq_hits", tables.bronze.name, tables.silver.name):
-        con.execute(f"DROP TABLE IF EXISTS {ident(table)}")
 
 
 def result_summary(result: FlatResult) -> dict[str, Any]:

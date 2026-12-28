@@ -10,6 +10,7 @@ import type {
   GoalSeekRequest,
   GoalSeekResponse,
   HealthResponse,
+  IngestLimits,
   LineageResponse,
   MetaSchema,
   OverviewResponse,
@@ -76,7 +77,7 @@ export const fixtures = {
   explain: explain as unknown as ExplainResponse,
 };
 
-/** The built-in data sets of the recorded schema and the limits of the contract. */
+/** The built-in data sets of the recorded schema. */
 export const workspaces: WorkspaceList = {
   workspaces: fixtures.meta.profiles.map((p, i) => ({
     id: p.id,
@@ -90,15 +91,27 @@ export const workspaces: WorkspaceList = {
     rows_quarantined: null,
     created_at: null,
   })),
-  ingest: {
-    max_bytes: 26_214_400,
-    max_rows: 1_000_000,
-    max_columns: 100,
-    max_segment_values: 50,
-    min_months: 2,
-    max_workspaces: 20,
-    extensions: [".csv", ".parquet", ".json", ".jsonl", ".ndjson"],
-  },
+};
+
+export const ingestLimits: IngestLimits = {
+  max_bytes: 2_147_483_648,
+  max_rows: 15_000_000,
+  max_columns: 100,
+  max_segment_values: 50,
+  min_months: 2,
+  max_workspaces: 20,
+  max_unpacked_bytes: 8_589_934_592,
+  timeout_seconds: 600,
+  compact_from_rows: 2_000_000,
+  extensions: [".csv", ".csv.gz", ".parquet", ".json", ".jsonl", ".ndjson"],
+  formats: [
+    { extension: ".csv", label: "CSV", compact: false },
+    { extension: ".csv.gz", label: "CSV, compressed with gzip", compact: true },
+    { extension: ".parquet", label: "Parquet", compact: true },
+    { extension: ".json", label: "JSON", compact: false },
+    { extension: ".jsonl", label: "JSON lines", compact: false },
+    { extension: ".ndjson", label: "JSON lines", compact: false },
+  ],
 };
 
 export interface Call {
@@ -112,6 +125,7 @@ const DEFAULTS: Record<string, Handler> = {
   "/meta/schema": () => fixtures.meta,
   "/health": () => fixtures.health,
   "/workspaces": () => workspaces,
+  "/ingest/limits": () => ingestLimits,
   "/overview": () => fixtures.overview,
   "/decomposition": ({ url }) =>
     url.searchParams.get("metric_id") === fixtures.decompositionSum.metric_id

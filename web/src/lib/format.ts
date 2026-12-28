@@ -125,11 +125,13 @@ export function scientific(value: number): string {
   return `${value < 0 ? MINUS : ""}${mantissa}e${exponent.replace("+", "").replace("-", MINUS)}`;
 }
 
-/** The size of a file: `820 bytes`, `1.2 MB`; a limit of whole megabytes stays whole. */
+/** The size of a file: `820 bytes`, `1.2 MB`, `2 GB`; a whole number stays whole. */
 export function fileSize(bytes: number): string {
   if (bytes < 1024) return `${plain(bytes, 0)} ${bytes === 1 ? "byte" : "bytes"}`;
   const megabytes = bytes / 1024 ** 2;
-  return megabytes < 1 ? `${plain(bytes / 1024, 0)} KB` : `${plain(megabytes, 1, 0)} MB`;
+  if (megabytes < 1) return `${plain(bytes / 1024, 0)} KB`;
+  if (megabytes < 1024) return `${plain(megabytes, 1, 0)} MB`;
+  return `${plain(megabytes / 1024, 1, 0)} GB`;
 }
 
 /** A count with its noun: `1 row`, `1,204 rows`. */

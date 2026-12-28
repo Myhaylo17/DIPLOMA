@@ -35,7 +35,7 @@ function factsOf(upload: IngestUpload): string {
     count(upload.rows, "row"),
     count(upload.columns.length, "column"),
     ...(delimiter === null ? [] : [`separated by ${DELIMITERS[delimiter] ?? `“${delimiter}”`}`]),
-    ...(upload.format === "csv" && upload.decimal_separators.length === 1
+    ...(upload.format.startsWith("csv") && upload.decimal_separators.length === 1
       ? [`decimal ${upload.decimal_separator === "," ? "comma" : "point"}`]
       : []),
   ].join(" · ");

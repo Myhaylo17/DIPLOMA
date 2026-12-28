@@ -8,8 +8,10 @@ last message, which the API reports as an internal error.
 
 from __future__ import annotations
 
+import errno
 import logging
 import os
+import re
 import sys
 import threading
 from collections.abc import Callable
@@ -23,13 +25,22 @@ from kpitree.common.errors import ContractError
 from kpitree.common.logging import configure_logging
 from kpitree.common.settings import Settings, is_workspace_id
 from kpitree.contracts.upload import EXTENSIONS, TEXT_COPY
-from kpitree.contracts.worker import GateCounts, RunResult, StageEvent, StageId, WorkerError
+from kpitree.contracts.worker import (
+    STORAGE_FULL,
+    GateCounts,
+    RunResult,
+    StageEvent,
+    StageId,
+    WorkerError,
+)
 from kpitree.etl.config import EtlConfig
 from kpitree.etl.unpack import UnusableFileError
 
 LOG = logging.getLogger("kpitree.etl.worker")
 # Small Arrow batches: they lie outside the memory limit of DuckDB.
 _CONFIG = EtlConfig(batch_rows=8_192, row_group_size=32_768)
+_NO_SPACE = re.compile("no space left|not enough space", re.IGNORECASE)  # Linux, Windows
+_NICE = 10  # requests to the API go before the pipeline
 _NO_MEMORY = "The file needs more memory than the server allows. Keep fewer rows or columns."
 
 Message = StageEvent | RunResult | WorkerError
@@ -85,6 +96,17 @@ def run(workspace: str, settings: Settings) -> None:
     )
 
 
+def disk_is_full(error: BaseException | None) -> bool:
+    """Whether a write failed for want of space; DuckDB says so only in its text."""
+    while error is not None:
+        if isinstance(error, OSError) and error.errno == errno.ENOSPC:
+            return True
+        if isinstance(error, duckdb.IOException) and _NO_SPACE.search(str(error)):
+            return True
+        error = error.__cause__ or error.__context__
+    return False
+
+
 def guarded(work: Callable[[], None]) -> int:
     """Run ``work`` and turn a failure into a message; returns the exit code."""
     try:
@@ -93,14 +115,19 @@ def guarded(work: Callable[[], None]) -> int:
     except UnusableFileError as exc:
         LOG.warning("the file cannot be used: %s", exc.code, exc_info=True)
         error = WorkerError(code=exc.code, message=exc.message, columns=exc.columns)
+        if disk_is_full(exc):  # the reader saw a failed write and blamed the file
+            error = WorkerError(code="storage_full", message=STORAGE_FULL)
     except (duckdb.OutOfMemoryException, pa.ArrowMemoryError, MemoryError):
         LOG.exception("out of memory")
         error = WorkerError(code="out_of_memory", message=_NO_MEMORY)
-    except Exception:
+    except Exception as exc:
         LOG.exception("the worker failed")
-        error = WorkerError(
-            code="internal_error", message="The server could not process the file. See its log."
-        )
+        if disk_is_full(exc):
+            error = WorkerError(code="storage_full", message=STORAGE_FULL)
+        else:
+            error = WorkerError(
+                code="internal_error", message="The server could not process the file. See its log."
+            )
     _send(error.model_dump_json())
     return 1
 
@@ -116,6 +143,8 @@ def main(argv: list[str] | None = None) -> int:
     args = sys.argv[1:] if argv is None else argv
     if args[:1] == ["--child"]:
         args = args[1:]
+        if sys.platform != "win32":  # Windows: the API starts us with a lower priority
+            os.nice(_NICE)
         threading.Thread(target=_end_with_parent, daemon=True).start()
     settings = Settings()
     configure_logging(settings.log_level)

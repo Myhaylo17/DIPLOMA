@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _WORKSPACE_ID = re.compile(r"ws_[0-9a-f]{12}")
@@ -16,11 +16,18 @@ def is_workspace_id(text: str) -> bool:
     return _WORKSPACE_ID.fullmatch(text) is not None
 
 
+def _hosted(field: str, name: str) -> AliasChoices:
+    """``KPITREE_<FIELD>`` and the short ``name`` a host sets; the long one wins, because the
+    worker process gets its limits through it."""
+    return AliasChoices(f"KPITREE_{field.upper()}", name)
+
+
 class Settings(BaseSettings):
-    """Runtime settings. All variables use the ``KPITREE_`` prefix."""
+    """Runtime settings. Variables use the ``KPITREE_`` prefix; the limits of an upload also have
+    the short names of ``.env.example`` (ADR-0027)."""
 
     model_config = SettingsConfigDict(
-        env_prefix="KPITREE_", env_file=".env", extra="ignore", frozen=True
+        env_prefix="KPITREE_", env_file=".env", extra="ignore", frozen=True, populate_by_name=True
     )
 
     data_dir: Path = Path("data")
@@ -38,22 +45,48 @@ class Settings(BaseSettings):
     profile: str = "car_rental"
     results_dir: Path = Path("experiments/results")
 
-    # Data ingest and workspaces (ADR-0026). The memory limit and the threads are those of the
-    # child process that reads an uploaded file, not of the API.
-    ingest_max_bytes: int = Field(default=25 * 1024 * 1024, ge=1)
-    ingest_max_unpacked_bytes: int = Field(default=512 * 1024 * 1024, ge=1)
-    ingest_max_rows: int = Field(default=1_000_000, ge=1)
+    # Data ingest and workspaces (ADR-0026, ADR-0027). The memory limit and the threads are those
+    # of the child process that reads an uploaded file, not of the API.
+    ingest_max_mb: float = Field(
+        default=2048, gt=0, validation_alias=_hosted("ingest_max_mb", "INGEST_MAX_MB")
+    )
+    ingest_max_unpacked_mb: float = Field(
+        default=8192,
+        gt=0,
+        validation_alias=_hosted("ingest_max_unpacked_mb", "INGEST_MAX_UNPACKED_MB"),
+    )
+    ingest_max_rows: int = Field(
+        default=15_000_000, ge=1, validation_alias=_hosted("ingest_max_rows", "INGEST_MAX_ROWS")
+    )
     ingest_max_columns: int = Field(default=100, ge=1)
     ingest_max_segment_values: int = Field(default=50, ge=1)
     ingest_min_months: int = Field(default=2, ge=2)
     ingest_max_workspaces: int = Field(default=20, ge=1)
-    ingest_max_uploads: int = Field(default=10, ge=1)
+    ingest_max_uploads: int = Field(default=5, ge=1)
     ingest_upload_ttl_seconds: int = Field(default=3600, ge=1)
     ingest_max_waiting_jobs: int = Field(default=5, ge=1)
-    ingest_memory_limit: str = "256MB"
-    ingest_threads: int = Field(default=2, ge=1)
-    ingest_job_timeout_seconds: float = Field(default=300, gt=0)
-    ingest_inspect_timeout_seconds: float = Field(default=60, gt=0)
+    ingest_memory_limit: str = Field(
+        default="1GB", validation_alias=_hosted("ingest_memory_limit", "DUCKDB_MEMORY_LIMIT")
+    )
+    ingest_threads: int = Field(
+        default=4, ge=1, validation_alias=_hosted("ingest_threads", "DUCKDB_THREADS")
+    )
+    ingest_job_timeout_seconds: float = Field(
+        default=600,
+        gt=0,
+        validation_alias=_hosted("ingest_job_timeout_seconds", "INGEST_TIMEOUT_SEC"),
+    )
+    ingest_inspect_timeout_seconds: float = Field(default=300, gt=0)
+
+    @property
+    def ingest_max_bytes(self) -> int:
+        """Largest file that is accepted, in bytes."""
+        return int(self.ingest_max_mb * 2**20)
+
+    @property
+    def ingest_max_unpacked_bytes(self) -> int:
+        """Largest text that a packed file may unpack to, in bytes."""
+        return int(self.ingest_max_unpacked_mb * 2**20)
 
     @property
     def workspaces_dir(self) -> Path:

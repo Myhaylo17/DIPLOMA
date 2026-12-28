@@ -79,6 +79,8 @@ describe("fileSize and count", () => {
   it("shows a limit of whole megabytes without a fraction", () => {
     expect(f.fileSize(26_214_400)).toBe("25 MB");
     expect(f.fileSize(1_258_291)).toBe("1.2 MB");
+    expect(f.fileSize(2_147_483_648)).toBe("2 GB");
+    expect(f.fileSize(1_610_612_736)).toBe("1.5 GB");
     expect(f.fileSize(2048)).toBe("2 KB");
     expect(f.fileSize(820)).toBe("820 bytes");
   });

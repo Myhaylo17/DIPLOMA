@@ -17,6 +17,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Literal
 
+from kpitree.common.sqlite import use_wal
 from kpitree.contracts.worker import GateCounts, StageId
 
 WorkspaceStatus = Literal["building", "ready", "deleting"]
@@ -141,10 +142,11 @@ class WorkspaceStore:
         """One write transaction; the lock is taken first, so what is read in it stays true."""
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(sqlite3.connect(self.path, timeout=10, isolation_level=None)) as con:
-            con.execute("PRAGMA journal_mode = WAL")
-            con.executescript(DDL)
+            use_wal(con)
             con.execute("BEGIN IMMEDIATE")
             try:
+                for statement in DDL.split(";"):
+                    con.execute(statement)
                 yield con
             except BaseException:
                 con.execute("ROLLBACK")

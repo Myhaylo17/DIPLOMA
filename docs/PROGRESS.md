@@ -1,5 +1,29 @@
 # Progress
 
+## Uploads of up to 2 GB and 15 million rows (branch `feat/scalable-ingest-15m`, ADR-0027)
+Status: pull request on top of `feat/ui-data-ingest`, waits for the review of the human.
+
+Done:
+- **Limits** from the environment (`INGEST_MAX_MB`, `INGEST_MAX_ROWS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_THREADS`, `INGEST_TIMEOUT_SEC`), `GET /ingest/limits`, and a wizard that reads them and recommends `.csv.gz` or `.parquet` above two million rows.
+- **`.csv.gz`**, unpacked as a stream with a limit of its own.
+- **Pipeline.** The layers are built in a work database that is thrown away. A published workspace holds the tables the application reads and nothing else.
+- **Load tests** `tests/load` (`make load`, `make load-heavy`), also as a job of the CI.
+
+Independent review (fresh context): 2 Must-Fix, 2 Should-Fix, 3 Minor, all fixed. A refused large upload lost its 413 in browsers, because the connection was closed while they were sending; the first parallel writes to a new state file could fail with 500. The first of them was checked again in Chromium with 62 to 900 MB. The fixes had no second review.
+
+Evidence (2026-12-28, local, Windows):
+- `make load` and `make load-heavy`: 11 and 3 passed. 15 million rows: ETL 68 to 70 s, worker at most 1249 MiB, `/health` at most 78 ms.
+- `make check`: pytest 1750 passed, Vitest 722 passed (38 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe on a copy of `S-42`, no violation: 166 passed, 4 skipped.
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`), `analytic_M.duckdb` and `app_state.sqlite` equal to the baseline.
+
+Open:
+- An upload that breaks off starts again; there is no progress bar for the transfer.
+- Smaller memory limits were not measured.
+
+Next: the human reviews both pull requests; `feat/auth-and-private-workspaces` builds on this one.
+
+
 ## Data ingest through the UI and isolated workspaces (branch `feat/ui-data-ingest`, ADR-0026)
 Status: pull request into `main`, waits for the review of the human.
 
