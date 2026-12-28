@@ -24,7 +24,9 @@ from fastapi import Depends, Query, Request
 
 from kpitree.api.errors import ApiError
 from kpitree.api.scenarios import ScenarioStore
+from kpitree.api.visitor import Visitor
 from kpitree.api.workspaces import WorkspaceManager
+from kpitree.auth.store import User
 from kpitree.common import db
 from kpitree.common.errors import ConfigError
 from kpitree.common.releases import VERSION_LENGTH
@@ -198,14 +200,18 @@ def get_state(request: Request) -> AppState:
     return state
 
 
-def profile_catalog(state: AppState, profile: str | None) -> Catalog:
-    """Catalog of ``profile``: a built-in one (the default when omitted) or a ready workspace.
+def profile_catalog(state: AppState, profile: str | None, visitor: User | None) -> Catalog:
+    """Catalog of ``profile``: a built-in one (the default when omitted) or a workspace of the
+    ``visitor``. Every way to the data goes through here.
 
     Raises:
-        ApiError: 404 ``unknown_profile``, also for a deleted or unfinished workspace.
+        ApiError: 404 ``unknown_profile``, also for a deleted or unfinished workspace and for one
+            of somebody else: the answer does not say that it exists.
     """
     pid = profile or state.settings.profile
-    catalog = state.catalogs.get(pid) or state.workspaces.catalog(pid)
+    catalog = state.catalogs.get(pid) or state.workspaces.catalog(
+        pid, visitor.id if visitor else None
+    )
     if catalog is None:
         raise ApiError(404, "unknown_profile", "No such profile.", details={"profile": pid})
     return catalog
@@ -217,9 +223,9 @@ ProfileParam = Annotated[
 
 
 @contextmanager
-def open_ctx(state: AppState, profile: str | None) -> Iterator[Ctx]:
+def open_ctx(state: AppState, profile: str | None, visitor: User | None) -> Iterator[Ctx]:
     """Open the profile's analytic database read-only; it is closed when the block ends."""
-    catalog = profile_catalog(state, profile)
+    catalog = profile_catalog(state, profile, visitor)
     path = analytic_path(state.settings, catalog.profile.id)
     # The version is read before the file is opened and checked again after: if the ETL replaced
     # the file in between, the connection may hold the old file under the new version.
@@ -236,10 +242,12 @@ def open_ctx(state: AppState, profile: str | None) -> Iterator[Ctx]:
 
 
 def get_ctx(
-    state: Annotated[AppState, Depends(get_state)], profile: ProfileParam = None
+    state: Annotated[AppState, Depends(get_state)],
+    visitor: Visitor,
+    profile: ProfileParam = None,
 ) -> Iterator[Ctx]:
     """Dependency: one read-only connection for the duration of one request."""
-    with open_ctx(state, profile) as ctx:
+    with open_ctx(state, profile, visitor) as ctx:
         yield ctx
 
 

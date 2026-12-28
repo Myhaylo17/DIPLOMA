@@ -26,6 +26,7 @@ from kpitree.api.routes import (
     surface,
     whatif,
 )
+from kpitree.api.visitor import Visitor
 from kpitree.metrics.lineage import LAYER_ORDER, build_graph
 
 router = APIRouter(tags=["lineage"], responses=ERROR_RESPONSES)
@@ -130,7 +131,9 @@ def get_lineage(
 
 
 @router.get("/lineage/explain/{key}", operation_id="explain", response_model=ExplainResponse)
-def explain(key: str, state: Annotated[AppState, Depends(get_state)]) -> ExplainResponse:
+def explain(
+    key: str, state: Annotated[AppState, Depends(get_state)], visitor: Visitor
+) -> ExplainResponse:
     """Formula, substituted values, generated SQL and Bronze → Silver → Gold path of a number.
 
     ``key`` is the `explain_key` of a number from any other response. It is recomputed with
@@ -142,7 +145,7 @@ def explain(key: str, state: Annotated[AppState, Depends(get_state)]) -> Explain
         raise ApiError(
             404, "unknown_kind", "No such kind of explain key.", details={"kind": parsed.kind}
         )
-    with open_ctx(state, parsed.params.get("p")) as ctx:
+    with open_ctx(state, parsed.params.get("p"), visitor) as ctx:
         explanation = handler(ctx, parsed.params, parsed.node)
         explanation.formula = own_words(explanation.formula, ctx.catalog)
         graph = build_graph(ctx.catalog)

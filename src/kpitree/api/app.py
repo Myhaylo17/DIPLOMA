@@ -16,6 +16,7 @@ from kpitree.api.errors import install_error_handlers
 from kpitree.api.ingest_service import IngestService
 from kpitree.api.routes import (
     audit,
+    auth,
     backtest,
     benchmarks,
     blast,
@@ -34,6 +35,9 @@ from kpitree.api.routes import (
     whatif,
 )
 from kpitree.api.scenarios import ScenarioStore
+from kpitree.api.visitor import install_visitors
+from kpitree.auth.service import AuthService
+from kpitree.auth.settings import AuthSettings
 from kpitree.common.logging import configure_logging
 from kpitree.common.settings import Settings
 
@@ -50,17 +54,21 @@ async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
         yield
     finally:
         await service.close()
+        app.state.auth.close()
 
 
 def _operation_id(route: APIRoute) -> str:
     return route.name
 
 
-def create_app(settings: Settings | None = None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, auth_service: AuthService | None = None
+) -> FastAPI:
     """Build the API: loads and validates every profile now, opens no database.
 
     Args:
         settings: Settings (defaults to the environment).
+        auth_service: The sign-in (defaults to the environment).
 
     Raises:
         ConfigError: if a profile is invalid or the default profile does not exist.
@@ -87,6 +95,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
         expose_headers=["X-Trace-Id"],
     )
+
+    visitors = auth_service or AuthService(AuthSettings(), cfg.app_state_db)
+    install_visitors(app, visitors, cfg.cors_origin_list)
 
     @app.middleware("http")
     async def trace(
@@ -116,4 +127,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(blast.router, prefix=API_PREFIX)
     app.include_router(lineage.router, prefix=API_PREFIX)
     app.include_router(ingest.router, prefix=API_PREFIX)
+    app.include_router(auth.router, prefix=API_PREFIX)
     return app

@@ -12,7 +12,12 @@ from threading import Barrier
 
 import pytest
 
-from kpitree.api.scenarios import DuplicateScenarioError, ScenarioStore, StoredScenario
+from kpitree.api.scenarios import (
+    DuplicateScenarioError,
+    ScenarioStore,
+    StoredScenario,
+    TooManyScenariosError,
+)
 
 WORKERS = 8
 
@@ -22,7 +27,7 @@ def store(tmp_path: Path) -> ScenarioStore:
     return ScenarioStore(tmp_path / "state" / "app_state.sqlite")
 
 
-def _add(store: ScenarioStore, name: str, profile: str = "one") -> StoredScenario:
+def _add(store: ScenarioStore, name: str, profile: str = "one", most: int = 100) -> StoredScenario:
     return store.add(
         name=name,
         profile=profile,
@@ -31,6 +36,7 @@ def _add(store: ScenarioStore, name: str, profile: str = "one") -> StoredScenari
         use_elasticity=True,
         filters_json="{}",
         results_json='{"b": 1,  "a": "Ціна"}',  # odd spacing: kept as it was written
+        most=most,
     )
 
 
@@ -52,6 +58,13 @@ def _at_once(calls: list[Callable[[], object]]) -> list[object]:
 
     with ThreadPoolExecutor(len(calls)) as pool:
         return list(pool.map(run, calls))
+
+
+def test_saves_at_once_do_not_pass_the_limit(store: ScenarioStore) -> None:
+    calls = [lambda n=n: _add(store, str(n), most=3) for n in range(WORKERS)]
+    results = _at_once(calls)
+    assert sum(isinstance(r, StoredScenario) for r in results) == 3 == len(_rows(store))
+    assert sum(isinstance(r, TooManyScenariosError) for r in results) == WORKERS - 3
 
 
 def test_rename_changes_the_name_and_nothing_else(store: ScenarioStore) -> None:

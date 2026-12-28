@@ -20,6 +20,7 @@ import pyarrow.parquet as pq
 import pytest
 from fastapi.testclient import TestClient
 
+from _auth import as_user
 from _ingest import (
     API,
     HEADER,
@@ -56,7 +57,7 @@ def cfg(tmp_path_factory: pytest.TempPathFactory) -> Settings:
 
 @pytest.fixture(scope="module")
 def client(cfg: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(cfg)) as c:
+    with as_user(create_app(cfg)) as c:
         yield c
 
 
@@ -155,7 +156,7 @@ def test_a_parquet_file_that_unpacks_to_too_much_is_refused(tmp_path: Path) -> N
     column = pa.DictionaryArray.from_arrays(pa.array([0] * 100_000, pa.int32()), ["x" * 100_000])
     data = _parquet(pa.table({"a": column, "b": pa.repeat(1, 100_000)}))
     assert len(data) < 1_000_000
-    with TestClient(create_app(ingest_settings(tmp_path))) as client:
+    with as_user(create_app(ingest_settings(tmp_path))) as client:
         assert error_of(upload(client, "bomb.parquet", data), 413)["code"] == "file_too_large"
 
 
@@ -164,7 +165,7 @@ def test_a_gzip_bomb_is_stopped_at_the_limit(tmp_path: Path) -> None:
     data = gzip.compress(b"a,b\n" + b"x" * (64 * 2**20))
     assert len(data) < 100_000
     cfg = ingest_settings(tmp_path, ingest_max_unpacked_mb=2)
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         assert error_of(upload(client, "bomb.csv.gz", data), 413)["code"] == "file_too_large"
         assert list(cfg.uploads_dir.iterdir()) == []
 
@@ -312,7 +313,11 @@ def test_the_name_of_the_file_is_never_a_path(
     up = uploaded(client, sent, csv_bytes(rows()))
     assert up["file_name"] == shown
     directory = cfg.uploads_dir / up["upload_id"]
-    assert sorted(p.name for p in directory.iterdir()) == ["source.csv", "upload.json"]
+    assert sorted(p.name for p in directory.iterdir()) == [
+        "owner",
+        "source.csv",
+        "upload.json",
+    ]
     assert {p for p in cfg.data_dir.rglob("*") if cfg.uploads_dir not in p.parents} == before
 
 

@@ -16,6 +16,7 @@ import os
 import re
 import secrets
 import shutil
+import threading
 import unicodedata
 from contextlib import suppress
 from dataclasses import dataclass
@@ -46,6 +47,7 @@ from kpitree.api.ingest_schemas import (
     WorkspaceOut,
 )
 from kpitree.api.upload_body import check_length, receive_file
+from kpitree.api.visitor import get_user
 from kpitree.api.worker_process import WorkerProcess
 from kpitree.api.workspace_store import (
     DuplicateNameError,
@@ -56,6 +58,7 @@ from kpitree.api.workspace_store import (
     name_key,
 )
 from kpitree.api.workspaces import remove_tree
+from kpitree.auth.store import User
 from kpitree.common.settings import Settings
 from kpitree.common.values import DATE_FORMATS, DECIMALS, Decimal
 from kpitree.contracts.upload import (
@@ -88,6 +91,7 @@ from kpitree.metrics.whatif_probe import unavailable_reason
 log = logging.getLogger("kpitree.api")
 _UPLOAD_ID: Final = re.compile(r"up_[0-9a-f]{32}")
 _DESCRIPTION: Final = "upload.json"
+_OWNER = "owner"  # the user who sent the file
 _MAX_NAME: Final = 60
 _IN_USE_SECONDS: Final = 120  # a younger upload may still be mapped by somebody
 _INTERNAL: Final = "The server could not load the file. See its log."
@@ -275,6 +279,7 @@ class IngestService:
         self._worker = WorkerProcess(self.settings)
         self._tasks: set[asyncio.Task[None]] = set()  # the loop keeps weak references only
         self._active: set[str] = set()  # jobs that this process is going to finish
+        self._counting = threading.Lock()  # two uploads at once must not both take the last place
         self._receiving: set[str] = set()  # uploads that arrive or are inspected now
 
     # ---- lifespan ----
@@ -315,38 +320,53 @@ class IngestService:
                 if now - path.stat().st_mtime > self.settings.ingest_upload_ttl_seconds:
                     remove_tree(path, self.settings.uploads_dir, attempts=1)
 
-    def _evict(self) -> bool:
-        """Remove the oldest upload that is probably abandoned; ``True`` when there is room."""
+    def _of(self, owner_id: str) -> list[Path]:
+        """The uploads of one person."""
+        found = []
+        for path in self._upload_dirs():
+            with suppress(OSError):
+                if (path / _OWNER).read_text(encoding="utf-8") == owner_id:
+                    found.append(path)
+        return found
+
+    def _evict(self, own: list[Path]) -> bool:
+        """Remove the oldest upload of a person that is probably abandoned; ``True`` when there is
+        room."""
         ages: list[tuple[float, Path]] = []
         now = datetime.now(UTC).timestamp()
-        for path in self._upload_dirs():
+        for path in own:
             with suppress(OSError):  # without a description it is still being received
                 ages.append((now - (path / _DESCRIPTION).stat().st_mtime, path))
         age, oldest = max(ages, default=(0.0, Path()))
         return age > _IN_USE_SECONDS and remove_tree(oldest, self.settings.uploads_dir, attempts=1)
 
-    def _new_upload_dir(self) -> Path:
-        self._expire()
-        if len(self._upload_dirs()) >= self.settings.ingest_max_uploads and not self._evict():
-            raise ApiError(
-                429,
-                "too_many_uploads",
-                "Too many files wait to be used. Load one of them, or try again later.",
-                headers=_RETRY,
-            )
-        path = self.settings.uploads_dir / f"up_{secrets.token_hex(16)}"
-        self._receiving.add(path.name)
-        path.mkdir(parents=True)
-        return path
+    def _new_upload_dir(self, owner_id: str) -> Path:
+        cfg = self.settings
+        with self._counting:
+            self._expire()
+            own = self._of(owner_id)
+            full = len(own) >= cfg.ingest_max_uploads and not self._evict(own)
+            if full or len(self._upload_dirs()) >= cfg.ingest_max_uploads_total:
+                raise ApiError(
+                    429,
+                    "too_many_uploads",
+                    "Too many files wait to be used. Load one of them, or try again later.",
+                    headers=_RETRY,
+                )
+            path = cfg.uploads_dir / f"up_{secrets.token_hex(16)}"
+            self._receiving.add(path.name)
+            path.mkdir(parents=True)
+            (path / _OWNER).write_text(owner_id, encoding="utf-8")
+            return path
 
-    async def upload(self, request: Request) -> UploadResponse:
+    async def upload(self, request: Request, visitor: User | None) -> UploadResponse:
         """Receive, check and describe one file.
 
         Raises:
             ApiError: see the contract in ``docs/adr/0026``; nothing of a refused file is kept.
         """
         try:
-            return await self._upload(request)
+            return await self._upload(request, get_user(visitor).id)
         except ApiError as exc:
             exc.unread_body = True
             raise
@@ -357,12 +377,12 @@ class IngestService:
             full.unread_body = True
             raise full from exc
 
-    async def _upload(self, request: Request) -> UploadResponse:
+    async def _upload(self, request: Request, owner_id: str) -> UploadResponse:
         max_bytes = self.settings.ingest_max_bytes
         check_length(request, max_bytes)
-        path = await asyncio.to_thread(self._new_upload_dir)
+        path = await asyncio.to_thread(self._new_upload_dir, owner_id)
         try:
-            response = await self._receive(request, path, max_bytes)
+            response = await self._receive(request, path, owner_id)
             if await request.is_disconnected():  # nobody will ever use it
                 raise ApiError(400, "upload_cancelled", "The upload was cancelled.")
             return response
@@ -372,9 +392,15 @@ class IngestService:
         finally:
             self._receiving.discard(path.name)
 
-    async def _receive(self, request: Request, path: Path, max_bytes: int) -> UploadResponse:
+    async def _receive(self, request: Request, path: Path, owner_id: str) -> UploadResponse:
         received = path / "received"
-        name, size = await receive_file(request, received, max_bytes)
+        name, size = await receive_file(
+            request,
+            received,
+            self.settings.ingest_max_bytes,
+            idle=self.settings.ingest_receive_idle_seconds,
+            total=self.settings.ingest_receive_timeout_seconds,
+        )
         extension = split_name(name)[1]
         if extension not in EXTENSIONS:
             raise ApiError(
@@ -391,7 +417,8 @@ class IngestService:
         original = path / f"{SOURCE_STEM}{extension}"
         if original.name != TEXT_COPY:
             await asyncio.to_thread(original.unlink)
-        response = self._describe(path.name, name, size, extension, found)
+        free = self._free_name(split_name(name)[0], owner_id)
+        response = self._describe(path.name, name, size, extension, found, free)
         text = response.model_dump_json()
         await asyncio.to_thread((path / _DESCRIPTION).write_text, text, encoding="utf-8")
         return response
@@ -423,7 +450,13 @@ class IngestService:
         raise ApiError(422, out.code, out.message, details=details)
 
     def _describe(
-        self, upload_id: str, name: str, size: int, extension: str, found: InspectionResult
+        self,
+        upload_id: str,
+        name: str,
+        size: int,
+        extension: str,
+        found: InspectionResult,
+        suggested_name: str,
     ) -> UploadResponse:
         most = self.settings.ingest_max_segment_values
         base = self.state.catalogs[self.settings.profile].profile.currency.code
@@ -465,31 +498,33 @@ class IngestService:
             date_formats=[ChoiceOut(id=i, label=f.label) for i, f in DATE_FORMATS.items()],
             currencies=[ChoiceOut(id=c, label=f"{c}, {n}") for c, (n, _) in CURRENCIES.items()],
             default_currency=base if base in CURRENCIES else next(iter(CURRENCIES)),
-            suggested_name=self._free_name(split_name(name)[0]),
+            suggested_name=suggested_name,
             limits=limits_out(self.settings),
             expires_at=expires.replace(microsecond=0),
         )
 
-    def _taken(self, name: str) -> bool:
+    def _taken(self, name: str, owner_id: str) -> bool:
         labels = {name_key(c.profile.label) for c in self.state.catalogs.values()}
-        return name_key(name) in labels or self.store.name_taken(name)
+        return name_key(name) in labels or self.store.name_taken(name, owner_id)
 
-    def _free_name(self, stem: str) -> str:
-        """The file name as a workspace name, with a number if a workspace has it already."""
+    def _free_name(self, stem: str, owner_id: str) -> str:
+        """The file name as a workspace name, with a number if the owner has it already."""
         try:
             name = clean_name(" ".join(stem.replace("_", " ").split())[:_MAX_NAME])
         except ApiError:
             name = "Uploaded file"
         for n in range(2, self.settings.ingest_max_workspaces + 3):
             candidate = name if n == 2 else f"{name[: _MAX_NAME - 4].rstrip()} {n - 1}"
-            if not self._taken(candidate):
+            if not self._taken(candidate, owner_id):
                 return candidate
         return name
 
-    def _load_upload(self, upload_id: str) -> UploadResponse:
+    def _load_upload(self, upload_id: str, owner_id: str) -> UploadResponse:
         path = self.settings.uploads_dir / upload_id
         try:
             if not _UPLOAD_ID.fullmatch(upload_id):
+                raise ValueError
+            if (path / _OWNER).read_text(encoding="utf-8") != owner_id:
                 raise ValueError
             text = (path / _DESCRIPTION).read_text(encoding="utf-8")
             upload = UploadResponse.model_validate_json(text)
@@ -503,7 +538,7 @@ class IngestService:
 
     # ---- run ----
 
-    async def run(self, body: IngestRunRequest) -> IngestRunResponse:
+    async def run(self, body: IngestRunRequest, owner_id: str) -> IngestRunResponse:
         """Check the choices, reserve a workspace and queue the job.
 
         Raises:
@@ -512,18 +547,18 @@ class IngestService:
         if self._worker.closing:
             raise ApiError(503, "shutting_down", "The server is stopping. Try again.")
         # Not cancelled with the request: a reserved workspace must get its task.
-        return await asyncio.shield(asyncio.ensure_future(self._launch(body)))
+        return await asyncio.shield(asyncio.ensure_future(self._launch(body, owner_id)))
 
-    async def _launch(self, body: IngestRunRequest) -> IngestRunResponse:
-        job = await asyncio.to_thread(self._prepare, body)
+    async def _launch(self, body: IngestRunRequest, owner_id: str) -> IngestRunResponse:
+        job = await asyncio.to_thread(self._prepare, body, owner_id)
         task = asyncio.create_task(self._work(job))
         self._tasks.add(task)
         task.add_done_callback(self._tasks.discard)
         return IngestRunResponse(job_id=job.job_id, workspace_id=job.workspace_id, status="queued")
 
-    def _prepare(self, body: IngestRunRequest) -> _Job:
+    def _prepare(self, body: IngestRunRequest, owner_id: str) -> _Job:
         cfg = self.settings
-        upload = self._load_upload(body.upload_id)
+        upload = self._load_upload(body.upload_id, owner_id)
         name = clean_name(body.workspace_name)
         mapping = body.column_mapping
         check_mapping(mapping, upload)
@@ -561,7 +596,7 @@ class IngestService:
         job_id = f"job_{secrets.token_hex(16)}"
         self._active.add(job_id)
         try:
-            self._reserve(job_id, workspace_id, name, upload.file_name)
+            self._reserve(job_id, workspace_id, owner_id, name, upload.file_name)
             try:
                 self._fill(workspace_id, body.upload_id, profile)
             except BaseException:
@@ -572,7 +607,9 @@ class IngestService:
             raise
         return _Job(job_id, workspace_id, body.upload_id, profile, _status_note(mapping, upload))
 
-    def _reserve(self, job_id: str, workspace_id: str, name: str, source_file: str) -> None:
+    def _reserve(
+        self, job_id: str, workspace_id: str, owner_id: str, name: str, source_file: str
+    ) -> None:
         cfg = self.settings
         duplicate = ApiError(
             409,
@@ -586,10 +623,13 @@ class IngestService:
             self.store.reserve(
                 job_id=job_id,
                 workspace_id=workspace_id,
+                owner_id=owner_id,
                 name=name,
                 source_file=source_file,
                 max_workspaces=cfg.ingest_max_workspaces,
+                max_total=cfg.ingest_max_workspaces_total,
                 max_waiting=cfg.ingest_max_waiting_jobs,
+                max_waiting_total=cfg.ingest_max_waiting_jobs_total,
             )
         except DuplicateNameError as exc:
             raise duplicate from exc
@@ -597,7 +637,9 @@ class IngestService:
             raise ApiError(
                 409,
                 "too_many_workspaces",
-                f"There are already {cfg.ingest_max_workspaces} workspaces. Delete one first.",
+                "The server has no room for another workspace. Try again later."
+                if exc.server
+                else f"You already have {cfg.ingest_max_workspaces} workspaces. Delete one first.",
             ) from exc
         except TooManyJobsError as exc:
             raise ApiError(
@@ -704,15 +746,15 @@ class IngestService:
 
     # ---- answers ----
 
-    def job(self, job_id: str) -> IngestJobResponse:
+    def job(self, job_id: str, owner_id: str) -> IngestJobResponse:
         """State of a job.
 
         Raises:
-            ApiError: 404 ``unknown_job``.
+            ApiError: 404 ``unknown_job``, also for a job of somebody else.
         """
         self._settle()
         job = self.store.job(job_id)
-        if job is None:
+        if job is None or job.owner_id != owner_id:
             raise ApiError(404, "unknown_job", "No such job.")
         return IngestJobResponse(
             job_id=job.job_id,
@@ -736,8 +778,8 @@ class IngestService:
             finished_at=job.finished_at,
         )
 
-    def workspaces(self) -> WorkspaceListResponse:
-        """The base data set, the other built-in ones that are published, then the uploads."""
+    def workspaces(self, visitor: User | None) -> WorkspaceListResponse:
+        """The base data set, the other built-in ones that are published, then the visitor's own."""
         self._settle()
         self.manager.sweep()
         base = self.settings.profile
@@ -775,19 +817,20 @@ class IngestService:
                 rows_quarantined=w.rows_quarantined,
                 created_at=w.created_at,
             )
-            for w in self.manager.ready()
+            for w in self.manager.ready(visitor.id if visitor else None)
         ]
         return WorkspaceListResponse(workspaces=out)
 
-    def delete(self, workspace_id: str) -> None:
-        """Delete an uploaded workspace.
+    def delete(self, workspace_id: str, owner_id: str) -> None:
+        """Delete a workspace of its owner.
 
         Raises:
-            ApiError: 403 ``workspace_readonly`` or 404 ``unknown_workspace``.
+            ApiError: 403 ``workspace_readonly``, or 404 ``unknown_workspace``, also for a
+                workspace of somebody else.
         """
         if workspace_id in self.state.catalogs:
             raise ApiError(403, "workspace_readonly", "A built-in data set cannot be deleted.")
-        if not self.manager.delete(workspace_id):
+        if not self.manager.delete(workspace_id, owner_id):
             raise ApiError(404, "unknown_workspace", "No such workspace.")
 
 

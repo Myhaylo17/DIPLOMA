@@ -1,16 +1,18 @@
 /**
  * A file goes through the UI, the real API and the real pipeline, and every page shows it. The API
- * is shared with the other specs: each test has a workspace name of its own and removes it.
+ * is shared with the other specs: each test has an account and a workspace name of its own and
+ * removes the workspace.
  */
 import { mkdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { gzipSync } from "node:zlib";
 import { expect, type Page, test } from "@playwright/test";
-import { expectAccessible, expectNoSidewaysScroll, open, watchConsole } from "./helpers";
+import { newAddress, signInByApi } from "./auth";
+import { check, expectAccessible, open, watchConsole } from "./helpers";
 
 const SCREENS = process.env["SCREENS"] === "1";
 const SCREENS_DIR = path.resolve(import.meta.dirname, "../../docs/screens");
-/** The pipeline runs one job at a time, so a build may have to wait for that of another test. */
+/** The server reads or builds one file at a time, so either may have to wait for another test. */
 const BUILD_MS = 120_000;
 
 interface Listed {
@@ -26,11 +28,13 @@ interface Meta {
 test.describe.configure({ timeout: 2 * BUILD_MS });
 
 let name = "";
-test.beforeEach(() => {
+test.beforeEach(async ({ page }) => {
   const info = test.info();
   name = `E2E ${Date.now()}-${info.workerIndex}-${info.repeatEachIndex}`;
+  await signInByApi(page.request, newAddress(SCREENS ? "analyst" : "e2e"));
 });
-test.afterEach(async ({ request }) => {
+// With the cookies of the page: nobody else sees the workspace, so nobody else can delete it.
+test.afterEach(async ({ page: { request } }) => {
   const answer = await request.get("/api/v1/workspaces");
   if (!answer.ok()) return;
   const { workspaces } = (await answer.json()) as Listed;
@@ -82,22 +86,6 @@ async function start(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Choose a file" })).toBeFocused();
 }
 
-/** Accessible, and neither the page nor the window scrolls sideways, on a laptop and a phone. */
-async function check(page: Page): Promise<void> {
-  const size = page.viewportSize();
-  for (const width of [375, 1280]) {
-    await page.setViewportSize({ width, height: 800 });
-    // The charts follow the new width a moment later.
-    await expect(() => expectNoSidewaysScroll(page)).toPass({ timeout: 5_000 });
-    const windows = page.locator("[role=dialog],[role=alertdialog]");
-    for (const box of await windows.all()) {
-      expect(await box.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(0);
-    }
-    await expectAccessible(page);
-  }
-  if (size) await page.setViewportSize(size);
-}
-
 async function screenshot(page: Page, file: string, whole = false): Promise<void> {
   if (!SCREENS) return;
   mkdirSync(SCREENS_DIR, { recursive: true });
@@ -140,7 +128,9 @@ test("a file becomes a workspace that every page shows, and is deleted again", a
     buffer: Buffer.from(file.text),
   });
 
-  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused({
+    timeout: BUILD_MS,
+  });
   await expect(wizard(page)).toContainText("separated by semicolon · decimal comma");
   await expect(wizard(page).getByRole("combobox", { name: "Date: day" })).toBeVisible();
   await wizard(page).getByRole("textbox", { name: "Workspace name" }).fill(name);
@@ -283,13 +273,15 @@ test("a file that cannot be used is refused with a reason and a way on", async (
   // A table inside a cell is for the server to find.
   await give("orders.json", '[{"day": "2024-01-01", "team": {"name": "Alpha"}, "total": 1}]');
   await expect.poll(() => sent.length).toBe(1);
-  await expect(reason).toBeVisible();
+  await expect(reason).toBeVisible({ timeout: BUILD_MS });
   await expect(reason).not.toContainText("report.xlsx");
   await expect(reason).not.toContainText(/[A-Z]:\\|\/data\/|SELECT|Traceback/);
   await check(page);
 
   await give("teams.csv", ownFile().text);
-  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused({
+    timeout: BUILD_MS,
+  });
   await expect(reason).toHaveCount(0);
 });
 
@@ -313,7 +305,9 @@ test("a packed file is read like the text in it, and the limits come from the se
     mimeType: "application/gzip",
     buffer: gzipSync(file.text),
   });
-  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused({
+    timeout: BUILD_MS,
+  });
   await expect(wizard(page)).toContainText("separated by semicolon · decimal comma");
   await wizard(page).getByRole("textbox", { name: "Workspace name" }).fill(name);
   await build(page);

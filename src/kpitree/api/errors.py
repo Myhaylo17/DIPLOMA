@@ -61,6 +61,7 @@ ERROR_RESPONSES: dict[int | str, dict[str, Any]] = {
 
 _HTTP_CODES = {
     400: "bad_request",
+    401: "sign_in_required",
     403: "forbidden",
     404: "not_found",
     405: "method_not_allowed",
@@ -96,6 +97,12 @@ def _json(
     return JSONResponse(body.model_dump(mode="json"), status_code=status, headers=out)
 
 
+def error_response(request: Request, exc: ApiError) -> Response:
+    """The answer for an error, also where no handler runs (in a middleware)."""
+    response = _json(request, exc.status, exc.code, exc.message, exc.details, exc.headers)
+    return AnswerBeforeBody(response) if exc.unread_body else response
+
+
 def _safe_context(context: dict[str, object]) -> dict[str, Any]:
     """Context of a project error as JSON-safe values (no paths: they are dropped)."""
     drop = {"file", "path", "dir", "errors"}
@@ -111,8 +118,7 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(ApiError)
     async def _api(request: Request, exc: ApiError) -> Response:
-        response = _json(request, exc.status, exc.code, exc.message, exc.details, exc.headers)
-        return AnswerBeforeBody(response) if exc.unread_body else response
+        return error_response(request, exc)
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:

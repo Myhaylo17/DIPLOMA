@@ -41,6 +41,10 @@ class DuplicateScenarioError(Exception):
     """A scenario with this name already exists in the profile."""
 
 
+class TooManyScenariosError(Exception):
+    """The profile has as many scenarios as it may have."""
+
+
 class SchemaVersionError(RuntimeError):
     """The state file was written by a newer version of the application."""
 
@@ -88,6 +92,11 @@ class ScenarioStore:
             ).fetchall()
         return [_row(r) for r in rows]
 
+    def count(self, profile: str) -> int:
+        """How many scenarios the profile has."""
+        with closing(self._connect()) as con:
+            return _count(con, profile)
+
     def exists(self, profile: str, name: str) -> bool:
         """Whether the profile has a scenario with this name."""
         with closing(self._connect()) as con:
@@ -106,11 +115,13 @@ class ScenarioStore:
         use_elasticity: bool,
         filters_json: str,
         results_json: str,
+        most: int,
     ) -> StoredScenario:
         """Insert a scenario.
 
         Raises:
             DuplicateScenarioError: if the profile already has a scenario with this name.
+            TooManyScenariosError: if it already has ``most`` scenarios.
         """
         scenario_id = uuid.uuid4().hex
         created = datetime.now(UTC).replace(microsecond=0)
@@ -133,6 +144,8 @@ class ScenarioStore:
                             created.isoformat(),
                         ),
                     )
+                    if _count(con, profile) > most:  # the insert is undone
+                        raise TooManyScenariosError
             except sqlite3.IntegrityError as exc:
                 raise DuplicateScenarioError(name) from exc
         return StoredScenario(
@@ -179,6 +192,11 @@ class ScenarioStore:
                 (profile, scenario_id),
             )
         return cursor.rowcount > 0
+
+
+def _count(con: sqlite3.Connection, profile: str) -> int:
+    row = con.execute("SELECT count(*) FROM scenarios WHERE profile = ?", (profile,)).fetchone()
+    return int(row[0])
 
 
 def _row(r: tuple[object, ...]) -> StoredScenario:

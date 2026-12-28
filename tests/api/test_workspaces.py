@@ -17,6 +17,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from _auth import as_user
 from _ingest import (
     API,
     MAPPING,
@@ -70,7 +71,7 @@ def cfg(tmp_path: Path) -> Settings:
 
 @pytest.fixture
 def client(cfg: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(cfg)) as c:
+    with as_user(create_app(cfg)) as c:
         yield c
 
 
@@ -91,7 +92,7 @@ def published(two_profiles: tuple[Settings, FlatResult], tmp_path: Path) -> Sett
 def test_the_base_data_set_is_not_touched_by_a_workspace(published: Settings) -> None:
     files = [published.analytic_path(p) for p in ("car_rental", "hotel_bookings")]
     before = [sha256(f) for f in files]
-    with TestClient(create_app(published)) as client:
+    with as_user(create_app(published)) as client:
 
         def answers() -> list[Any]:
             out = [client.get(f"{API}{p}").json() for p in BASE_PAGES]
@@ -122,8 +123,8 @@ def test_reading_only_leaves_the_disk_alone(cfg: Settings, tmp_path: Path) -> No
     with TestClient(app) as client:
         assert [w["id"] for w in _listed(client)] == ["car_rental"]
         assert client.get(f"{API}/ingest/sample").status_code == 200
-        assert client.get(f"{API}/ingest/jobs/x").status_code == 404
-        assert client.delete(f"{API}/workspaces/ws_{'0' * 12}").status_code == 404
+        assert client.get(f"{API}/ingest/jobs/x").status_code == 401
+        assert client.delete(f"{API}/workspaces/ws_{'0' * 12}").status_code == 401
     assert list(tmp_path.iterdir()) == []
 
 
@@ -155,7 +156,7 @@ def test_the_limits_answer_with_their_codes(tmp_path: Path) -> None:
     cfg = ingest_settings(
         tmp_path, ingest_max_workspaces=1, ingest_max_uploads=2, ingest_upload_ttl_seconds=2
     )
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         ups = [uploaded(client, f"{i}.csv", csv_bytes(rows())) for i in range(2)]
         assert error_of(upload(client, "x.csv", b"a,b\n1,2\n"), 429)["code"] == "too_many_uploads"
         job = start(client, ups[0], "One").json()
@@ -178,7 +179,7 @@ def test_a_full_queue_refuses(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -
         return run(self, args, *rest)
 
     monkeypatch.setattr(WorkerProcess, "run", slow)
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         ups = [uploaded(client, f"{i}.csv", csv_bytes(rows())) for i in range(3)]
         first = start(client, ups[0]).json()
         while client.get(f"{API}/ingest/jobs/{first['job_id']}").json()["status"] == "queued":
@@ -269,11 +270,11 @@ def test_a_directory_nobody_registered_is_left_alone(cfg: Settings) -> None:
     stranger = cfg.workspace_dir("ws_" + "a" * 12)
     stranger.mkdir(parents=True)
     (stranger / "file").write_text("x", encoding="utf-8")
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         ws = loaded(client, "a.csv", csv_bytes(rows()))
         assert client.delete(f"{API}/workspaces/{stranger.name}").status_code == 404
         client.delete(f"{API}/workspaces/{ws}")
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         assert [w["id"] for w in _listed(client)] == ["car_rental"]
     assert (stranger / "file").is_file()
 
@@ -282,26 +283,35 @@ def test_a_directory_nobody_registered_is_left_alone(cfg: Settings) -> None:
 
 
 def test_a_job_that_a_stopped_server_left_is_cleaned_up(cfg: Settings) -> None:
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         kept = loaded(client, "kept.csv", csv_bytes(rows()))
         half = uploaded(client, "half.csv", csv_bytes(rows()))
     ids = {"running": "ws_" + "1" * 12, "queued": "ws_" + "2" * 12}
     with closing(sqlite3.connect(cfg.app_state_db)) as con, con:
+        ((owner,),) = con.execute("SELECT owner_id FROM workspaces").fetchall()
         for status, ws in ids.items():
             con.execute(
                 "INSERT INTO workspaces (workspace_id, name, name_key, status, source_file, "
-                "created_at) VALUES (?, ?, ?, 'building', 'x.csv', '2026-01-01T00:00:00+00:00')",
-                (ws, status, status),
+                "created_at, owner_id) "
+                "VALUES (?, ?, ?, 'building', 'x.csv', '2026-01-01T00:00:00+00:00', ?)",
+                (ws, status, status, owner),
             )
             con.execute(
                 "INSERT INTO ingest_jobs (job_id, workspace_id, workspace_name, status, stage, "
-                "created_at) VALUES (?, ?, ?, ?, ?, '2026-01-01T00:00:00+00:00')",
-                (f"job_{status}", ws, status, status, "gold" if status == "running" else None),
+                "created_at, owner_id) VALUES (?, ?, ?, ?, ?, '2026-01-01T00:00:00+00:00', ?)",
+                (
+                    f"job_{status}",
+                    ws,
+                    status,
+                    status,
+                    "gold" if status == "running" else None,
+                    owner,
+                ),
             )
             cfg.workspace_dir(ws).mkdir()
     unfinished = cfg.uploads_dir / ("up_" + "0" * 32)  # its inspection never ended
     unfinished.mkdir()
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         for status in ids:
             job = client.get(f"{API}/ingest/jobs/job_{status}").json()
             assert (job["status"], job["error"]["code"]) == ("failed", "interrupted")
@@ -316,7 +326,7 @@ def test_a_job_that_a_stopped_server_left_is_cleaned_up(cfg: Settings) -> None:
 
 def test_a_stop_ends_the_child_and_the_waiting_jobs(cfg: Settings) -> None:
     big = csv_bytes(rows() * 8000)
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         ups = [uploaded(client, f"{i}.csv", big) for i in range(2)]
         jobs = [start(client, up).json() for up in ups]
         while client.get(f"{API}/ingest/jobs/{jobs[0]['job_id']}").json()["status"] == "queued":
@@ -331,7 +341,7 @@ def test_a_stop_ends_the_child_and_the_waiting_jobs(cfg: Settings) -> None:
 
 def test_a_job_that_takes_too_long_is_stopped(tmp_path: Path) -> None:
     cfg = ingest_settings(tmp_path, ingest_job_timeout_seconds=0.05)
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         job_id = start(client, uploaded(client, "a.csv", csv_bytes(rows()))).json()["job_id"]
         job = finished(client, job_id)
         assert job["status"] == "failed" and job["error"]["code"] == "timeout"
@@ -339,7 +349,7 @@ def test_a_job_that_takes_too_long_is_stopped(tmp_path: Path) -> None:
 
 
 def test_a_crash_of_the_child_is_an_internal_error(cfg: Settings) -> None:
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         up = uploaded(client, "a.csv", csv_bytes(rows()))
         # The worker refuses to start with a memory limit DuckDB cannot read.
         client.app.state.ingest._worker._settings = cfg.model_copy(  # type: ignore[attr-defined]
@@ -423,7 +433,7 @@ def test_a_job_whose_end_could_not_be_stored_is_closed_later(
 
 def test_an_abandoned_upload_makes_room(tmp_path: Path) -> None:
     cfg = ingest_settings(tmp_path, ingest_max_uploads=2)
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         ups = [uploaded(client, f"{i}.csv", csv_bytes(rows())) for i in range(2)]
         assert upload(client, "x.csv", b"a,b\n1,2\n").status_code == 429  # both are fresh
         old = time.time() - 130

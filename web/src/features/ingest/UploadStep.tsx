@@ -51,7 +51,7 @@ function useNoStrayDrops() {
 
 /** Errors that say nothing about the file: the same one may be sent again. */
 const isPassing = (error: unknown): boolean =>
-  error instanceof ApiError && (error.status === 0 || error.status === 429 || error.status >= 500);
+  error instanceof ApiError && ([0, 408, 429].includes(error.status) || error.status >= 500);
 
 interface UploadStepProps {
   limits: IngestLimits;
@@ -203,9 +203,9 @@ export function UploadStep({ limits, notice, onAccepted }: UploadStepProps) {
       <p className="flex gap-2 border-t border-line pt-3 text-xs text-ink-muted">
         <ShieldCheck aria-hidden className="size-4 shrink-0" />
         <span>
-          The base data set is protected and never changes. Each upload gets a workspace of its own.
-          On a hosted demo, everyone who can open the application sees the workspaces, and a restart
-          may remove them: do not upload confidential data.
+          The base data set is protected and never changes. Each upload gets a workspace of its own
+          that only you can open. On a hosted demo a restart may remove it: keep the original file,
+          and do not upload confidential data.
         </span>
       </p>
     </div>

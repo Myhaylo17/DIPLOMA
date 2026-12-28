@@ -132,6 +132,28 @@ def test_a_name_of_80_characters_is_accepted(client: TestClient) -> None:
     assert r.status_code == 200 and r.json()["name"] == "я" * 80
 
 
+def test_a_data_set_has_room_for_so_many_scenarios(api_cfg: Settings, tmp_path: Path) -> None:
+    changes = {"app_state_db": tmp_path / "state.sqlite", "max_scenarios": 2}
+    with TestClient(create_app(api_cfg.model_copy(update=changes))) as client:
+        first = _save(client, "A")
+        _save(client, "B")
+        full = client.post(URL, json={"name": "C", "levers": {}})
+        _check_error(full, 409, "too_many_scenarios")
+        assert client.delete(f"{URL}/{first['id']}").status_code == 204
+        _save(client, "C")
+
+
+def test_a_repeated_filter_value_is_stored_once(client: TestClient) -> None:
+    dimension = client.get("/api/v1/meta/schema").json()["dimensions"][0]
+    name, value = dimension["id"], dimension["values"][0]
+    body = {"name": "A", "levers": {}, "filters": {name: [value] * 5000}}
+    saved = client.post(URL, json=body)
+    assert saved.status_code == 201 and saved.json()["filters"] == {name: [value]}
+    many = {**body, "name": "B", "filters": {name: [f"made up {n}" for n in range(5000)]}}
+    assert client.post(URL, json=many).status_code == 422
+    assert _names(client) == ["A"]
+
+
 def test_a_scenario_of_another_profile_is_unknown(
     two_profiles: tuple[Settings, FlatResult], tmp_path: Path
 ) -> None:

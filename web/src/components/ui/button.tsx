@@ -2,7 +2,8 @@ import { cva, type VariantProps } from "class-variance-authority";
 import type { ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-const buttonVariants = cva(
+/** The look of a button, also for a link that stands among buttons. */
+export const buttonVariants = cva(
   "inline-flex items-center justify-center gap-1.5 rounded text-sm font-medium whitespace-nowrap transition-colors disabled:pointer-events-none disabled:opacity-50",
   {
     variants: {

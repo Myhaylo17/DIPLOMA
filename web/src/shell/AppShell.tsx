@@ -1,11 +1,14 @@
 import { Tooltip } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { hasCode } from "@/api/client";
+import { isOwnProfile } from "@/api/ownData";
 import { useHealthQuery, useMetaQuery } from "@/api/queries";
 import { Badge } from "@/components/Badge";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ErrorState, LoadingState } from "@/components/QueryState";
 import { ExplainProvider } from "@/explain/ExplainDrawer";
+import { OwnLinkNote } from "@/features/auth/OwnLinkNote";
 import { date, setCurrency } from "@/lib/format";
 import { AppContext, type AppContextValue } from "@/state/appContext";
 import { defaultPeriods, useUrlState } from "@/state/urlState";
@@ -133,6 +136,9 @@ export function AppShell() {
           <main id="main" className="p-6">
             <h1 className="sr-only">{page.label}</h1>
             <ErrorState error={metaQuery.error} onRetry={() => void metaQuery.refetch()} />
+            {isOwnProfile(url.profile) && hasCode(metaQuery.error, "unknown_profile") && (
+              <OwnLinkNote />
+            )}
             {lost && fallback && (
               <p className="mt-4">
                 <Link to={{ pathname }} className="font-medium text-accent hover:underline">

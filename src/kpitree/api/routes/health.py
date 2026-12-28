@@ -19,6 +19,7 @@ from kpitree.api.context import (
     profile_catalog,
 )
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
+from kpitree.api.visitor import Visitor
 
 router = APIRouter(tags=["meta"], responses=ERROR_RESPONSES)
 
@@ -40,10 +41,12 @@ class HealthResponse(BaseModel):
 
 @router.get("/health", operation_id="health", response_model=HealthResponse)
 def health(
-    state: Annotated[AppState, Depends(get_state)], profile: ProfileParam = None
+    state: Annotated[AppState, Depends(get_state)],
+    visitor: Visitor,
+    profile: ProfileParam = None,
 ) -> HealthResponse:
     """Version of the published data, the active profile and whether data is available."""
-    catalog = profile_catalog(state, profile)
+    catalog = profile_catalog(state, profile, visitor)
     base = {
         "profile": catalog.profile.id,
         "profile_label": catalog.profile.label,

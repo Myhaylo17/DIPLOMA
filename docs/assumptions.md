@@ -407,3 +407,10 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: with fewer months a season cannot be told from a reaction to the price. The hotel profile stays without What-If (KB §3.12), because it was decided for that data set.
 - Date: 2026-12-28
 - Status: open.
+
+## A-056: who gets the existing account
+- Question: the brief asks to link or create a user after a sign-in with a provider, but not when an address is proof enough.
+- Decision: an e-mail code always proves the address. Google does for `gmail.com` and Workspace domains, as its documentation says. Facebook never does. Without proof a new account is made.
+- Reason: joining accounts by an address that nobody checked would open the data sets of one person to another.
+- Date: 2026-12-28
+- Status: open, the human may choose other rules.

@@ -27,6 +27,7 @@ log = logging.getLogger("kpitree.api")
 INTERRUPTED = "The server was stopped before the file was loaded. Start it again."
 _ATTEMPTS = 20  # Windows cannot delete a file that a request still reads
 _PAUSE = 0.1
+_CATALOGS_KEPT = 100
 
 
 def remove_tree(path: Path, parent: Path, attempts: int = _ATTEMPTS) -> bool:
@@ -68,12 +69,15 @@ class WorkspaceManager:
         self._catalogs: OrderedDict[str, tuple[int, Catalog]] = OrderedDict()
         self._run_ids: dict[Path, tuple[tuple[int, int], str | None]] = {}
 
-    def catalog(self, workspace_id: str) -> Catalog | None:
-        """Catalog of a ready workspace, or ``None``: unknown, unfinished, deleted or broken."""
+    def catalog(self, workspace_id: str, owner_id: str | None) -> Catalog | None:
+        """Catalog of a ready workspace of ``owner_id``; ``None`` if it is unknown, unfinished,
+        deleted, broken or somebody else's. A guest (``None``) has no workspaces."""
         if not is_workspace_id(workspace_id):
             return None
         row = self.store.workspace(workspace_id)
         if row is None or row.status != "ready":
+            return None
+        if owner_id is None or row.owner_id != owner_id:
             return None
         path = self.settings.profile_path(workspace_id)
         try:
@@ -89,13 +93,16 @@ class WorkspaceManager:
             return None
         with self._lock:
             self._catalogs[workspace_id] = (version, catalog)
-            while len(self._catalogs) > self.settings.ingest_max_workspaces:
+            while len(self._catalogs) > _CATALOGS_KEPT:
                 self._catalogs.popitem(last=False)
         return catalog
 
-    def ready(self) -> list[StoredWorkspace]:
-        """Workspaces that can be shown, newest first."""
-        return [w for w in self.store.workspaces() if w.status == "ready"]
+    def ready(self, owner_id: str | None) -> list[StoredWorkspace]:
+        """Workspaces of ``owner_id`` that can be shown, newest first; none for a guest."""
+        if owner_id is None:
+            return []
+        found = self.store.workspaces()
+        return [w for w in found if w.status == "ready" and w.owner_id == owner_id]
 
     def run_id(self, path: Path) -> str | None:
         """Run id of a published database; ``None`` if there is none or it cannot be read."""
@@ -119,13 +126,15 @@ class WorkspaceManager:
         self._run_ids[path] = (version, found)
         return found
 
-    def delete(self, workspace_id: str) -> bool:
-        """Delete a ready workspace; ``False`` if there is none with this id.
+    def delete(self, workspace_id: str, owner_id: str) -> bool:
+        """Delete a ready workspace; ``False`` if the owner has none with this id.
 
         It is hidden first, so no new request opens its files. What cannot be deleted now stays
         behind a hidden row and is tried again when the list is read and at the next start.
         """
-        if not is_workspace_id(workspace_id) or not self.store.mark_deleting(workspace_id):
+        if not is_workspace_id(workspace_id):
+            return False
+        if not self.store.mark_deleting(workspace_id, owner_id):
             return False
         self.store.remove_traces(workspace_id)
         with self._lock:
@@ -150,6 +159,9 @@ class WorkspaceManager:
 
     def recover(self) -> None:
         """At start: jobs that a stopped process left behind have failed; their files go."""
+        self.store.migrate()
+        if ownerless := [w.workspace_id for w in self.store.workspaces() if w.owner_id is None]:
+            log.warning("workspaces without an owner, nobody can open them: %s", ownerless)
         for job in self.store.unfinished_jobs():
             self.store.fail(job.job_id, job.workspace_id, "interrupted", INTERRUPTED)
             self.store.remove_traces(job.workspace_id)

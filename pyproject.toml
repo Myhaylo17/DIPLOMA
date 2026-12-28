@@ -18,6 +18,9 @@ dependencies = [
   "uvicorn>=0.30",
   "typer>=0.29.5",
   "python-multipart>=0.0.20",
+  "pyjwt[crypto]>=2.9",
+  "httpx>=0.27",
+  "email-validator>=2.2",
 ]
 
 [project.scripts]
@@ -97,7 +100,7 @@ name = "Layers (higher may import lower, never the reverse)"
 type = "layers"
 layers = [
   "kpitree.api",
-  "kpitree.metrics | kpitree.etl",
+  "kpitree.metrics | kpitree.etl | kpitree.auth",
   "kpitree.quality | kpitree.generator",
   "kpitree.engine",
   "kpitree.contracts",

@@ -84,6 +84,13 @@ export type IngestRunRequest = S["IngestRunRequest"];
 export type IngestRunResponse = S["IngestRunResponse"];
 export type IngestJob = S["IngestJobResponse"];
 export type IngestStage = S["StageOut"];
+export type AuthProviders = S["AuthProviders"];
+export type AuthProvider = S["AuthProvider"];
+export type User = S["UserOut"];
+export type Me = S["Me"];
+export type OtpRequest = S["OtpRequest"];
+export type OtpSent = S["OtpSent"];
+export type OtpVerify = S["OtpVerify"];
 
 export type DecompositionQuery = NonNullable<operations["decomposition"]["parameters"]["query"]>;
 export type OverviewQuery = NonNullable<operations["overview"]["parameters"]["query"]>;

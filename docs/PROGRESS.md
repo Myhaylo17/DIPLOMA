@@ -1,5 +1,29 @@
 # Progress
 
+## Accounts and private workspaces (branch `feat/auth-and-private-workspaces`, ADR-0028)
+Status: pull request into `main`, waits for the review of the human. It builds on `feat/ui-data-ingest` and `feat/scalable-ingest-15m`, which are to be merged first.
+
+Done:
+- **Sign-in** with a code by e-mail (console, SMTP or Resend), Google and Facebook. Guests keep all pages on the built-in data.
+- **Private workspaces.** Uploads, jobs and workspaces have an owner; for everybody else they do not exist (404).
+- **Interface.** Sign-in window, account menu, and the way of a guest from "Upload dataset" through the sign-in into the wizard.
+- **Limits** per person and for the server on uploads and waiting jobs; 50 saved scenarios per data set.
+
+Independent security review (fresh context, two rounds): 4 Must-Fix and 7 Should-Fix. All are fixed except one, which is up to the host and is documented: a proxy has to set `X-Forwarded-For` itself. The Must-Fix ones: the limit of codes counted every IPv6 address on its own; guests could save scenarios without limit, first in number and then in size; an upload under way showed its file to the next person in the same tab. The fixes of the second round had no third review.
+
+Evidence (2026-12-28, local, Windows):
+- `make check`: pytest 1885 passed, Vitest 769 passed (39 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- `make load`: 11 passed before the last fixes of the review; the CI runs it again.
+- Playwright with axe on a copy of `S-42`, no violation: 169 passed, 4 skipped. The two runs before had failures: a wait of 5 s in a test that has to queue behind others (fixed), and a crash 0xC0000005 of a Playwright worker in each, see the memory note in `docs/known_limitations.md`.
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`), `analytic_M.duckdb` and `app_state.sqlite` equal to the baseline; `content_hash` `cc6e01ce63bbe38a…`.
+
+Open:
+- No real sign-in with Google or Facebook and no real mail was tried; credentials are needed.
+- The pictures in `docs/screens/` do not show the account in the sidebar yet.
+- An account cannot be deleted in the application.
+
+Next: the human reviews and merges the three pull requests in order; then Phase 9.
+
 ## Uploads of up to 2 GB and 15 million rows (branch `feat/scalable-ingest-15m`, ADR-0027)
 Status: pull request on top of `feat/ui-data-ingest`, waits for the review of the human.
 
@@ -22,7 +46,6 @@ Open:
 - Smaller memory limits were not measured.
 
 Next: the human reviews both pull requests; `feat/auth-and-private-workspaces` builds on this one.
-
 
 ## Data ingest through the UI and isolated workspaces (branch `feat/ui-data-ingest`, ADR-0026)
 Status: pull request into `main`, waits for the review of the human.

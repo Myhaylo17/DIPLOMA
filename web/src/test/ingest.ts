@@ -7,6 +7,7 @@ import type {
   IngestTarget,
   IngestUpload,
   MetaSchema,
+  User,
   Workspace,
   WorkspaceList,
 } from "@/api/types";
@@ -157,42 +158,88 @@ export const refuse = (
   details: Record<string, unknown> | null = null,
 ) => new Response(JSON.stringify({ code, message, trace_id: "t1", details }), { status });
 
+export const person = (name: string, more: Partial<User> = {}): User => ({
+  id: `user-${name}`,
+  email: `${name}@example.com`,
+  email_verified: true,
+  display_name: null,
+  avatar_url: null,
+  ...more,
+});
+export const ann = person("ann");
+
 interface ServerOptions {
+  /** Who is signed in; the uploads are hers. */
+  user?: User | null;
   /** Answers of the job route, one per question; the last one stays. */
   jobs?: (IngestJob | (() => unknown))[];
   uploads?: Workspace[];
   overrides?: Parameters<typeof mockApi>[0];
 }
 
-/** An API with a list of workspaces that changes when one is deleted. */
-export function ingestServer({ jobs = [], uploads = [], overrides = {} }: ServerOptions = {}) {
+/**
+ * An API with a list of workspaces that changes when one is deleted, for the person who is signed
+ * in at the start. A code signs in the person whose address it was asked for.
+ */
+export function ingestServer({
+  user = ann,
+  jobs = [],
+  uploads = [],
+  overrides = {},
+}: ServerOptions = {}) {
   let list = [...uploads];
+  let me = user;
+  const owner = user ?? ann;
+  const own = () => (me?.id === owner.id ? list : []);
+  const guarded = (handler: () => unknown) => () =>
+    me ? handler() : refuse(401, "sign_in_required", "Sign in to work with your own data sets.");
   let asked = 0;
   const answer = (): WorkspaceList => ({
-    workspaces: [...workspaces.workspaces, ...list],
+    workspaces: [...workspaces.workspaces, ...own()],
   });
   const calls = mockApi({
     "/meta/schema": ({ url }) => {
       const id = url.searchParams.get("profile");
       if (id !== WORKSPACE_ID) return fixtures.meta;
-      return list.some((w) => w.id === id)
+      return own().some((w) => w.id === id)
         ? uploadedMeta
         : refuse(404, "unknown_profile", "There is no such data set.");
     },
-    "/workspaces": answer,
-    [`/workspaces/${WORKSPACE_ID}`]: () => {
-      list = list.filter((w) => w.id !== WORKSPACE_ID);
+    "/auth/me": () => ({ user: me }),
+    "/auth/otp/request": ({ init }) => {
+      const { email } = JSON.parse(init?.body as string) as { email: string };
+      return new Response(
+        JSON.stringify({ email, expires_in_seconds: 600, resend_after_seconds: 60 }),
+        { status: 202 },
+      );
+    },
+    "/auth/otp/verify": ({ init }) => {
+      const { email } = JSON.parse(init?.body as string) as { email: string };
+      me = person(email.split("@")[0] ?? "");
+      return { user: me };
+    },
+    "/auth/logout": () => {
+      me = null;
       return new Response(null, { status: 204 });
     },
-    "/ingest/upload": () => upload,
-    "/ingest/run": () => ({ job_id: "job1", workspace_id: WORKSPACE_ID, status: "queued" }),
-    "/ingest/jobs/job1": () => {
+    "/workspaces": answer,
+    [`/workspaces/${WORKSPACE_ID}`]: guarded(() => {
+      list = list.filter((w) => w.id !== WORKSPACE_ID);
+      return new Response(null, { status: 204 });
+    }),
+    "/ingest/upload": guarded(() => upload),
+    "/ingest/run": guarded(() => ({
+      job_id: "job1",
+      workspace_id: WORKSPACE_ID,
+      status: "queued",
+    })),
+    "/ingest/jobs/job1": guarded(() => {
       const next = jobs[Math.min(asked, jobs.length - 1)] ?? jobAt("running", "raw");
       asked += 1;
       const job = typeof next === "function" ? next() : next;
       if ((job as IngestJob).status === "succeeded" && list.length === 0) list = [uploaded];
       return job;
-    },
+    }),
     ...overrides,
   });
   const to = (route: string): Call[] => calls.filter((c) => c.url.pathname === `/api/v1${route}`);
@@ -201,6 +248,10 @@ export function ingestServer({ jobs = [], uploads = [], overrides = {} }: Server
     to,
     publish: () => {
       list = [uploaded];
+    },
+    /** What another tab of the browser does to the session. */
+    become: (next: User | null) => {
+      me = next;
     },
   };
 }

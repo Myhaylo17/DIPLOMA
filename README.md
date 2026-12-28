@@ -7,7 +7,7 @@ A local web application that explains why a KPI changed and what might happen if
 - **What if we change the price or the fleet?** A Monte Carlo simulation on estimated price elasticities gives a range, not one number.
 - **Can the data be trusted?** Quality rules send broken rows to quarantine before they reach a KPI, and every number on screen can be explained down to its SQL.
 
-**Your own data.** "Upload dataset" in the sidebar takes a CSV (also `.csv.gz`), Parquet or flat JSON file of up to 2 GB and 15 million rows, asks which column is what, and builds an isolated workspace that every page can show. The base data set never changes ([ADR-0026](docs/adr/0026-ui-ingest-and-workspaces.md), [ADR-0027](docs/adr/0027-ingest-at-15-million-rows.md)). A host sets its own limits with `INGEST_MAX_MB`, `INGEST_MAX_ROWS` and the other variables of [`.env.example`](.env.example).
+**Your own data.** "Upload dataset" in the sidebar takes a CSV (also `.csv.gz`), Parquet or flat JSON file of up to 2 GB and 15 million rows, asks which column is what, and builds an isolated workspace that every page can show. It is yours alone: uploading asks you to sign in, everything else works without an account. The base data set never changes ([ADR-0026](docs/adr/0026-ui-ingest-and-workspaces.md), [ADR-0027](docs/adr/0027-ingest-at-15-million-rows.md), [ADR-0028](docs/adr/0028-accounts-and-private-workspaces.md)). A host sets its own limits with `INGEST_MAX_MB`, `INGEST_MAX_ROWS` and the other variables of [`.env.example`](.env.example).
 
 The core knows nothing about cars: the domain lives in `profiles/*.yaml` and `metrics/registry.yaml`. A second profile on real hotel bookings runs on the same code.
 
@@ -28,7 +28,18 @@ make etl TIER=S       # raw -> bronze -> silver -> gold, then verify against the
 make run              # API on http://localhost:8000, web on http://localhost:5173
 ```
 
-Settings and their defaults are in `.env.example`. The application has no login and is meant for `localhost` only. `docker compose up` does not work yet (Phase 9).
+Settings and their defaults are in `.env.example`. `docker compose up` does not work yet (Phase 9).
+
+**Signing in.** On your own machine nothing has to be set up: ask for a code with any address and read it in the log of the API. For a public address set `PUBLIC_URL` (https), `AUTH_SECRET`, and a way to send mail:
+
+| Way to sign in | Variables |
+|---|---|
+| Code by e-mail, own mail server | `EMAIL_PROVIDER=smtp`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURITY` |
+| Code by e-mail, Resend | `EMAIL_PROVIDER=resend`, `EMAIL_FROM`, `RESEND_API_KEY` |
+| Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect address `<PUBLIC_URL>/api/v1/auth/oauth/google/callback` |
+| Facebook | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`; redirect address `<PUBLIC_URL>/api/v1/auth/oauth/facebook/callback` |
+
+A button appears once both of its values are set. Behind a proxy also set `FORWARDED_ALLOW_IPS` to its address, or all visitors share one limit for codes.
 
 **Second profile (real data).** Download the hotel booking file named in [`e6_hotel_bookings.md`](experiments/results/e6_hotel_bookings.md) (CSV, not part of this repository), then `make e6 HOTEL_CSV=path/to/hotels.csv` and choose it under "Dataset" in the sidebar.
 
@@ -46,7 +57,7 @@ flowchart LR
   metrics --> engine[Engine<br/>LMDI, What-If]
   metrics --> api[FastAPI]
   api --> web[React web app]
-  api <--> state[(app_state.sqlite<br/>scenarios, workspaces)]
+  api <--> state[(app_state.sqlite<br/>scenarios, workspaces,<br/>accounts)]
 ```
 
 | Folder | What is in it |

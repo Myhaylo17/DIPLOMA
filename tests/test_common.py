@@ -5,6 +5,7 @@ from pathlib import Path
 
 import pytest
 
+from kpitree.auth.settings import AuthSettings
 from kpitree.common.errors import ConfigError, KpiTreeError
 from kpitree.common.logging import configure_logging
 from kpitree.common.settings import Settings
@@ -61,7 +62,11 @@ def test_the_example_of_the_environment_states_the_defaults(
 ) -> None:
     """A copy of .env.example changes nothing."""
     for name in list(os.environ):
-        if name.startswith(("KPITREE_", "INGEST_", "DUCKDB_")):
+        known = name.lower() in AuthSettings.model_fields
+        if known or name.startswith(("KPITREE_", "INGEST_", "DUCKDB_")):
             monkeypatch.delenv(name)
     example = Path(__file__).resolve().parents[1] / ".env.example"
     assert Settings(_env_file=example) == Settings(_env_file=None)  # type: ignore[call-arg]
+    assert AuthSettings(_env_file=example) == AuthSettings(_env_file=None)  # type: ignore[call-arg]
+    text = example.read_text(encoding="utf-8")
+    assert [n for n in AuthSettings.model_fields if f"\n{n.upper()}=" not in text] == []

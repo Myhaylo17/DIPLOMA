@@ -19,6 +19,7 @@ from typing import Any
 import pytest
 from fastapi.testclient import TestClient
 
+from _auth import as_user
 from _ingest import (
     API,
     MAPPING,
@@ -53,7 +54,7 @@ def cfg(tmp_path_factory: pytest.TempPathFactory) -> Settings:
 
 @pytest.fixture(scope="module")
 def client(cfg: Settings) -> Iterator[TestClient]:
-    with TestClient(create_app(cfg)) as c:
+    with as_user(create_app(cfg)) as c:
         yield c
 
 
@@ -279,7 +280,7 @@ def test_a_large_file_fits_in_the_memory_of_a_small_worker(
         lines.append(f"{day},Product {i % 8},R{i % 5},{quantity},{price / 100:.2f}")
     data = ("date,product,region,quantity,price\n" + "\n".join(lines)).encode()
     assert len(data) > 24_000_000
-    with TestClient(create_app(cfg)) as client:
+    with as_user(create_app(cfg)) as client:
         ws = loaded(client, "large.csv", data)
     assert _query(cfg, ws, "SELECT sum(revenue) FROM gold_kpi_agg") == [(Decimal(cents) / 100,)]
     assert _query(cfg, ws, "SELECT count(DISTINCT period) FROM gold_kpi_agg") == [(36,)]
@@ -441,7 +442,7 @@ def test_an_upload_keeps_the_text_copy_only(client: TestClient, cfg: Settings) -
     up = uploaded(client, "packed.csv.gz", gzip.compress(csv_bytes(rows())))
     assert (up["format"], up["delimiter"], up["suggested_name"]) == ("csv_gz", ",", "packed")
     left = sorted(p.name for p in (cfg.uploads_dir / up["upload_id"]).iterdir())
-    assert left == ["source.csv", "upload.json"]
+    assert left == ["owner", "source.csv", "upload.json"]
 
 
 def test_a_file_system_without_hard_links_gets_a_copy(
