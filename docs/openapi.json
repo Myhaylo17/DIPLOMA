@@ -1292,6 +1292,25 @@
         "title": "CapabilitiesOut",
         "type": "object"
       },
+      "ChoiceOut": {
+        "description": "An option of a list: id for the request, label for people.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "ChoiceOut",
+        "type": "object"
+      },
       "CompareResponse": {
         "description": "LMDI, Laspeyres, Paasche, Shapley and sequential substitution side by side.",
         "properties": {
@@ -3016,6 +3035,397 @@
         "title": "HealthResponse",
         "type": "object"
       },
+      "IngestColumn": {
+        "description": "A column of the uploaded file.\n\n``date_formats`` lists every format all sampled values fit (ids of\n:class:`UploadResponse.date_formats`); more than one means that the file does not say which.\n``distinct`` counts different values and stops at ``max_segment_values + 1``.",
+        "properties": {
+          "date_formats": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Date Formats",
+            "type": "array"
+          },
+          "distinct": {
+            "title": "Distinct",
+            "type": "integer"
+          },
+          "empty": {
+            "title": "Empty",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "type": {
+            "enum": [
+              "integer",
+              "number",
+              "date",
+              "boolean",
+              "text"
+            ],
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "type",
+          "empty",
+          "distinct",
+          "date_formats"
+        ],
+        "title": "IngestColumn",
+        "type": "object"
+      },
+      "IngestJobResponse": {
+        "description": "State of an ingest job.\n\n``stage`` is the step that runs, or the last one that ran. The row counts are ``None`` until\nthe data-quality gate has finished: ``rows_in = rows_passed + rows_quarantined``.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/JobErrorOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "finished_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Finished At"
+          },
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "notes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
+          "quarantined_by_rule": {
+            "items": {
+              "$ref": "#/components/schemas/RuleRowsOut"
+            },
+            "title": "Quarantined By Rule",
+            "type": "array"
+          },
+          "rows_in": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows In"
+          },
+          "rows_passed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Passed"
+          },
+          "rows_quarantined": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Quarantined"
+          },
+          "rows_warned": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Warned"
+          },
+          "stage": {
+            "anyOf": [
+              {
+                "enum": [
+                  "raw",
+                  "bronze",
+                  "dq_gate",
+                  "silver",
+                  "gold",
+                  "publish"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Stage"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/StageOut"
+            },
+            "title": "Stages",
+            "type": "array"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          },
+          "workspace_name": {
+            "title": "Workspace Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "workspace_id",
+          "workspace_name",
+          "status",
+          "stage",
+          "stages",
+          "rows_in",
+          "rows_passed",
+          "rows_quarantined",
+          "rows_warned",
+          "quarantined_by_rule",
+          "notes",
+          "error",
+          "created_at",
+          "finished_at"
+        ],
+        "title": "IngestJobResponse",
+        "type": "object"
+      },
+      "IngestLimits": {
+        "description": "What the server accepts; shown before a file is chosen.",
+        "properties": {
+          "extensions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Extensions",
+            "type": "array"
+          },
+          "max_bytes": {
+            "title": "Max Bytes",
+            "type": "integer"
+          },
+          "max_columns": {
+            "title": "Max Columns",
+            "type": "integer"
+          },
+          "max_rows": {
+            "title": "Max Rows",
+            "type": "integer"
+          },
+          "max_segment_values": {
+            "title": "Max Segment Values",
+            "type": "integer"
+          },
+          "max_workspaces": {
+            "title": "Max Workspaces",
+            "type": "integer"
+          },
+          "min_months": {
+            "title": "Min Months",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "max_bytes",
+          "max_rows",
+          "max_columns",
+          "max_segment_values",
+          "min_months",
+          "max_workspaces",
+          "extensions"
+        ],
+        "title": "IngestLimits",
+        "type": "object"
+      },
+      "IngestRunRequest": {
+        "additionalProperties": false,
+        "description": "Start the pipeline for an upload.\n\n``column_mapping`` is ``target id -> column name``. ``date_format`` may be omitted when the\ndate column fits exactly one format; ``currency`` defaults to the one of the base data set.",
+        "properties": {
+          "column_mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "maxProperties": 20,
+            "minProperties": 1,
+            "title": "Column Mapping",
+            "type": "object"
+          },
+          "currency": {
+            "anyOf": [
+              {
+                "pattern": "^[A-Z]{3}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Currency"
+          },
+          "date_format": {
+            "anyOf": [
+              {
+                "maxLength": 20,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Date Format"
+          },
+          "upload_id": {
+            "pattern": "^up_[0-9a-f]{32}$",
+            "title": "Upload Id",
+            "type": "string"
+          },
+          "workspace_name": {
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Workspace Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "workspace_name",
+          "column_mapping"
+        ],
+        "title": "IngestRunRequest",
+        "type": "object"
+      },
+      "IngestRunResponse": {
+        "description": "The accepted job; ask ``GET /ingest/jobs/{job_id}`` how it goes.",
+        "properties": {
+          "job_id": {
+            "title": "Job Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "succeeded",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "workspace_id": {
+            "title": "Workspace Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "job_id",
+          "workspace_id",
+          "status"
+        ],
+        "title": "IngestRunResponse",
+        "type": "object"
+      },
+      "IngestTarget": {
+        "description": "A field of the metric model that a column can be mapped to.\n\n``required`` targets need a column. Of the targets that share a ``one_of`` group exactly one\nneeds a column. ``accepts`` lists the column types that fit.",
+        "properties": {
+          "accepts": {
+            "items": {
+              "enum": [
+                "integer",
+                "number",
+                "date",
+                "boolean",
+                "text"
+              ],
+              "type": "string"
+            },
+            "title": "Accepts",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "one_of": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "One Of"
+          },
+          "required": {
+            "title": "Required",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "description",
+          "required",
+          "one_of",
+          "accepts"
+        ],
+        "title": "IngestTarget",
+        "type": "object"
+      },
       "IntervalOut": {
         "description": "Central interval of the change; ``coverage`` is 0.50 (P25-P75), 0.90 or 0.95.",
         "properties": {
@@ -3036,6 +3446,25 @@
           "high"
         ],
         "title": "IntervalOut",
+        "type": "object"
+      },
+      "JobErrorOut": {
+        "description": "Why a job failed: a stable code and a sentence that says what to do.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "JobErrorOut",
         "type": "object"
       },
       "KpiMeta": {
@@ -5348,6 +5777,30 @@
         "title": "RuleOut",
         "type": "object"
       },
+      "RuleRowsOut": {
+        "description": "Rows that one data-quality rule quarantined.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "title",
+          "rows"
+        ],
+        "title": "RuleRowsOut",
+        "type": "object"
+      },
       "RunOut": {
         "description": "One result file.",
         "properties": {
@@ -5896,6 +6349,44 @@
           "value"
         ],
         "title": "SparkPoint",
+        "type": "object"
+      },
+      "StageOut": {
+        "description": "A step of the pipeline, in the order they run.",
+        "properties": {
+          "id": {
+            "enum": [
+              "raw",
+              "bronze",
+              "dq_gate",
+              "silver",
+              "gold",
+              "publish"
+            ],
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "pending",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label",
+          "status"
+        ],
+        "title": "StageOut",
         "type": "object"
       },
       "StepOut": {
@@ -6605,6 +7096,145 @@
         "title": "UnmeasuredOut",
         "type": "object"
       },
+      "UploadResponse": {
+        "description": "An accepted file: its shape, a preview and a suggested mapping (``target id -> column``).\n\n``preview`` holds up to five rows as text, cells in the order of ``columns``.",
+        "properties": {
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/IngestColumn"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "currencies": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOut"
+            },
+            "title": "Currencies",
+            "type": "array"
+          },
+          "date_formats": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOut"
+            },
+            "title": "Date Formats",
+            "type": "array"
+          },
+          "decimal_separator": {
+            "enum": [
+              ".",
+              ","
+            ],
+            "title": "Decimal Separator",
+            "type": "string"
+          },
+          "default_currency": {
+            "title": "Default Currency",
+            "type": "string"
+          },
+          "delimiter": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delimiter"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "format": {
+            "enum": [
+              "csv",
+              "parquet",
+              "json",
+              "ndjson"
+            ],
+            "title": "Format",
+            "type": "string"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/IngestLimits"
+          },
+          "preview": {
+            "items": {
+              "items": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "type": "array"
+            },
+            "title": "Preview",
+            "type": "array"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "size_bytes": {
+            "title": "Size Bytes",
+            "type": "integer"
+          },
+          "suggested_mapping": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Suggested Mapping",
+            "type": "object"
+          },
+          "suggested_name": {
+            "title": "Suggested Name",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "$ref": "#/components/schemas/IngestTarget"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "upload_id": {
+            "title": "Upload Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "upload_id",
+          "file_name",
+          "format",
+          "size_bytes",
+          "rows",
+          "delimiter",
+          "decimal_separator",
+          "columns",
+          "preview",
+          "targets",
+          "suggested_mapping",
+          "date_formats",
+          "currencies",
+          "default_currency",
+          "suggested_name",
+          "limits",
+          "expires_at"
+        ],
+        "title": "UploadResponse",
+        "type": "object"
+      },
       "VersionOut": {
         "description": "A version of the audited table (``valid_to`` is ``null`` while the version is open).",
         "properties": {
@@ -6923,6 +7553,127 @@
           "notices"
         ],
         "title": "WhatIfResponse",
+        "type": "object"
+      },
+      "WorkspaceListResponse": {
+        "description": "The base data set first, then the other built-in ones, then uploads (newest first).",
+        "properties": {
+          "ingest": {
+            "$ref": "#/components/schemas/IngestLimits"
+          },
+          "workspaces": {
+            "items": {
+              "$ref": "#/components/schemas/WorkspaceOut"
+            },
+            "title": "Workspaces",
+            "type": "array"
+          }
+        },
+        "required": [
+          "workspaces",
+          "ingest"
+        ],
+        "title": "WorkspaceListResponse",
+        "type": "object"
+      },
+      "WorkspaceOut": {
+        "description": "A data set the application can show. ``id`` is the value of the ``profile`` parameter.\n\n``readonly`` data sets ship with the application and cannot be deleted. The fields about the\nfile are ``None`` for them.",
+        "properties": {
+          "created_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "data_label": {
+            "title": "Data Label",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "base",
+              "builtin",
+              "upload"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "readonly": {
+            "title": "Readonly",
+            "type": "boolean"
+          },
+          "rows_passed": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Passed"
+          },
+          "rows_quarantined": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rows Quarantined"
+          },
+          "run_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Run Id"
+          },
+          "source_file": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source File"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "kind",
+          "readonly",
+          "data_label",
+          "run_id",
+          "source_file",
+          "rows_passed",
+          "rows_quarantined",
+          "created_at"
+        ],
+        "title": "WorkspaceOut",
         "type": "object"
       },
       "ZeroModeOut": {
@@ -8228,6 +8979,306 @@
         "summary": "Health",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/api/v1/ingest/jobs/{job_id}": {
+      "get": {
+        "description": "Status, current stage and data-quality counts of a job.",
+        "operationId": "ingest_job",
+        "parameters": [
+          {
+            "description": "Job id of `POST /ingest/run`.",
+            "in": "path",
+            "name": "job_id",
+            "required": true,
+            "schema": {
+              "description": "Job id of `POST /ingest/run`.",
+              "title": "Job Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestJobResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Ingest Job",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/v1/ingest/run": {
+      "post": {
+        "description": "Start the pipeline in the background; one job runs at a time, others wait.",
+        "operationId": "ingest_run",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/IngestRunRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/IngestRunResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A workspace with this name exists, or there are too many workspaces"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many jobs wait"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Ingest Run",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/v1/ingest/sample": {
+      "get": {
+        "description": "A small valid CSV (synthetic) to try the upload with.",
+        "operationId": "ingest_sample",
+        "responses": {
+          "200": {
+            "content": {
+              "text/csv": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Ingest Sample",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/v1/ingest/upload": {
+      "post": {
+        "description": "Accept one CSV, Parquet, JSON or NDJSON file; describe it and suggest a mapping.",
+        "operationId": "ingest_upload",
+        "requestBody": {
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "properties": {
+                  "file": {
+                    "format": "binary",
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "file"
+                ],
+                "type": "object"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "413": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "The file is larger than the limit"
+          },
+          "415": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not one of the accepted file types"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Too many files wait to be used"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Ingest Upload",
+        "tags": [
+          "ingest"
         ]
       }
     },
@@ -9651,6 +10702,126 @@
         "summary": "Post Surface",
         "tags": [
           "whatif"
+        ]
+      }
+    },
+    "/api/v1/workspaces": {
+      "get": {
+        "description": "The protected base data set and every uploaded workspace that is ready.",
+        "operationId": "workspaces",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkspaceListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Workspaces",
+        "tags": [
+          "ingest"
+        ]
+      }
+    },
+    "/api/v1/workspaces/{workspace_id}": {
+      "delete": {
+        "description": "Delete an uploaded workspace, its files and its saved scenarios.",
+        "operationId": "delete_workspace",
+        "parameters": [
+          {
+            "description": "Workspace id of `GET /workspaces`.",
+            "in": "path",
+            "name": "workspace_id",
+            "required": true,
+            "schema": {
+              "description": "Workspace id of `GET /workspaces`.",
+              "title": "Workspace Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "A built-in data set cannot be deleted"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unknown profile, scenario or explain key"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Invalid request"
+          },
+          "503": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Analytic data not available (retry shortly)"
+          }
+        },
+        "summary": "Delete Workspace",
+        "tags": [
+          "ingest"
         ]
       }
     }

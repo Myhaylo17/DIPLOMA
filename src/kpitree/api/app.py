@@ -21,6 +21,7 @@ from kpitree.api.routes import (
     decomposition,
     goal_seek,
     health,
+    ingest,
     lineage,
     meta,
     overview,
@@ -99,4 +100,5 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(quality.router, prefix=API_PREFIX)
     app.include_router(blast.router, prefix=API_PREFIX)
     app.include_router(lineage.router, prefix=API_PREFIX)
+    app.include_router(ingest.router, prefix=API_PREFIX)
     return app
