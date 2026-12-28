@@ -57,6 +57,23 @@ EXEMPT: dict[str, str] = {
     "RunOut.payload": "stored experiment result, as written by the script",
     "NoticeOut.context": "context of a notice",
     "QueryOut.parameters": "bound query parameters",
+    "IngestLimits.max_bytes": "limit of an upload (configuration)",
+    "IngestLimits.max_rows": "limit of an upload (configuration)",
+    "IngestLimits.max_columns": "limit of an upload (configuration)",
+    "IngestLimits.max_segment_values": "limit of an upload (configuration)",
+    "IngestLimits.min_months": "limit of an upload (configuration)",
+    "IngestLimits.max_workspaces": "limit of an upload (configuration)",
+    "UploadResponse.size_bytes": "size of a file that is not loaded yet",
+    "UploadResponse.rows": "size of a file that is not loaded yet; no data set to explain it with",
+    "IngestColumn.empty": "count in a file that is not loaded yet",
+    "IngestColumn.distinct": "count in a file that is not loaded yet",
+    "IngestJobResponse.rows_in": "progress of a job; the quality page explains it later",
+    "IngestJobResponse.rows_passed": "progress of a job; the quality page explains it later",
+    "IngestJobResponse.rows_quarantined": "progress of a job; the quality page explains it later",
+    "IngestJobResponse.rows_warned": "progress of a job; the quality page explains it later",
+    "RuleRowsOut.rows": "progress of a job; the quality page explains it later",
+    "WorkspaceOut.rows_passed": "row count in the list of data sets, not of the open one",
+    "WorkspaceOut.rows_quarantined": "row count in the list of data sets, not of the open one",
 }
 NUMERIC = {"number", "integer"}
 
@@ -110,7 +127,7 @@ def test_every_operation_documents_the_error_model_and_has_a_unique_id(api_cfg: 
             assert "422" in op["responses"], (method, path)
             body = op["responses"]["422"]["content"]["application/json"]["schema"]
             assert body["$ref"].endswith("/ErrorResponse"), (method, path)
-    assert len(ids) == len(set(ids)) == 23
+    assert len(ids) == len(set(ids)) == 29
 
 
 def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
@@ -136,7 +153,16 @@ def test_all_kb_endpoints_exist(api_cfg: Settings) -> None:
         "/api/v1/lineage/explain/{key}",
         "/api/v1/benchmarks",
     } <= paths
-    assert not any("ingest" in p or "batches" in p for p in paths)  # Could, not approved
+    # The ingest was Could priority; the human approved it on 2026-12-28 (ADR-0026).
+    assert {p for p in paths if "ingest" in p or "workspaces" in p} == {
+        "/api/v1/ingest/sample",
+        "/api/v1/ingest/upload",
+        "/api/v1/ingest/run",
+        "/api/v1/ingest/jobs/{job_id}",
+        "/api/v1/workspaces",
+        "/api/v1/workspaces/{workspace_id}",
+    }
+    assert not any("batches" in p for p in paths)  # Could, not approved
 
 
 def test_a_422_validation_error_has_the_error_shape(client: TestClient) -> None:

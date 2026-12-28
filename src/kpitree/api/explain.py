@@ -7,12 +7,14 @@ The explanation is recomputed from the key with the same service that produced t
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
 from kpitree.api.schemas import QueryOut, query_out
 from kpitree.metrics.lineage import LineageGraph
+from kpitree.metrics.models import Catalog
 from kpitree.metrics.sql import Query
 
 
@@ -74,6 +76,20 @@ class ExplainResponse(BaseModel):
     lineage: list[LineageStepOut]
     notes: list[str]
     data_version: str
+
+
+def own_words(text: str, catalog: Catalog) -> str:
+    """A formula with the profile's own name of the quantity in place of "rented" days.
+
+    The formulas of the simulator are written with the words of the pilot domain. A profile that
+    names its quantity (``labels.measures``) gets that name; without one the text stays as it is.
+    """
+    w = catalog.profile.whatif
+    name = catalog.registry.measures[w.elasticity.quantity].name if w is not None else None
+    if name is None:
+        return text
+    text = text.replace("of a rented day", f"per one of the {name}").replace("rented0", f"{name}0")
+    return re.sub(r"\brented\b", name, text)
 
 
 def lineage_steps(graph: LineageGraph, tables: list[str]) -> list[LineageStepOut]:

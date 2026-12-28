@@ -45,6 +45,7 @@ from kpitree.metrics.whatif import (
     extrapolation_checks,
     lever_values,
     prepare_scenario,
+    profile_notices,
     reach_notices,
     unmeasured_groups,
     whatif_def,
@@ -444,4 +445,6 @@ def _notices(s: _Seeker, value: float) -> tuple[Notice, ...]:
         )
     kinds = {s.lever.kind, *(s.w.levers[i[0]].kind for i in active)}
     out.extend(reach_notices(kinds, capped=s.prepared.model.u_cap is not None))
+    if s.use_elasticity:
+        out.extend(profile_notices(s.w))
     return (*out, *s.prepared.notices)

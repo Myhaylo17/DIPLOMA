@@ -186,6 +186,10 @@ class ModelCache:
     def __len__(self) -> int:
         return len(self._models)
 
+    def drop(self, profile: str) -> None:
+        """Remove the models of a profile (its data are deleted)."""
+        self._models.drop(profile)
+
     def get(
         self,
         con: duckdb.DuckDBPyConnection,
@@ -730,6 +734,11 @@ def reach_notices(kinds: Collection[str], *, capped: bool) -> tuple[Notice, ...]
     return tuple(out)
 
 
+def profile_notices(w: WhatIf) -> tuple[Notice, ...]:
+    """The profile's own caveat on the estimated reaction to the price, if it has one."""
+    return () if w.notice is None else (Notice("observed_prices", w.notice),)
+
+
 @dataclass(frozen=True)
 class Prepared:
     """A request turned into engine inputs, before anything is simulated.
@@ -869,6 +878,8 @@ def simulate_scenario(
         )
     moved = {w.levers[lid].kind for lid, _, v, mask in items if v != 0 and mask.any()}
     notices.extend(reach_notices(moved, capped=p.model.u_cap is not None))
+    if request.use_elasticity:
+        notices.extend(profile_notices(w))
     return WhatIfResult(
         profile=catalog.profile.id,
         request=request,

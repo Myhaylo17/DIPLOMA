@@ -10,7 +10,7 @@ from pydantic import BaseModel
 
 from kpitree.api.context import AppState, Ctx, CtxDep, get_state, open_ctx
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
-from kpitree.api.explain import ExplainResponse, Explanation, to_response
+from kpitree.api.explain import ExplainResponse, Explanation, own_words, to_response
 from kpitree.api.keys import parse_key
 from kpitree.api.routes import (
     audit,
@@ -144,5 +144,6 @@ def explain(key: str, state: Annotated[AppState, Depends(get_state)]) -> Explain
         )
     with open_ctx(state, parsed.params.get("p")) as ctx:
         explanation = handler(ctx, parsed.params, parsed.node)
+        explanation.formula = own_words(explanation.formula, ctx.catalog)
         graph = build_graph(ctx.catalog)
         return to_response(key, parsed.kind, parsed.node, ctx.data_version, graph, explanation)

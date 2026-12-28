@@ -18,6 +18,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Final, Literal
 
+from kpitree.common.settings import is_workspace_id
+
 # generator: needs the generator's runs and ground truth (profiles with the SCD2 pipeline).
 # engine: a property of the math, true for every profile.
 # real: measured on one real file; only the profile named in the result file sees it.
@@ -319,9 +321,11 @@ def list_experiments(results_dir: Path, profile: str, *, real: bool) -> list[Exp
         real: Whether the profile reads a real flat file instead of generator runs.
     """
     out = []
-    skipped = "generator" if real else "real"
+    skipped = {"generator" if real else "real"}
+    if is_workspace_id(profile):  # no experiment ran on an uploaded file
+        skipped = {"generator", "real"}
     for d in EXPERIMENTS:
-        if d.scope == skipped:
+        if d.scope in skipped:
             continue
         runs: list[RunFile] = []
         if d.pattern is not None and results_dir.is_dir():

@@ -1,5 +1,6 @@
 -- Rows and value held back by each error rule, over all batches (ADR-0022 F1). Values are bound.
--- The payload fields are JSON paths bound as parameters; {quantity} is built from the profile only.
+-- The payload fields are JSON paths bound as parameters; {quantity}, {amount} and {counted} are built
+-- from the profile only (kpitree.metrics.quality.payload_terms).
 
 -- name: blast_by_rule
 WITH rejected AS (
@@ -7,15 +8,14 @@ WITH rejected AS (
   FROM quarantine_records
 ), typed AS (
   SELECT rule_code, {quantity} AS quantity,
-         TRY_CAST(json_extract_string(payload, CAST($amount_path AS VARCHAR)) AS DECIMAL(18, 2))
-           AS amount,
+         {amount} AS amount,
          CAST($currency_path AS VARCHAR) IS NULL OR coalesce(
            json_extract_string(payload, CAST($currency_path AS VARCHAR)) = $currency, FALSE
          ) AS same_currency,
          CAST($counted_path AS VARCHAR) IS NULL OR coalesce(
            list_contains(
              CAST($counted_values AS VARCHAR[]),
-             trim(json_extract_string(payload, CAST($counted_path AS VARCHAR)))
+             {counted}
            ), FALSE
          ) AS counted
   FROM rejected

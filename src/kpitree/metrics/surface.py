@@ -51,6 +51,7 @@ from kpitree.metrics.whatif import (
     WhatIfRequest,
     months_of,
     prepare_scenario,
+    profile_notices,
     reach_notices,
     unmeasured_groups,
     whatif_def,
@@ -348,6 +349,8 @@ def _notices(
         )
     if not use_elasticity:
         out.append(Notice("elasticity_off", "Demand does not respond to price."))
+    else:
+        out.extend(profile_notices(w))
     idle = [f"{lid}:{key}" for lid, key, _, mask in items if not mask.any()]
     if idle:
         out.append(

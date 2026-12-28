@@ -202,7 +202,13 @@ def _flat_graph(
         (t.bronze.name, "dq_batch_summary", "rows in per batch"),
         ("quarantine_records", "dq_batch_summary", "rows quarantined per batch"),
         ("dq_warnings", "dq_batch_summary", "rows flagged per batch"),
-        (t.silver.name, t.daily.name, "units and value spread over the days of each booking"),
+        (
+            t.silver.name,
+            t.daily.name,
+            "units and value spread over the days of each booking"
+            if ingest.spread == "daily"
+            else "units and value booked on the date of each row",
+        ),
         (t.daily.name, t.monthly.name, "sum over complete months"),
     ]
     return nodes, [LineageEdge(*e) for e in edges]

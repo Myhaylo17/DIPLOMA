@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -18,6 +18,33 @@ from kpitree.common.sql import ident
 from kpitree.contracts.schemas import TableSpec
 
 Params = Mapping[str, object] | None
+# Texts read as "no value" in a source file.
+NULL_TEXTS = ["", "NULL", "NA"]
+
+
+def read_text(
+    con: duckdb.DuckDBPyConnection, source: Path, names: Sequence[str], delimiter: str
+) -> duckdb.DuckDBPyRelation:
+    """A CSV file with every column as text, in file order.
+
+    ``names`` stand for the headers, whose text never reaches SQL (:mod:`kpitree.etl.headers`).
+    The dialect is stated (RFC 4180), never guessed: a guess comes from the start of the file, so
+    a value quoted later would keep its quotes and become a segment of its own. Detection also
+    fails on a BOM before a quoted header, and takes `#` for a comment (DuckDB 2.0).
+    Not parallel: the row number must be the position in the file.
+    """
+    return con.read_csv(
+        source.as_posix(),
+        header=True,
+        auto_detect=False,
+        columns=dict.fromkeys(names, "VARCHAR"),
+        na_values=NULL_TEXTS,
+        parallel=False,
+        delimiter=delimiter,
+        quotechar='"',
+        escapechar='"',
+        skiprows=0,
+    )
 
 
 def reader(

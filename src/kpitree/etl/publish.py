@@ -41,13 +41,15 @@ class PublishError(KpiTreeError):
     """The new database could not be validated or put in place."""
 
 
-def validate(path: Path, expected_rows: dict[str, int]) -> None:
+def validate(
+    path: Path, expected_rows: dict[str, int], *, settings: Settings | None = None
+) -> None:
     """Open the built database read-only and compare table row counts.
 
     Raises:
         PublishError: if a table is missing or has a different row count.
     """
-    con = db.connect(path, read_only=True)
+    con = db.connect(path, read_only=True, settings=settings)
     try:
         present = {r[0] for r in con.execute("SELECT table_name FROM duckdb_tables()").fetchall()}
         views = fetch_one(con, "SELECT count(*) FROM duckdb_views() WHERE NOT internal")

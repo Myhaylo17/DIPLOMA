@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from typing import Annotated, Any
 
-from fastapi import APIRouter, Path, Request, Response
+from fastapi import APIRouter, Depends, Path, Request, Response
 
-from kpitree.api.errors import ERROR_RESPONSES, ApiError, ErrorResponse
+from kpitree.api.errors import ERROR_RESPONSES, ErrorResponse
 from kpitree.api.ingest_schemas import (
     IngestJobResponse,
     IngestRunRequest,
@@ -14,6 +14,8 @@ from kpitree.api.ingest_schemas import (
     UploadResponse,
     WorkspaceListResponse,
 )
+from kpitree.api.ingest_service import IngestService
+from kpitree.contracts.sample import sample_csv
 
 router = APIRouter(tags=["ingest"], responses=ERROR_RESPONSES)
 
@@ -40,8 +42,13 @@ JobId = Annotated[str, Path(description="Job id of `POST /ingest/run`.")]
 WorkspaceId = Annotated[str, Path(description="Workspace id of `GET /workspaces`.")]
 
 
-def _todo() -> ApiError:
-    return ApiError(501, "not_implemented", "Not implemented yet.")
+def get_service(request: Request) -> IngestService:
+    """The ingest service of the application."""
+    service: IngestService = request.app.state.ingest
+    return service
+
+
+Service = Annotated[IngestService, Depends(get_service)]
 
 
 @router.get(
@@ -52,7 +59,11 @@ def _todo() -> ApiError:
 )
 async def ingest_sample() -> Response:
     """A small valid CSV (synthetic) to try the upload with."""
-    raise _todo()
+    return Response(
+        sample_csv(),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="sample.csv"'},
+    )
 
 
 @router.post(
@@ -66,9 +77,9 @@ async def ingest_sample() -> Response:
         _429="Too many files wait to be used",
     ),
 )
-async def ingest_upload(request: Request) -> UploadResponse:
+async def ingest_upload(request: Request, service: Service) -> UploadResponse:
     """Accept one CSV, Parquet, JSON or NDJSON file; describe it and suggest a mapping."""
-    raise _todo()
+    return await service.upload(request)
 
 
 @router.post(
@@ -81,21 +92,21 @@ async def ingest_upload(request: Request) -> UploadResponse:
         _429="Too many jobs wait",
     ),
 )
-async def ingest_run(body: IngestRunRequest) -> IngestRunResponse:
+async def ingest_run(body: IngestRunRequest, service: Service) -> IngestRunResponse:
     """Start the pipeline in the background; one job runs at a time, others wait."""
-    raise _todo()
+    return await service.run(body)
 
 
 @router.get("/ingest/jobs/{job_id}", operation_id="ingest_job", response_model=IngestJobResponse)
-def ingest_job(job_id: JobId) -> IngestJobResponse:
+def ingest_job(job_id: JobId, service: Service) -> IngestJobResponse:
     """Status, current stage and data-quality counts of a job."""
-    raise _todo()
+    return service.job(job_id)
 
 
 @router.get("/workspaces", operation_id="workspaces", response_model=WorkspaceListResponse)
-def workspaces() -> WorkspaceListResponse:
+def workspaces(service: Service) -> WorkspaceListResponse:
     """The protected base data set and every uploaded workspace that is ready."""
-    raise _todo()
+    return service.workspaces()
 
 
 @router.delete(
@@ -105,6 +116,6 @@ def workspaces() -> WorkspaceListResponse:
     response_class=Response,
     responses=_errors(_403="A built-in data set cannot be deleted"),
 )
-def delete_workspace(workspace_id: WorkspaceId) -> None:
+def delete_workspace(workspace_id: WorkspaceId, service: Service) -> None:
     """Delete an uploaded workspace, its files and its saved scenarios."""
-    raise _todo()
+    service.delete(workspace_id)

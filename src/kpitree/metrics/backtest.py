@@ -47,6 +47,7 @@ from kpitree.metrics.whatif import (
     history_profit,
     months_available,
     months_of,
+    profile_notices,
     read_baseline,
     whatif_def,
 )
@@ -541,7 +542,9 @@ def run_backtest(
         revenue_fit=revenue_c,
         profit_fit=profit_c,
     )
-    return BacktestResult(horizon, None, detail, _notices(detail, missing, [*n0, *n1]))
+    return BacktestResult(
+        horizon, None, detail, _notices(detail, missing, [*n0, *n1, *profile_notices(w)])
+    )
 
 
 def _notices(

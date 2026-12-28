@@ -2,10 +2,18 @@
 
 from __future__ import annotations
 
+import re
 from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_WORKSPACE_ID = re.compile(r"ws_[0-9a-f]{12}")
+
+
+def is_workspace_id(text: str) -> bool:
+    """Whether ``text`` has the form of a workspace id (made by the server only, ADR-0026)."""
+    return _WORKSPACE_ID.fullmatch(text) is not None
 
 
 class Settings(BaseSettings):
@@ -30,12 +38,64 @@ class Settings(BaseSettings):
     profile: str = "car_rental"
     results_dir: Path = Path("experiments/results")
 
+    # Data ingest and workspaces (ADR-0026). The memory limit and the threads are those of the
+    # child process that reads an uploaded file, not of the API.
+    ingest_max_bytes: int = Field(default=25 * 1024 * 1024, ge=1)
+    ingest_max_unpacked_bytes: int = Field(default=512 * 1024 * 1024, ge=1)
+    ingest_max_rows: int = Field(default=1_000_000, ge=1)
+    ingest_max_columns: int = Field(default=100, ge=1)
+    ingest_max_segment_values: int = Field(default=50, ge=1)
+    ingest_min_months: int = Field(default=2, ge=2)
+    ingest_max_workspaces: int = Field(default=20, ge=1)
+    ingest_max_uploads: int = Field(default=10, ge=1)
+    ingest_upload_ttl_seconds: int = Field(default=3600, ge=1)
+    ingest_max_waiting_jobs: int = Field(default=5, ge=1)
+    ingest_memory_limit: str = "256MB"
+    ingest_threads: int = Field(default=2, ge=1)
+    ingest_job_timeout_seconds: float = Field(default=300, gt=0)
+    ingest_inspect_timeout_seconds: float = Field(default=60, gt=0)
+
+    @property
+    def workspaces_dir(self) -> Path:
+        """Directory of the uploaded workspaces."""
+        return self.data_dir / "workspaces"
+
+    @property
+    def uploads_dir(self) -> Path:
+        """Directory of the files that were uploaded and not used yet."""
+        return self.workspaces_dir / "_uploads"
+
+    def workspace_dir(self, workspace_id: str) -> Path:
+        """Directory of one workspace.
+
+        Raises:
+            ValueError: if ``workspace_id`` is not a workspace id, so no other text can name a path.
+        """
+        if not is_workspace_id(workspace_id):
+            raise ValueError("not a workspace id")
+        return self.workspaces_dir / workspace_id
+
     def analytic_path(self, profile_id: str) -> Path:
-        """Published database of a profile: the configured file for the default profile, and
-        ``analytic_<profile>.duckdb`` next to it for every other one."""
+        """Published database of a profile: the configured file for the default profile,
+        ``analytic.duckdb`` in its own directory for a workspace, and
+        ``analytic_<profile>.duckdb`` next to the configured file for every other one."""
         if profile_id == self.profile:
             return self.analytic_db
+        if is_workspace_id(profile_id):
+            return self.workspace_dir(profile_id) / "analytic.duckdb"
         return self.analytic_db.with_name(f"analytic_{profile_id}.duckdb")
+
+    def profile_path(self, profile_id: str) -> Path:
+        """Profile file: in its own directory for a workspace, else in ``profiles_dir``."""
+        if is_workspace_id(profile_id):
+            return self.workspace_dir(profile_id) / "profile.yaml"
+        return self.profiles_dir / f"{profile_id}.yaml"
+
+    def layer_dir(self, layer: str, profile_id: str) -> Path:
+        """Parquet files of a layer (``bronze`` or ``silver``) of a flat profile."""
+        if is_workspace_id(profile_id):
+            return self.workspace_dir(profile_id) / layer
+        return self.data_dir / layer / profile_id
 
     @property
     def cors_origin_list(self) -> list[str]:
