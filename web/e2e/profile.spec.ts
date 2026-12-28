@@ -16,7 +16,7 @@ test("the second profile renders every page it has, in its own words", async ({ 
   const problems = watchConsole(page);
 
   await open(page, "/");
-  await page.getByRole("combobox", { name: /^Profile/ }).click();
+  await page.getByRole("combobox", { name: /^Dataset/ }).click();
   await page.getByRole("option", { name: meta.profile.label }).click();
   await expect(page).toHaveURL(new RegExp(`profile=${PROFILE}`));
 

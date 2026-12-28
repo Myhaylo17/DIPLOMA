@@ -74,6 +74,16 @@ export type BacktestOutcome = S["BacktestOutcomeOut"];
 export type BacktestMonth = S["BacktestMonthOut"];
 export type ExplainResponse = S["ExplainResponse"];
 export type LineageResponse = S["LineageResponse"];
+export type WorkspaceList = S["WorkspaceListResponse"];
+export type Workspace = S["WorkspaceOut"];
+export type IngestLimits = S["IngestLimits"];
+export type IngestUpload = S["UploadResponse"];
+export type IngestColumn = S["IngestColumn"];
+export type IngestTarget = S["IngestTarget"];
+export type IngestRunRequest = S["IngestRunRequest"];
+export type IngestRunResponse = S["IngestRunResponse"];
+export type IngestJob = S["IngestJobResponse"];
+export type IngestStage = S["StageOut"];
 
 export type DecompositionQuery = NonNullable<operations["decomposition"]["parameters"]["query"]>;
 export type OverviewQuery = NonNullable<operations["overview"]["parameters"]["query"]>;

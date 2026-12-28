@@ -10,7 +10,7 @@ describe("AppShell", () => {
     mockApi();
     renderApp();
     await waitFor(() => {
-      expect(screen.getByRole("combobox", { name: /^Profile/ })).toHaveTextContent(
+      expect(screen.getByRole("combobox", { name: /^Dataset/ })).toHaveTextContent(
         fixtures.meta.profile.label,
       );
     });
@@ -166,7 +166,7 @@ describe("AppShell", () => {
     );
     expect(await screen.findByRole("alert")).toHaveTextContent("Not published.");
     // The switch still knows every profile and where the reader is.
-    const profile = await screen.findByRole("combobox", { name: /^Profile/ });
+    const profile = await screen.findByRole("combobox", { name: /^Dataset/ });
     await waitFor(() => {
       expect(profile).toHaveTextContent("Corner shop");
     });

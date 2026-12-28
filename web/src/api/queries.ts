@@ -14,7 +14,9 @@ import {
   apiGet,
   apiPatch,
   apiPost,
+  apiUpload,
   explainPath,
+  hasCode,
   isUnknownScenario,
 } from "./client";
 import type {
@@ -35,6 +37,10 @@ import type {
   GoalSeekRequest,
   GoalSeekResponse,
   HealthResponse,
+  IngestJob,
+  IngestRunRequest,
+  IngestRunResponse,
+  IngestUpload,
   LineageResponse,
   MetaSchema,
   OverviewQuery,
@@ -54,6 +60,7 @@ import type {
   SurfaceRequest,
   SurfaceResponse,
   WhatIfResponse,
+  WorkspaceList,
 } from "./types";
 
 const versionOf = (data: unknown) =>
@@ -349,3 +356,85 @@ export const useExplainQuery = (key: string | null) =>
     queryFn: ({ signal }) => apiGet<ExplainResponse>(explainPath(key ?? ""), {}, signal),
     enabled: key !== null,
   });
+
+/** A build that was left alone shows up in the list; after this time nobody waits for it. */
+const WATCH_MS = 30 * 60_000;
+const WORKSPACES = ["workspaces"];
+
+export interface PendingWorkspace {
+  workspaceId: string;
+  /** When the window with the progress was closed, in ms. */
+  since: number;
+}
+
+/** The data sets there are. With `pending` it asks again until that workspace is in the list. */
+export const useWorkspacesQuery = (pending: PendingWorkspace | null) =>
+  useQuery({
+    queryKey: WORKSPACES,
+    queryFn: ({ signal }) => apiGet<WorkspaceList>("/workspaces", {}, signal),
+    refetchInterval: ({ state: { data } }) =>
+      pending !== null &&
+      !data?.workspaces.some((w) => w.id === pending.workspaceId) &&
+      Date.now() - pending.since < WATCH_MS
+        ? 4000
+        : false,
+  });
+
+export const useUploadFile = () =>
+  useMutation({
+    mutationFn: ({ file, signal }: { file: File; signal: AbortSignal }) =>
+      apiUpload<IngestUpload>("/ingest/upload", file, signal),
+  });
+
+export const useRunIngest = () =>
+  useMutation({
+    mutationFn: (body: IngestRunRequest) => apiPost<IngestRunResponse>("/ingest/run", body),
+  });
+
+export const ingestJobKey = (id: string) => ["ingest-job", id];
+export const isFinished = (job: IngestJob | undefined): boolean =>
+  job?.status === "succeeded" || job?.status === "failed";
+
+/** The state of a build, asked for every second until it has ended or nobody looks at it. */
+export function useIngestJobQuery(id: string) {
+  const client = useQueryClient();
+  return useQuery({
+    queryKey: ingestJobKey(id),
+    queryFn: async ({ signal }) => {
+      const job = await apiGet<IngestJob>(`/ingest/jobs/${encodeURIComponent(id)}`, {}, signal);
+      if (job.status === "succeeded") void client.invalidateQueries({ queryKey: WORKSPACES });
+      return job;
+    },
+    staleTime: 0,
+    refetchInterval: ({ state: { data, error } }) => {
+      if (isFinished(data) || hasCode(error, "unknown_job")) return false;
+      return error ? 3000 : 1000;
+    },
+  });
+}
+
+export function useDeleteWorkspace() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (id: string) => {
+      try {
+        await apiDelete(`/workspaces/${encodeURIComponent(id)}`);
+      } catch (error) {
+        // Deleted elsewhere: what was asked for is already so.
+        if (!hasCode(error, "unknown_workspace")) throw error;
+      }
+    },
+    onSuccess: async (_nothing, id) => {
+      await client.cancelQueries({ queryKey: WORKSPACES });
+      client.setQueryData<WorkspaceList>(WORKSPACES, (old) =>
+        old ? { ...old, workspaces: old.workspaces.filter((w) => w.id !== id) } : old,
+      );
+      void client.invalidateQueries({ queryKey: WORKSPACES });
+    },
+  });
+}
+
+/** Forgets every answer about a profile that no longer exists. */
+export function dropProfile(client: QueryClient, profile: string): void {
+  client.removeQueries({ predicate: (query) => profileOf(query) === profile });
+}

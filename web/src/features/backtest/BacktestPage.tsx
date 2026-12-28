@@ -76,6 +76,8 @@ function Question({ data }: { data: BacktestResponse | undefined }) {
   const { meta } = useApp();
   const result = data?.result;
   const synthetic = /synthetic/i.test(meta.profile.data_label);
+  // An uploaded data set has no capacity to speak of.
+  const { capacity_cap: capacity } = meta.capabilities;
   const horizon = data?.horizon;
   const facts: [string, ReactNode][] = [];
   if (horizon) facts.push(["Horizon", period(horizon.start, horizon.end)]);
@@ -98,13 +100,14 @@ function Question({ data }: { data: BacktestResponse | undefined }) {
   return (
     <section aria-label="Question" className="border-l-4 border-accent pl-4">
       <h2 className="font-display text-lg font-semibold">
-        Had we known the prices and the capacity of{" "}
+        Had we known {capacity ? "the prices and the capacity" : "the prices"} of{" "}
         {horizon ? period(horizon.start, horizon.end) : "a past period"}, would the simulator have
         predicted the result?
       </h2>
       <p className="mt-1 max-w-prose text-ink-muted">
         The model learns from the training period only and has not seen the horizon. It starts from
-        the base period and is told what the horizon did to prices and capacity.
+        the base period and is told what the horizon did to{" "}
+        {capacity ? "prices and capacity" : "prices"}.
         {synthetic && " These data are synthetic, so this tests the method, not a market."}
       </p>
       {facts.length > 0 && (
@@ -436,7 +439,7 @@ function LeversPanel({ result, scope }: TablePanelProps) {
   return (
     <Panel
       title="Replayed levers"
-      hint="What the horizon did to prices and capacity, handed to the model as lever values."
+      hint="What the horizon did, handed to the model as lever values."
     >
       <DataTable
         columns={columns}

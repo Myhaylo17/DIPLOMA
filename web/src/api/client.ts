@@ -7,13 +7,22 @@ export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
   readonly traceId: string | null;
+  /** What the error is about, such as the names of fields; its keys depend on the code. */
+  readonly details: Record<string, unknown>;
 
-  constructor(status: number, code: string, message: string, traceId: string | null) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    traceId: string | null,
+    details: Record<string, unknown> = {},
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
     this.traceId = traceId;
+    this.details = details;
   }
 }
 
@@ -51,7 +60,13 @@ async function request<T>(url: string, init: RequestInit): Promise<T> {
   const body: unknown = await response.json().catch(() => null);
   if (!response.ok) {
     if (isErrorBody(body)) {
-      throw new ApiError(response.status, body.code, body.message, body.trace_id);
+      throw new ApiError(
+        response.status,
+        body.code,
+        body.message,
+        body.trace_id,
+        body.details ?? {},
+      );
     }
     // The dev proxy answers 500 without a body when the API is down.
     throw new ApiError(
@@ -86,6 +101,13 @@ export function apiPost<T>(
   });
 }
 
+/** Sends one file. The browser writes the Content-Type itself, because it holds the boundary. */
+export function apiUpload<T>(path: string, file: File, signal?: AbortSignal): Promise<T> {
+  const body = new FormData();
+  body.append("file", file);
+  return request<T>(buildUrl(path), { method: "POST", body, ...(signal ? { signal } : {}) });
+}
+
 export function apiPatch<T>(
   path: string,
   payload: unknown,
@@ -103,9 +125,15 @@ export async function apiDelete(path: string, query?: Record<string, QueryValue>
   await request<unknown>(buildUrl(path, query), { method: "DELETE" });
 }
 
+export const hasCode = (error: unknown, ...codes: string[]): boolean =>
+  error instanceof ApiError && codes.includes(error.code);
+
 /** The scenario of the request is not there (any more). */
 export const isUnknownScenario = (error: unknown): boolean =>
   error instanceof ApiError && error.status === 404 && error.code === "unknown_scenario";
+
+/** A small valid file to try the upload with; a plain link, so the browser saves it. */
+export const SAMPLE_URL = buildUrl("/ingest/sample");
 
 /** Path of the explanation of a number; the key contains `:`, `@` and `%`, so it is encoded. */
 export function explainPath(key: string): string {

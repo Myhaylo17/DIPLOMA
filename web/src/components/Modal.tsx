@@ -1,6 +1,7 @@
 import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { type ReactNode, useId } from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "./ui/button";
 
 interface ModalProps {
@@ -11,6 +12,8 @@ interface ModalProps {
   hint?: ReactNode;
   /** A question that a click beside the window must not answer. */
   alert?: boolean;
+  /** `wide` is for work with several steps or a table. */
+  size?: "default" | "wide";
   /** Where the focus goes; without it Radix returns it to `trigger`. */
   onCloseAutoFocus?: (event: Event) => void;
   /** The control that opens the window, when the window belongs to exactly one. */
@@ -25,6 +28,7 @@ export function Modal({
   title,
   hint,
   alert = false,
+  size = "default",
   onCloseAutoFocus,
   trigger,
   children,
@@ -42,7 +46,12 @@ export function Modal({
             if (alert) event.preventDefault();
           }}
           {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
-          className="fixed top-1/4 left-1/2 z-50 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))] -translate-x-1/2 overflow-y-auto rounded-card border border-line bg-surface p-5 shadow-xl"
+          className={cn(
+            "fixed left-1/2 z-50 -translate-x-1/2 overflow-y-auto rounded-card border border-line bg-surface p-5 shadow-xl",
+            size === "wide"
+              ? "top-[5dvh] scroll-pb-24 max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] max-sm:w-[calc(100vw-1rem)] max-sm:p-4"
+              : "top-1/4 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))]",
+          )}
         >
           <div className="flex items-start justify-between gap-2">
             <Dialog.Title className="font-display text-base font-semibold">{title}</Dialog.Title>
