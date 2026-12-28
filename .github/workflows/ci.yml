@@ -36,6 +36,21 @@ jobs:
           make data TIER=T SEED=1
           make etl TIER=T SEED=1 STEP=month
 
+  # Uploads of up to 5 million rows on a server of their own: memory, time, latency (ADR-0027).
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+      - run: uv python install 3.12
+      - run: uv sync --all-groups --frozen
+      - run: make load
+      - name: Table of the results
+        run: cat experiments/results/history/ingest_load_*.md >> "$GITHUB_STEP_SUMMARY"
+
   web:
     runs-on: ubuntu-latest
     timeout-minutes: 10

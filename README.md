@@ -7,7 +7,7 @@ A local web application that explains why a KPI changed and what might happen if
 - **What if we change the price or the fleet?** A Monte Carlo simulation on estimated price elasticities gives a range, not one number.
 - **Can the data be trusted?** Quality rules send broken rows to quarantine before they reach a KPI, and every number on screen can be explained down to its SQL.
 
-**Your own data.** "Upload dataset" in the sidebar takes a CSV, Parquet or flat JSON file of up to 25 MB, asks which column is what, and builds an isolated workspace that every page can show. The base data set never changes ([ADR-0026](docs/adr/0026-ui-ingest-and-workspaces.md)).
+**Your own data.** "Upload dataset" in the sidebar takes a CSV (also `.csv.gz`), Parquet or flat JSON file of up to 2 GB and 15 million rows, asks which column is what, and builds an isolated workspace that every page can show. The base data set never changes ([ADR-0026](docs/adr/0026-ui-ingest-and-workspaces.md), [ADR-0027](docs/adr/0027-ingest-at-15-million-rows.md)). A host sets its own limits with `INGEST_MAX_MB`, `INGEST_MAX_ROWS` and the other variables of [`.env.example`](.env.example).
 
 The core knows nothing about cars: the domain lives in `profiles/*.yaml` and `metrics/registry.yaml`. A second profile on real hotel bookings runs on the same code.
 
@@ -101,6 +101,7 @@ make check-fast   # lint, types, layers, fast tests
 make check        # everything, web included
 pnpm --dir web exec playwright install chromium   # once, before the first make e2e
 make e2e          # browser tests with accessibility checks
+make load         # upload tests with up to 5 million rows; load-heavy: 15 million
 ```
 
 ## Documentation

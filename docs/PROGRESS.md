@@ -1,5 +1,15 @@
 # Progress
 
+## Uploads of up to 2 GB and 15 million rows (branch `feat/scalable-ingest-15m`, ADR-0027)
+Status: in review.
+
+Done:
+- **Limits** from the environment (`INGEST_MAX_MB`, `INGEST_MAX_ROWS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_THREADS`, `INGEST_TIMEOUT_SEC`), `GET /ingest/limits`, and a wizard that reads them and recommends `.csv.gz` or `.parquet` above two million rows.
+- **`.csv.gz`**, unpacked as a stream with a limit of its own.
+- **Pipeline.** The layers are built in a work database that is thrown away. A published workspace of 15 million rows has 3 MB instead of 2.9 GB, and the build takes about 70 s instead of 119 s.
+- **Load tests** `tests/load` (`make load`, `make load-heavy`), also as a job of the CI. They found that a server kept reading the rest of a body that was already refused; it closes the connection now.
+
+
 ## Data ingest through the UI and isolated workspaces (branch `feat/ui-data-ingest`, ADR-0026)
 Status: pull request into `main`, waits for the review of the human.
 

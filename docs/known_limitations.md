@@ -172,9 +172,13 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Uploads are for one machine and for data that may be seen.** There is no login: everyone who can open the application sees every workspace and can delete it. On a host without a persistent disk they are gone after a restart. Only one instance may use a data directory.
 
-**256 MB is the limit of DuckDB, not of the process.** The child process that loads a file near the limit of 25 MB needed up to 464 MiB (measured with 750,000 rows on Windows), next to the memory of the API. A host with 512 MB is too small.
+**1 GB is the limit of DuckDB, not of the process.** The child process that loads a file needed up to 1248 MiB, and with the API up to 1503 MiB (15 million rows, Windows, ADR-0027). A smaller host needs a lower `DUCKDB_MEMORY_LIMIT` and lower limits for a file; these combinations were not measured.
 
-**One file at a time.** While a file is being loaded, the check of another upload waits; a job may take up to 300 seconds. With 10 unused uploads the next one is refused, unless the oldest has lain for more than two minutes; it is removed then, and whoever still wanted it has to upload the file again.
+**One file at a time.** While a file is being loaded, the check of another upload waits; a job may take up to 600 seconds. With 5 unused uploads the next one is refused, unless the oldest has lain for more than two minutes; it is removed then, and whoever still wanted it has to upload the file again.
+
+**A large upload starts again when the connection breaks.** There is no upload in parts, and the wizard shows that a file is on its way but not how much of it has arrived.
+
+**The rows of an upload are not kept.** A workspace holds the results and the quarantined rows. Another mapping needs the file again.
 
 **Text in Parquet and JSON files is read with a decimal point.** The question about the decimal separator is asked for CSV only. A text column with `1.250` for 1,250 in such a file is read as one and a quarter.
 

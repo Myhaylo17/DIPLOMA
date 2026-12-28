@@ -1,0 +1,76 @@
+{
+  "run_at": "2026-12-28T12:01:30+00:00",
+  "commit": "d7786e1",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cpus": 16,
+  "memory_gib": 31.2,
+  "duckdb": "2.0.1",
+  "data": "Synthetic",
+  "results": [
+    {
+      "case": "T1",
+      "rows": "200,000",
+      "format": ".csv",
+      "file_mb": 12.6,
+      "upload_s": 1.2,
+      "etl_s": 2.2,
+      "worker_mib": 242,
+      "api_mib": 272,
+      "both_mib": 485,
+      "after_mib": 252,
+      "health_ms": "22 / 31 / 32"
+    },
+    {
+      "case": "T2",
+      "rows": "2,000,000",
+      "format": ".parquet",
+      "file_mb": 25.6,
+      "upload_s": 5.5,
+      "etl_s": 8.9,
+      "worker_mib": 911,
+      "api_mib": 274,
+      "both_mib": 1171,
+      "after_mib": 263,
+      "health_ms": "24 / 35 / 46"
+    },
+    {
+      "case": "T2",
+      "rows": "2,000,000",
+      "format": ".csv.gz",
+      "file_mb": 37.6,
+      "upload_s": 5.0,
+      "etl_s": 8.7,
+      "worker_mib": 913,
+      "api_mib": 278,
+      "both_mib": 1174,
+      "after_mib": 263,
+      "health_ms": "26 / 41 / 48"
+    },
+    {
+      "case": "T3",
+      "rows": "5,000,000",
+      "format": ".parquet",
+      "file_mb": 63.8,
+      "upload_s": 13.0,
+      "etl_s": 21.3,
+      "worker_mib": 1206,
+      "api_mib": 280,
+      "both_mib": 1470,
+      "after_mib": 265,
+      "health_ms": "25 / 40 / 67"
+    },
+    {
+      "case": "T3",
+      "rows": "5,000,000",
+      "format": ".csv.gz",
+      "file_mb": 94.2,
+      "upload_s": 11.5,
+      "etl_s": 21.0,
+      "worker_mib": 1206,
+      "api_mib": 282,
+      "both_mib": 1471,
+      "after_mib": 263,
+      "health_ms": "24 / 44 / 50"
+    }
+  ]
+}
