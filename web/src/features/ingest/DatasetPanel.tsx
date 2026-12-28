@@ -194,6 +194,8 @@ export function DatasetPanel({ meta, profiles, url, startUpload, failure }: Data
       )}
       {dialog === "wizard" && user && (
         <UploadWizard
+          // Another person gets another window: an upload of the one before is stopped with it.
+          key={user.id}
           wizard={wizard}
           onClose={() => {
             wizard.leave();

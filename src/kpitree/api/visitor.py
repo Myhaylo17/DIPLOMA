@@ -98,7 +98,10 @@ def _foreign(request: Request, allowed: frozenset[str]) -> bool:
         return False
     # On this machine also under another name or port. A host name alone proves nothing: a site can
     # let its own name point here.
-    parts = urlsplit(origin)
+    try:
+        parts = urlsplit(origin)
+    except ValueError:
+        return True
     return parts.hostname not in _LOCAL or parts.netloc != request.headers.get("host")
 
 
@@ -143,7 +146,10 @@ def install_visitors(app: FastAPI, service: AuthService, origins: list[str]) -> 
         if not access and not refresh:
             request.state.visit = Visit()
             return await call_next(request)
-        visit = await run_in_threadpool(service.visit, access, refresh)
+        # The answer to an upload may come much later than those to requests sent after it. New
+        # tokens in it would replace newer ones.
+        renew = request.url.path != UPLOAD_PATH
+        visit = await run_in_threadpool(service.visit, access, refresh, renew)
         request.state.visit = visit
         response = await call_next(request)
         # What a person sees may not be kept by a cache on the way.

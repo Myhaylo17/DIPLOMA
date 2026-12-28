@@ -344,6 +344,7 @@ describe("back from a provider", () => {
     ["sign_in_expired", "The sign-in took too long"],
     ["provider_error", "The provider did not confirm the sign-in."],
     ["something_new", "The sign-in did not work."],
+    ["__proto__", "The sign-in did not work."],
   ])("explains %s once and cleans the address", async (reason, text) => {
     ingestServer({ user: null });
     const user = userEvent.setup();
@@ -550,6 +551,25 @@ describe("nothing is left for the next person", () => {
     comeBack();
     expect(await screen.findByRole("alert")).toHaveTextContent("There is no such data set.");
     expect(await account()).toHaveAccessibleName(/^Account: ?bob@example\.com$/);
+  });
+
+  it("stops an upload that is under way when somebody else signed in in another tab", async () => {
+    const { become, to } = ingestServer({
+      overrides: { "/ingest/upload": () => new Promise(() => undefined) },
+    });
+    const user = userEvent.setup();
+    renderApp("/quality");
+    await account();
+    await user.click(await button("Upload dataset"));
+    await give(user);
+    expect(await screen.findByText(/^Reading “orders.csv”/)).toBeVisible();
+    become(person("bob"));
+    comeBack();
+    await waitFor(() => {
+      expect(screen.queryByText(/orders\.csv/)).toBeNull();
+    });
+    expect(to("/ingest/upload")[0]?.init?.signal?.aborted).toBe(true);
+    expect(await screen.findByRole("heading", { name: "Choose a file" })).toBeVisible();
   });
 
   it("asks for nothing again when the same person is still there", async () => {

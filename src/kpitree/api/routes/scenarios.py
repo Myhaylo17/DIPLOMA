@@ -166,9 +166,9 @@ def save_scenario(ctx: CtxDep, body: ScenarioIn) -> ScenarioOut:
     most = ctx.state.settings.max_scenarios
     if ctx.state.scenarios.count(ctx.catalog.profile.id) >= most:
         raise _too_many(most)
-    req = SimulateRequest(
-        levers=body.levers, use_elasticity=body.use_elasticity, filters=body.filters
-    )
+    # A value that is repeated a thousand times means the same and would be stored as it came.
+    filters = {k: list(dict.fromkeys(values)) for k, values in body.filters.items()}
+    req = SimulateRequest(levers=body.levers, use_elasticity=body.use_elasticity, filters=filters)
     res = run_whatif(ctx, req)
     out = build_whatif(ctx, res, whatif_maker(ctx.catalog.profile.id, req))
     try:

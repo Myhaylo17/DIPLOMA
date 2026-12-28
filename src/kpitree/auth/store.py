@@ -295,15 +295,31 @@ class AuthStore:
                 (session_id, token_hash),
             )
 
+    def holder(self, session_id: str, token_hash: str, now: datetime) -> User | None:
+        """The user of a live session, if this is its refresh token or the one before. Changes
+        nothing."""
+        row = self._one(
+            f"SELECT {_USER} {_LIVE} AND ? IN (s.refresh_token_hash, s.previous_token_hash)",
+            (session_id, _at(now), token_hash),
+        )
+        return None if row is None else _user(row)
+
     def renew(
-        self, session_id: str, token_hash: str, new_hash: str, now: datetime, grace: timedelta
+        self,
+        session_id: str,
+        token_hash: str,
+        new_hash: str,
+        now: datetime,
+        grace: timedelta,
+        lost: timedelta,
     ) -> Renewed | None:
         """Replace the refresh token of a session.
 
         Requests that were sent together all carry the old token. Within ``grace`` it still names
         the session, but does not replace the token again. Later it may do that only if the new
-        token never arrived, for example because the page was closed. Any other token means that
-        somebody holds a copy, and the session ends for everybody.
+        token never arrived, for example because the page was closed, and only for the time
+        ``lost``. Any other token means that somebody holds a copy, and the session ends for
+        everybody.
         """
         if self.session(session_id, now) is None:
             return None
@@ -317,9 +333,10 @@ class AuthStore:
                 return None
             user, (current, previous, rotated_at, arrived) = _user(row[:5]), row[5:]
             if token_hash == previous:
-                if now - datetime.fromisoformat(rotated_at) <= grace:
+                age = now - datetime.fromisoformat(rotated_at)
+                if age <= grace:
                     return Renewed(user, rotated=False)
-                again = not arrived
+                again = not arrived and age <= lost
             else:
                 again = token_hash == current
             if again:

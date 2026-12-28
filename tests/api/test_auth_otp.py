@@ -357,6 +357,32 @@ def test_a_refused_request_still_brings_the_new_tokens(site: Site, bad: str) -> 
     assert client.cookies[REFRESH] != old
 
 
+def test_a_long_upload_does_not_bring_old_tokens(site: Site) -> None:
+    client = site.signed_in(ANN)
+    site.clock.move(minutes=16)
+    old = dict(client.cookies)
+    # An empty upload is refused, but not as one of a guest.
+    answer = client.post(f"{API}/ingest/upload", content=b"")
+    assert answer.json()["code"] == "invalid_upload" and "set-cookie" not in answer.headers
+    assert dict(client.cookies) == old and me(client) is not None
+    tab = site.browser()  # the token before is good for an upload too, one of another time is not
+    tab.cookies.set(REFRESH, old[REFRESH])
+    assert tab.post(f"{API}/ingest/upload", content=b"").status_code == 422
+    tab.cookies.set(REFRESH, old[REFRESH] + "x")
+    assert tab.post(f"{API}/ingest/upload", content=b"").status_code == 401
+    assert me(client) is not None
+
+
+def test_a_lost_renewal_is_forgiven_for_a_day(site: Site) -> None:
+    client = site.signed_in(ANN)
+    site.clock.move(minutes=16)
+    lost = site.browser()
+    lost.cookies.update(client.cookies)
+    assert me(lost) is not None
+    site.clock.move(days=1, minutes=1)
+    assert me(client) is None
+
+
 def test_a_session_ends_after_thirty_days(site: Site) -> None:
     client = site.signed_in(ANN)
     site.clock.move(days=29)
@@ -403,6 +429,7 @@ def test_signing_in_again_ends_the_session_of_this_browser(site: Site) -> None:
         ({"origin": "http://127.0.0.1:8000", "host": "127.0.0.1:8000"}, 202),
         ({"origin": "https://evil.test"}, 403),
         ({"origin": "null"}, 403),
+        ({"origin": "http://["}, 403),
         ({"origin": "https://kpi.test.evil.test"}, 403),
         ({"sec-fetch-site": "cross-site"}, 403),
         ({"origin": SITE}, 202),

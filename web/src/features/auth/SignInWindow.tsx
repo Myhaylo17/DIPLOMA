@@ -12,11 +12,11 @@ import { CodeStep } from "./CodeStep";
 import { EmailStep, type SentCode } from "./EmailStep";
 
 /** What the address says after a provider sent the person back without signing them in. */
-const FAILURES: Record<string, string> = {
-  access_denied: "The sign-in was cancelled. Try again or choose another way.",
-  sign_in_expired: "The sign-in took too long or was started in another window. Try again.",
-  provider_error: "The provider did not confirm the sign-in. Try again or use an e-mail code.",
-};
+const FAILURES = new Map([
+  ["access_denied", "The sign-in was cancelled. Try again or choose another way."],
+  ["sign_in_expired", "The sign-in took too long or was started in another window. Try again."],
+  ["provider_error", "The provider did not confirm the sign-in. Try again or use an e-mail code."],
+]);
 
 /** The letters of the providers, in the colour of the text. */
 const LOGOS: Partial<Record<AuthProvider["id"], string>> = {
@@ -104,7 +104,7 @@ export function SignInWindow({
               role="alert"
               className="rounded border border-negative/30 bg-negative-tint px-3 py-2 text-negative"
             >
-              {FAILURES[failure] ?? "The sign-in did not work. Try again."}
+              {FAILURES.get(failure) ?? "The sign-in did not work. Try again."}
             </p>
           )}
           {providers.isPending ? (

@@ -198,6 +198,8 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Somebody can use up the codes of an address.** Five codes an hour are sent to one address, whoever asks for them. Its owner may have to wait, or sign in with a provider. Whoever asks can also try five numbers per code, 600 a day, which finds the right one with a chance of about 0.06 % a day. Behind a proxy that `FORWARDED_ALLOW_IPS` does not name, all visitors together have five codes an hour.
 
+**Accounts are free, so the limits per person slow down somebody who means harm, and do not stop them.** Four accounts can take all 20 places for uploads, and whoever has many networks can ask for many codes. There is no limit of codes for the whole server.
+
 **Workspaces from before the accounts are not shown.** They have no owner. Their files stay in `data/workspaces/` until somebody deletes them there.
 
 **Safari needs `AUTH_COOKIE_SECURE=false` on `http://localhost`.** It does not keep secure cookies there; Chrome and Firefox do. This was not tried.

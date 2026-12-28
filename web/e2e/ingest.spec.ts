@@ -12,7 +12,7 @@ import { check, expectAccessible, open, watchConsole } from "./helpers";
 
 const SCREENS = process.env["SCREENS"] === "1";
 const SCREENS_DIR = path.resolve(import.meta.dirname, "../../docs/screens");
-/** The pipeline runs one job at a time, so a build may have to wait for that of another test. */
+/** The server reads or builds one file at a time, so either may have to wait for another test. */
 const BUILD_MS = 120_000;
 
 interface Listed {
@@ -128,7 +128,9 @@ test("a file becomes a workspace that every page shows, and is deleted again", a
     buffer: Buffer.from(file.text),
   });
 
-  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused({
+    timeout: BUILD_MS,
+  });
   await expect(wizard(page)).toContainText("separated by semicolon · decimal comma");
   await expect(wizard(page).getByRole("combobox", { name: "Date: day" })).toBeVisible();
   await wizard(page).getByRole("textbox", { name: "Workspace name" }).fill(name);
@@ -271,13 +273,15 @@ test("a file that cannot be used is refused with a reason and a way on", async (
   // A table inside a cell is for the server to find.
   await give("orders.json", '[{"day": "2024-01-01", "team": {"name": "Alpha"}, "total": 1}]');
   await expect.poll(() => sent.length).toBe(1);
-  await expect(reason).toBeVisible();
+  await expect(reason).toBeVisible({ timeout: BUILD_MS });
   await expect(reason).not.toContainText("report.xlsx");
   await expect(reason).not.toContainText(/[A-Z]:\\|\/data\/|SELECT|Traceback/);
   await check(page);
 
   await give("teams.csv", ownFile().text);
-  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused({
+    timeout: BUILD_MS,
+  });
   await expect(reason).toHaveCount(0);
 });
 
@@ -301,7 +305,9 @@ test("a packed file is read like the text in it, and the limits come from the se
     mimeType: "application/gzip",
     buffer: gzipSync(file.text),
   });
-  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
+  await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused({
+    timeout: BUILD_MS,
+  });
   await expect(wizard(page)).toContainText("separated by semicolon · decimal comma");
   await wizard(page).getByRole("textbox", { name: "Workspace name" }).fill(name);
   await build(page);

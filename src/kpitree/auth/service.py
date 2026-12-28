@@ -30,6 +30,7 @@ ACCESS_LIFE = timedelta(minutes=15)
 SESSION_LIFE = timedelta(days=30)
 OAUTH_LIFE = timedelta(minutes=10)
 GRACE = timedelta(seconds=60)
+LOST = timedelta(days=1)  # so long a replaced token works if the new one never arrived
 _MAX_NEXT = 2000
 _EXPIRED = "This code cannot be used any more. Ask for a new one."
 
@@ -263,10 +264,11 @@ class AuthService:
         )
         return Tokens(self._access(user, session_id), refresh)
 
-    def visit(self, access: str | None, refresh: str | None) -> Visit:
+    def visit(self, access: str | None, refresh: str | None, renew: bool = True) -> Visit:
         """Who sent these cookies. The access token is not enough: the session is looked up, so
         signing out counts at once. An expired access token is renewed with the refresh token,
-        which names its session, so a token that was replaced long ago is still recognized."""
+        which names its session, so a token that was replaced long ago is still recognized. Without
+        ``renew`` the cookies stay as they are."""
         now = self._now()
         claims = self._keys.read("access", access, now)
         if claims is not None:
@@ -278,8 +280,13 @@ class AuthService:
                 return Visit(session.user, session_id)
         elif refresh:
             session_id = refresh.partition(".")[0]
+            if not renew:
+                user = self.store.holder(session_id, token_hash(refresh), now)
+                return Visit(user, session_id) if user else Visit()
             fresh = f"{session_id}.{new_token()}"
-            found = self.store.renew(session_id, token_hash(refresh), token_hash(fresh), now, GRACE)
+            found = self.store.renew(
+                session_id, token_hash(refresh), token_hash(fresh), now, GRACE, LOST
+            )
             if found is not None:
                 new = fresh if found.rotated else None
                 tokens = Tokens(self._access(found.user, session_id, new), new)
