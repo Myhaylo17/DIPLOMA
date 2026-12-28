@@ -86,7 +86,9 @@ class WorkerProcess:
         ``internal_error``.
         """
         interrupted = WorkerError(code="interrupted", message=INTERRUPTED)
-        flags = subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0
+        flags = 0
+        if sys.platform == "win32":  # a statement: mypy skips it on the other platforms
+            flags = subprocess.CREATE_NO_WINDOW
         with self._guard:
             if self.closing:
                 return interrupted
