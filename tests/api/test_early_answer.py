@@ -105,7 +105,7 @@ def test_a_full_disk_is_named(port: int, monkeypatch: pytest.MonkeyPatch) -> Non
     monkeypatch.setattr(ingest_service, "receive_file", full)
     with socket.create_connection(("127.0.0.1", port), timeout=30) as line:
         line.sendall(_head(4) + b"abcd")
-        answer = line.recv(65536)
+        answer = _all(line)
     assert answer.startswith(b"HTTP/1.1 507") and b"storage_full" in answer
 
 
