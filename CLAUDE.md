@@ -2,7 +2,7 @@
 
 Bachelor's thesis project: LMDI factor analysis and What-If scenario modelling for a car-rental KPI tree.
 Metadata-driven core; the domain lives in `profiles/*.yaml` and `metrics/registry.yaml`.
-Local-only application, no authentication.
+Guests use the built-in data sets; own data sets need a sign-in and are private to their owner (ADR-0028).
 
 ## Sources of truth (read before non-trivial work)
 - `docs/KNOWLEDGE_BASE.md`: WHAT to build (scope, math, pages, endpoints, experiments). Wins on product questions.

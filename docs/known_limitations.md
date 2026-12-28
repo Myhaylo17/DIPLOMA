@@ -170,7 +170,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 ## Behaviours to know (data ingest, 2026-12-28)
 
-**Uploads are for one machine and for data that may be seen.** There is no login: everyone who can open the application sees every workspace and can delete it. On a host without a persistent disk they are gone after a restart. Only one instance may use a data directory.
+**Uploads are for one machine.** Each belongs to the account that sent it, but whoever runs the server can read its files. On a host without a persistent disk they are gone after a restart, and so are the accounts. Only one instance may use a data directory.
 
 **1 GB is the limit of DuckDB, not of the process.** The child process that loads a file needed up to 1249 MiB, and with the API up to 1505 MiB (15 million rows, Windows, ADR-0027). A smaller host needs a lower `DUCKDB_MEMORY_LIMIT` and lower limits for a file; these combinations were not measured.
 
@@ -187,3 +187,17 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 **A damaged Parquet file is not always noticed.** Page checksums are verified, but many programs, DuckDB among them, do not write them. A changed byte can then look like another value.
 
 **What an upload cannot hold.** Fractional quantities, refunds as negative amounts, more than 50 values in a segment, nested JSON and spreadsheets are refused or quarantined with a message.
+
+## Behaviours to know (accounts, 2026-12-28)
+
+**Google, Facebook and real mail were not tried.** Tests replace the providers, the mail server and Resend with stand-ins that follow their documentation. A real sign-in needs credentials of the host.
+
+**Saved scenarios on a built-in data set are shared.** Whoever opens the application sees them and can delete them, with or without an account. Scenarios on an own workspace are as private as the workspace.
+
+**Facebook always gets an account of its own.** Facebook does not document that an address is verified, so it is not joined with the account of the same address. The two do not share data sets.
+
+**Somebody can use up the codes of an address.** Five codes an hour are sent to one address, whoever asks for them. Its owner may have to wait, or sign in with a provider. Behind a proxy that `FORWARDED_ALLOW_IPS` does not name, all visitors together have five codes an hour.
+
+**Workspaces from before the accounts are not shown.** They have no owner. Their files stay in `data/workspaces/` until somebody deletes them there.
+
+**There is no page for the account.** An account cannot be deleted or joined with another one in the application, and signing out ends the session of this browser only.
