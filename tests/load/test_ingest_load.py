@@ -139,8 +139,11 @@ def small(work: Path) -> Iterator[Server]:
 
 
 def _damaged(path: Path, target: Path) -> Path:
+    """The middle half overwritten. One changed byte is not enough: DuckDB writes Parquet without
+    checksums, and half of such changes only give another valid value."""
     data = bytearray(path.read_bytes())
-    data[len(data) // 2] ^= 0xFF
+    quarter = len(data) // 4
+    data[quarter : 3 * quarter] = b"\xff" * (2 * quarter)
     target.write_bytes(data)
     return target
 
@@ -172,7 +175,7 @@ def test_an_overload_is_refused_at_once_and_leaves_nothing(
     for path in sorted(broken.iterdir()):
         assert path.stat().st_size < 5 * 2**20, path.name
         answer = small.upload(path)
-        codes[path.name] = (answer.status_code, answer.json()["code"])
+        codes[path.name] = (answer.status_code, answer.json().get("code"))
     assert codes == {
         "binary.csv": (422, "unreadable_file"),
         "bomb.csv.gz": (413, "file_too_large"),

@@ -140,7 +140,9 @@ def _open_parquet(source: Path) -> pq.ParquetFile:
         with pq.ParquetFile(source, pre_buffer=False) as probe:
             schema = probe.schema_arrow
         texts = [f.name for f in schema if _is_text(f.type)]
-        return pq.ParquetFile(source, pre_buffer=False, read_dictionary=texts)
+        return pq.ParquetFile(
+            source, pre_buffer=False, read_dictionary=texts, page_checksum_verification=True
+        )
     except (pa.ArrowException, OSError, ValueError) as exc:
         raise _broken("Parquet") from exc
 

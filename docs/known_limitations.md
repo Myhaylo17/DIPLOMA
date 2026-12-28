@@ -184,4 +184,6 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **What-If on an upload is a rough estimate.** Prices in observed data often follow demand, which the estimate cannot remove, and with few segments the intervals can still be somewhat narrow (ADR-0026). The page says so.
 
+**A damaged Parquet file is not always noticed.** Page checksums are verified, but many programs, DuckDB among them, do not write them. A changed byte can then look like another value.
+
 **What an upload cannot hold.** Fractional quantities, refunds as negative amounts, more than 50 values in a segment, nested JSON and spreadsheets are refused or quarantined with a message.

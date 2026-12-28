@@ -528,3 +528,13 @@ def test_nothing_of_a_failed_job_is_left(client: TestClient, cfg: Settings) -> N
     on_disk = {p.name for p in cfg.workspaces_dir.iterdir()} - {"_uploads"}
     assert on_disk == set(states)
     assert not {f for f in failed for r in runs if r.startswith(f)}
+
+
+def test_a_changed_byte_in_a_parquet_file_with_checksums_is_noticed(client: TestClient) -> None:
+    sink = io.BytesIO()
+    table = pa.table({"a": [f"{i:08d}" for i in range(1000)], "b": range(1000)})
+    pq.write_table(table, sink, write_page_checksum=True, compression="none", use_dictionary=False)
+    data = sink.getvalue()
+    at = data.index(b"00000500")
+    changed = data[:at] + b"1" + data[at + 1 :]
+    assert error_of(upload(client, "a.parquet", changed), 422)["code"] == "unreadable_file"
