@@ -291,3 +291,32 @@ test("a file that cannot be used is refused with a reason and a way on", async (
   await expect(page.getByRole("heading", { name: "Map the columns" })).toBeFocused();
   await expect(reason).toHaveCount(0);
 });
+
+test("thousands that look like decimals are asked for, never guessed", async ({ page }) => {
+  const problems = watchConsole(page);
+  await start(page);
+  const days = [31, 29].flatMap((n, m) =>
+    Array.from({ length: n }, (_, d) => `${String(d + 1).padStart(2, "0")}.0${m + 1}.2024`),
+  );
+  const rows = days.flatMap((d) => [`${d};Alpha;1.250`, `${d};Beta;2.500`]);
+  const text = `day;team;total\n${rows.join("\n")}\n`;
+  await page
+    .locator("input[type=file]")
+    .setInputFiles({ name: "thousands.csv", mimeType: "text/csv", buffer: Buffer.from(text) });
+  await wizard(page).getByRole("textbox", { name: "Workspace name" }).fill(name);
+  const question = wizard(page).getByRole("combobox", { name: /^Decimal separator: Choose/ });
+  await expect(question).toBeVisible();
+  await check(page);
+  // The button leads to the question instead of building something.
+  await wizard(page).getByRole("button", { name: "Build workspace" }).press("Enter");
+  await expect(question).toBeFocused();
+  await question.click();
+  await page.getByRole("option", { name: /^Comma/ }).click();
+  await build(page);
+  const id = await enter(page);
+  await open(page, `/?profile=${id}`);
+  // 29 days of February at 1,250 and 2,500: 108,750.
+  await expect(page.getByRole("button", { name: /, P1: 108\.8K/ })).toBeVisible();
+  await expectAccessible(page);
+  expect(problems).toEqual([]);
+});

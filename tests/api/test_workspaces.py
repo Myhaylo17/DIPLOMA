@@ -423,7 +423,7 @@ def test_an_abandoned_upload_makes_room(tmp_path: Path) -> None:
     with TestClient(create_app(cfg)) as client:
         ups = [uploaded(client, f"{i}.csv", csv_bytes(rows())) for i in range(2)]
         assert upload(client, "x.csv", b"a,b\n1,2\n").status_code == 429  # both are fresh
-        old = time.time() - 700
+        old = time.time() - 130
         os.utime(cfg.uploads_dir / ups[1]["upload_id"] / "upload.json", (old, old))
         assert upload(client, "x.csv", b"a,b\n1,2\n").status_code == 200
         assert error_of(start(client, ups[1]), 404)["code"] == "unknown_upload"

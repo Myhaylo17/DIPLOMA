@@ -174,7 +174,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **256 MB is the limit of DuckDB, not of the process.** The child process that loads a file near the limit of 25 MB needed up to 464 MiB (measured with 750,000 rows on Windows), next to the memory of the API. A host with 512 MB is too small.
 
-**One file at a time.** While a file is being loaded, the check of another upload waits; a job may take up to 300 seconds. With 10 unused uploads the next one is refused, unless the oldest has lain for more than 10 minutes, which is then removed.
+**One file at a time.** While a file is being loaded, the check of another upload waits; a job may take up to 300 seconds. With 10 unused uploads the next one is refused, unless the oldest has lain for more than two minutes; it is removed then, and whoever still wanted it has to upload the file again.
 
 **Text in Parquet and JSON files is read with a decimal point.** The question about the decimal separator is asked for CSV only. A text column with `1.250` for 1,250 in such a file is read as one and a quarter.
 

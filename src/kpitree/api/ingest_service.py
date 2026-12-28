@@ -81,7 +81,7 @@ log = logging.getLogger("kpitree.api")
 _UPLOAD_ID: Final = re.compile(r"up_[0-9a-f]{32}")
 _DESCRIPTION: Final = "upload.json"
 _MAX_NAME: Final = 60
-_IN_USE_SECONDS: Final = 600  # a younger upload may still be mapped by somebody
+_IN_USE_SECONDS: Final = 120  # a younger upload may still be mapped by somebody
 _INTERNAL: Final = "The server could not load the file. See its log."
 _RETRY: Final = {"Retry-After": "30"}
 
