@@ -97,6 +97,7 @@ class FlatResult:
         content_hash: Hash over all served tables.
         source_sha256: Checksum of the input file.
         database: Published file.
+        notes: What a person should know about the result, in sentences (``spread: none`` only).
     """
 
     run_id: str
@@ -109,6 +110,7 @@ class FlatResult:
     content_hash: str
     source_sha256: str
     database: Path
+    notes: tuple[str, ...] = ()
 
 
 def load_ingest(settings: Settings, profile: str) -> FlatIngest:
@@ -381,12 +383,12 @@ def _booked_months(first: date, last: date, *, monthly_file: bool) -> tuple[date
     """As :func:`_complete_months` for rows that are booked on their own date.
 
     Nothing reaches into the file from before it, so the first month counts when the data start on
-    its first day. A file whose dates are all the first day of a month holds one row per month:
-    there every month is complete.
+    its first day. A file whose dates are all the first day, or all the last day, of a month holds
+    one row per month: there every month is complete.
     """
     after_last = (last.replace(day=28) + timedelta(days=4)).replace(day=1)
     if monthly_file:
-        return first, after_last
+        return first.replace(day=1), after_last
     start = first if first.day == 1 else (first.replace(day=28) + timedelta(days=4)).replace(day=1)
     end = after_last if last + timedelta(days=1) == after_last else last.replace(day=1)
     return start, end
@@ -401,14 +403,14 @@ def _check_months(con: duckdb.DuckDBPyConnection, needed: int, first: date, last
             f"The usable rows run from {first} to {last} and hold {months} complete "
             f"{'month' if months == 1 else 'months'}; at least {needed} are needed. A month is "
             "complete when the data reach from its first to its last day. A file with one row per "
-            "month needs the first day of the month as its date.",
+            "month needs the first or the last day of the month as its date.",
         )
 
 
 def _build_silver(
     con: duckdb.DuckDBPyConnection, ingest: FlatIngest, tables: FlatTables
 ) -> tuple[date, date, bool]:
-    """Silver; returns the first and the last date, and whether all are the first of a month."""
+    """Silver; returns the first and the last date, and whether the file has one row per month."""
     silver_dims = ", ".join(
         f"{ident(column)} AS {ident(gold)}" for gold, column in ingest.dimensions.items()
     )
@@ -432,8 +434,11 @@ def _build_gold(
     tables: FlatTables,
     span: tuple[date, date, bool],
     min_months: int,
-) -> None:
-    """Gold: the daily table up to the last start date, the monthly one with complete months."""
+) -> tuple[date, date]:
+    """Gold: the daily table up to the last start date, the monthly one with complete months.
+
+    Returns the first day of the first complete month and the day after the last one.
+    """
     first, last, monthly_file = span
     dims = ", ".join(ident(d) for d in ingest.dimensions)
     try:
@@ -458,6 +463,35 @@ def _build_gold(
         _check_months(con, min_months, first, last)
     elif not scalar(con, "SELECT count(*) FROM gold_kpi_agg"):
         raise FlatDataError("not_enough_months", "the file holds no complete month")
+    return start, end
+
+
+def _notes(
+    con: duckdb.DuckDBPyConnection, ingest: FlatIngest, start: date, end: date
+) -> tuple[str, ...]:
+    """What happened to kept rows without any rule: left out of the months, or rounded."""
+    if ingest.spread == "daily":
+        return ()
+    notes = []
+    row = fetch_one(con, _sql("left_out_months"), {"start": start, "end": end})
+    assert row is not None
+    if row[0]:
+        months = " and ".join(row[1])
+        notes.append(
+            f"Only complete months are compared: {int(row[0]):,} accepted rows of {months} are in "
+            "no monthly total, because the data do not cover these months from the first to the "
+            "last day."
+        )
+    exact = "stated_value"
+    if ingest.amount is None:
+        exact = "CAST(units AS DECIMAL(10, 0)) * stated_value"
+    rounded = int(scalar(con, _sql("rounded_rows", exact=exact)))
+    if rounded:
+        notes.append(
+            f"{rounded:,} accepted rows have a value with more than two decimals. It was rounded "
+            "to two decimals, row by row."
+        )
+    return tuple(notes)
 
 
 def _check_target(target: Path, profile: str, settings: Settings) -> None:
@@ -582,7 +616,8 @@ def _run(
         span = _build_silver(con, ingest, tables)
         first, last, _ = span
         progress("gold", None)
-        _build_gold(con, ingest, tables, span, settings.ingest_min_months)
+        start, end = _build_gold(con, ingest, tables, span, settings.ingest_min_months)
+        notes = _notes(con, ingest, start, end)
         progress("publish", None)
         _export(con, settings.layer_dir("bronze", profile), (tables.bronze,), cfg)
         _export(
@@ -644,6 +679,7 @@ def _run(
         content_hash=content_hash,
         source_sha256=digest,
         database=target,
+        notes=notes,
     )
 
 

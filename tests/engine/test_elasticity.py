@@ -138,3 +138,48 @@ def test_residual_correlations_detect_persistent_noise() -> None:
     q = p.quantity * np.exp(walk)
     persistent = estimate_elasticity(Panel(p.segment, p.period, p.group, q, p.price, p.groups))
     assert persistent.residual_lag1 > 0.5
+
+
+def _thin(seed: int, groups: int, rho: float = 0.0) -> Panel:
+    """One segment per group, 24 months, elasticity -1.3; AR(1) prices and noise."""
+    rng = np.random.default_rng(seed)
+    n = 24
+
+    def series(sd: float) -> np.ndarray:
+        z = rng.normal(0, 1, (groups, n))
+        for t in range(1, n):
+            z[:, t] = rho * z[:, t - 1] + np.sqrt(1 - rho**2) * z[:, t]
+        return sd * z.ravel()
+
+    seg = np.repeat(np.arange(groups), n)
+    per = np.tile(np.arange(n), groups)
+    ln_p = 3 + series(0.05)
+    ln_r = 5 + rng.normal(0, 0.1, n)[per] - 1.3 * ln_p + series(0.1)
+    names = tuple(map(str, range(groups)))
+    return Panel(seg, per, seg.copy(), np.exp(ln_r), np.exp(ln_p), names)
+
+
+@settings(max_examples=25, deadline=None)
+@given(seed=st.integers(0, 2**31), groups=st.integers(2, 6), rho=st.sampled_from([0.0, 0.6]))
+def test_serial_errors_are_positive_for_any_number_of_segments(
+    seed: int, groups: int, rho: float
+) -> None:
+    panel = _thin(seed, groups, rho)
+    serial = estimate_elasticity(panel, standard_errors="serial")
+    assert np.linalg.eigvalsh(serial.cov).min() > 0
+    np.testing.assert_array_equal(serial.cov, serial.cov.T)
+    np.testing.assert_allclose(serial.estimate, estimate_elasticity(panel).estimate, atol=1e-10)
+
+
+@pytest.mark.parametrize(("groups", "rho"), [(2, 0.0), (4, 0.0), (4, 0.6), (10, 0.6)])
+def test_serial_errors_cover_the_truth_with_one_segment_per_group(groups: int, rho: float) -> None:
+    """Nominal 0.95; the cluster errors cover it in less than 0.70 of these panels."""
+    hits = {"serial": 0, "cluster": 0}
+    for seed in range(100):
+        for kind in ("serial", "cluster"):
+            with np.errstate(invalid="ignore"):  # a negative variance of the cluster errors
+                fit = estimate_elasticity(_thin(seed, groups, rho), standard_errors=kind)
+                lo, hi = fit.interval(0.95)
+                hits[kind] += int(np.sum((lo <= -1.3) & (hi >= -1.3)))
+    assert hits["serial"] / (100 * groups) >= 0.85
+    assert hits["cluster"] / (100 * groups) < 0.70

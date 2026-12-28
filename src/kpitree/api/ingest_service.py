@@ -54,7 +54,7 @@ from kpitree.api.workspace_store import (
 )
 from kpitree.api.workspaces import remove_tree
 from kpitree.common.settings import Settings
-from kpitree.common.values import DATE_FORMATS
+from kpitree.common.values import DATE_FORMATS, DECIMALS, Decimal
 from kpitree.contracts.upload import (
     CURRENCIES,
     EXTENSIONS,
@@ -81,6 +81,7 @@ log = logging.getLogger("kpitree.api")
 _UPLOAD_ID: Final = re.compile(r"up_[0-9a-f]{32}")
 _DESCRIPTION: Final = "upload.json"
 _MAX_NAME: Final = 60
+_IN_USE_SECONDS: Final = 600  # a younger upload may still be mapped by somebody
 _INTERNAL: Final = "The server could not load the file. See its log."
 _RETRY: Final = {"Retry-After": "30"}
 
@@ -217,6 +218,32 @@ def chosen_date_format(body: IngestRunRequest, upload: UploadResponse) -> str:
     return body.date_format
 
 
+def chosen_decimal(body: IngestRunRequest, upload: UploadResponse) -> Decimal:
+    """The decimal separator of the run.
+
+    Raises:
+        ApiError: 422 ``ambiguous_decimal_separator`` if both are possible and none is given, or
+            ``invalid_mapping`` if the numbers cannot be read with the given one.
+    """
+    possible = [c.id for c in upload.decimal_separators]
+    if body.decimal_separator is None:
+        if len(possible) == 1:
+            return upload.decimal_separator
+        raise ApiError(
+            422,
+            "ambiguous_decimal_separator",
+            "The numbers can be read with a decimal point or a decimal comma. Choose which.",
+            details={"decimal_separators": possible},
+        )
+    if body.decimal_separator not in possible:
+        raise _bad_mapping(
+            "The numbers of the file do not have the chosen decimal separator.",
+            targets=[],
+            columns=[],
+        )
+    return body.decimal_separator
+
+
 class IngestService:
     """Uploads, the queue of jobs and the worker of one API process.
 
@@ -232,6 +259,7 @@ class IngestService:
         self._lock = asyncio.Lock()  # one child at a time
         self._worker = WorkerProcess(self.settings)
         self._tasks: set[asyncio.Task[None]] = set()  # the loop keeps weak references only
+        self._active: set[str] = set()  # jobs that this process is going to finish
 
     # ---- lifespan ----
 
@@ -269,9 +297,19 @@ class IngestService:
                 if now - path.stat().st_mtime > self.settings.ingest_upload_ttl_seconds:
                     remove_tree(path, self.settings.uploads_dir, attempts=1)
 
+    def _evict(self) -> bool:
+        """Remove the oldest upload that is probably abandoned; ``True`` when there is room."""
+        ages: list[tuple[float, Path]] = []
+        now = datetime.now(UTC).timestamp()
+        for path in self._upload_dirs():
+            with suppress(OSError):  # without a description it is still being received
+                ages.append((now - (path / _DESCRIPTION).stat().st_mtime, path))
+        age, oldest = max(ages, default=(0.0, Path()))
+        return age > _IN_USE_SECONDS and remove_tree(oldest, self.settings.uploads_dir, attempts=1)
+
     def _new_upload_dir(self) -> Path:
         self._expire()
-        if len(self._upload_dirs()) >= self.settings.ingest_max_uploads:
+        if len(self._upload_dirs()) >= self.settings.ingest_max_uploads and not self._evict():
             raise ApiError(
                 429,
                 "too_many_uploads",
@@ -292,7 +330,10 @@ class IngestService:
         check_length(request, max_bytes)
         path = await asyncio.to_thread(self._new_upload_dir)
         try:
-            return await self._receive(request, path, max_bytes)
+            response = await self._receive(request, path, max_bytes)
+            if await request.is_disconnected():  # nobody will ever use it
+                raise ApiError(400, "upload_cancelled", "The upload was cancelled.")
+            return response
         except BaseException:  # also when the client goes away
             await asyncio.to_thread(remove_tree, path, self.settings.uploads_dir)
             raise
@@ -355,6 +396,9 @@ class IngestService:
             rows=found.rows,
             delimiter=found.delimiter if extension == ".csv" else None,
             decimal_separator=found.decimal_separator,
+            decimal_separators=[
+                ChoiceOut(id=d, label=DECIMALS[d]) for d in found.decimal_separators
+            ],
             columns=[
                 IngestColumn(
                     name=c.name,
@@ -427,6 +471,10 @@ class IngestService:
         """
         if self._worker.closing:
             raise ApiError(503, "shutting_down", "The server is stopping. Try again.")
+        # Not cancelled with the request: a reserved workspace must get its task.
+        return await asyncio.shield(asyncio.ensure_future(self._launch(body)))
+
+    async def _launch(self, body: IngestRunRequest) -> IngestRunResponse:
         job = await asyncio.to_thread(self._prepare, body)
         task = asyncio.create_task(self._work(job))
         self._tasks.add(task)
@@ -440,6 +488,7 @@ class IngestService:
         mapping = body.column_mapping
         check_mapping(mapping, upload)
         date_format = chosen_date_format(body, upload)
+        decimal = chosen_decimal(body, upload)
         currency = body.currency or upload.default_currency
         if currency not in CURRENCIES:
             raise ApiError(
@@ -457,7 +506,7 @@ class IngestService:
                     columns={t.id: mapping[t.id] for t in TARGETS if t.id in mapping},
                     date_format=date_format,  # type: ignore[arg-type]  # one of the column's own
                     delimiter=upload.delimiter or ",",
-                    decimal=upload.decimal_separator,
+                    decimal=decimal,
                     currency=currency,
                 ),
                 self.state.catalogs[cfg.profile].registry,
@@ -470,11 +519,16 @@ class IngestService:
                 columns=list(mapping.values()),
             ) from exc
         job_id = f"job_{secrets.token_hex(16)}"
-        self._reserve(job_id, workspace_id, name, upload.file_name)
+        self._active.add(job_id)
         try:
-            self._fill(workspace_id, body.upload_id, profile)
+            self._reserve(job_id, workspace_id, name, upload.file_name)
+            try:
+                self._fill(workspace_id, body.upload_id, profile)
+            except BaseException:
+                self._fail(job_id, workspace_id, "internal_error", _INTERNAL)
+                raise
         except BaseException:
-            self._fail(job_id, workspace_id, "internal_error", _INTERNAL)
+            self._active.discard(job_id)
             raise
         return _Job(job_id, workspace_id, body.upload_id, profile, _status_note(mapping, upload))
 
@@ -532,8 +586,25 @@ class IngestService:
         os.replace(temporary, path)
 
     async def _work(self, job: _Job) -> None:
-        async with self._lock:
-            await asyncio.to_thread(self._execute, job)
+        try:
+            async with self._lock:
+                await asyncio.to_thread(self._execute, job)
+        except Exception:  # not even the failure could be written; `_settle` does it later
+            log.exception("a job could not be closed", extra={"job_id": job.job_id})
+        finally:
+            self._active.discard(job.job_id)
+
+    def _settle(self) -> None:
+        """Close the jobs that nobody works on any more, because their end could not be stored.
+
+        A job counts as lost only when it is in neither of two looks at the active ones: it may
+        begin or end while the table is read.
+        """
+        before = set(self._active)
+        lost = [j for j in self.store.unfinished_jobs() if j.job_id not in before]
+        for job in lost:
+            if job.job_id not in self._active:
+                self._fail(job.job_id, job.workspace_id, "internal_error", _INTERNAL)
 
     def _execute(self, job: _Job) -> None:
         """Run one job to its end; every way out leaves a finished job."""
@@ -555,7 +626,7 @@ class IngestService:
             )
             remove_tree(work, work.parent)
             if isinstance(out, RunResult):
-                notes = [*job.notes, *self._finish_profile(job, out)]
+                notes = [*job.notes, *out.notes, *self._finish_profile(job, out)]
                 self.store.succeed(job.job_id, job.workspace_id, out.run_id, notes)
                 remove_tree(self.settings.uploads_dir / job.upload_id, self.settings.uploads_dir)
                 return
@@ -597,6 +668,7 @@ class IngestService:
         Raises:
             ApiError: 404 ``unknown_job``.
         """
+        self._settle()
         job = self.store.job(job_id)
         if job is None:
             raise ApiError(404, "unknown_job", "No such job.")
@@ -624,6 +696,7 @@ class IngestService:
 
     def workspaces(self) -> WorkspaceListResponse:
         """The base data set, the other built-in ones that are published, then the uploads."""
+        self._settle()
         self.manager.sweep()
         base = self.settings.profile
         ids = [base, *(p for p in self.state.catalogs if p != base)]

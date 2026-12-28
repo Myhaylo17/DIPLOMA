@@ -40,6 +40,7 @@ from kpitree.common.errors import EngineError
 Array = NDArray[np.float64]
 IntArray = NDArray[np.int64]
 TimeEffects = Literal["period", "group_period"]
+StandardErrors = Literal["cluster", "serial"]
 
 
 @dataclass(frozen=True)
@@ -70,7 +71,7 @@ class ElasticityFit:
     Attributes:
         groups: Group labels, the order of every per-group array.
         estimate: Elasticity per group (dimensionless, d ln R / d ln P).
-        cov: Cluster-robust covariance of the estimates (groups x groups).
+        cov: Covariance of the estimates (groups x groups), see :data:`StandardErrors`.
         sigma: Residual standard deviation of ``ln R`` (segment x month level), from the
             residual sum of squares over the residual degrees of freedom.
         log_price_low: Per group, the smallest ``ln P`` net of segment and month effects.
@@ -100,7 +101,7 @@ class ElasticityFit:
 
     @property
     def se(self) -> Array:
-        """Cluster-robust standard errors."""
+        """Standard errors of the estimates."""
         return np.sqrt(np.diag(self.cov))
 
     def interval(self, level: float = 0.95) -> tuple[Array, Array]:
@@ -159,6 +160,22 @@ def _residual_correlations(seg: IntArray, per: IntArray, resid: Array) -> tuple[
     return lag1, cross
 
 
+def _serial_factor(resid_lag1: float, price_lag1: float, n_periods: int) -> float:
+    """How much serial correlation widens a classical variance: ``(1 + ab) / (1 - ab)``.
+
+    ``a`` and ``b`` are the lag-1 correlations of the residuals and of the net log price, each
+    raised by ``1/T`` against the downward bias of a short series and kept in ``[0, 0.95]``
+    (undefined counts as 0). The factor is at least 1. Reference: the variance of a least-squares
+    slope with AR(1) errors and an AR(1) regressor, e.g. Wooldridge, Introductory Econometrics,
+    ch. 12.
+    """
+    a, b = (
+        min(max(r + 1 / n_periods, 0.0), 0.95) if np.isfinite(r) else 0.0
+        for r in (resid_lag1, price_lag1)
+    )
+    return (1 + a * b) / (1 - a * b)
+
+
 def _group_period_dummies(grp: IntArray, per: IntArray) -> tuple[Array, int]:
     """One dummy per (group, period), without each group's first period.
 
@@ -175,7 +192,11 @@ def _group_period_dummies(grp: IntArray, per: IntArray) -> tuple[Array, int]:
     return out, len({p for _, p in pairs})
 
 
-def estimate_elasticity(panel: Panel, time_effects: TimeEffects = "period") -> ElasticityFit:
+def estimate_elasticity(
+    panel: Panel,
+    time_effects: TimeEffects = "period",
+    standard_errors: StandardErrors = "cluster",
+) -> ElasticityFit:
     """Fixed-effects log-log regression with one elasticity per group (KB §4.3).
 
     ``time_effects="period"`` is the KB model (``gamma_m`` shared by all groups).
@@ -183,6 +204,11 @@ def estimate_elasticity(panel: Panel, time_effects: TimeEffects = "period") -> E
     absorbs demand shifts specific to a group at the cost of identifying each slope only from
     price differences between the segments of a group in the same month; it exists for the
     sensitivity comparison of the What-If check (ADR-0016), not as the service default.
+
+    ``standard_errors="cluster"`` (KB) is robust within a segment, but needs many segments per
+    group: with one segment per group its variance is close to zero whatever the noise.
+    ``"serial"`` is the classical variance ``s^2 (X'X)^-1`` times :func:`_serial_factor`; it does
+    not depend on the number of segments and is used for uploaded data (ADR-0026).
 
     Raises:
         EngineError: on malformed input, a segment in more than one group, or a design that
@@ -216,7 +242,10 @@ def estimate_elasticity(panel: Panel, time_effects: TimeEffects = "period") -> E
         )
     if x.shape[0] <= x.shape[1]:
         raise EngineError("not enough cells for the fixed effects", cells=int(x.shape[0]))
-    fit = sm.OLS(ln_r, x).fit(cov_type="cluster", cov_kwds={"groups": seg})
+    if standard_errors == "cluster":
+        fit = sm.OLS(ln_r, x).fit(cov_type="cluster", cov_kwds={"groups": seg})
+    else:
+        fit = sm.OLS(ln_r, x).fit()
     params = np.asarray(fit.params, dtype=np.float64)
     cov = np.asarray(fit.cov_params(), dtype=np.float64)[:n_groups, :n_groups]
     cov = (cov + cov.T) / 2  # exact symmetry for the multivariate normal draws
@@ -224,6 +253,11 @@ def estimate_elasticity(panel: Panel, time_effects: TimeEffects = "period") -> E
     sigma = float(np.sqrt(resid @ resid / (x.shape[0] - x.shape[1])))
     low, high = _price_range(x[:, n_groups:], grp, ln_p, n_groups)
     lag1, cross = _residual_correlations(seg, per, resid)
+    if standard_errors == "serial":
+        effects = x[:, n_groups:]
+        coef, *_ = np.linalg.lstsq(effects, ln_p, rcond=None)
+        price_lag1, _ = _residual_correlations(seg, per, ln_p - effects @ coef)
+        cov = cov * _serial_factor(lag1, price_lag1, n_per)
     return ElasticityFit(
         groups=panel.groups,
         estimate=params[:n_groups].copy(),

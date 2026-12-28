@@ -24,9 +24,12 @@ from kpitree.common.logging import configure_logging
 from kpitree.common.settings import Settings, is_workspace_id
 from kpitree.contracts.upload import EXTENSIONS, TEXT_COPY
 from kpitree.contracts.worker import GateCounts, RunResult, StageEvent, StageId, WorkerError
+from kpitree.etl.config import EtlConfig
 from kpitree.etl.unpack import UnusableFileError
 
 LOG = logging.getLogger("kpitree.etl.worker")
+# Small Arrow batches: they lie outside the memory limit of DuckDB.
+_CONFIG = EtlConfig(batch_rows=8_192, row_group_size=32_768)
 _NO_MEMORY = "The file needs more memory than the server allows. Keep fewer rows or columns."
 
 Message = StageEvent | RunResult | WorkerError
@@ -58,7 +61,7 @@ def run(workspace: str, settings: Settings) -> None:
 
     source = settings.workspace_dir(workspace) / "raw" / TEXT_COPY
     try:
-        result = run_flat(workspace, source, settings=settings, progress=progress)
+        result = run_flat(workspace, source, cfg=_CONFIG, settings=settings, progress=progress)
     except FlatDataError as exc:
         message = exc.message
         if exc.code == "no_valid_rows":
@@ -77,7 +80,9 @@ def run(workspace: str, settings: Settings) -> None:
         months = int(scalar(con, "SELECT count(DISTINCT period) FROM gold_kpi_agg"))
     finally:
         con.close()
-    _send(RunResult(run_id=result.run_id, months=months).model_dump_json())
+    _send(
+        RunResult(run_id=result.run_id, months=months, notes=list(result.notes)).model_dump_json()
+    )
 
 
 def guarded(work: Callable[[], None]) -> int:

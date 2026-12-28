@@ -20,7 +20,9 @@ export function refusalOf(files: File[], limits: IngestLimits): string | null {
     return `“${file.name}” cannot be read. Save it as ${orList(limits.extensions)} and choose it again.`;
   }
   if (file.size > limits.max_bytes) {
-    return `“${file.name}” has ${fileSize(file.size)}; the limit is ${fileSize(limits.max_bytes)}. Choose a file with fewer rows or columns.`;
+    const [size, limit] = [fileSize(file.size), fileSize(limits.max_bytes)];
+    const says = size === limit ? "is just over the limit of" : `has ${size}; the limit is`;
+    return `“${file.name}” ${says} ${limit}. Choose a file with fewer rows or columns.`;
   }
   return null;
 }

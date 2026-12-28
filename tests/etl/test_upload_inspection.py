@@ -96,11 +96,44 @@ def test_the_delimiter_is_found(tmp_path: Path, data: bytes, delimiter: str) -> 
 
 def test_a_large_column_is_judged_as_a_whole(tmp_path: Path) -> None:
     """Rare values must be counted although a sample decides which tests are worth running."""
+    values = ["1.250"] * 50_000
+    for i in range(0, 50_000, 15):  # every 15th row, one after a row of the sample (every 5th)
+        values[i + 1] = "12,5"
+    found = _inspect(tmp_path, ".csv", _csv("d", values))
+    assert found.decimal_separators == [","]
+
+
+def test_one_odd_row_does_not_choose_the_date_format(tmp_path: Path) -> None:
     values = [f"{1 + i % 12:02d}/{1 + i % 12:02d}/2024" for i in range(50_000)]
     values[33_333] = "31/01/2024"
     found = _inspect(tmp_path, ".csv", _csv("d", values))
+    assert found.columns[0].date_formats == ["dmy_slash", "mdy_slash"]
+    clear = [f"{1 + i % 28:02d}/01/2024" for i in range(100)]
+    found = _inspect(tmp_path, ".csv", _csv("d", clear))
     assert found.columns[0].date_formats == ["dmy_slash"]
-    assert found.rows == 50_000
+
+
+@pytest.mark.parametrize(
+    ("values", "separators", "kind"),
+    [
+        (["1.250", "12.500"], [".", ","], "integer"),  # thousands, or three decimals
+        (["1,250", "999"], [".", ","], "integer"),
+        (["1.250"] * 40 + ["12.5"], [".", ","], "integer"),  # one odd row is no answer
+        (["1.250", "12.50"], ["."], "number"),
+        (["1.250", "12,50"], [","], "number"),
+        (["1.250,50", "7"], [","], "number"),
+        (["12.5", "12,5"], [".", ","], "text"),  # both ways of writing in one file
+        (["12.5", "12,5"] * 2 + ["5"] * 36, [".", ","], "number"),
+        (["100", "200"], ["."], "integer"),  # nothing to ask about
+    ],
+)
+def test_the_decimal_separator_is_asked_for_when_the_file_does_not_say(
+    tmp_path: Path, values: list[str], separators: list[str], kind: str
+) -> None:
+    found = _inspect(tmp_path, ".csv", _csv("v", values))
+    assert _types(found)["v"] == kind
+    if kind != "text":
+        assert found.decimal_separators == separators
 
 
 def test_json_keeps_every_digit_and_the_order_of_the_fields(tmp_path: Path) -> None:

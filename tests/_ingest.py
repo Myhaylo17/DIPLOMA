@@ -159,11 +159,12 @@ def start(
 
 
 def finished(client: TestClient, job_id: str, seconds: float = 60) -> dict[str, Any]:
-    """The job after it has ended."""
+    """The job after it has ended and its working files are removed (that follows the status)."""
     end = time.monotonic() + seconds
+    active: set[str] = client.app.state.ingest._active  # type: ignore[attr-defined]
     while time.monotonic() < end:
         body: dict[str, Any] = client.get(f"{API}/ingest/jobs/{job_id}").json()
-        if body["status"] in ("succeeded", "failed"):
+        if body["status"] in ("succeeded", "failed") and job_id not in active:
             return body
         time.sleep(0.02)
     raise AssertionError(f"job still {body['status']} after {seconds} s")

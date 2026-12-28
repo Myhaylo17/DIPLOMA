@@ -11,6 +11,8 @@ export interface Draft {
   mapping: Record<string, string>;
   /** Empty until it is chosen; needed only when the column fits several formats. */
   dateFormat: string;
+  /** Empty until it is chosen; needed only when the file does not say which one it uses. */
+  decimal: string;
   currency: string;
   name: string;
 }
@@ -19,6 +21,7 @@ export const draftOf = (upload: IngestUpload): Draft => ({
   upload,
   mapping: upload.suggested_mapping,
   dateFormat: "",
+  decimal: "",
   currency: upload.default_currency,
   name: upload.suggested_name.slice(0, NAME_MAX),
 });
@@ -37,6 +40,7 @@ export const orList = (words: string[]): string =>
   words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} or ${words.at(-1) ?? ""}`;
 
 export const DATE_FORMAT = "date_format";
+export const DECIMAL = "decimal_separator";
 export const WORKSPACE_NAME = "workspace_name";
 export const groupField = (group: string): string => `one_of:${group}`;
 
@@ -66,7 +70,7 @@ export function dateColumn(draft: Draft): { column: IngestColumn; formats: strin
 }
 
 export interface Problem {
-  /** A target id, a group, `DATE_FORMAT` or `WORKSPACE_NAME`. */
+  /** A target id, a group, `DATE_FORMAT`, `DECIMAL` or `WORKSPACE_NAME`. */
   field: string;
   /** Name of the field, for the list next to the button. */
   label: string;
@@ -116,6 +120,11 @@ export function problemsOf(draft: Draft): Problem[] {
     const text = `The dates in “${dates.column.name}” fit several formats. Choose the right one.`;
     out.push({ field: DATE_FORMAT, label: "Date format", text });
   }
+  const decimals = draft.upload.decimal_separators;
+  if (decimals.length > 1 && !decimals.some((d) => d.id === draft.decimal)) {
+    const text = "The numbers fit both a decimal point and a decimal comma. Choose the right one.";
+    out.push({ field: DECIMAL, label: "Decimal separator", text });
+  }
   if (draft.name.trim() === "") {
     out.push({ field: WORKSPACE_NAME, label: "Workspace name", text: "Enter a name." });
   }
@@ -131,6 +140,7 @@ export function requestOf(draft: Draft): IngestRunRequest {
     column_mapping: draft.mapping,
     currency: draft.currency,
     ...(format ? { date_format: format } : {}),
+    ...(draft.decimal === "." || draft.decimal === "," ? { decimal_separator: draft.decimal } : {}),
   };
 }
 

@@ -165,7 +165,8 @@ def fit_model(
         price=price,
         groups=groups,
     )
-    return FittedModel(estimate_elasticity(panel, time_effects), window, segments, query)
+    fit = estimate_elasticity(panel, time_effects, e.standard_errors)
+    return FittedModel(fit, window, segments, query)
 
 
 MODEL_CAPACITY = 32  # fits kept: one for the simulator, up to two per backtest horizon

@@ -60,6 +60,7 @@ def _run(cfg: Settings, **more: Any) -> None:
         ("2023-12-05", "2024-02-29", False, ("2024-01-01", "2024-03-01")),
         ("2024-01-01", "2024-03-01", True, ("2024-01-01", "2024-04-01")),
         ("2024-11-01", "2024-12-31", False, ("2024-11-01", "2025-01-01")),
+        ("2024-01-31", "2024-03-31", True, ("2024-01-01", "2024-04-01")),
     ],
 )
 def test_complete_months(first: str, last: str, monthly: bool, span: tuple[str, str]) -> None:
@@ -149,3 +150,24 @@ def test_a_section_that_makes_no_sense_is_refused(change: dict[str, Any]) -> Non
     FlatIngest.model_validate(_section())
     with pytest.raises(ValidationError):
         FlatIngest.model_validate(_section(**change))
+
+
+def test_a_monthly_file_may_use_the_last_day(tmp_path: Path) -> None:
+    text = "d,s,a\n2024-01-31,x,10\n2024-02-29,x,20\n2024-03-31,x,40\n"
+    cfg = _publish(tmp_path, text, AMOUNT)
+    result = run_flat(WS, cfg.workspace_dir(WS) / "raw" / "source.csv", settings=cfg)
+    assert _query(cfg, "SELECT month(period), revenue FROM gold_kpi_agg ORDER BY 1") == [
+        (1, Decimal("10.00")),
+        (2, Decimal("20.00")),
+        (3, Decimal("40.00")),
+    ]
+    assert result.notes == ()
+
+
+def test_what_no_rule_reports_is_said_in_a_note(tmp_path: Path) -> None:
+    text = "d,s,a\n2024-01-05,x,1\n2024-01-06,x,1.005\n2024-02-01,x,1\n2024-03-31,x,1\n"
+    cfg = _publish(tmp_path, text + "2024-04-02,x,12.3456\n", AMOUNT)
+    result = run_flat(WS, cfg.workspace_dir(WS) / "raw" / "source.csv", settings=cfg)
+    months, rounded = result.notes
+    assert "3 accepted rows of 2024-01 and 2024-04 are in no monthly total" in months
+    assert rounded.startswith("2 accepted rows have a value with more than two decimals")

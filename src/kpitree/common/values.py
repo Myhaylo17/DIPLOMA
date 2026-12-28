@@ -18,6 +18,7 @@ DateFormat = Literal[
     "ymd", "dmy_dot", "dmy_slash", "mdy_slash", "dmy_dash", "ymd_slash", "ymd_compact"
 ]
 
+DECIMALS: Final[dict[Decimal, str]] = {".": "Point, 1,234.50", ",": "Comma, 1.234,50"}
 # Characters around a value that do not belong to it: space, tab, line ends, the no-break spaces.
 _BLANKS: Final = "' ' || chr(9) || chr(10) || chr(13) || chr(160) || chr(8239)"
 _SPACES: Final = r" \x{00A0}\x{202F}"

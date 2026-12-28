@@ -391,6 +391,35 @@ def test_the_chosen_date_format_decides(client: TestClient) -> None:
     assert first["data_span"]["last_day"] == "2024-12-03"
 
 
+def test_thousands_that_look_like_decimals_are_asked_for(client: TestClient) -> None:
+    """``1.250`` is one and a quarter or 1,250: only the user knows."""
+    days = [date(2024, m, d) for m in (1, 2) for d in range(1, 30)]
+    days += [date(2024, 1, 30), date(2024, 1, 31)]
+    table = [(d.strftime("%d.%m.%Y"), "a", "1.250") for d in days]
+    data = csv_bytes(table, ("date", "product", "amount"), delimiter=";")
+    up = uploaded(client, "thousands.csv", data)
+    assert [c["id"] for c in up["decimal_separators"]] == [".", ","]
+    refused = error_of(start(client, up), 422)
+    assert refused["code"] == "ambiguous_decimal_separator"
+    assert refused["details"] == {"decimal_separators": [".", ","]}
+    for separator, name, february in ((",", "Thousands", 36250), (".", "Decimals", 36.25)):
+        response = start(client, up, name, decimal_separator=separator)
+        job = finished(client, response.json()["job_id"])
+        assert job["status"] == "succeeded", job["error"]
+        where = {"profile": job["workspace_id"]}
+        kpis = client.get(f"{API}/overview", params=where).json()["kpis"]
+        assert kpis[0]["comparison"]["value"] == pytest.approx(february)
+        client.delete(f"{API}/workspaces/{job['workspace_id']}")
+        up = uploaded(client, "thousands.csv", data)  # a used upload is removed
+
+
+def test_a_separator_that_the_numbers_rule_out_is_refused(
+    client: TestClient, table_upload: dict[str, Any]
+) -> None:
+    response = start(client, table_upload, "Never made", MAPPING, decimal_separator=",")
+    assert error_of(response, 422)["code"] == "invalid_mapping"
+
+
 def test_a_segment_with_too_many_values_is_refused(client: TestClient) -> None:
     table = [(date(2024, 1, 1) + timedelta(days=i), f"P{i}", Decimal(1)) for i in range(60)]
     up = uploaded(client, "many.csv", csv_bytes(table, ("date", "product", "price")))

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import json
+import math
 import os
+import random
 import shutil
 from collections.abc import Iterator
 from datetime import date, timedelta
@@ -294,6 +296,39 @@ def test_the_simulator_is_off_with_a_reason(
     ):
         assert error_of(call, 422)["code"] == "capability_disabled"
     assert client.get(f"{API}/overview", params=where).status_code == 200
+
+
+@pytest.mark.parametrize("groups", [2, 4])
+def test_one_segment_column_gives_a_simulator_that_works(client: TestClient, groups: int) -> None:
+    """With one segment per group the usual standard errors are zero or not a number."""
+    rng = random.Random(groups)
+    table = []
+    for m in range(24):
+        for g in range(groups):
+            move = rng.gauss(0, 0.05)
+            quantity = round(200 * math.exp(-1.3 * move + rng.gauss(0, 0.05)))
+            price = Decimal(round(2000 * (g + 1) * math.exp(move))) / 100
+            table.append((date(2023 + m // 12, m % 12 + 1, 1), f"S{g}", quantity, price))
+    header = ("date", "product", "quantity", "price")
+    job = load(client, f"thin {groups}.csv", csv_bytes(table, header))
+    assert (job["status"], job["notes"]) == ("succeeded", [])
+    where = {"profile": job["workspace_id"]}
+    backtest = client.get(f"{API}/whatif/backtest", params=where)
+    assert backtest.status_code == 200, backtest.text
+    assert backtest.json()["status"] == "ok"
+    assert "capacity" not in backtest.text.lower()  # an upload has none
+    simulated = client.post(f"{API}/whatif/simulate", params=where, json={})
+    errors = [e["std_error"]["value"] for e in simulated.json()["elasticity"]]
+    assert len(errors) == groups and min(errors) > 0.01
+    client.delete(f"{API}/workspaces/{job['workspace_id']}")
+
+
+def test_rows_outside_the_complete_months_are_reported(client: TestClient) -> None:
+    table = [r for r in rows(4) if r[0] != date(2024, 1, 1)]
+    job = load(client, "late start.csv", csv_bytes(table))
+    assert job["status"] == "succeeded", job["error"]
+    assert "4 accepted rows of 2024-01 are in no monthly total" in job["notes"][0]
+    client.delete(f"{API}/workspaces/{job['workspace_id']}")
 
 
 # ---- queue -----------------------------------------------------------------------------------

@@ -246,6 +246,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: Could-priority work starts only with the human's approval (CLAUDE.md).
 - Date: 2026-12-22
 - Human decision (2026-12-22, Phase 5 plan): out of Phase 5, accepted with "go".
+- Human decision (2026-12-28): the upload is approved and built (ADR-0026). `GET /batches` is still not built.
 - Status: closed
 
 ## A-034: Health Score SLA line
@@ -389,3 +390,20 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Date: 2026-12-24
 - Change (2026-12-26): that measure exists now. `GET /decomposition/concentration` returns `shared_factor_breakdown`: for every distinct measure the shared factors use (available and rented days; room nights on the hotel profile) its value in both periods and the change, per value of one dimension. It shows the measure in its own unit, next to the effect, and is not a split of the effect: verdicts, effects and the LMDI are unchanged, and the factor stays "Not located". The dimension is the first of `segment_by` with `kind: organizational` in the profile (branch, hotel), else the first of `segment_by`. The rows add up to the total. The list is empty for a selection of one segment. In periods of different length the change includes the difference in days, as the factor does.
 - Status: closed (approved by the human with the fix of H-1)
+
+## A-054: how an uploaded file is read
+- Question: the brief says "map the columns to the metric model" and leaves the reading rules open.
+- Decision:
+  - A row is booked in full on its date. Without a quantity column a row is one unit. Quantities are whole numbers from 1 to 1,000,000,000; negative amounts are quarantined.
+  - A column has a type, a date format or a decimal separator when at least 95 % of its values fit. If more than one format or separator fits, the user chooses.
+  - 1, true and yes in a status column mean cancelled only if the column name says so (cancel, refund, скасовано and the like); otherwise they mean kept. The job says which.
+  - A month counts when the data cover it from the first to the last day. A file whose dates are all the first, or all the last, day of a month has one row per month, and every month counts. At least two months are needed.
+- Date: 2026-12-28
+- Status: open, the human may choose other rules.
+
+## A-055: What-If on uploaded data
+- Question: when may the simulator run on data whose prices were not set by an experiment?
+- Decision: with at least 12 complete months, prices that move by at least 1 % within a segment, and an elasticity that can be estimated with a variance above zero. The page always shows that observed prices move together with demand. The standard errors are the `serial` ones (ADR-0026).
+- Reason: with fewer months a season cannot be told from a reaction to the price. The hotel profile stays without What-If (KB §3.12), because it was decided for that data set.
+- Date: 2026-12-28
+- Status: open.

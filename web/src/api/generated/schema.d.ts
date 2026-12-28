@@ -1638,7 +1638,7 @@ export interface components {
          * IngestColumn
          * @description A column of the uploaded file.
          *
-         *     ``date_formats`` lists every format all sampled values fit (ids of
+         *     ``date_formats`` lists every format that nearly all values fit (ids of
          *     :class:`UploadResponse.date_formats`); more than one means that the file does not say which.
          *     ``distinct`` counts different values and stops at ``max_segment_values + 1``.
          */
@@ -1726,7 +1726,8 @@ export interface components {
          * @description Start the pipeline for an upload.
          *
          *     ``column_mapping`` is ``target id -> column name``. ``date_format`` may be omitted when the
-         *     date column fits exactly one format; ``currency`` defaults to the one of the base data set.
+         *     date column fits exactly one format, and ``decimal_separator`` when the file has only one;
+         *     ``currency`` defaults to the one of the base data set.
          */
         IngestRunRequest: {
             /** Column Mapping */
@@ -1737,6 +1738,8 @@ export interface components {
             currency?: string | null;
             /** Date Format */
             date_format?: string | null;
+            /** Decimal Separator */
+            decimal_separator?: ("." | ",") | null;
             /** Upload Id */
             upload_id: string;
             /** Workspace Name */
@@ -3248,6 +3251,8 @@ export interface components {
          * @description An accepted file: its shape, a preview and a suggested mapping (``target id -> column``).
          *
          *     ``preview`` holds up to five rows as text, cells in the order of ``columns``.
+         *     ``decimal_separators`` lists how the numbers may be read, the likely way first; more than one
+         *     means that the file does not say which (``1.250``), and the run has to name it.
          */
         UploadResponse: {
             /** Columns */
@@ -3261,6 +3266,8 @@ export interface components {
              * @enum {string}
              */
             decimal_separator: "." | ",";
+            /** Decimal Separators */
+            decimal_separators: components["schemas"]["ChoiceOut"][];
             /** Default Currency */
             default_currency: string;
             /** Delimiter */

@@ -108,7 +108,19 @@ WHERE extract_seq NOT IN (SELECT extract_seq FROM dq_hits)
 ORDER BY extract_seq;
 
 -- name: start_dates
-SELECT min(start_date), max(start_date), bool_and(day(start_date) = 1) FROM silver_bookings;
+SELECT min(start_date), max(start_date),
+       bool_and(day(start_date) = 1) OR bool_and(start_date = last_day(start_date))
+FROM silver_bookings;
+
+-- name: left_out_months
+SELECT count(*), list(DISTINCT strftime(start_date, '%Y-%m') ORDER BY strftime(start_date, '%Y-%m'))
+FROM silver_bookings
+WHERE start_date < $start OR start_date >= $end;
+
+-- name: rounded_rows
+SELECT count(*)
+FROM typed
+WHERE price_total <> {exact} AND extract_seq NOT IN (SELECT extract_seq FROM dq_hits);
 
 -- name: gold_kpi_daily
 CREATE OR REPLACE TABLE gold_kpi_daily AS

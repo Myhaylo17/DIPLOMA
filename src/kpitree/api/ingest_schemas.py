@@ -43,7 +43,7 @@ class IngestLimits(BaseModel):
 class IngestColumn(BaseModel):
     """A column of the uploaded file.
 
-    ``date_formats`` lists every format all sampled values fit (ids of
+    ``date_formats`` lists every format that nearly all values fit (ids of
     :class:`UploadResponse.date_formats`); more than one means that the file does not say which.
     ``distinct`` counts different values and stops at ``max_segment_values + 1``.
     """
@@ -81,6 +81,8 @@ class UploadResponse(BaseModel):
     """An accepted file: its shape, a preview and a suggested mapping (``target id -> column``).
 
     ``preview`` holds up to five rows as text, cells in the order of ``columns``.
+    ``decimal_separators`` lists how the numbers may be read, the likely way first; more than one
+    means that the file does not say which (``1.250``), and the run has to name it.
     """
 
     upload_id: str
@@ -90,6 +92,7 @@ class UploadResponse(BaseModel):
     rows: int
     delimiter: str | None
     decimal_separator: Literal[".", ","]
+    decimal_separators: list[ChoiceOut]
     columns: list[IngestColumn]
     preview: list[list[str | None]]
     targets: list[IngestTarget]
@@ -109,13 +112,15 @@ class IngestRunRequest(_Request):
     """Start the pipeline for an upload.
 
     ``column_mapping`` is ``target id -> column name``. ``date_format`` may be omitted when the
-    date column fits exactly one format; ``currency`` defaults to the one of the base data set.
+    date column fits exactly one format, and ``decimal_separator`` when the file has only one;
+    ``currency`` defaults to the one of the base data set.
     """
 
     upload_id: UploadId
     workspace_name: Annotated[str, Field(min_length=1, max_length=60)]
     column_mapping: Annotated[dict[str, str], Field(min_length=1, max_length=20)]
     date_format: Annotated[str, Field(max_length=20)] | None = None
+    decimal_separator: Literal[".", ","] | None = None
     currency: Annotated[str, Field(pattern=r"^[A-Z]{3}$")] | None = None
 
 

@@ -196,6 +196,7 @@ _TESTS: Final[dict[str, str]] = {
     "comma": "_comma IS NOT NULL",
     "only_dot": "_dot IS NOT NULL AND _comma IS NULL",
     "only_comma": "_comma IS NOT NULL AND _dot IS NULL",
+    "unclear": "_dot IS NOT NULL AND _comma IS NOT NULL AND _dot <> _comma",  # 1.250 or 1,250
     "whole_dot": f"{whole_sql('_dot')} IS NOT NULL",
     "whole_comma": f"{whole_sql('_comma')} IS NOT NULL",
     "boolean": "lower(_v) IN ('true', 'false', 'yes', 'no', 'так', 'ні')",
@@ -238,7 +239,11 @@ class _Column:
                 con, column, tests, f"(SELECT * FROM src_rows WHERE rowid % {step} = 0)"
             )
             if filled:
-                tests = [t for t in tests if t.startswith("only") or 2 * seen[t] >= filled]
+                tests = [
+                    t
+                    for t in tests
+                    if t.startswith("only") or t == "unclear" or 2 * seen[t] >= filled
+                ]
         self.filled, self.distinct, self.passed = _count(con, column, tests, "src_rows")
         self.empty = rows - self.filled
 
@@ -248,32 +253,40 @@ class _Column:
 
     @property
     def date_formats(self) -> list[DateFormat]:
-        """The formats that every readable date of the column fits; more than one is a question."""
-        best = max(self.passed[f"date_{f}"] for f in DATE_FORMATS)
-        if not self.filled or best < FITS * self.filled:
-            return []
-        return [f for f in DATE_FORMATS if self.passed[f"date_{f}"] == best]
+        """The formats that nearly all values of the column fit; more than one is a question.
 
-    def type(self, decimal: Decimal) -> ColumnType:
-        """The narrowest type that fits."""
-        name = "dot" if decimal == "." else "comma"
+        One odd row must not answer it: ``01/13/2024`` among days up to 12 may be the mistake.
+        """
+        return [f for f in DATE_FORMATS if self.fits(f"date_{f}")]
+
+    def type(self, decimals: list[Decimal]) -> ColumnType:
+        """The narrowest type that fits with one of the possible decimal separators."""
+        names = ["dot" if d == "." else "comma" for d in decimals]
         if self.fits("boolean"):
             return "boolean"
         if self.date_formats:
             return "date"
-        if self.fits(f"whole_{name}"):
+        if any(self.fits(f"whole_{n}") for n in names):
             return "integer"
-        return "number" if self.fits(name) else "text"
+        return "number" if any(self.fits(n) for n in names) else "text"
 
 
-def _decimal(columns: list[_Column]) -> Decimal:
-    """The decimal separator of the file: the one more values can only be read with.
+def _decimals(columns: list[_Column]) -> list[Decimal]:
+    """The decimal separators the numbers of the file may have, the likely one first.
 
-    ``1,234`` fits both and says nothing; without any other sign the point is taken.
+    ``12.5`` can be read in one way only and is a sign; ``1.250`` is one and a quarter or 1,250.
+    The signs decide when they agree and are not just a few odd rows among unclear values.
+    Otherwise both are possible, and the user is asked: a wrong guess is wrong by a factor of 1000.
     """
     numeric = [c for c in columns if c.fits("dot") or c.fits("comma")]
-    comma = sum(c.passed["only_comma"] for c in numeric)
-    return "," if comma > sum(c.passed["only_dot"] for c in numeric) else "."
+    point, comma, unclear = (
+        sum(c.passed[t] for c in numeric) for t in ("only_dot", "only_comma", "unclear")
+    )
+    signs = point + comma
+    likely: Decimal = "," if comma > point else "."
+    if max(point, comma) >= FITS * signs and signs >= (1 - FITS) * unclear:
+        return [likely]
+    return [likely, "." if likely == "," else ","]
 
 
 def _cell(value: str | None) -> str | None:
@@ -330,16 +343,17 @@ def inspect_upload(directory: Path, extension: str, settings: Settings) -> Inspe
     finally:
         con.close()
     # Parquet and JSON have numbers of their own, always written with a point.
-    decimal = _decimal(columns) if extension == ".csv" else "."
+    decimals: list[Decimal] = _decimals(columns) if extension == ".csv" else ["."]
     most = settings.ingest_max_segment_values + 1
     return InspectionResult(
         rows=rows,
         delimiter=delimiter,
-        decimal_separator=decimal,
+        decimal_separator=decimals[0],
+        decimal_separators=decimals,
         columns=[
             ColumnInfo(
                 name=header,
-                type=c.type(decimal),
+                type=c.type(decimals),
                 empty=c.empty,
                 distinct=min(c.distinct, most),
                 date_formats=c.date_formats,

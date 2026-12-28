@@ -346,7 +346,12 @@ def _whatif(segment: str, baseline_months: int) -> dict[str, Any]:
 
     return {
         "baseline_months": baseline_months,
-        "elasticity": {"quantity": "rented_days", "revenue": "revenue", "group_by": segment},
+        "elasticity": {
+            "quantity": "rented_days",
+            "revenue": "revenue",
+            "group_by": segment,
+            "standard_errors": "serial",
+        },
         "levers": {
             "price": lever("Price Δ", "price"),
             "demand": lever("Demand Shift Δ", "demand"),

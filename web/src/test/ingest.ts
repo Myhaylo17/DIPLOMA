@@ -44,6 +44,7 @@ export const upload = {
   rows: 1204,
   delimiter: ";",
   decimal_separator: ",",
+  decimal_separators: [{ id: ",", label: "Comma" }],
   columns: [
     column("day", "date", { distinct: 51, date_formats: ["dmy_dot"] }),
     column("sent", "date", { distinct: 51, date_formats: ["dmy_slash", "mdy_slash"] }),

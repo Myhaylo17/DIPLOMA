@@ -423,6 +423,8 @@ class ElasticityModel(_Strict):
     revenue: Identifier
     group_by: Identifier
     window_months: int | None = Field(default=None, ge=12)
+    # "serial" for data with few segments per group, where "cluster" is far too narrow (ADR-0026)
+    standard_errors: Literal["cluster", "serial"] = "cluster"
 
 
 LeverKind = Literal["price", "capacity", "demand", "cost"]

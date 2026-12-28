@@ -196,6 +196,24 @@ describe("step 2: the mapping", () => {
     expect(body(view).date_format).toBe("mdy_slash");
   });
 
+  it("asks for the decimal separator when the file does not say", async () => {
+    const decimal_separators = [
+      { id: ".", label: "Point" },
+      { id: ",", label: "Comma" },
+    ];
+    const open = { ...upload, decimal_separators };
+    const view = await mapped({ overrides: { "/ingest/upload": () => open } });
+    expect(screen.queryByText(/decimal comma ·|· decimal comma/)).toBeNull();
+    const name = "Decimal separator: Choose a separator";
+    expect(screen.getByRole("combobox", { name })).toBeInvalid();
+    await view.user.click(await button("Build workspace"));
+    expect(view.to("/ingest/run")).toHaveLength(0);
+    await choose(view.user, "Decimal separator", "Comma");
+    await view.user.click(await button("Build workspace"));
+    await screen.findByRole("heading", { name: "Build & verify" });
+    expect(body(view).decimal_separator).toBe(",");
+  });
+
   it("puts a taken name on its field and keeps everything typed", async () => {
     const message = "A workspace with this name exists.";
     const answers = [

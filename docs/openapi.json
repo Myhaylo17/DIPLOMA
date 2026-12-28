@@ -3036,7 +3036,7 @@
         "type": "object"
       },
       "IngestColumn": {
-        "description": "A column of the uploaded file.\n\n``date_formats`` lists every format all sampled values fit (ids of\n:class:`UploadResponse.date_formats`); more than one means that the file does not say which.\n``distinct`` counts different values and stops at ``max_segment_values + 1``.",
+        "description": "A column of the uploaded file.\n\n``date_formats`` lists every format that nearly all values fit (ids of\n:class:`UploadResponse.date_formats`); more than one means that the file does not say which.\n``distinct`` counts different values and stops at ``max_segment_values + 1``.",
         "properties": {
           "date_formats": {
             "items": {
@@ -3285,7 +3285,7 @@
       },
       "IngestRunRequest": {
         "additionalProperties": false,
-        "description": "Start the pipeline for an upload.\n\n``column_mapping`` is ``target id -> column name``. ``date_format`` may be omitted when the\ndate column fits exactly one format; ``currency`` defaults to the one of the base data set.",
+        "description": "Start the pipeline for an upload.\n\n``column_mapping`` is ``target id -> column name``. ``date_format`` may be omitted when the\ndate column fits exactly one format, and ``decimal_separator`` when the file has only one;\n``currency`` defaults to the one of the base data set.",
         "properties": {
           "column_mapping": {
             "additionalProperties": {
@@ -3319,6 +3319,21 @@
               }
             ],
             "title": "Date Format"
+          },
+          "decimal_separator": {
+            "anyOf": [
+              {
+                "enum": [
+                  ".",
+                  ","
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decimal Separator"
           },
           "upload_id": {
             "pattern": "^up_[0-9a-f]{32}$",
@@ -7097,7 +7112,7 @@
         "type": "object"
       },
       "UploadResponse": {
-        "description": "An accepted file: its shape, a preview and a suggested mapping (``target id -> column``).\n\n``preview`` holds up to five rows as text, cells in the order of ``columns``.",
+        "description": "An accepted file: its shape, a preview and a suggested mapping (``target id -> column``).\n\n``preview`` holds up to five rows as text, cells in the order of ``columns``.\n``decimal_separators`` lists how the numbers may be read, the likely way first; more than one\nmeans that the file does not say which (``1.250``), and the run has to name it.",
         "properties": {
           "columns": {
             "items": {
@@ -7127,6 +7142,13 @@
             ],
             "title": "Decimal Separator",
             "type": "string"
+          },
+          "decimal_separators": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceOut"
+            },
+            "title": "Decimal Separators",
+            "type": "array"
           },
           "default_currency": {
             "title": "Default Currency",
@@ -7221,6 +7243,7 @@
           "rows",
           "delimiter",
           "decimal_separator",
+          "decimal_separators",
           "columns",
           "preview",
           "targets",

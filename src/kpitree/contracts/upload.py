@@ -31,13 +31,13 @@ MAX_HEADER: Final = 120
 # Characters no column name needs and an SQL or shell injection does. This is a second line of
 # defence: no header ever reaches SQL (kpitree.etl.headers).
 _UNSAFE: Final = (";", '"', "`", "\\", "--", "/*", "*/")
-_NOT_PRINTABLE: Final = frozenset({"Cc", "Cs", "Zl", "Zp"})
-_BIDI: Final = frozenset("\u202a\u202b\u202c\u202d\u202e\u2066\u2067\u2068\u2069")
+# Cf: direction marks and characters without a width, which make two names look the same.
+_NOT_PRINTABLE: Final = frozenset({"Cc", "Cf", "Cs", "Zl", "Zp"})
 
 
 def printable(text: str) -> bool:
-    """One line of visible text: no control characters, line separators or direction marks."""
-    return not any(unicodedata.category(c) in _NOT_PRINTABLE or c in _BIDI for c in text)
+    """One line of visible text: no control or invisible characters and no line separators."""
+    return not any(unicodedata.category(c) in _NOT_PRINTABLE for c in text)
 
 
 def safe_header(header: str) -> bool:

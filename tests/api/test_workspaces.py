@@ -34,6 +34,7 @@ from _ingest import (
 from kpitree.api.app import create_app
 from kpitree.api.openapi import render
 from kpitree.api.worker_process import WorkerProcess, child_env
+from kpitree.api.workspace_store import WorkspaceStore
 from kpitree.api.workspaces import remove_tree
 from kpitree.common import db
 from kpitree.common.settings import Settings
@@ -391,3 +392,39 @@ def test_a_closed_worker_starts_nothing(cfg: Settings, tmp_path: Path) -> None:
     out = worker.run(["run", "x"], tmp_path, 5)
     assert isinstance(out, WorkerError) and out.code == "interrupted"
     assert os.listdir(tmp_path) == []
+
+
+def test_a_job_whose_end_could_not_be_stored_is_closed_later(
+    client: TestClient, cfg: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The state file was locked: the job must not wait for ever, nor keep its name."""
+    up = uploaded(client, "lost.csv", csv_bytes(rows()))
+
+    def locked(*_: Any, **__: Any) -> None:
+        raise sqlite3.OperationalError("database is locked")
+
+    with monkeypatch.context() as patch:
+        for name in ("start", "fail"):
+            patch.setattr(WorkspaceStore, name, locked)
+        job = start(client, up, "Lost").json()
+        service = client.app.state.ingest  # type: ignore[attr-defined]
+        end = time.monotonic() + 20
+        while service._active and time.monotonic() < end:
+            time.sleep(0.02)
+        assert not service._active
+    body = finished(client, job["job_id"], seconds=5)
+    assert (body["status"], body["error"]["code"]) == ("failed", "internal_error")
+    assert not cfg.workspace_dir(job["workspace_id"]).exists()
+    assert start(client, up, "Lost").status_code == 202
+
+
+def test_an_abandoned_upload_makes_room(tmp_path: Path) -> None:
+    cfg = ingest_settings(tmp_path, ingest_max_uploads=2)
+    with TestClient(create_app(cfg)) as client:
+        ups = [uploaded(client, f"{i}.csv", csv_bytes(rows())) for i in range(2)]
+        assert upload(client, "x.csv", b"a,b\n1,2\n").status_code == 429  # both are fresh
+        old = time.time() - 700
+        os.utime(cfg.uploads_dir / ups[1]["upload_id"] / "upload.json", (old, old))
+        assert upload(client, "x.csv", b"a,b\n1,2\n").status_code == 200
+        assert error_of(start(client, ups[1]), 404)["code"] == "unknown_upload"
+        assert start(client, ups[0]).status_code == 202

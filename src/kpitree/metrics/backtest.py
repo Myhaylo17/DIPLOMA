@@ -298,7 +298,8 @@ def _replay(
     for kind in ("price", "capacity"):
         found = _first_lever(w, kind)
         if found is None:
-            missing.append(kind)
+            if kind == "price" or w.capacity is not None:  # what the data lack cannot change
+                missing.append(kind)
             continue
         lid, lever = found
         for key in _keys(lever, dims, segments):
@@ -362,8 +363,11 @@ def _outcome(
     months: Sequence[date],
     base_months: Sequence[date],
     band: tuple[Array, Array],
+    *,
+    has_capacity: bool,
 ) -> OutcomeRow:
     terms = term_values(comp)
+    labels = TERM_LABELS if has_capacity else {**TERM_LABELS, "volume": "Volume"}
     ids = ["volume", "price", *(["cost_drift"] if output == "profit" else [])]
     if terms["entry_exit"] != 0:
         ids.append("entry_exit")
@@ -373,7 +377,7 @@ def _outcome(
         base=base_total,
         predicted=float(predicted.sum()),
         actual=float(actual.sum()),
-        terms=tuple(TermRow(t, TERM_LABELS[t], terms[t]) for t in ids),
+        terms=tuple(TermRow(t, labels[t], terms[t]) for t in ids),
         wape=wape(p_month, a_month),
         wape_cells=wape(predicted.ravel(), actual.ravel()),
         bias=bias(p_month, a_month),
@@ -482,6 +486,7 @@ def run_backtest(
         months,
         base_months,
         band(sim.revenue.scenario),
+        has_capacity=w.capacity is not None,
     )
     profit = None
     if profit_c is not None and pred.profit is not None and sim.profit is not None:
@@ -494,6 +499,7 @@ def run_backtest(
             months,
             base_months,
             band(sim.profit.scenario),
+            has_capacity=w.capacity is not None,
         )
     present = sorted({int(g) for g in group})
     se_f, se_h = np.sqrt(np.diag(fit.fit.cov)), np.sqrt(np.diag(hind.fit.cov))
@@ -542,19 +548,20 @@ def run_backtest(
         revenue_fit=revenue_c,
         profit_fit=profit_c,
     )
-    return BacktestResult(
-        horizon, None, detail, _notices(detail, missing, [*n0, *n1, *profile_notices(w)])
+    notices = _notices(
+        detail, missing, [*n0, *n1, *profile_notices(w)], has_capacity=w.capacity is not None
     )
+    return BacktestResult(horizon, None, detail, notices)
 
 
 def _notices(
-    detail: BacktestDetail, missing: Sequence[str], read: Sequence[Notice]
+    detail: BacktestDetail, missing: Sequence[str], read: Sequence[Notice], *, has_capacity: bool
 ) -> tuple[Notice, ...]:
     out = [
         Notice(
             "known_decisions",
-            "Prices and capacity of the horizon are taken as known. The average price also "
-            "reflects discounts and mix, not only decisions.",
+            f"Prices{' and capacity' if has_capacity else ''} of the horizon are taken as known. "
+            "The average price also reflects discounts and mix, not only decisions.",
         ),
         Notice(
             "no_trend",

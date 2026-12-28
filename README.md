@@ -7,6 +7,8 @@ A local web application that explains why a KPI changed and what might happen if
 - **What if we change the price or the fleet?** A Monte Carlo simulation on estimated price elasticities gives a range, not one number.
 - **Can the data be trusted?** Quality rules send broken rows to quarantine before they reach a KPI, and every number on screen can be explained down to its SQL.
 
+**Your own data.** "Upload dataset" in the sidebar takes a CSV, Parquet or flat JSON file of up to 25 MB, asks which column is what, and builds an isolated workspace that every page can show. The base data set never changes ([ADR-0026](docs/adr/0026-ui-ingest-and-workspaces.md)).
+
 The core knows nothing about cars: the domain lives in `profiles/*.yaml` and `metrics/registry.yaml`. A second profile on real hotel bookings runs on the same code.
 
 > **The car-rental data are synthetic.** They are generated with planted events, so the right answer is known. No parameter was fitted to real data yet. See [what is modelled and what is real](docs/modelled_vs_real.md).
@@ -28,14 +30,14 @@ make run              # API on http://localhost:8000, web on http://localhost:51
 
 Settings and their defaults are in `.env.example`. The application has no login and is meant for `localhost` only. `docker compose up` does not work yet (Phase 9).
 
-**Second profile (real data).** Download the hotel booking file named in [`e6_hotel_bookings.md`](experiments/results/e6_hotel_bookings.md) (CSV, not part of this repository), then `make e6 HOTEL_CSV=path/to/hotels.csv` and switch the profile in the header.
+**Second profile (real data).** Download the hotel booking file named in [`e6_hotel_bookings.md`](experiments/results/e6_hotel_bookings.md) (CSV, not part of this repository), then `make e6 HOTEL_CSV=path/to/hotels.csv` and choose it under "Dataset" in the sidebar.
 
 ## How it works
 
 ```mermaid
 flowchart LR
   gen[Generator<br/>raw + ground truth] --> bronze[Bronze<br/>append only]
-  csv[Real CSV] --> bronze
+  csv[Real CSV or<br/>uploaded file] --> bronze
   bronze --> dq{DQ gate<br/>rules R01-R10}
   dq -- rejected --> quarantine[Quarantine]
   dq --> silver[Silver<br/>SCD2, proration]
@@ -44,7 +46,7 @@ flowchart LR
   metrics --> engine[Engine<br/>LMDI, What-If]
   metrics --> api[FastAPI]
   api --> web[React web app]
-  api <--> state[(app_state.sqlite<br/>scenarios)]
+  api <--> state[(app_state.sqlite<br/>scenarios, workspaces)]
 ```
 
 | Folder | What is in it |

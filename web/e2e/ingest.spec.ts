@@ -58,7 +58,7 @@ function ownFile() {
         const total = units * each;
         cents[m] = (cents[m] ?? 0) + total;
         const value = `${Math.floor(total / 100)},${two(total % 100)}`;
-        const zone = zones[(i + day) % 2] ?? "";
+        const zone = zones[(day + t) % 2] ?? "";
         lines.push(`${two(day)}.${two(m + 1)}.2024;${team};${zone};${units};${value}`);
       }
     }

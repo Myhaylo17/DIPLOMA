@@ -48,7 +48,7 @@ e2e:
 
 # The same, and refresh docs/screens/ from the published database.
 screens:
-	SCREENS=1 pnpm --dir $(WEB_DIR) test:e2e smoke
+	SCREENS=1 pnpm --dir $(WEB_DIR) test:e2e smoke ingest
 
 check-fast: lint typecheck imports test-fast
 

@@ -2,6 +2,7 @@ import openapi from "../../../../docs/openapi.json";
 import { upload } from "@/test/ingest";
 import {
   DATE_FORMAT,
+  DECIMAL,
   type Draft,
   draftOf,
   groupField,
@@ -71,6 +72,19 @@ describe("the mapping of an upload", () => {
     const chosen = draft({ mapping, dateFormat: "mdy_slash" });
     expect(fields(chosen)).toEqual([]);
     expect(requestOf(chosen).date_format).toBe("mdy_slash");
+  });
+
+  it("never guesses a decimal separator", () => {
+    const decimal_separators = [
+      { id: ".", label: "Point" },
+      { id: ",", label: "Comma" },
+    ];
+    const open = draft({ upload: { ...upload, decimal_separators } });
+    expect(fields(open)).toEqual([DECIMAL]);
+    const chosen = { ...open, decimal: "," };
+    expect(fields(chosen)).toEqual([]);
+    expect(requestOf(chosen).decimal_separator).toBe(",");
+    expect(requestOf(draft())).not.toHaveProperty("decimal_separator");
   });
 
   it("needs a name that is more than spaces", () => {

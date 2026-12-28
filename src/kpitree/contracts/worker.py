@@ -34,7 +34,7 @@ class ColumnInfo(_Message):
 
     Attributes:
         distinct: Different values, counted up to one more than a segment may have.
-        date_formats: Every format that all readable dates of the column fit.
+        date_formats: Every format that nearly all values of the column fit.
         status_words: Whether nearly all values are words the pipeline knows as a status.
     """
 
@@ -47,12 +47,17 @@ class ColumnInfo(_Message):
 
 
 class InspectionResult(_Message):
-    """What the file holds. The last line of a successful inspection."""
+    """What the file holds. The last line of a successful inspection.
+
+    ``decimal_separators`` are the ones the numbers may be read with: more than one means that the
+    file does not say which. ``decimal_separator`` is the more likely of them.
+    """
 
     type: Literal["inspection"] = "inspection"
     rows: int
     delimiter: Literal[",", ";", "\t", "|"]
     decimal_separator: Decimal
+    decimal_separators: list[Decimal]
     columns: list[ColumnInfo]
     preview: list[list[str | None]]
 
@@ -76,11 +81,15 @@ class StageEvent(_Message):
 
 
 class RunResult(_Message):
-    """The database is published. The last line of a successful run."""
+    """The database is published. The last line of a successful run.
+
+    ``notes`` are sentences for the user about rows that no rule has touched.
+    """
 
     type: Literal["result"] = "result"
     run_id: str
     months: int
+    notes: list[str] = []
 
 
 class WorkerError(_Message):
