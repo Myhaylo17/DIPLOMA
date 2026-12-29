@@ -1,71 +1,98 @@
-/** Step 2 of the sign-in with a code: the code, or another one. */
+/** The code from the mail, with the new password if it is for one, or another code. */
 import { useId, useRef, useState } from "react";
-import { useRequestCode, useVerifyCode } from "@/api/auth";
+import { useCheckCode, useSendCode } from "@/api/auth";
+import { hasCode } from "@/api/client";
+import type { AuthProviders } from "@/api/types";
 import { Button } from "@/components/ui/button";
-import type { SentCode } from "./EmailStep";
-import { detail, Field, waitOf } from "./parts";
+import {
+  detail,
+  Field,
+  PasswordField,
+  passwordHint,
+  passwordProblem,
+  type SentCode,
+  waitOf,
+} from "./parts";
 import { useWait, waitText } from "./useWait";
+
+const SUBMIT = {
+  login: "Sign in",
+  register: "Confirm and sign in",
+  reset: "Set password and sign in",
+};
 
 interface CodeStepProps {
   sent: SentCode;
-  /** Number of digits. */
-  length: number;
-  /** No mail service is set up: the server writes the code to its log. */
-  inLog: boolean;
+  setup: AuthProviders | undefined;
   onBack: () => void;
 }
 
-export function CodeStep({ sent, length, inLog, onBack }: CodeStepProps) {
+export function CodeStep({ sent, setup, onBack }: CodeStepProps) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
+  const secret = useRef<HTMLInputElement>(null);
   const [code, setCode] = useState("");
-  const [refusal, setRefusal] = useState<string | null>(null);
+  const [password, setPassword] = useState("");
+  const [shown, setShown] = useState(false);
+  const [refusal, setRefusal] = useState<{ code?: string | null; password?: string | null }>({});
   const [minutes, setMinutes] = useState(sent.minutes);
   const { left, start } = useWait(sent.wait);
-  const verify = useVerifyCode();
-  const again = useRequestCode();
-  const { email } = sent;
+  const verify = useCheckCode();
+  const again = useSendCode();
+  const { purpose, email } = sent.request;
+  const length = setup?.code_length ?? 6;
+  // No mail service is set up: the server writes the code to its log.
+  const inLog = setup?.email_delivery === "console";
+  const reset = purpose === "reset";
+  const weak = hasCode(verify.error, "weak_password");
 
-  const refocus = () => {
-    field.current?.focus();
-    field.current?.select();
-  };
   const clear = () => {
-    setRefusal(null);
+    setRefusal({});
     if (verify.isError) verify.reset();
   };
   const submit = () => {
     if (verify.isPending || verify.isSuccess) return;
-    if (code.length < length) {
-      verify.reset();
-      setRefusal(`Enter the ${length} digits of the code.`);
-      refocus();
+    clear();
+    const wrong = {
+      code: code.length < length ? `Enter the ${length} digits of the code.` : null,
+      password: reset ? passwordProblem(password, setup) : null,
+    };
+    if (wrong.code || wrong.password) {
+      setRefusal(wrong);
+      (wrong.code ? field : secret).current?.focus();
       return;
     }
     // When it works, the window closes by itself: the person is known from then on.
-    verify.mutate({ email, code }, { onError: refocus });
-  };
-  const resend = () => {
-    if (left > 0 || again.isPending) return;
-    clear();
-    again.mutate(
-      { email },
+    verify.mutate(
+      reset ? { purpose, email, code, new_password: password } : { purpose, email, code },
       {
-        onSuccess: (next) => {
-          setCode("");
-          setMinutes(Math.round(next.expires_in_seconds / 60));
-          start(next.resend_after_seconds);
-          field.current?.focus();
-        },
         onError: (error) => {
-          start(waitOf(error) ?? 0);
+          const input = hasCode(error, "weak_password") ? secret : field;
+          input.current?.focus();
+          input.current?.select();
         },
       },
     );
   };
+  const resend = () => {
+    if (left > 0 || again.isPending) return;
+    clear();
+    again.mutate(sent.request, {
+      onSuccess: (next) => {
+        setCode("");
+        setMinutes(Math.round(next.expires_in_seconds / 60));
+        start(next.resend_after_seconds);
+        field.current?.focus();
+      },
+      onError: (error) => {
+        start(waitOf(error) ?? 0);
+      },
+    });
+  };
 
   const attempts = detail(verify.error, "attempts_left");
   const life = minutes === null ? "" : ` It works for ${minutes} minutes.`;
+  const address = <b className="text-ink">{email}</b>;
   return (
     <form
       noValidate
@@ -79,23 +106,33 @@ export function CodeStep({ sent, length, inLog, onBack }: CodeStepProps) {
         {again.isSuccess && `A new code was sent.${life}`}
       </p>
       <p id={`${id}-sent`} className="wrap-anywhere text-ink-muted">
+        {inLog && "This server sends no e-mail. "}
+        {/* Nobody learns here whether there is an account. */}
+        {reset && <>If there is an account for {address}, </>}
         {inLog ? (
-          <>
-            This server sends no e-mail. The code for <b className="text-ink">{email}</b> is in the
-            log of the server.
-          </>
+          reset ? (
+            "the code is in the log of the server."
+          ) : (
+            <>The code for {address} is in the log of the server.</>
+          )
+        ) : reset ? (
+          "we have sent it a code."
         ) : (
           <>
-            {minutes === null ? "Enter the code sent to" : "We have sent a code to"}{" "}
-            <b className="text-ink">{email}</b>.
+            {minutes === null ? "Enter the code sent to" : "We have sent a code to"} {address}.
           </>
         )}
         {life}
       </p>
+      {reset && (
+        // Tells a password manager whose new password this is.
+        <input type="text" autoComplete="username" value={email} readOnly hidden />
+      )}
       <Field
         id={id}
         ref={field}
         label={`${length}-digit code`}
+        autoFocus
         describedBy={`${id}-sent`}
         inputMode="numeric"
         autoComplete="one-time-code"
@@ -107,8 +144,8 @@ export function CodeStep({ sent, length, inLog, onBack }: CodeStepProps) {
           clear();
         }}
         error={
-          refusal ??
-          (verify.error && (
+          refusal.code ??
+          (!weak && verify.error && (
             <>
               {verify.error.message}
               {attempts !== null &&
@@ -117,8 +154,25 @@ export function CodeStep({ sent, length, inLog, onBack }: CodeStepProps) {
           ))
         }
       />
+      {reset && (
+        <PasswordField
+          id={`${id}-password`}
+          ref={secret}
+          label="New password"
+          autoComplete="new-password"
+          hint={passwordHint(setup)}
+          shown={shown}
+          onShow={setShown}
+          value={password}
+          onChange={(event) => {
+            setPassword(event.currentTarget.value);
+            clear();
+          }}
+          error={refusal.password ?? (weak && verify.error?.message)}
+        />
+      )}
       <Button type="submit" variant="default" size="default" className="w-full">
-        {verify.isPending ? "Signing in…" : "Sign in"}
+        {verify.isPending ? "Signing in…" : SUBMIT[purpose]}
       </Button>
       <div className="-mx-2.5 flex flex-wrap items-center justify-between gap-x-2">
         {/* Not `disabled`: the focus would be lost. The seconds are seen, but not read out. */}

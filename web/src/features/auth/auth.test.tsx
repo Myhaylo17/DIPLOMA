@@ -46,16 +46,22 @@ async function guest(options: Options = {}, url = "/quality") {
   await signInWindow();
   return { ...server, ...view, user };
 }
+/** As a guest who has chosen to sign in with a code. */
+async function byCode(options?: Options, url?: string) {
+  const view = await guest(options, url);
+  await view.user.click(await button("Sign in with a one-time code"));
+  return view;
+}
 /** As a guest, with the field for the code open. */
 async function withCode(options?: Options, url?: string) {
-  const view = await guest(options, url);
+  const view = await byCode(options, url);
   await view.user.type(await email(), `${MAIL}{Enter}`);
   await code();
   return view;
 }
 async function signInAs(user: UserEvent, address: string) {
-  await user.type(await email(), `${address}{Enter}`);
-  await user.type(await code(), "123456{Enter}");
+  await user.type(await email(), address);
+  await user.type(await screen.findByLabelText("Password"), "four words are enough{Enter}");
 }
 async function signOut(user: UserEvent) {
   await user.click(await account());
@@ -157,7 +163,7 @@ describe("the ways to sign in", () => {
     expect(new URL((link as HTMLAnchorElement).href).searchParams.get("next")).toBe(HERE);
   });
 
-  it("keeps the code by e-mail when the list does not load", async () => {
+  it("keeps the address and the password when the list does not load", async () => {
     await guest({
       overrides: { "/auth/providers": () => refuse(500, "internal_error", "Boom.") },
     });
@@ -177,7 +183,7 @@ describe("the ways to sign in", () => {
 
 describe("the code by e-mail", () => {
   it("checks the address here and shows what the server says about it", async () => {
-    const { user, to } = await guest({
+    const { user, to } = await byCode({
       overrides: {
         "/auth/otp/request": () => refuse(422, "invalid_email", "This is not an e-mail address."),
       },
@@ -185,9 +191,9 @@ describe("the code by e-mail", () => {
     const field = await email();
     await user.keyboard("{Enter}");
     expect(field).toBeInvalid();
-    expect(field).toHaveAccessibleDescription("Enter your e-mail address.");
+    expect(field).toHaveAccessibleDescription(/\. Enter your e-mail address\.$/);
     await user.type(field, "ann{Enter}");
-    expect(field).toHaveAccessibleDescription("This is not an e-mail address.");
+    expect(field).toHaveAccessibleDescription(/\. This is not an e-mail address\.$/);
     expect(to("/auth/otp/request")).toHaveLength(0);
     await user.type(field, "ann@{Enter}");
     expect(await screen.findByRole("alert")).toHaveTextContent("This is not an e-mail address.");
@@ -258,7 +264,7 @@ describe("the code by e-mail", () => {
   });
 
   it("says how long to wait and still takes a code that was sent before", async () => {
-    const { user } = await guest({
+    const { user } = await byCode({
       overrides: {
         "/auth/otp/request": () =>
           refuse(429, "otp_rate_limited", "Too many codes were asked for.", {

@@ -179,7 +179,7 @@ interface ServerOptions {
 
 /**
  * An API with a list of workspaces that changes when one is deleted, for the person who is signed
- * in at the start. A code signs in the person whose address it was asked for.
+ * in at the start. A code or a password signs in the person whose address it was sent with.
  */
 export function ingestServer({
   user = ann,
@@ -197,6 +197,18 @@ export function ingestServer({
   const answer = (): WorkspaceList => ({
     workspaces: [...workspaces.workspaces, ...own()],
   });
+  const sendCode = ({ init }: Call) => {
+    const { email } = JSON.parse(init?.body as string) as { email: string };
+    return new Response(
+      JSON.stringify({ email, expires_in_seconds: 600, resend_after_seconds: 60 }),
+      { status: 202 },
+    );
+  };
+  const signIn = ({ init }: Call) => {
+    const { email } = JSON.parse(init?.body as string) as { email: string };
+    me = person(email.split("@")[0] ?? "");
+    return { user: me };
+  };
   const calls = mockApi({
     "/meta/schema": ({ url }) => {
       const id = url.searchParams.get("profile");
@@ -206,18 +218,13 @@ export function ingestServer({
         : refuse(404, "unknown_profile", "There is no such data set.");
     },
     "/auth/me": () => ({ user: me }),
-    "/auth/otp/request": ({ init }) => {
-      const { email } = JSON.parse(init?.body as string) as { email: string };
-      return new Response(
-        JSON.stringify({ email, expires_in_seconds: 600, resend_after_seconds: 60 }),
-        { status: 202 },
-      );
-    },
-    "/auth/otp/verify": ({ init }) => {
-      const { email } = JSON.parse(init?.body as string) as { email: string };
-      me = person(email.split("@")[0] ?? "");
-      return { user: me };
-    },
+    "/auth/otp/request": sendCode,
+    "/auth/register": sendCode,
+    "/auth/password/forgot": sendCode,
+    "/auth/otp/verify": signIn,
+    "/auth/register/verify": signIn,
+    "/auth/login": signIn,
+    "/auth/password/reset": signIn,
     "/auth/logout": () => {
       me = null;
       return new Response(null, { status: 204 });

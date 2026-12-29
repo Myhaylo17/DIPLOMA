@@ -121,6 +121,8 @@ export const authProviders: AuthProviders = {
   email_delivery: "console",
   resend_after_seconds: 60,
   code_length: 6,
+  password_min_length: 10,
+  password_max_length: 128,
 };
 
 export interface Call {

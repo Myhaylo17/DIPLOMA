@@ -196,7 +196,15 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Facebook always gets an account of its own.** Facebook does not document that an address is verified, so it is not joined with the account of the same address. The two do not share data sets.
 
-**Somebody can use up the codes of an address.** Five codes an hour are sent to one address, whoever asks for them. Its owner may have to wait, or sign in with a provider. Whoever asks can also try five numbers per code, 600 a day, which finds the right one with a chance of about 0.06 % a day. Behind a proxy that `FORWARDED_ALLOW_IPS` does not name, all visitors together have five codes an hour.
+**Somebody can use up the codes of an address.** Five codes an hour are sent to one address, for all purposes together and whoever asks for them. Its owner may have to wait, or sign in with a provider. Whoever asks can also try five numbers per code, 600 a day, which finds the right one with a chance of about 0.06 % a day. Behind a proxy that `FORWARDED_ALLOW_IPS` does not name, all visitors together have five codes an hour.
+
+**Somebody can block an address in new browsers.** Ten wrong passwords block the password for 15 minutes, and five requests an hour use up the codes. Whoever keeps doing both keeps the owner out, except with Google and in a browser where the owner has signed in with the password within 180 days.
+
+**A Workspace address that gets a new holder.** Google vouches for it, so the new holder joins the account of the one before, and the old password still works until it is replaced over "Forgot password?".
+
+**Passwords are not compared with lists of leaked ones.** Only about forty very common ones are refused. A lookup would be a request to another service.
+
+**A mail for a new password can get lost without a word.** The page says "if there is an account", whether the mail left or not; a failure is only in the log of the server.
 
 **Accounts are free, so the limits per person slow down somebody who means harm, and do not stop them.** Four accounts can take all 20 places for uploads, and whoever has many networks can ask for many codes. There is no limit of codes for the whole server.
 
@@ -204,4 +212,4 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **Safari needs `AUTH_COOKIE_SECURE=false` on `http://localhost`.** It does not keep secure cookies there; Chrome and Firefox do. This was not tried.
 
-**There is no page for the account.** An account cannot be deleted or joined with another one in the application, and signing out ends the session of this browser only.
+**There is no page for the account.** An account cannot be deleted or joined with another one in the application. A password is changed over "Forgot password?" only. Signing out ends the session of this browser only.

@@ -16,19 +16,36 @@ import httpx
 from kpitree.auth.settings import AuthSettings
 
 log = logging.getLogger("kpitree.auth")
-SUBJECT = "Your sign-in code"
 RESEND_URL = "https://api.resend.com/emails"
 _TIMEOUT = 10.0
+Mail = Literal["otp_login", "register_verify", "register_known", "password_reset"]
+# Subject, and what the code does. Whoever is asked for a code by somebody else reads it here.
+_TEXTS: dict[Mail, tuple[str, str]] = {
+    "otp_login": ("Your sign-in code", "It signs in to your account.\n"),
+    "register_verify": (
+        "Confirm your e-mail address",
+        "It confirms this address and creates your account.\n",
+    ),
+    "register_known": (
+        "Confirm your new password",
+        "There is already an account with this address. The code signs in to it and replaces its\n"
+        "password with the one just typed. All devices are signed out.\n",
+    ),
+    "password_reset": (
+        "Reset your password",
+        "It sets a new password for your account. All devices are signed out.\n",
+    ),
+}
 
 
 class EmailNotSentError(Exception):
     """The mail service refused the message or did not answer."""
 
 
-def body_text(code: str, minutes: int) -> str:
+def body_text(code: str, minutes: int, mail: Mail = "otp_login") -> str:
     """The message; it never says who asked for the code."""
     return (
-        f"Your code is {code}\n\n"
+        f"Your code is {code}\n\n{_TEXTS[mail][1]}"
         f"It works once, for {minutes} minutes. Type it in the window where you asked for it.\n"
         "Nobody will ever ask you for this code. If you did not ask for it, do nothing.\n"
     )
@@ -39,8 +56,8 @@ class EmailSender(Protocol):
 
     delivery: Literal["email", "console"]
 
-    def send_code(self, to: str, code: str, minutes: int) -> None:
-        """Send ``code``.
+    def send_code(self, to: str, code: str, minutes: int, mail: Mail = "otp_login") -> None:
+        """Send ``code``; ``mail`` says what it is for.
 
         Raises:
             EmailNotSentError: if it did not leave.
@@ -59,11 +76,12 @@ class ConsoleEmailSender:
     def __init__(self, outbox: Path | None = None) -> None:
         self._outbox = outbox
 
-    def send_code(self, to: str, code: str, minutes: int) -> None:
+    def send_code(self, to: str, code: str, minutes: int, mail: Mail = "otp_login") -> None:
         """Log the code."""
-        log.warning("sign-in code for %s: %s (valid for %d minutes)", to, code, minutes)
+        log.warning("%s code for %s: %s (valid for %d minutes)", mail, to, code, minutes)
         if self._outbox is not None:
-            line = json.dumps({"to": to, "code": code, "at": datetime.now(UTC).isoformat()})
+            at = datetime.now(UTC).isoformat()
+            line = json.dumps({"to": to, "code": code, "mail": mail, "at": at})
             self._outbox.parent.mkdir(parents=True, exist_ok=True)
             with self._outbox.open("a", encoding="utf-8", newline="\n") as file:
                 file.write(line + "\n")
@@ -77,14 +95,14 @@ class SMTPEmailSender:
     def __init__(self, cfg: AuthSettings) -> None:
         self._cfg = cfg
 
-    def send_code(self, to: str, code: str, minutes: int) -> None:
+    def send_code(self, to: str, code: str, minutes: int, mail: Mail = "otp_login") -> None:
         """Send over SMTP; the certificate of the server is checked."""
         cfg = self._cfg
         message = EmailMessage()
-        message["Subject"] = SUBJECT
+        message["Subject"] = _TEXTS[mail][0]
         message["From"] = cfg.email_from
         message["To"] = to
-        message.set_content(body_text(code, minutes))
+        message.set_content(body_text(code, minutes, mail))
         tls = ssl.create_default_context()
         host = cfg.smtp_host or ""
         try:
@@ -112,7 +130,7 @@ class ResendEmailSender:
         self._key = cfg.resend_api_key.get_secret_value() if cfg.resend_api_key else ""
         self._http = http
 
-    def send_code(self, to: str, code: str, minutes: int) -> None:
+    def send_code(self, to: str, code: str, minutes: int, mail: Mail = "otp_login") -> None:
         """Send with one request."""
         try:
             response = self._http.post(
@@ -121,8 +139,8 @@ class ResendEmailSender:
                 json={
                     "from": self._from,
                     "to": [to],
-                    "subject": SUBJECT,
-                    "text": body_text(code, minutes),
+                    "subject": _TEXTS[mail][0],
+                    "text": body_text(code, minutes, mail),
                 },
             )
         except httpx.HTTPError as exc:

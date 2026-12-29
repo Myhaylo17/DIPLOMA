@@ -12,8 +12,8 @@ interface ModalProps {
   hint?: ReactNode;
   /** A question that a click beside the window must not answer. */
   alert?: boolean;
-  /** `wide` is for work with several steps or a table. */
-  size?: "default" | "wide";
+  /** `wide` is for work with several steps or a table, `tall` for a form with many fields. */
+  size?: "default" | "tall" | "wide";
   /** Where the focus goes; without it Radix returns it to `trigger`. */
   onCloseAutoFocus?: (event: Event) => void;
   /** The control that opens the window, when the window belongs to exactly one. */
@@ -48,9 +48,11 @@ export function Modal({
           {...(onCloseAutoFocus ? { onCloseAutoFocus } : {})}
           className={cn(
             "fixed left-1/2 z-50 -translate-x-1/2 overflow-y-auto rounded-card border border-line bg-surface p-5 shadow-xl",
-            size === "wide"
-              ? "top-[5dvh] scroll-pb-24 max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] max-sm:w-[calc(100vw-1rem)] max-sm:p-4"
-              : "top-1/4 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))]",
+            {
+              default: "top-1/4 max-h-[70vh] w-[min(26rem,calc(100vw-2rem))]",
+              tall: "top-[8dvh] max-h-[88dvh] w-[min(26rem,calc(100vw-2rem))]",
+              wide: "top-[5dvh] scroll-pb-24 max-h-[90dvh] w-[min(56rem,calc(100vw-2rem))] max-sm:w-[calc(100vw-1rem)] max-sm:p-4",
+            }[size],
           )}
         >
           <div className="flex items-start justify-between gap-2">

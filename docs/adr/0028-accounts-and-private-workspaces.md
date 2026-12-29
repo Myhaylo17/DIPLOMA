@@ -3,6 +3,7 @@
 - Status: accepted
 - Date: 2026-12-28
 - Relates to: ADR-0003, ADR-0008, ADR-0026, ADR-0027
+- Changed by: ADR-0029 (passwords, limits of codes)
 - Changes in ADR-0026: uploads have an owner; "There is no login" no longer holds
 
 ## Context

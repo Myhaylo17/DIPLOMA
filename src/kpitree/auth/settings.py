@@ -49,11 +49,15 @@ class AuthSettings(BaseSettings):
     resend_api_key: SecretStr | None = None
     email_outbox_file: Path | None = None  # tests only: the console sender also writes codes here
 
-    # One code per address and per network address (IP) in this time, and so many in an hour.
+    # One code of a kind per address and per network address (IP) in this time, and so many codes of
+    # all kinds in an hour.
     otp_resend_seconds: int = Field(default=60, ge=0)
     otp_max_per_hour: int = Field(default=5, ge=1)
     otp_ip_resend_seconds: int = Field(default=60, ge=0)
     otp_ip_max_per_hour: int = Field(default=5, ge=1)
+    # Wrong passwords in 15 minutes, per address and per network address.
+    login_max_failures: int = Field(default=10, ge=1)
+    login_ip_max_failures: int = Field(default=50, ge=1)
 
     @field_validator("public_url")
     @classmethod

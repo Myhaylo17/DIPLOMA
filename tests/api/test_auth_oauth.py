@@ -70,7 +70,7 @@ def test_the_start_sends_state_and_challenge_but_not_the_verifier(
     (cookie,) = answer.headers.get_list("set-cookie")
     flags = {f.strip().lower() for f in cookie.split(";")[1:]}
     assert {"httponly", "secure", "samesite=lax", "max-age=600"} <= flags
-    assert "path=/api/v1/auth/oauth" in flags
+    assert "path=/" in flags
 
 
 @pytest.mark.parametrize("provider", ["google", "facebook"])
@@ -162,12 +162,12 @@ def test_a_callback_needs_the_cookie_of_the_same_browser_and_provider(site: Site
     client = site.browser()
     begun = client.get(f"{API}/auth/oauth/google/start")
     state = parse_qs(urlsplit(begun.headers["location"]).query)["state"][0]
-    cookie = client.cookies["kpitree_oauth"]
+    cookie = client.cookies["__Host-kpitree_oauth"]
     params = {"state": state, "code": "c"}
     for provider, value in (("google", None), ("facebook", cookie)):
         other = site.browser()
         if value:
-            other.cookies.set("kpitree_oauth", value)
+            other.cookies.set("__Host-kpitree_oauth", value)
         page = landed(other.get(f"{API}/auth/oauth/{provider}/callback", params=params))
         assert page == "/?auth_error=sign_in_expired"
     site.clock.move(minutes=11)
@@ -179,9 +179,11 @@ def test_a_callback_needs_the_cookie_of_the_same_browser_and_provider(site: Site
 def test_the_cookie_works_once(site: Site) -> None:
     client = site.browser()
     answer = site.oauth(client, "google")
-    dropped = [c for c in answer.headers.get_list("set-cookie") if c.startswith("kpitree_oauth=")]
+    dropped = [
+        c for c in answer.headers.get_list("set-cookie") if c.startswith("__Host-kpitree_oauth=")
+    ]
     assert len(dropped) == 1 and "max-age=0" in dropped[0].lower()
-    assert "kpitree_oauth" not in client.cookies
+    assert "__Host-kpitree_oauth" not in client.cookies
 
 
 def test_a_person_may_change_their_mind(site: Site) -> None:

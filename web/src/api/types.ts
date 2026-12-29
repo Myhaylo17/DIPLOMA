@@ -91,6 +91,9 @@ export type Me = S["Me"];
 export type OtpRequest = S["OtpRequest"];
 export type OtpSent = S["OtpSent"];
 export type OtpVerify = S["OtpVerify"];
+export type RegisterRequest = S["RegisterRequest"];
+export type LoginRequest = S["LoginRequest"];
+export type PasswordReset = S["PasswordReset"];
 
 export type DecompositionQuery = NonNullable<operations["decomposition"]["parameters"]["query"]>;
 export type OverviewQuery = NonNullable<operations["overview"]["parameters"]["query"]>;

@@ -569,6 +569,7 @@ name = "kpitree"
 version = "0.1.0"
 source = { editable = "." }
 dependencies = [
+    { name = "cryptography" },
     { name = "duckdb" },
     { name = "email-validator" },
     { name = "fastapi" },
@@ -608,6 +609,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cryptography", specifier = ">=45.0.1" },
     { name = "duckdb", specifier = ">=1.1" },
     { name = "email-validator", specifier = ">=2.2" },
     { name = "fastapi", specifier = ">=0.115" },

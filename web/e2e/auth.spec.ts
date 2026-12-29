@@ -1,6 +1,6 @@
 /**
- * Guests and accounts, on the real API: what a guest can do, how a person signs in, and that nobody
- * sees the workspace of somebody else (ADR-0028). The code comes from the console sender. Google and
+ * Guests and accounts, on the real API: what a guest can do, how a person signs up and in, and that
+ * nobody sees the workspace of somebody else (ADR-0028, ADR-0029). The code comes from the console sender. Google and
  * Facebook are never asked: their part of the way is played by the test.
  */
 import { type Browser, expect, type Page, test } from "@playwright/test";
@@ -55,6 +55,8 @@ test("a workspace belongs to the person who uploaded it", async ({ page, browser
     await expect(window.getByLabel("E-mail address")).toBeFocused();
     await expect(window.getByRole("link", { name: /^Continue with/ })).toHaveCount(0);
     await check(page);
+    await window.getByRole("button", { name: "Sign in with a one-time code" }).click();
+    await expect(window.getByLabel("E-mail address")).toBeFocused();
     await window.getByLabel("E-mail address").fill("nobody");
     await page.keyboard.press("Enter");
     await expect(window.getByRole("alert")).toHaveText("This is not an e-mail address.");
@@ -193,6 +195,126 @@ test("a provider brings the person back to the page, its filters and the upload"
   await expect(account(page)).toHaveAccessibleName(new RegExp(`^Account: ?${address}$`));
 });
 
+test("an account with a password: register, sign out, sign in, reset", async ({
+  page,
+  browser,
+}) => {
+  const address = newAddress("password");
+  const [first, second] = ["four words are enough", "and four other words"];
+  const problems = watchConsole(page);
+  const dialog = (name: string) => page.getByRole("dialog", { name });
+  const field = (label: string) => page.getByRole("dialog").getByLabel(label, { exact: true });
+  const press = (name: string) =>
+    page.getByRole("dialog").getByRole("button", { name, exact: true }).click();
+
+  // Register: a mistake first, then the form, then the code.
+  await open(page, "/quality");
+  await signInButton(page).click();
+  await expect(field("E-mail address")).toBeFocused();
+  await page.getByRole("tab", { name: "Create account" }).click();
+  await expect(dialog("Create account")).toBeVisible();
+  await check(page);
+  await field("Name (optional)").fill("Ann Example");
+  await field("E-mail address").fill(address);
+  await field("Password").fill("too short");
+  await field("Confirm password").fill("something else");
+  await press("Create account");
+  await expect(field("Password")).toBeFocused();
+  await expect(page.getByRole("alert")).toHaveCount(2);
+  await check(page);
+  await field("Password").fill(first);
+  await press("Show password");
+  await expect(field("Password")).toHaveAttribute("type", "text");
+  await press("Hide password");
+  await field("Confirm password").fill(first);
+  await page.keyboard.press("Enter");
+  await expect(field("6-digit code")).toBeFocused();
+  await check(page);
+  const code = await readCode(address);
+
+  // Until the address is confirmed, the password opens nothing.
+  await page.keyboard.press("Escape");
+  await signInButton(page).click();
+  await field("E-mail address").fill(address);
+  await field("Password").fill(first);
+  await press("Sign in");
+  await expect(page.getByRole("alert")).toContainText("not confirmed yet");
+  await check(page);
+  await press("Send a code to confirm the address");
+  await expect(page.getByRole("alert")).toContainText(/You can ask again in \d+ s\./);
+  await press("I already have a code");
+  await field("6-digit code").fill(code);
+  await press("Confirm and sign in");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(account(page)).toHaveAccessibleName(new RegExp(`^Account: ?${address}$`));
+
+  // Sign out, and in again with the password; a wrong one first.
+  await signOut(page);
+  await signInButton(page).click();
+  await field("E-mail address").fill(address);
+  await field("Password").fill(second);
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("alert")).toHaveText("The e-mail address or the password is wrong.");
+  await expect(field("Password")).toBeFocused();
+  await check(page);
+  await field("Password").fill(first);
+  await page.keyboard.press("Enter");
+  await expect(account(page)).toBeFocused();
+
+  // A second device, whose session has to end with the old password.
+  const { baseURL } = test.info().project.use;
+  const phone = await browser.newContext(baseURL ? { baseURL } : {});
+  const data = { email: address, password: first };
+  expect((await phone.request.post("/api/v1/auth/login", { data })).status()).toBe(200);
+  const phoneUser = async () =>
+    (await (await phone.request.get("/api/v1/auth/me")).json()) as unknown;
+  expect(await phoneUser()).toMatchObject({
+    user: { email: address, display_name: "Ann Example" },
+  });
+
+  // A new password with a code.
+  await signOut(page);
+  await signInButton(page).click();
+  await field("E-mail address").fill(address);
+  await press("Forgot password?");
+  await expect(dialog("Reset password")).toBeVisible();
+  await expect(field("E-mail address")).toHaveValue(address);
+  await check(page);
+  await press("Send code");
+  await field("6-digit code").fill(await readCode(address, 2));
+  await field("New password").fill(second);
+  await check(page);
+  await press("Set password and sign in");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(account(page)).toBeFocused();
+  expect(await phoneUser()).toEqual({ user: null });
+  expect((await phone.request.post("/api/v1/auth/login", { data })).status()).toBe(401);
+  await phone.close();
+
+  await signOut(page);
+  await signInButton(page).click();
+  await field("E-mail address").fill(address);
+  await field("Password").fill(second);
+  await press("Sign in");
+  await expect(account(page)).toHaveAccessibleName(new RegExp(`^Account: ?${address}$`));
+  // The browser reports the three refusals that were asked for: 403, 429 and 401.
+  expect(problems.filter((p) => !/status of (403|429|401)/u.test(p))).toEqual([]);
+});
+
+test("the sign-in window fits a phone", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await open(page, "/quality");
+  await signInButton(page).click();
+  const window = page.getByRole("dialog");
+  for (const name of ["Create account", "Sign in"]) {
+    await window.getByRole("tab", { name }).click();
+    await window.getByRole("button", { name, exact: true }).scrollIntoViewIfNeeded();
+    await expect(window.getByRole("button", { name, exact: true })).toBeInViewport();
+    expect(await window.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await check(page);
+  }
+});
+
 test("a session that ended in another tab does not lose the wizard", async ({ page, context }) => {
   const address = newAddress("tabs");
   const name = `E2E ${address.slice(0, 30)}`;
@@ -222,6 +344,7 @@ test("a session that ended in another tab does not lose the wizard", async ({ pa
   const window = signInWindow(page);
   await expect(window).toContainText("Your session has ended.");
   await expect(wizard(page)).toHaveCount(0);
+  await window.getByRole("button", { name: "Sign in with a one-time code" }).click();
   await window.getByLabel("E-mail address").fill(address);
   await page.keyboard.press("Enter");
   await expect(window.getByRole("alert")).toContainText(/You can ask again in \d+ s\./);

@@ -51,15 +51,17 @@ class Outbox:
     """Takes the place of the mail service."""
 
     sent: list[tuple[str, str]] = field(default_factory=list)
+    kinds: list[str] = field(default_factory=list)
     delivery: Any = "email"
     fails: Exception | None = None
 
-    def send_code(self, to: str, code: str, minutes: int) -> None:
+    def send_code(self, to: str, code: str, minutes: int, mail: str = "otp_login") -> None:
         """Keep the code."""
         if self.fails:
             raise self.fails
         assert minutes == 10 and re.fullmatch(r"\d{6}", code)
         self.sent.append((to, code))
+        self.kinds.append(mail)
 
 
 @dataclass
@@ -146,6 +148,7 @@ class Site:
             cfg.app_state_db,
             transport=httpx.MockTransport(self.providers),
             clock=self.clock,
+            later=lambda job: job(),
         )
         self.auth.sender = self.outbox
         self.app = create_app(cfg, self.auth)
