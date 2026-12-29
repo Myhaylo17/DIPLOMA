@@ -30,12 +30,12 @@ make run              # API on http://localhost:8000, web on http://localhost:51
 
 Settings and their defaults are in `.env.example`. `docker compose up` does not work yet (Phase 9).
 
-**Signing in.** On your own machine nothing has to be set up: ask for a code with any address and read it in the log of the API. For a public address set `PUBLIC_URL` (https), `AUTH_SECRET`, and a way to send mail:
+**Signing in.** On your own machine nothing has to be set up: create an account with any address and read the code that confirms it in the log of the API. For a public address set `PUBLIC_URL` (https), `AUTH_SECRET`, and a way to send mail:
 
 | Way to sign in | Variables |
 |---|---|
-| Code by e-mail, own mail server | `EMAIL_PROVIDER=smtp`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURITY` |
-| Code by e-mail, Resend | `EMAIL_PROVIDER=resend`, `EMAIL_FROM`, `RESEND_API_KEY` |
+| Password or code by e-mail, own mail server | `EMAIL_PROVIDER=smtp`, `EMAIL_FROM`, `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_SECURITY` |
+| Password or code by e-mail, Resend | `EMAIL_PROVIDER=resend`, `EMAIL_FROM`, `RESEND_API_KEY` |
 | Google | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`; redirect address `<PUBLIC_URL>/api/v1/auth/oauth/google/callback` |
 | Facebook | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`; redirect address `<PUBLIC_URL>/api/v1/auth/oauth/facebook/callback` |
 

@@ -9,11 +9,21 @@ from fastapi.responses import RedirectResponse
 from pydantic import BaseModel, Field, SecretStr
 
 from kpitree.api.errors import ERROR_RESPONSES, ApiError, ErrorResponse
-from kpitree.api.visitor import CODE_COOKIES, OAUTH, Auth, Cookies, VisitDep, Visitor, client_ip
+from kpitree.api.visitor import (
+    CODE_COOKIES,
+    DEVICE,
+    OAUTH,
+    Auth,
+    CookieJar,
+    Cookies,
+    VisitDep,
+    Visitor,
+    client_ip,
+)
 from kpitree.auth.errors import AuthError
 from kpitree.auth.passwords import MAX_LENGTH, MIN_LENGTH
-from kpitree.auth.service import CODE_LENGTH, CODE_LIFE, AuthService
-from kpitree.auth.store import Purpose, User
+from kpitree.auth.service import CODE_LENGTH, CODE_LIFE, AuthService, Visit, with_error
+from kpitree.auth.store import User
 
 router = APIRouter(prefix="/auth", tags=["auth"], responses=ERROR_RESPONSES)
 _STATUS = {
@@ -22,6 +32,7 @@ _STATUS = {
     "code_expired": 422,
     "weak_password": 422,
     "invalid_credentials": 401,
+    "sign_in_outdated": 401,
     "email_not_verified": 403,
     "otp_rate_limited": 429,
     "login_rate_limited": 429,
@@ -144,8 +155,18 @@ def _sent(auth: AuthService, email: str) -> OtpSent:
     )
 
 
-def _code_id(request: Request, purpose: Purpose) -> str | None:
-    return request.cookies.get(CODE_COOKIES[purpose][0])
+def _signed_in(
+    request: Request,
+    response: Response,
+    auth: AuthService,
+    visit: Visit,
+    cookies: CookieJar,
+    user: User,
+) -> Me:
+    """Begin the session of a user who has proven who it is."""
+    agent = request.headers.get("user-agent")
+    cookies.keep(request, response, auth.sign_in(user, visit, agent, client_ip(request)))
+    return Me(user=_user_out(user))
 
 
 def _errors(**texts: str) -> dict[int | str, dict[str, Any]]:
@@ -189,7 +210,7 @@ def otp_request(
     """Send a six-digit code to an address. It works only in the browser that asked for it."""
     try:
         email, asked = auth.request_code(
-            body.email, client_ip(request), _code_id(request, "otp_login")
+            body.email, client_ip(request), cookies.read(request, CODE_COOKIES["otp_login"])
         )
     except AuthError as exc:
         _refuse(exc)
@@ -208,13 +229,14 @@ def otp_verify(
 ) -> Me:
     """Sign in with the code; the first time this creates the account."""
     try:
-        user = auth.verify_code(body.email, body.code, _code_id(request, "otp_login"))
+        user = auth.verify_code(
+            body.email, body.code, cookies.read(request, CODE_COOKIES["otp_login"])
+        )
+        me = _signed_in(request, response, auth, visit, cookies, user)
     except AuthError as exc:
         _refuse(exc)
-    agent = request.headers.get("user-agent")
-    cookies.keep(request, response, auth.sign_in(user, visit, agent, client_ip(request)))
     cookies.forget_code(response, "otp_login")
-    return Me(user=_user_out(user))
+    return me
 
 
 @router.post(
@@ -235,7 +257,7 @@ def register(
             body.password.get_secret_value(),
             body.display_name,
             client_ip(request),
-            _code_id(request, "register_verify"),
+            cookies.read(request, CODE_COOKIES["register_verify"]),
         )
     except AuthError as exc:
         _refuse(exc)
@@ -254,13 +276,15 @@ def register_verify(
 ) -> Me:
     """Confirm the address with the code; this makes the account and signs in."""
     try:
-        user = auth.confirm(body.email, body.code, _code_id(request, "register_verify"))
+        user = auth.confirm(
+            body.email, body.code, cookies.read(request, CODE_COOKIES["register_verify"])
+        )
+        me = _signed_in(request, response, auth, visit, cookies, user)
     except AuthError as exc:
         _refuse(exc)
-    agent = request.headers.get("user-agent")
-    cookies.keep(request, response, auth.sign_in(user, visit, agent, client_ip(request)))
+    cookies.keep_device(response, auth.device(user))
     cookies.forget_code(response, "register_verify")
-    return Me(user=_user_out(user))
+    return me
 
 
 @router.post(
@@ -282,15 +306,14 @@ def login(
     cookies: Cookies,
 ) -> Me:
     """Sign in with a password."""
-    ip = client_ip(request)
-    agent = request.headers.get("user-agent")
+    device = cookies.read(request, DEVICE)
     try:
-        user, stored = auth.login(body.email, body.password.get_secret_value(), ip)
-        tokens = auth.sign_in(user, visit, agent, ip, stored)
+        user = auth.login(body.email, body.password.get_secret_value(), client_ip(request), device)
+        me = _signed_in(request, response, auth, visit, cookies, user)
     except AuthError as exc:
         _refuse(exc)
-    cookies.keep(request, response, tokens)
-    return Me(user=_user_out(user))
+    cookies.keep_device(response, auth.device(user))
+    return me
 
 
 @router.post(
@@ -306,7 +329,7 @@ def password_forgot(
     same."""
     try:
         email, asked = auth.forgot(
-            body.email, client_ip(request), _code_id(request, "password_reset")
+            body.email, client_ip(request), cookies.read(request, CODE_COOKIES["password_reset"])
         )
     except AuthError as exc:
         _refuse(exc)
@@ -328,15 +351,15 @@ def password_reset(
         user = auth.reset(
             body.email,
             body.code,
-            _code_id(request, "password_reset"),
+            cookies.read(request, CODE_COOKIES["password_reset"]),
             body.new_password.get_secret_value(),
         )
+        me = _signed_in(request, response, auth, visit, cookies, user)
     except AuthError as exc:
         _refuse(exc)
-    agent = request.headers.get("user-agent")
-    cookies.keep(request, response, auth.sign_in(user, visit, agent, client_ip(request)))
+    cookies.keep_device(response, auth.device(user))
     cookies.forget_code(response, "password_reset")
-    return Me(user=_user_out(user))
+    return me
 
 
 @router.post("/logout", operation_id="auth_logout", status_code=204, response_class=Response)
@@ -387,14 +410,21 @@ def oauth_callback(
     error: str = "",
 ) -> Response:
     """The provider sends the browser back here. Ends on a page of the application either way."""
-    user, path = auth.finish_oauth(provider, request.cookies.get(OAUTH), state, code, error)
+    known = cookies.read(request, OAUTH)
+    user, path = auth.finish_oauth(provider, known, state, code, error)
+    tokens = None
+    if user is not None:
+        agent = request.headers.get("user-agent")
+        try:
+            tokens = auth.sign_in(user, visit, agent, client_ip(request))
+        except AuthError:  # the password was replaced at the same moment
+            path = with_error(path, "sign_in_expired")
     response = RedirectResponse(
         f"{auth.cfg.public_url}{path}",
         status_code=302,
         headers={"Cache-Control": "no-store", "Referrer-Policy": "no-referrer"},
     )
     cookies.forget_oauth(response)
-    if user is not None:
-        agent = request.headers.get("user-agent")
-        cookies.keep(request, response, auth.sign_in(user, visit, agent, client_ip(request)))
+    if tokens is not None:
+        cookies.keep(request, response, tokens)
     return response

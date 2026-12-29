@@ -414,3 +414,10 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: joining accounts by an address that nobody checked would open the data sets of one person to another.
 - Date: 2026-12-28
 - Status: open, the human may choose other rules.
+
+## A-057: a registration for an address that has an account
+- Question: the brief asks for a safe behaviour, but not for one in particular.
+- Decision: the page answers as for a new address. The mail says that there is an account and that the code replaces its password. With the code the password is set and all sessions end.
+- Reason: the code proves the mailbox, which is enough for a reset too. A refusal would tell who has an account.
+- Date: 2026-12-29
+- Status: open, the human may choose other rules.

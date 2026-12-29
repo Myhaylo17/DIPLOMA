@@ -246,8 +246,8 @@ def test_the_cookies_are_closed_to_scripts_and_other_sites(site: Site) -> None:
     client = site.browser()
     answer = verify(client, site.code_for(client, ANN))
     cookies = _set_cookies(answer)
-    dropped = cookies.pop("kpitree_otp").lower()
-    assert "max-age=0" in dropped and "path=/api/v1/auth/otp" in dropped
+    dropped = cookies.pop("__Host-kpitree_otp").lower()
+    assert "max-age=0" in dropped and "path=/;" in dropped
     assert set(cookies) == {ACCESS, REFRESH}
     for text in cookies.values():
         flags = {f.strip().lower() for f in text.split(";")[1:]}
@@ -404,7 +404,7 @@ def test_a_token_for_one_purpose_is_none_for_another(site: Site) -> None:
     client = site.browser()
     client.get(f"{API}/auth/oauth/google/start")
     thief = site.browser()
-    thief.cookies.set(ACCESS, client.cookies["kpitree_oauth"])
+    thief.cookies.set(ACCESS, client.cookies["__Host-kpitree_oauth"])
     assert me(thief) is None
 
 

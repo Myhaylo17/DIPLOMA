@@ -17,17 +17,26 @@ from fastapi import Depends, FastAPI, Request, Response
 from starlette.concurrency import run_in_threadpool
 
 from kpitree.api.errors import ApiError, error_response
-from kpitree.auth.service import CODE_LIFE, OAUTH_LIFE, SESSION_LIFE, AuthService, Tokens, Visit
+from kpitree.auth.service import (
+    CODE_LIFE,
+    DEVICE_LIFE,
+    OAUTH_LIFE,
+    SESSION_LIFE,
+    AuthService,
+    Tokens,
+    Visit,
+)
 from kpitree.auth.store import Purpose, User
 
 ACCESS: Final = "kpitree_access"
 REFRESH: Final = "kpitree_refresh"
-# Which code this browser has asked for: a cookie per purpose, sent to the routes of that purpose.
-CODE_COOKIES: Final[dict[Purpose, tuple[str, str]]] = {
-    "otp_login": ("kpitree_otp", "/api/v1/auth/otp"),
-    "register_verify": ("kpitree_register", "/api/v1/auth/register"),
-    "password_reset": ("kpitree_reset", "/api/v1/auth/password"),
+# Which code this browser has asked for: a cookie per purpose.
+CODE_COOKIES: Final[dict[Purpose, str]] = {
+    "otp_login": "kpitree_otp",
+    "register_verify": "kpitree_register",
+    "password_reset": "kpitree_reset",
 }
+DEVICE: Final = "kpitree_device"
 OAUTH: Final = "kpitree_oauth"
 OAUTH_PATH: Final = "/api/v1/auth/oauth"
 UPLOAD_PATH: Final = "/api/v1/ingest/upload"
@@ -43,55 +52,65 @@ class CookieJar:
     secure: bool
 
     def name(self, plain: str) -> str:
-        """The name of a session cookie. With the prefix a browser takes it from this host only,
-        not from a neighbour under the same domain."""
+        """The name of a cookie. With the prefix a browser takes it from this host only, not from a
+        neighbour under the same domain, who could plant the code or the state of a sign-in of his
+        own. The prefix wants the path ``/``."""
         return f"__Host-{plain}" if self.secure else plain
 
-    def _set(self, response: Response, name: str, value: str, seconds: float, path: str) -> None:
+    def _set(self, response: Response, plain: str, value: str, seconds: float) -> None:
         response.set_cookie(
-            name,
+            self.name(plain),
             value,
             max_age=int(seconds),
-            path=path,
+            path="/",
             secure=self.secure,
             httponly=True,
             samesite="lax",
         )
 
-    def _drop(self, response: Response, name: str, path: str) -> None:
-        response.delete_cookie(name, path=path, secure=self.secure, httponly=True, samesite="lax")
+    def _drop(self, response: Response, plain: str) -> None:
+        response.delete_cookie(
+            self.name(plain), path="/", secure=self.secure, httponly=True, samesite="lax"
+        )
 
     def keep(self, request: Request, response: Response, tokens: Tokens) -> None:
         """Store new tokens. Both live as long as the session: the server sees by itself that an
         access token is over, and renews it."""
         life = SESSION_LIFE.total_seconds()
-        self._set(response, self.name(ACCESS), tokens.access, life, "/")
+        self._set(response, ACCESS, tokens.access, life)
         if tokens.refresh is not None:
-            self._set(response, self.name(REFRESH), tokens.refresh, life, "/")
+            self._set(response, REFRESH, tokens.refresh, life)
         request.state.cookies_set = True
 
     def forget(self, request: Request, response: Response) -> None:
         """Remove both tokens."""
-        self._drop(response, self.name(ACCESS), "/")
-        self._drop(response, self.name(REFRESH), "/")
+        self._drop(response, ACCESS)
+        self._drop(response, REFRESH)
         request.state.cookies_set = True
 
     def keep_code(self, response: Response, purpose: Purpose, value: str) -> None:
         """Store which code this browser has asked for."""
-        name, path = CODE_COOKIES[purpose]
-        self._set(response, name, value, CODE_LIFE.total_seconds(), path)
+        self._set(response, CODE_COOKIES[purpose], value, CODE_LIFE.total_seconds())
 
     def forget_code(self, response: Response, purpose: Purpose) -> None:
         """The code is used."""
-        self._drop(response, *CODE_COOKIES[purpose])
+        self._drop(response, CODE_COOKIES[purpose])
+
+    def keep_device(self, response: Response, value: str) -> None:
+        """Store that the owner of an address has signed in here; it outlives the session."""
+        self._set(response, DEVICE, value, DEVICE_LIFE.total_seconds())
 
     def keep_oauth(self, response: Response, value: str) -> None:
         """Store what the callback of a provider will be compared with."""
-        self._set(response, OAUTH, value, OAUTH_LIFE.total_seconds(), OAUTH_PATH)
+        self._set(response, OAUTH, value, OAUTH_LIFE.total_seconds())
 
     def forget_oauth(self, response: Response) -> None:
         """It works once."""
-        self._drop(response, OAUTH, OAUTH_PATH)
+        self._drop(response, OAUTH)
+
+    def read(self, request: Request, plain: str) -> str | None:
+        """What this browser holds under the name."""
+        return request.cookies.get(self.name(plain))
 
 
 def _foreign(request: Request, allowed: frozenset[str]) -> bool:
@@ -146,8 +165,8 @@ def install_visitors(app: FastAPI, service: AuthService, origins: list[str]) -> 
             return error_response(request, refused)
         if (problem := _too_much(request)) is not None:
             return error_response(request, problem)
-        access = request.cookies.get(jar.name(ACCESS))
-        refresh = request.cookies.get(jar.name(REFRESH))
+        access = jar.read(request, ACCESS)
+        refresh = jar.read(request, REFRESH)
         if not access and not refresh:
             request.state.visit = Visit()
             return await call_next(request)

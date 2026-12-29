@@ -31,6 +31,7 @@ MAX_ATTEMPTS = 5
 ACCESS_LIFE = timedelta(minutes=15)
 SESSION_LIFE = timedelta(days=30)
 LOGIN_WINDOW = timedelta(minutes=15)
+DEVICE_LIFE = timedelta(days=180)
 OAUTH_LIFE = timedelta(minutes=10)
 GRACE = timedelta(seconds=60)
 LOST = timedelta(days=1)  # so long a replaced token works if the new one never arrived
@@ -166,7 +167,8 @@ class AuthService:
         return code, code_id
 
     def _send(self, mail: Mail, address: str, code: str, code_id: str) -> None:
-        """Send a code; one that does not leave ends.
+        """Send a code; one that does not leave ends. The one for a new password stays: that it
+        ended would tell that it was sent, and so that there is an account.
 
         Raises:
             AuthError: ``email_not_sent``.
@@ -175,7 +177,8 @@ class AuthService:
             self.sender.send_code(address, code, int(CODE_LIFE.total_seconds() // 60), mail)
         except EmailNotSentError as exc:
             log.error("a code was not sent (%s): %s", mail, exc)
-            self.store.drop_code(code_id, self._now())
+            if mail != "password_reset":
+                self.store.drop_code(code_id, self._now())
             raise AuthError(
                 "email_not_sent", "The code could not be sent. Try again in a minute."
             ) from exc
@@ -257,7 +260,7 @@ class AuthService:
         code, code_id = self._new_code("register_verify", address, ip, earlier)
         shown = " ".join("".join(c if c.isprintable() else " " for c in name or "").split())
         self.store.add_pending(
-            code_id, address, passwords.make_hash(chosen), shown or None, self._now()
+            code_id, earlier, address, passwords.make_hash(chosen), shown or None, self._now()
         )
         known = self.store.has_account(address)
         self._send("register_known" if known else "register_verify", address, code, code_id)
@@ -272,10 +275,30 @@ class AuthService:
         asked = self._try(self._address(email), code, code_id)
         return self._owner(self.store.confirm_registration(asked, self._now()))
 
-    def login(self, email: str, password: str, ip: str) -> tuple[User, str]:
-        """The user with this address and password, and the stored hash for :meth:`sign_in`.
+    def device(self, user: User) -> str:
+        """A token for a browser in which the owner of the address has signed in. Its wrong
+        passwords count apart from those of everybody else, so nobody can lock the owner out."""
+        claims = {"who": self._keys.digest("login", user.email or ""), "id": new_token()}
+        return self._keys.sign("device", claims, self._now(), DEVICE_LIFE)
+
+    def _guesser(self, address: str, device: str | None) -> str:
+        """Whose wrong passwords for this address are counted together."""
+        who = self._keys.digest("login", address)
+        claims = self._keys.read("device", device, self._now())
+        if claims is None or claims["who"] != who:
+            return who
+        return self._keys.digest("login", address, str(claims["id"]))
+
+    def login(self, email: str, password: str, ip: str, device: str | None = None) -> User:
+        """The user with this address and password.
 
         Every failure costs two hashes, whether there is an account or not.
+
+        Args:
+            email: The address.
+            password: The password as it was typed.
+            ip: Who asks.
+            device: What :meth:`device` gave this browser.
 
         Raises:
             AuthError: ``invalid_email``, ``login_rate_limited``, ``invalid_credentials``, or
@@ -284,12 +307,13 @@ class AuthService:
         address, attempt, now = self._address(email), new_token(), self._now()
         wait = self.store.begin_login(
             attempt_id=attempt,
-            email_hash=self._keys.digest("login", address),
+            email_hash=self._guesser(address, device),
             ip_hash=self._keys.digest("ip", ip),
             now=now,
             window=LOGIN_WINDOW,
             by_email=self.cfg.login_max_failures,
             by_ip=self.cfg.login_ip_max_failures,
+            all_by_ip=4 * self.cfg.login_ip_max_failures,
         )
         if wait is not None:
             raise AuthError(
@@ -301,8 +325,8 @@ class AuthService:
         if len(typed) <= passwords.MAX_LENGTH:
             found = self.store.password_of(address)
             if passwords.matches(typed, found[1] if found else None) and found is not None:
-                self.store.login_worked(attempt)
-                return found
+                self.store.login_worked(attempt, found[0].id, now)
+                return found[0]
             if passwords.matches(typed, self.store.pending_password(address, now)):
                 raise AuthError(
                     "email_not_verified",
@@ -412,21 +436,11 @@ class AuthService:
             claims["new"] = token_hash(came_with)
         return self._keys.sign("access", claims, self._now(), ACCESS_LIFE)
 
-    def sign_in(
-        self,
-        user: User,
-        old: Visit,
-        user_agent: str | None,
-        ip: str,
-        password_hash: str | None = None,
-    ) -> Tokens:
+    def sign_in(self, user: User, old: Visit, user_agent: str | None, ip: str) -> Tokens:
         """A new session; one that this browser had before ends.
 
-        Args:
-            password_hash: What :meth:`login` returned.
-
         Raises:
-            AuthError: ``invalid_credentials`` if the password was replaced since then.
+            AuthError: ``sign_in_outdated`` if the password was replaced since ``user`` was read.
         """
         if old.session_id:
             self.store.revoke(self._now(), old.session_id)
@@ -434,16 +448,17 @@ class AuthService:
         refresh = f"{session_id}.{new_token()}"
         begun = self.store.add_session(
             session_id=session_id,
-            user_id=user.id,
+            user=user,
             token_hash=token_hash(refresh),
             now=self._now(),
             life=SESSION_LIFE,
             user_agent=user_agent[:200] if user_agent else None,
             ip_hash=self._keys.digest("ip", ip),
-            password_hash=password_hash,
         )
         if not begun:
-            raise _wrong_password()
+            raise AuthError(
+                "sign_in_outdated", "The password was changed a moment ago. Sign in again."
+            )
         return Tokens(self._access(user, session_id), refresh)
 
     def visit(self, access: str | None, refresh: str | None, renew: bool = True) -> Visit:

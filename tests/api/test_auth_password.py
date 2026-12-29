@@ -24,6 +24,7 @@ from kpitree.api import visitor
 from kpitree.auth import passwords
 from kpitree.auth.email import EmailNotSentError, ResendEmailSender
 from kpitree.auth.errors import AuthError
+from kpitree.auth.oauth import Identity
 from kpitree.auth.service import AuthService, Visit
 from kpitree.auth.store import AuthStore
 from kpitree.common.settings import Settings
@@ -136,17 +137,24 @@ def test_the_whole_way_of_an_account(site: Site) -> None:
     assert again.status_code == 200 and again.json()["user"] == user == me(client)
 
 
-def test_the_cookies_are_closed_and_apart(site: Site) -> None:
+def test_every_cookie_is_closed_and_of_this_host_only(site: Site) -> None:
+    """A neighbour under the same domain could otherwise plant a registration of his own, whose
+    code the owner of the address then confirms."""
     client = site.browser()
-    (cookie,) = register(client).headers.get_list("set-cookie")
-    assert cookie.startswith("kpitree_register=")
-    flags = {f.strip().lower() for f in cookie.split(";")[1:]}
-    assert {"httponly", "secure", "samesite=lax", "path=/api/v1/auth/register"} <= flags
-    done = confirm(client, last(site))
-    kept = {c.split("=", 1)[0]: c.lower() for c in done.headers.get_list("set-cookie")}
-    assert set(kept) == {"__Host-kpitree_access", "__Host-kpitree_refresh", "kpitree_register"}
-    assert "max-age=0" in kept["kpitree_register"]
-    assert all("httponly" in c and "secure" in c for c in kept.values())
+    answers = [register(client), confirm(client, last(site)), forgot(client)]
+    answers.append(client.get(f"{API}/auth/oauth/google/start"))
+    names = set()
+    for text in (c for a in answers for c in a.headers.get_list("set-cookie")):
+        names.add(text.split("=", 1)[0])
+        flags = {f.strip().lower() for f in text.split(";")[1:]}
+        assert {"httponly", "secure", "samesite=lax", "path=/"} <= flags
+        assert not any(f.startswith("domain") for f in flags)
+    kinds = ("access", "refresh", "register", "device", "reset", "oauth")
+    assert names == {f"__Host-kpitree_{kind}" for kind in kinds}
+    assert "__Host-kpitree_register" not in client.cookies  # it is used
+    planted = site.browser()
+    planted.cookies.set("kpitree_reset", client.cookies["__Host-kpitree_reset"])
+    assert error(reset(planted, last(site))) == (422, "code_expired")
 
 
 def test_a_registration_belongs_to_the_browser_that_began_it(site: Site) -> None:
@@ -364,6 +372,35 @@ def test_a_success_takes_back_its_own_attempt_only(site: Site) -> None:
     assert error(login(site.browser())) == (429, "login_rate_limited")
 
 
+def test_nobody_can_lock_the_owner_out_of_a_known_browser(site: Site) -> None:
+    owner = member(site)
+    owner.post(f"{API}/auth/logout")
+    attacker = member(site, BOB)  # has a device token too, for his own address
+    for _ in range(10):
+        assert login(attacker, password=SECOND).status_code == 401
+    for client in (attacker, site.browser()):
+        assert error(login(client)) == (429, "login_rate_limited")
+    assert login(owner).status_code == 200
+    # A copy of the token is worth ten attempts, not more.
+    for _ in range(10):
+        assert login(owner, password=SECOND).status_code == 401
+    assert error(login(owner)) == (429, "login_rate_limited")
+
+
+def test_logins_that_work_are_limited_too(api_cfg: Settings, tmp_path: Path) -> None:
+    """Each costs a hash and a session."""
+    cfg = api_cfg.model_copy(update={"app_state_db": tmp_path / "s.sqlite"})
+    site = Site(cfg, auth_settings(login_ip_max_failures=6))
+    first = member(site)
+    codes = []
+    for _ in range(25):
+        site.clock.move(seconds=1)
+        codes.append(login(site.browser()).status_code)
+    assert codes == [200] * 24 + [429]
+    assert table(site, "SELECT count(*) FROM sessions") == [(20,)]
+    assert me(first) is None  # the oldest ones went
+
+
 def test_parallel_guesses_get_no_extra_attempts(site: Site) -> None:
     member(site)
     with ThreadPoolExecutor(12) as pool:
@@ -422,8 +459,8 @@ def test_a_code_works_for_its_own_purpose_only(site: Site, asked: str) -> None:
     )
     # Also when somebody puts the id into the cookies of the other purposes by hand.
     cheat = site.browser()
-    for name, path in visitor.CODE_COOKIES.values():
-        cheat.cookies.set(name, code_id, path=path)
+    for name in visitor.CODE_COOKIES.values():
+        cheat.cookies.set(f"__Host-{name}", code_id)
     tries: dict[str, Callable[[], httpx.Response]] = {
         "otp_login": lambda: post(cheat, "otp/verify", email=ANN, code=code),
         "register_verify": lambda: confirm(cheat, code),
@@ -481,9 +518,7 @@ def test_asking_for_a_new_password_does_not_say_who_has_an_account(site: Site) -
     assert {**first.json(), "email": ""} == {**second.json(), "email": ""}
     for answer in (first, second):
         (cookie,) = answer.headers.get_list("set-cookie")
-        assert cookie.startswith("kpitree_reset=") and "path=/api/v1/auth/password" in (
-            cookie.lower()
-        )
+        assert cookie.startswith("__Host-kpitree_reset=")
     assert [to for to, _ in site.outbox.sent[before:]] == [ANN]
     # Trying codes and asking again look the same as well.
     a, b = reset(known, wrong(last(site))), reset(unknown, "123456", email=nobody)
@@ -512,6 +547,14 @@ def test_a_mail_for_a_new_password_neither_delays_nor_fails_the_answer(
         assert forgot(site.browser()).status_code == 200
         site.clock.move(minutes=1)
         waiting.pop()()
+        # The code still counts attempts, as the one of an address without an account does.
+        site.clock.move(minutes=1)
+        client = site.browser()
+        forgot(client)
+        waiting.pop()()
+        tried = reset(client, "123456")
+        assert tried.json()["details"] == {"attempts_left": 4}
+        site.clock.move(hours=1)
     assert "smtp.secret" in caplog.text and "boom" in caplog.text
 
 
@@ -526,16 +569,32 @@ def test_mails_that_wait_leave_before_the_server_stops(tmp_path: Path) -> None:
     assert '"mail": "password_reset"' in outbox.read_text("utf-8")
 
 
-def test_a_login_with_the_old_password_does_not_outlive_the_new_one(site: Site) -> None:
+@pytest.mark.parametrize("way", ["password", "code", "google", "register"])
+def test_a_sign_in_under_way_does_not_outlive_a_new_password(site: Site, way: str) -> None:
+    """Who it is was proven a moment before the password changed, the session begins after it."""
     member(site)
     site.clock.move(minutes=2)
     client = site.browser()
     forgot(client)
-    user, stored = site.auth.login(ANN, FIRST, "ip")  # verified a moment before
-    assert reset(client, last(site)).status_code == 200
+    new = last(site)
+    if way == "password":
+        proven = site.auth.login(ANN, FIRST, "ip")
+    elif way == "code":
+        _, asked = site.auth.request_code(ANN, "ip", None)
+        proven = site.auth.verify_code(ANN, last(site), asked)
+    elif way == "google":
+        who = Identity("google", "g-1", ANN, True, None, None)
+        proven = site.auth.store.user_of(who, site.clock.now)
+    else:
+        _, asked = site.auth.register(ANN, SECOND, None, "ip", None)
+        proven = site.auth.confirm(ANN, last(site), asked)
+        site.clock.move(minutes=2)
+        forgot(client)
+        new = last(site)
+    assert reset(client, new, "the newest password").status_code == 200
     with pytest.raises(AuthError) as refused:
-        site.auth.sign_in(user, Visit(), None, "ip", stored)
-    assert refused.value.code == "invalid_credentials"
+        site.auth.sign_in(proven, Visit(), None, "ip")
+    assert refused.value.code == "sign_in_outdated"
     live = "SELECT count(*) FROM sessions WHERE revoked_at IS NULL"
     assert table(site, live) == [(1,)]
 
@@ -554,12 +613,14 @@ def test_somebody_elses_registration_never_reaches_the_account(site: Site) -> No
     assert error(login(site.browser(), password=evil)) == (403, "email_not_verified")
     assert error(confirm(attacker, wrong(last(site)))) == (422, "invalid_code")
     assert me(attacker) is None and me(owner) is not None
-    # The owner sets a password: the registration of the attacker is over.
+    # The owner sets a password. The code of the attacker is over, and nothing tells him why.
     site.clock.move(minutes=2)
     forgot(owner)
     assert reset(owner, last(site)).status_code == 200
+    assert error(confirm(attacker, wrong(last(site)))) == (422, "code_expired")
+    assert error(login(site.browser(), password=evil)) == (403, "email_not_verified")
+    site.clock.move(days=1)
     assert error(login(site.browser(), password=evil)) == (401, "invalid_credentials")
-    assert table(site, "SELECT * FROM pending_registrations") == []
 
 
 @pytest.mark.parametrize("before", ["password", "google", "code"])

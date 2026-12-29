@@ -75,6 +75,7 @@ CREATE TABLE IF NOT EXISTS sessions (
 CREATE TABLE IF NOT EXISTS password_credentials (
   user_id       TEXT PRIMARY KEY REFERENCES users (id),
   password_hash TEXT NOT NULL,
+  version       INTEGER NOT NULL,
   updated_at    TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS pending_registrations (
@@ -90,6 +91,7 @@ CREATE TABLE IF NOT EXISTS login_attempts (
   id         TEXT PRIMARY KEY,
   email_hash TEXT NOT NULL,
   ip_hash    TEXT NOT NULL,
+  failed     INTEGER NOT NULL DEFAULT 1,
   created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS login_attempts_email ON login_attempts (email_hash, created_at);
@@ -98,6 +100,7 @@ CREATE INDEX IF NOT EXISTS login_attempts_ip ON login_attempts (ip_hash, created
 KEEP_CODES = timedelta(days=1)  # longer than the hour that the limits look back
 KEEP_PENDING = timedelta(days=1)  # so long a login says that the address is not confirmed yet
 KEEP_SESSIONS = timedelta(days=7)  # after their end
+MAX_SESSIONS = 20  # per person; the oldest ones go
 _END_CODE = "UPDATE email_otp_codes SET consumed_at = ? WHERE id = ? AND consumed_at IS NULL"
 _OPEN_CODE = (
     "SELECT code_hash, attempts FROM email_otp_codes WHERE id = ? AND email = ? AND purpose = ? "
@@ -107,18 +110,26 @@ _LIVE = (
     "FROM sessions s JOIN users u ON u.id = s.user_id "
     "WHERE s.id = ? AND s.revoked_at IS NULL AND s.expires_at > ?"
 )
-_USER = "u.id, u.email, u.email_verified, u.display_name, u.avatar_url"
+_USER = (
+    "u.id, u.email, u.email_verified, u.display_name, u.avatar_url, "
+    "(SELECT version FROM password_credentials WHERE user_id = u.id)"
+)
 
 
 @dataclass(frozen=True)
 class User:
-    """A person with an account."""
+    """A person with an account.
+
+    Attributes:
+        password_version: Which password there was when this was read; ``None`` for no password.
+    """
 
     id: str
     email: str | None
     email_verified: bool
     display_name: str | None
     avatar_url: str | None
+    password_version: int | None = None
 
 
 @dataclass(frozen=True)
@@ -170,7 +181,8 @@ def _at(moment: datetime) -> str:
 
 def _user(row: Sequence[object]) -> User:
     text = [None if v is None else str(v) for v in row]
-    return User(str(row[0]), text[1], bool(row[2]), text[3], text[4])
+    version = None if text[5] is None else int(text[5])
+    return User(str(row[0]), text[1], bool(row[2]), text[3], text[4], version)
 
 
 class AuthStore:
@@ -287,12 +299,20 @@ class AuthStore:
         return self._one(sql, (email,)) is not None
 
     def add_pending(
-        self, code_id: str, email: str, password_hash: str, name: str | None, now: datetime
+        self,
+        code_id: str,
+        earlier: str | None,
+        email: str,
+        password_hash: str,
+        name: str | None,
+        now: datetime,
     ) -> None:
-        """What becomes an account once the code of this registration comes back."""
+        """What becomes an account once the code of this registration comes back. It takes the place
+        of the one with the code ``earlier``."""
         with self._write() as con:
             con.execute(
-                "DELETE FROM pending_registrations WHERE created_at < ?", (_at(now - KEEP_PENDING),)
+                "DELETE FROM pending_registrations WHERE created_at < ? OR code_id = ?",
+                (_at(now - KEEP_PENDING), earlier),
             )
             con.execute(
                 "INSERT INTO pending_registrations (code_id, email, password_hash, display_name, "
@@ -329,6 +349,7 @@ class AuthStore:
                 (pending[1], user.id),
             )
             _set_password(con, user.id, asked.email, str(pending[0]), now)
+            con.execute("DELETE FROM pending_registrations WHERE code_id = ?", (asked.code_id,))
             return Checked(user=_by_email(con, asked.email, now))
 
     def reset_password(self, asked: CodeTry, password_hash: str, now: datetime) -> Checked:
@@ -340,7 +361,7 @@ class AuthStore:
             if user is None:  # nobody was sent this code
                 return Checked()
             _set_password(con, user.id, asked.email, password_hash, now)
-            return Checked(user=user)
+            return Checked(user=_by_email(con, asked.email, now))
 
     def password_of(self, email: str) -> tuple[User, str] | None:
         """The user with this proven address and the hash of the password, if there is one."""
@@ -350,7 +371,7 @@ class AuthStore:
             "WHERE u.email = ? AND u.email_verified = 1",
             (email,),
         )
-        return None if row is None else (_user(row[:5]), str(row[5]))
+        return None if row is None else (_user(row[:6]), str(row[6]))
 
     def begin_login(
         self,
@@ -362,8 +383,19 @@ class AuthStore:
         window: timedelta,
         by_email: int,
         by_ip: int,
+        all_by_ip: int,
     ) -> timedelta | None:
         """Count an attempt before the password is looked at, so parallel guesses get no more.
+
+        Args:
+            attempt_id: Names the attempt for :meth:`login_worked`.
+            email_hash: Whose password is tried.
+            ip_hash: From where.
+            now: The time.
+            window: How long an attempt counts.
+            by_email: Failures for one ``email_hash``.
+            by_ip: Failures for one ``ip_hash``.
+            all_by_ip: Attempts for one ``ip_hash``, also the ones that worked: each costs a hash.
 
         Returns:
             ``None``, or how long to wait when a limit is reached; then nothing is counted.
@@ -371,12 +403,13 @@ class AuthStore:
         with self._write() as con:
             con.execute("DELETE FROM login_attempts WHERE created_at <= ?", (_at(now - window),))
             waits = []
-            for column, value, most in (
-                ("email_hash", email_hash, by_email),
-                ("ip_hash", ip_hash, by_ip),
+            for where, value, most in (
+                ("email_hash = ? AND failed = 1", email_hash, by_email),
+                ("ip_hash = ? AND failed = 1", ip_hash, by_ip),
+                ("ip_hash = ?", ip_hash, all_by_ip),
             ):
                 row = con.execute(
-                    f"SELECT created_at FROM login_attempts WHERE {column} = ? "
+                    f"SELECT created_at FROM login_attempts WHERE {where} "
                     "ORDER BY created_at DESC LIMIT 1 OFFSET ?",
                     (value, most - 1),
                 ).fetchone()
@@ -391,10 +424,11 @@ class AuthStore:
             )
         return None
 
-    def login_worked(self, attempt_id: str) -> None:
+    def login_worked(self, attempt_id: str, user_id: str, now: datetime) -> None:
         """It was no failure. The ones before still count."""
         with self._write() as con:
-            con.execute("DELETE FROM login_attempts WHERE id = ?", (attempt_id,))
+            con.execute("UPDATE login_attempts SET failed = 0 WHERE id = ?", (attempt_id,))
+            con.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (_at(now), user_id))
 
     # ---- identities ----
 
@@ -432,44 +466,40 @@ class AuthStore:
         self,
         *,
         session_id: str,
-        user_id: str,
+        user: User,
         token_hash: str,
         now: datetime,
         life: timedelta,
         user_agent: str | None,
         ip_hash: str,
-        password_hash: str | None = None,
     ) -> bool:
         """A new session.
 
-        Args:
-            password_hash: The hash that the password was compared with. If it was replaced
-                meanwhile, all sessions have ended and this one does not begin.
-
         Returns:
-            Whether there is a session.
+            ``False`` if the password was replaced since ``user`` was read: that ended all sessions,
+            and one that was about to begin does not outlive them.
         """
         with self._write() as con:
-            if password_hash is not None:
-                row = con.execute(
-                    "SELECT 1 FROM password_credentials WHERE user_id = ? AND password_hash = ?",
-                    (user_id, password_hash),
-                ).fetchone()
-                if row is None:
-                    return False
-                con.execute("UPDATE users SET last_login_at = ? WHERE id = ?", (_at(now), user_id))
+            row = con.execute(f"SELECT {_USER} FROM users u WHERE u.id = ?", (user.id,)).fetchone()
+            if row is None or _user(row).password_version != user.password_version:
+                return False
             con.execute("DELETE FROM sessions WHERE expires_at < ?", (_at(now - KEEP_SESSIONS),))
             con.execute(
                 "INSERT INTO sessions (id, user_id, refresh_token_hash, created_at, expires_at, "
                 "user_agent, ip_hash) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (session_id, user_id, token_hash, _at(now), _at(now + life), user_agent, ip_hash),
+                (session_id, user.id, token_hash, _at(now), _at(now + life), user_agent, ip_hash),
+            )
+            con.execute(
+                "DELETE FROM sessions WHERE user_id = ? AND id NOT IN (SELECT id FROM sessions "
+                "WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?)",
+                (user.id, user.id, MAX_SESSIONS),
             )
         return True
 
     def session(self, session_id: str, now: datetime) -> Session | None:
         """A session that is neither revoked nor over."""
         row = self._one(f"SELECT {_USER}, s.arrived {_LIVE}", (session_id, _at(now)))
-        return None if row is None else Session(_user(row[:5]), bool(row[5]))
+        return None if row is None else Session(_user(row[:6]), bool(row[6]))
 
     def arrived(self, session_id: str, token_hash: str) -> None:
         """The browser has the refresh token of the last renewal."""
@@ -515,7 +545,7 @@ class AuthStore:
             ).fetchone()
             if row is None:
                 return None
-            user, (current, previous, rotated_at, arrived) = _user(row[:5]), row[5:]
+            user, (current, previous, rotated_at, arrived) = _user(row[:6]), row[6:]
             if token_hash == previous:
                 age = now - datetime.fromisoformat(rotated_at)
                 if age <= grace:
@@ -574,10 +604,15 @@ def _use_code(
 def _set_password(
     con: sqlite3.Connection, user_id: str, email: str, password_hash: str, now: datetime
 ) -> None:
-    """A new password ends everything that came before it: sessions, codes and registrations."""
+    """A new password ends all sessions and codes from before it.
+
+    Registrations that wait stay, although their codes are gone: if they went, whoever began one
+    would learn from it that the owner has set a password.
+    """
     con.execute(
-        "INSERT INTO password_credentials (user_id, password_hash, updated_at) VALUES (?, ?, ?) "
-        "ON CONFLICT (user_id) DO UPDATE SET password_hash = excluded.password_hash, "
+        "INSERT INTO password_credentials (user_id, password_hash, version, updated_at) "
+        "VALUES (?, ?, 1, ?) ON CONFLICT (user_id) DO UPDATE SET "
+        "password_hash = excluded.password_hash, version = version + 1, "
         "updated_at = excluded.updated_at",
         (user_id, password_hash, _at(now)),
     )
@@ -589,7 +624,6 @@ def _set_password(
         "UPDATE email_otp_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL",
         (_at(now), email),
     )
-    con.execute("DELETE FROM pending_registrations WHERE email = ?", (email,))
 
 
 def _by_email(con: sqlite3.Connection, email: str, now: datetime) -> User | None:
