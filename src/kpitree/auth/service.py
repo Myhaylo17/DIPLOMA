@@ -277,15 +277,22 @@ class AuthService:
 
     def device(self, user: User) -> str:
         """A token for a browser in which the owner of the address has signed in. Its wrong
-        passwords count apart from those of everybody else, so nobody can lock the owner out."""
-        claims = {"who": self._keys.digest("login", user.email or ""), "id": new_token()}
+        passwords count apart from those of everybody else, so nobody can lock the owner out. It
+        ends with the password, so somebody who knew an old one has no use for a collection."""
+        claims = {
+            "who": self._keys.digest("login", user.email or ""),
+            "id": new_token(),
+            "version": user.password_version,
+        }
         return self._keys.sign("device", claims, self._now(), DEVICE_LIFE)
 
-    def _guesser(self, address: str, device: str | None) -> str:
+    def _guesser(self, address: str, user: User | None, device: str | None) -> str:
         """Whose wrong passwords for this address are counted together."""
         who = self._keys.digest("login", address)
         claims = self._keys.read("device", device, self._now())
-        if claims is None or claims["who"] != who:
+        if claims is None or user is None or claims["who"] != who:
+            return who
+        if claims["version"] != user.password_version:
             return who
         return self._keys.digest("login", address, str(claims["id"]))
 
@@ -305,9 +312,10 @@ class AuthService:
                 ``email_not_verified`` for the password of a registration without its code.
         """
         address, attempt, now = self._address(email), new_token(), self._now()
+        found = self.store.password_of(address)
         wait = self.store.begin_login(
             attempt_id=attempt,
-            email_hash=self._guesser(address, device),
+            email_hash=self._guesser(address, found[0] if found else None, device),
             ip_hash=self._keys.digest("ip", ip),
             now=now,
             window=LOGIN_WINDOW,
@@ -323,7 +331,6 @@ class AuthService:
             )
         typed = passwords.normal(password)
         if len(typed) <= passwords.MAX_LENGTH:
-            found = self.store.password_of(address)
             if passwords.matches(typed, found[1] if found else None) and found is not None:
                 self.store.login_worked(attempt, found[0].id, now)
                 return found[0]

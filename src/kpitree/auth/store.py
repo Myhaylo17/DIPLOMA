@@ -491,7 +491,8 @@ class AuthStore:
             )
             con.execute(
                 "DELETE FROM sessions WHERE user_id = ? AND id NOT IN (SELECT id FROM sessions "
-                "WHERE user_id = ? ORDER BY created_at DESC, rowid DESC LIMIT ?)",
+                "WHERE user_id = ? AND revoked_at IS NULL "
+                "ORDER BY created_at DESC, rowid DESC LIMIT ?)",
                 (user.id, user.id, MAX_SESSIONS),
             )
         return True
@@ -606,8 +607,8 @@ def _set_password(
 ) -> None:
     """A new password ends all sessions and codes from before it.
 
-    Registrations that wait stay, although their codes are gone: if they went, whoever began one
-    would learn from it that the owner has set a password.
+    Whoever else has asked for a code or begun a registration must not learn of it. So the
+    registrations stay, and the codes are not closed: no number is right any more.
     """
     con.execute(
         "INSERT INTO password_credentials (user_id, password_hash, version, updated_at) "
@@ -621,8 +622,8 @@ def _set_password(
         (_at(now), user_id),
     )
     con.execute(
-        "UPDATE email_otp_codes SET consumed_at = ? WHERE email = ? AND consumed_at IS NULL",
-        (_at(now), email),
+        "UPDATE email_otp_codes SET code_hash = '' WHERE email = ? AND consumed_at IS NULL",
+        (email,),
     )
 
 

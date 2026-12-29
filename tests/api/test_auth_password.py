@@ -387,6 +387,29 @@ def test_nobody_can_lock_the_owner_out_of_a_known_browser(site: Site) -> None:
     assert error(login(owner)) == (429, "login_rate_limited")
 
 
+def test_a_known_browser_is_forgotten_with_its_password(site: Site) -> None:
+    """Somebody who knew the old password may have collected many such tokens."""
+    thief = member(site)
+    site.clock.move(minutes=2)
+    client = site.browser()
+    forgot(client)
+    assert reset(client, last(site)).status_code == 200
+    for _ in range(10):
+        login(site.browser(), password="wrong password 1")
+    assert error(login(thief, password=SECOND)) == (429, "login_rate_limited")
+    assert login(client, password=SECOND).status_code == 200
+
+
+def test_ended_sessions_take_no_place(site: Site) -> None:
+    phone = member(site)
+    for _ in range(25):
+        site.clock.move(seconds=1)
+        client = site.browser()
+        login(client)
+        client.post(f"{API}/auth/logout")
+    assert me(phone) is not None
+
+
 def test_logins_that_work_are_limited_too(api_cfg: Settings, tmp_path: Path) -> None:
     """Each costs a hash and a session."""
     cfg = api_cfg.model_copy(update={"app_state_db": tmp_path / "s.sqlite"})
@@ -607,6 +630,7 @@ def test_somebody_elses_registration_never_reaches_the_account(site: Site) -> No
     evil = "attacker password 1"
     attacker, owner = site.browser(), site.browser()
     register(attacker, password=evil)
+    planted = last(site)
     site.oauth(owner, "google")
     assert (me(owner) or {})["email"] == ANN
     assert table(site, "SELECT * FROM password_credentials") == []
@@ -617,7 +641,8 @@ def test_somebody_elses_registration_never_reaches_the_account(site: Site) -> No
     site.clock.move(minutes=2)
     forgot(owner)
     assert reset(owner, last(site)).status_code == 200
-    assert error(confirm(attacker, wrong(last(site)))) == (422, "code_expired")
+    for number in (planted, wrong(planted)):
+        assert error(confirm(attacker, number)) == (422, "invalid_code")
     assert error(login(site.browser(), password=evil)) == (403, "email_not_verified")
     site.clock.move(days=1)
     assert error(login(site.browser(), password=evil)) == (401, "invalid_credentials")
