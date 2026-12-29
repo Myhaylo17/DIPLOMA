@@ -1,5 +1,26 @@
 # Progress
 
+## Accounts with a password (branch `feat/auth-credentials-signup-signin`, ADR-0029)
+Status: pull request into `main`, waits for the review of the human.
+
+Done:
+- **Create account and Sign in** with an address and a password, next to Google, Facebook and the one-time code. A code from the mail confirms the address; "Forgot password?" sets a new password with one.
+- **Storage.** Argon2id; a registration is no user before its code comes back; codes have a purpose. Older state files get the new tables at the first start.
+- **Interface.** One window with two tabs, the providers on both, and one step for all codes.
+
+Independent security review (fresh context, two rounds): 1 Must-Fix, 6 Should-Fix and 4 Minor. All are fixed except two Minor ones: the new holder of a reassigned Workspace address joins the old account (documented), and state files made by earlier commits of this branch do not work (they were never released). The Must-Fix one: when the mail for a new password did not leave, the next answer told that there is an account. The fixes of the second round had no third review.
+
+Evidence (2026-12-29, local, Windows):
+- Every step of `make check`: pytest 1948 passed, Vitest 786 passed (40 files), mypy, ruff and import-linter clean. `pnpm build` succeeded. `make check` itself stops at the linter here, because of scripts in `.tmp_defense/` and `docs/defense/` that are not in git; both were left out.
+- Playwright with axe on a copy of `S-42`, no violation: 171 passed, 4 skipped.
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`), `analytic_M.duckdb` and `app_state.sqlite` equal to the baseline.
+
+Open:
+- No real sign-in with Google or Facebook and no real mail was tried; credentials are needed.
+- A password cannot be changed from inside the account, only over "Forgot password?".
+
+Next: the human reviews the pull request; then Phase 9.
+
 ## Accounts and private workspaces (branch `feat/auth-and-private-workspaces`, ADR-0028)
 Status: pull request into `main`, waits for the review of the human. It builds on `feat/ui-data-ingest` and `feat/scalable-ingest-15m`, which are to be merged first.
 
