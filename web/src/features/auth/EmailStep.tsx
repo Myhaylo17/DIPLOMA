@@ -1,111 +1,96 @@
-/** Step 1 of the sign-in with a code: the address that the code goes to. */
+/** The address that a code goes to: to sign in with it, or to set a new password. */
 import { useId, useRef, useState } from "react";
-import { useRequestCode } from "@/api/auth";
 import { Button } from "@/components/ui/button";
-import { Field, waitOf } from "./parts";
-import { waitText } from "./useWait";
+import {
+  AddressField,
+  addressProblem,
+  HaveCodeButton,
+  refusalText,
+  type SentCode,
+  useCodeRequest,
+} from "./parts";
 
-const ADDRESS_MAX = 320;
-
-export interface SentCode {
-  email: string;
-  /** Minutes that the code works for; unknown for one that was sent earlier. */
-  minutes: number | null;
-  /** Seconds until another one may be asked for. */
-  wait: number;
-}
+const INTRO = {
+  login: "We send you a code to sign in with, no password needed.",
+  reset: "We send a code to the address of your account. With it you choose a new password.",
+};
 
 interface EmailStepProps {
-  /** The address typed before, when the person came back to correct it. */
+  purpose: "login" | "reset";
+  /** The address typed before. */
   initial: string;
   onSent: (code: SentCode) => void;
+  onBack: (email: string) => void;
 }
 
-export function EmailStep({ initial, onSent }: EmailStepProps) {
+export function EmailStep({ purpose, initial, onSent, onBack }: EmailStepProps) {
   const id = useId();
   const field = useRef<HTMLInputElement>(null);
   const [email, setEmail] = useState(initial);
   const [refusal, setRefusal] = useState<string | null>(null);
-  const request = useRequestCode();
-  const wait = waitOf(request.error);
+  const request = useCodeRequest(onSent);
+  const { resume } = request;
 
   const refocus = () => {
     field.current?.focus();
     field.current?.select();
   };
   const submit = () => {
-    if (request.isPending) return;
     const address = email.trim();
-    if (!address.includes("@")) {
+    const problem = addressProblem(address);
+    if (problem) {
       request.reset();
-      setRefusal(address === "" ? "Enter your e-mail address." : "This is not an e-mail address.");
+      setRefusal(problem);
       refocus();
       return;
     }
-    request.mutate(
-      { email: address },
-      {
-        onSuccess: (sent) => {
-          onSent({
-            email: sent.email,
-            minutes: Math.round(sent.expires_in_seconds / 60),
-            wait: sent.resend_after_seconds,
-          });
-        },
-        onError: refocus,
-      },
-    );
+    request.send({ purpose, email: address }, refocus);
   };
 
   return (
     <form
       noValidate
-      className="space-y-3"
+      className="mt-2 space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
       }}
     >
-      <Field
+      <p id={`${id}-intro`} className="text-ink-muted">
+        {INTRO[purpose]}
+      </p>
+      <AddressField
         id={id}
         ref={field}
-        label="E-mail address"
-        type="email"
-        autoComplete="email"
-        autoCapitalize="none"
-        spellCheck={false}
-        maxLength={ADDRESS_MAX}
+        autoFocus
+        describedBy={`${id}-intro`}
         value={email}
         onChange={(event) => {
           setEmail(event.currentTarget.value);
           setRefusal(null);
-          if (request.isError) request.reset();
+          if (request.error) request.reset();
         }}
-        error={
-          refusal ??
-          (request.error && (
-            <>
-              {request.error.message}
-              {wait !== null && ` You can ask again in ${waitText(wait)}.`}
-            </>
-          ))
-        }
+        error={refusal ?? refusalText(request.error)}
       />
       <Button type="submit" variant="default" size="default" className="w-full">
         {request.isPending ? "Sending…" : "Send code"}
       </Button>
-      {wait !== null && (
-        // The window may have been closed after a code was sent: that code still works.
-        <Button
-          size="default"
-          className="w-full"
+      {resume && (
+        <HaveCodeButton
           onClick={() => {
-            onSent({ email: email.trim(), minutes: null, wait });
+            resume({ purpose, email: email.trim() });
           }}
-        >
-          I already have a code
-        </Button>
+        />
       )}
+      <Button
+        variant="ghost"
+        className="-mx-2.5"
+        onClick={() => {
+          onBack(email.trim());
+        }}
+      >
+        Back to sign in
+      </Button>
     </form>
   );
 }

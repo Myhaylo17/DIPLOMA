@@ -2,7 +2,17 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiGet, apiPost } from "./client";
 import { changeUser, forgetOwnData, ME } from "./ownData";
-import type { AuthProviders, Me, OtpRequest, OtpSent, OtpVerify, User } from "./types";
+import type {
+  AuthProviders,
+  LoginRequest,
+  Me,
+  OtpRequest,
+  OtpSent,
+  OtpVerify,
+  PasswordReset,
+  RegisterRequest,
+  User,
+} from "./types";
 
 /**
  * Who is signed in: `null` for a guest, `undefined` until the server has answered. No page waits
@@ -34,15 +44,46 @@ export const useProvidersQuery = () =>
     staleTime: Infinity,
   });
 
-export const useRequestCode = () =>
+/** What a code is asked for. Asking again sends the same once more. */
+export type CodeRequest =
+  ({ purpose: "login" | "reset" } & OtpRequest) | ({ purpose: "register" } & RegisterRequest);
+/** A code that was typed, with the new password if that is what it is for. */
+export type CodeAnswer =
+  ({ purpose: "login" | "register" } & OtpVerify) | ({ purpose: "reset" } & PasswordReset);
+
+const SEND = {
+  login: "/auth/otp/request",
+  register: "/auth/register",
+  reset: "/auth/password/forgot",
+};
+const CHECK = {
+  login: "/auth/otp/verify",
+  register: "/auth/register/verify",
+  reset: "/auth/password/reset",
+};
+/** The cache of finished requests would keep the password for minutes. */
+const FORGET = { gcTime: 0 };
+
+export const useSendCode = () =>
   useMutation({
-    mutationFn: (body: OtpRequest) => apiPost<OtpSent>("/auth/otp/request", body),
+    ...FORGET,
+    mutationFn: ({ purpose, ...body }: CodeRequest) => apiPost<OtpSent>(SEND[purpose], body),
   });
 
-export function useVerifyCode() {
+export function useCheckCode() {
   const client = useQueryClient();
   return useMutation({
-    mutationFn: (body: OtpVerify) => apiPost<Me>("/auth/otp/verify", body),
+    ...FORGET,
+    mutationFn: ({ purpose, ...body }: CodeAnswer) => apiPost<Me>(CHECK[purpose], body),
+    onSuccess: (me) => changeUser(client, me),
+  });
+}
+
+export function useLogin() {
+  const client = useQueryClient();
+  return useMutation({
+    ...FORGET,
+    mutationFn: (body: LoginRequest) => apiPost<Me>("/auth/login", body),
     onSuccess: (me) => changeUser(client, me),
   });
 }

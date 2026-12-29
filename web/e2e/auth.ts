@@ -1,6 +1,6 @@
 /**
  * Signing in as a test does it: the API runs with the console sender, which appends every code to a
- * file (`EMAIL_OUTBOX_FILE`). No route returns a code. One address gets one code in 60 seconds and
+ * file (`EMAIL_OUTBOX_FILE`). No route returns a code. One address gets one code of a kind in 60 seconds and
  * five in an hour, so every test has an address of its own and signs in with it once if it can.
  */
 import { readFileSync } from "node:fs";
@@ -62,9 +62,10 @@ export async function signInByApi(
 
 export const signInWindow = (page: Page) => page.getByRole("dialog", { name: "Sign in" });
 
-/** Goes through both steps of the window that is open. */
+/** Goes through both steps of a sign-in with a code in the window that is open. */
 export async function signInByWindow(page: Page, address: string): Promise<void> {
   const window = signInWindow(page);
+  await window.getByRole("button", { name: "Sign in with a one-time code" }).click();
   await window.getByLabel("E-mail address").fill(address);
   await window.getByRole("button", { name: "Send code" }).click();
   await window.getByLabel("6-digit code").fill(await readCode(address));

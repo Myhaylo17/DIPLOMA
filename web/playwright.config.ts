@@ -37,12 +37,13 @@ export default defineConfig({
             url: "http://127.0.0.1:8000/api/v1/health",
             reuseExistingServer: true,
             timeout: 60_000,
-            // Every test signs in from one address, so only the limit per e-mail address stays.
+            // Every test signs in from one address, so only the limits per e-mail address stay.
             env: {
               EMAIL_PROVIDER: "console",
               EMAIL_OUTBOX_FILE: outbox,
               OTP_IP_RESEND_SECONDS: "0",
               OTP_IP_MAX_PER_HOUR: "1000",
+              LOGIN_IP_MAX_FAILURES: "1000",
             },
           },
           { command: "pnpm dev", url: baseURL, reuseExistingServer: true, timeout: 60_000 },

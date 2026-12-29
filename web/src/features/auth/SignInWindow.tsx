@@ -1,4 +1,5 @@
-/** Sign in with a provider or with a code by e-mail (ADR-0028). */
+/** Sign in or create an account: password, provider or a code by e-mail (ADR-0028, ADR-0029). */
+import { Tabs } from "radix-ui";
 import { type ReactNode, useState } from "react";
 import { useProvidersQuery } from "@/api/auth";
 import { oauthStartUrl } from "@/api/client";
@@ -9,13 +10,19 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useNextAddress } from "./address";
 import { CodeStep } from "./CodeStep";
-import { EmailStep, type SentCode } from "./EmailStep";
+import { EmailStep } from "./EmailStep";
+import type { SentCode } from "./parts";
+import { RegisterForm } from "./RegisterForm";
+import { SignInForm } from "./SignInForm";
 
 /** What the address says after a provider sent the person back without signing them in. */
 const FAILURES = new Map([
   ["access_denied", "The sign-in was cancelled. Try again or choose another way."],
   ["sign_in_expired", "The sign-in took too long or was started in another window. Try again."],
-  ["provider_error", "The provider did not confirm the sign-in. Try again or use an e-mail code."],
+  [
+    "provider_error",
+    "The provider did not confirm the sign-in. Try again or use your e-mail address.",
+  ],
 ]);
 
 /** The letters of the providers, in the colour of the text. */
@@ -65,6 +72,23 @@ interface SignInWindowProps {
   onCloseAutoFocus: (event: Event) => void;
 }
 
+type Tab = "in" | "up";
+/** The two forms, or one of the steps that follow them. */
+type Step = "forms" | "code" | "login" | "reset";
+
+const TABS: { value: Tab; label: string }[] = [
+  { value: "in", label: "Sign in" },
+  { value: "up", label: "Create account" },
+];
+
+function titleOf(step: Step, tab: Tab, sent: SentCode | null): string {
+  const purpose = step === "code" ? sent?.request.purpose : step;
+  if (purpose === "reset") return "Reset password";
+  return purpose === "register" || (purpose === "forms" && tab === "up")
+    ? "Create account"
+    : "Sign in";
+}
+
 /** Whoever shows it takes it away as soon as somebody is signed in. */
 export function SignInWindow({
   reason,
@@ -75,29 +99,57 @@ export function SignInWindow({
 }: SignInWindowProps) {
   const next = useNextAddress(upload);
   const providers = useProvidersQuery();
+  const [tab, setTab] = useState<Tab>("in");
+  const [step, setStep] = useState<Step>("forms");
   const [email, setEmail] = useState("");
   const [sent, setSent] = useState<SentCode | null>(null);
+  /** The arrow keys go on through the tabs, so the focus stays on them. */
+  const [onTabs, setOnTabs] = useState(false);
   const setup = providers.data;
+  const show = (next: Step) => {
+    setOnTabs(false);
+    setStep(next);
+  };
+  const onSent = (code: SentCode) => {
+    setEmail(code.request.email);
+    setSent(code);
+    show("code");
+  };
+  const oauth = setup?.providers.filter((p) => p.kind === "oauth") ?? [];
   return (
     <Modal
       open
-      title="Sign in"
-      hint={sent ? undefined : <span className="text-sm">{reason}</span>}
+      size="tall"
+      title={titleOf(step, tab, sent)}
+      hint={step === "forms" ? <span className="text-sm">{reason}</span> : undefined}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
       onCloseAutoFocus={onCloseAutoFocus}
     >
-      {sent ? (
+      {step === "code" && sent && (
         <CodeStep
           sent={sent}
-          length={setup?.code_length ?? 6}
-          inLog={setup?.email_delivery === "console"}
+          setup={setup}
           onBack={() => {
+            const { purpose } = sent.request;
             setSent(null);
+            show(purpose === "register" ? "forms" : purpose);
           }}
         />
-      ) : (
+      )}
+      {(step === "login" || step === "reset") && (
+        <EmailStep
+          purpose={step}
+          initial={email}
+          onSent={onSent}
+          onBack={(typed) => {
+            setEmail(typed);
+            show("forms");
+          }}
+        />
+      )}
+      {step === "forms" && (
         <div className="mt-4 space-y-4">
           {failure !== null && (
             <p
@@ -108,22 +160,50 @@ export function SignInWindow({
             </p>
           )}
           {providers.isPending ? (
-            <LoadingState height={120} />
+            <LoadingState height={240} />
           ) : (
-            // Without the list the code by e-mail is still there: every server has it.
-            <>
-              <ProviderLinks
-                providers={setup?.providers.filter((p) => p.kind === "oauth") ?? []}
-                next={next}
-              />
-              <EmailStep
-                initial={email}
-                onSent={(code) => {
-                  setEmail(code.email);
-                  setSent(code);
-                }}
-              />
-            </>
+            // Without the list the address and the password are still there: every server has them.
+            <Tabs.Root
+              value={tab}
+              onValueChange={(value) => {
+                setOnTabs(true);
+                setTab(value as Tab);
+              }}
+            >
+              <Tabs.List
+                aria-label="Account"
+                className="mb-4 grid grid-cols-2 rounded-md border border-line bg-sunken p-1"
+              >
+                {TABS.map(({ value, label }) => (
+                  <Tabs.Trigger
+                    key={value}
+                    value={value}
+                    className="h-8 rounded border border-transparent text-sm font-medium text-ink-muted hover:text-ink data-[state=active]:border-line data-[state=active]:bg-surface data-[state=active]:text-ink data-[state=active]:shadow-xs"
+                  >
+                    {label}
+                  </Tabs.Trigger>
+                ))}
+              </Tabs.List>
+              <Tabs.Content value="in" className="space-y-4">
+                <ProviderLinks providers={oauth} next={next} />
+                <SignInForm
+                  email={email}
+                  onEmail={setEmail}
+                  autoFocus={!onTabs}
+                  onSent={onSent}
+                  onForgot={() => {
+                    show("reset");
+                  }}
+                  onOneTimeCode={() => {
+                    show("login");
+                  }}
+                />
+              </Tabs.Content>
+              <Tabs.Content value="up" className="space-y-4">
+                <ProviderLinks providers={oauth} next={next} />
+                <RegisterForm email={email} onEmail={setEmail} setup={setup} onSent={onSent} />
+              </Tabs.Content>
+            </Tabs.Root>
           )}
         </div>
       )}
