@@ -18,12 +18,16 @@ from starlette.concurrency import run_in_threadpool
 
 from kpitree.api.errors import ApiError, error_response
 from kpitree.auth.service import CODE_LIFE, OAUTH_LIFE, SESSION_LIFE, AuthService, Tokens, Visit
-from kpitree.auth.store import User
+from kpitree.auth.store import Purpose, User
 
 ACCESS: Final = "kpitree_access"
 REFRESH: Final = "kpitree_refresh"
-OTP: Final = "kpitree_otp"
-OTP_PATH: Final = "/api/v1/auth/otp"
+# Which code this browser has asked for: a cookie per purpose, sent to the routes of that purpose.
+CODE_COOKIES: Final[dict[Purpose, tuple[str, str]]] = {
+    "otp_login": ("kpitree_otp", "/api/v1/auth/otp"),
+    "register_verify": ("kpitree_register", "/api/v1/auth/register"),
+    "password_reset": ("kpitree_reset", "/api/v1/auth/password"),
+}
 OAUTH: Final = "kpitree_oauth"
 OAUTH_PATH: Final = "/api/v1/auth/oauth"
 UPLOAD_PATH: Final = "/api/v1/ingest/upload"
@@ -72,13 +76,14 @@ class CookieJar:
         self._drop(response, self.name(REFRESH), "/")
         request.state.cookies_set = True
 
-    def keep_otp(self, response: Response, value: str) -> None:
+    def keep_code(self, response: Response, purpose: Purpose, value: str) -> None:
         """Store which code this browser has asked for."""
-        self._set(response, OTP, value, CODE_LIFE.total_seconds(), OTP_PATH)
+        name, path = CODE_COOKIES[purpose]
+        self._set(response, name, value, CODE_LIFE.total_seconds(), path)
 
-    def forget_otp(self, response: Response) -> None:
+    def forget_code(self, response: Response, purpose: Purpose) -> None:
         """The code is used."""
-        self._drop(response, OTP, OTP_PATH)
+        self._drop(response, *CODE_COOKIES[purpose])
 
     def keep_oauth(self, response: Response, value: str) -> None:
         """Store what the callback of a provider will be compared with."""

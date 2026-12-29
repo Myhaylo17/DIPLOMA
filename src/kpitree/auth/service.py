@@ -1,4 +1,4 @@
-"""The sign-in as the API uses it: codes, providers, sessions (ADR-0028)."""
+"""The sign-in as the API uses it: codes, passwords, providers, sessions (ADR-0028, ADR-0029)."""
 
 from __future__ import annotations
 
@@ -7,6 +7,7 @@ import logging
 import math
 import secrets
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -15,12 +16,13 @@ from urllib.parse import parse_qsl, urlencode, urlsplit, urlunsplit
 import httpx
 from email_validator import EmailNotValidError, validate_email
 
+from kpitree.auth import passwords
 from kpitree.auth.crypto import Keys, new_token, token_hash
-from kpitree.auth.email import EmailNotSentError, EmailSender, make_sender
+from kpitree.auth.email import EmailNotSentError, EmailSender, Mail, make_sender
 from kpitree.auth.errors import AuthError
 from kpitree.auth.oauth import ProviderError, make_providers
 from kpitree.auth.settings import AuthSettings
-from kpitree.auth.store import AuthStore, OtpLimits, User
+from kpitree.auth.store import AuthStore, Checked, CodeTry, OtpLimits, Purpose, User
 
 log = logging.getLogger("kpitree.auth")
 CODE_LENGTH = 6
@@ -28,6 +30,7 @@ CODE_LIFE = timedelta(minutes=10)
 MAX_ATTEMPTS = 5
 ACCESS_LIFE = timedelta(minutes=15)
 SESSION_LIFE = timedelta(days=30)
+LOGIN_WINDOW = timedelta(minutes=15)
 OAUTH_LIFE = timedelta(minutes=10)
 GRACE = timedelta(seconds=60)
 LOST = timedelta(days=1)  # so long a replaced token works if the new one never arrived
@@ -69,6 +72,11 @@ def with_error(path: str, code: str) -> str:
     return urlunsplit(("", "", parts.path, urlencode([*query, ("auth_error", code)]), ""))
 
 
+def _wrong_password() -> AuthError:
+    """One answer for every reason."""
+    return AuthError("invalid_credentials", "The e-mail address or the password is wrong.")
+
+
 class AuthService:
     """Sign-in for one application.
 
@@ -77,6 +85,7 @@ class AuthService:
         state_db: The state file.
         transport: Tests only: answers in place of the providers.
         clock: Tests only: the time.
+        later: Tests only: runs what must not hold up an answer.
     """
 
     def __init__(
@@ -86,6 +95,7 @@ class AuthService:
         *,
         transport: httpx.BaseTransport | None = None,
         clock: Callable[[], datetime] = lambda: datetime.now(UTC),
+        later: Callable[[Callable[[], None]], object] | None = None,
     ) -> None:
         self.cfg = cfg
         self.store = AuthStore(state_db)
@@ -95,6 +105,8 @@ class AuthService:
         logging.getLogger("httpx").setLevel(logging.WARNING)
         self.sender: EmailSender = make_sender(cfg, self._http)
         self.providers = make_providers(cfg, self._http)
+        self._mails = ThreadPoolExecutor(2, thread_name_prefix="kpitree-mail")
+        self._later = later or self._mails.submit
         self._keys = Keys(cfg.auth_secret.get_secret_value() if cfg.auth_secret else None)
         if not cfg.is_local:
             for missing, name in (
@@ -105,7 +117,8 @@ class AuthService:
                     log.warning("%s is not set for a public address, see .env.example", name)
 
     def close(self) -> None:
-        """Close the connections to the providers."""
+        """Send the mails that wait, then close the connections."""
+        self._mails.shutdown()
         self._http.close()
 
     # ---- one-time codes ----
@@ -118,61 +131,66 @@ class AuthService:
             raise AuthError("invalid_email", "This is not an e-mail address.") from exc
         return found.normalized.lower()
 
-    def request_code(self, email: str, ip: str, earlier: str | None) -> tuple[str, str]:
-        """Send a code; returns the address as it is stored, and the id of the code.
+    def _new_code(
+        self, purpose: Purpose, address: str, ip: str, earlier: str | None
+    ) -> tuple[str, str]:
+        """A stored code and its id; it is not sent yet.
 
         The id goes back to the browser that asked, and only there the code can be tried. So
         nobody else can use up its attempts, or replace it by asking for another one.
 
-        Args:
-            email: Where to send it.
-            ip: Who asks.
-            earlier: The id of the code this browser asked for before; it ends.
-
         Raises:
-            AuthError: ``invalid_email``, ``otp_rate_limited`` or ``email_not_sent``.
+            AuthError: ``otp_rate_limited``.
         """
-        cfg, now = self.cfg, self._now()
-        address = self._address(email)
+        cfg = self.cfg
         code = f"{secrets.randbelow(10**CODE_LENGTH):0{CODE_LENGTH}d}"
         code_id = new_token()
         wait = self.store.add_code(
             code_id=code_id,
+            purpose=purpose,
             earlier=earlier,
             email=address,
             code_hash=self._keys.digest("otp", address, code),
             ip_hash=self._keys.digest("ip", ip),
-            now=now,
+            now=self._now(),
             life=CODE_LIFE,
             by_email=OtpLimits(timedelta(seconds=cfg.otp_resend_seconds), cfg.otp_max_per_hour),
             by_ip=OtpLimits(timedelta(seconds=cfg.otp_ip_resend_seconds), cfg.otp_ip_max_per_hour),
         )
         if wait is not None:
-            seconds = math.ceil(wait.total_seconds())
             raise AuthError(
                 "otp_rate_limited",
                 "Too many codes were asked for. Wait a little and try again.",
-                retry_after=seconds,
+                retry_after=math.ceil(wait.total_seconds()),
             )
+        return code, code_id
+
+    def _send(self, mail: Mail, address: str, code: str, code_id: str) -> None:
+        """Send a code; one that does not leave ends.
+
+        Raises:
+            AuthError: ``email_not_sent``.
+        """
         try:
-            self.sender.send_code(address, code, int(CODE_LIFE.total_seconds() // 60))
+            self.sender.send_code(address, code, int(CODE_LIFE.total_seconds() // 60), mail)
         except EmailNotSentError as exc:
-            log.error("a sign-in code was not sent: %s", exc)
-            self.store.drop_code(code_id, now)
+            log.error("a code was not sent (%s): %s", mail, exc)
+            self.store.drop_code(code_id, self._now())
             raise AuthError(
                 "email_not_sent", "The code could not be sent. Try again in a minute."
             ) from exc
-        return address, code_id
 
-    def verify_code(self, email: str, code: str, code_id: str | None) -> User:
-        """The user whose code this is; creates the account at the first sign-in.
+    def _try(self, address: str, code: str, code_id: str | None) -> CodeTry:
+        digest = self._keys.digest("otp", address, code)
+        return CodeTry(code_id or "", address, digest, MAX_ATTEMPTS)
+
+    @staticmethod
+    def _owner(result: Checked) -> User:
+        """The user whom a code was right for.
 
         Raises:
-            AuthError: ``invalid_email``, ``invalid_code`` or ``code_expired``.
+            AuthError: ``invalid_code`` or ``code_expired``.
         """
-        address = self._address(email)
-        digest = self._keys.digest("otp", address, code)
-        result = self.store.check_code(code_id or "", address, digest, self._now(), MAX_ATTEMPTS)
         if result.user is not None:
             return result.user
         if result.attempts_left is None:
@@ -182,6 +200,153 @@ class AuthService:
             "This code is wrong. Check the message.",
             attempts_left=result.attempts_left,
         )
+
+    def request_code(self, email: str, ip: str, earlier: str | None) -> tuple[str, str]:
+        """Send a code to sign in with; returns the address as it is stored, and the id of the code.
+
+        Args:
+            email: Where to send it.
+            ip: Who asks.
+            earlier: The id of the code this browser asked for before; it ends.
+
+        Raises:
+            AuthError: ``invalid_email``, ``otp_rate_limited`` or ``email_not_sent``.
+        """
+        address = self._address(email)
+        code, code_id = self._new_code("otp_login", address, ip, earlier)
+        self._send("otp_login", address, code, code_id)
+        return address, code_id
+
+    def verify_code(self, email: str, code: str, code_id: str | None) -> User:
+        """The user whose code this is; creates the account at the first sign-in.
+
+        Raises:
+            AuthError: ``invalid_email``, ``invalid_code`` or ``code_expired``.
+        """
+        asked = self._try(self._address(email), code, code_id)
+        return self._owner(self.store.check_code(asked, self._now()))
+
+    # ---- passwords ----
+
+    @staticmethod
+    def _password(text: str, address: str) -> str:
+        """The normalized password.
+
+        Raises:
+            AuthError: ``weak_password``.
+        """
+        password = passwords.normal(text)
+        if (trouble := passwords.problem(password, address)) is not None:
+            raise AuthError("weak_password", trouble)
+        return password
+
+    def register(
+        self, email: str, password: str, name: str | None, ip: str, earlier: str | None
+    ) -> tuple[str, str]:
+        """Keep a registration and send its code; returns the same as :meth:`request_code`.
+
+        Nothing is an account before the code comes back, and the answer is the same for an address
+        that has one: only its owner reads in the mail that the password would be replaced.
+
+        Raises:
+            AuthError: ``invalid_email``, ``weak_password``, ``otp_rate_limited`` or
+                ``email_not_sent``.
+        """
+        address = self._address(email)
+        chosen = self._password(password, address)
+        code, code_id = self._new_code("register_verify", address, ip, earlier)
+        shown = " ".join("".join(c if c.isprintable() else " " for c in name or "").split())
+        self.store.add_pending(
+            code_id, address, passwords.make_hash(chosen), shown or None, self._now()
+        )
+        known = self.store.has_account(address)
+        self._send("register_known" if known else "register_verify", address, code, code_id)
+        return address, code_id
+
+    def confirm(self, email: str, code: str, code_id: str | None) -> User:
+        """The user of a registration whose code came back.
+
+        Raises:
+            AuthError: ``invalid_email``, ``invalid_code`` or ``code_expired``.
+        """
+        asked = self._try(self._address(email), code, code_id)
+        return self._owner(self.store.confirm_registration(asked, self._now()))
+
+    def login(self, email: str, password: str, ip: str) -> tuple[User, str]:
+        """The user with this address and password, and the stored hash for :meth:`sign_in`.
+
+        Every failure costs two hashes, whether there is an account or not.
+
+        Raises:
+            AuthError: ``invalid_email``, ``login_rate_limited``, ``invalid_credentials``, or
+                ``email_not_verified`` for the password of a registration without its code.
+        """
+        address, attempt, now = self._address(email), new_token(), self._now()
+        wait = self.store.begin_login(
+            attempt_id=attempt,
+            email_hash=self._keys.digest("login", address),
+            ip_hash=self._keys.digest("ip", ip),
+            now=now,
+            window=LOGIN_WINDOW,
+            by_email=self.cfg.login_max_failures,
+            by_ip=self.cfg.login_ip_max_failures,
+        )
+        if wait is not None:
+            raise AuthError(
+                "login_rate_limited",
+                "Too many attempts to sign in. Wait a little, or choose another way to sign in.",
+                retry_after=math.ceil(wait.total_seconds()),
+            )
+        typed = passwords.normal(password)
+        if len(typed) <= passwords.MAX_LENGTH:
+            found = self.store.password_of(address)
+            if passwords.matches(typed, found[1] if found else None) and found is not None:
+                self.store.login_worked(attempt)
+                return found
+            if passwords.matches(typed, self.store.pending_password(address, now)):
+                raise AuthError(
+                    "email_not_verified",
+                    "This e-mail address is not confirmed yet. Ask for a code and enter it.",
+                )
+        raise _wrong_password()
+
+    def forgot(self, email: str, ip: str, earlier: str | None) -> tuple[str, str]:
+        """Send a code for a new password, if there is an account; returns the same as
+        :meth:`request_code` either way.
+
+        The mail leaves after the answer: neither the time nor a failure tells who has an account.
+
+        Raises:
+            AuthError: ``invalid_email`` or ``otp_rate_limited``.
+        """
+        address = self._address(email)
+        code, code_id = self._new_code("password_reset", address, ip, earlier)
+
+        def send() -> None:
+            try:
+                self._send("password_reset", address, code, code_id)
+            except AuthError:
+                pass  # it is in the log already
+            except Exception:
+                log.exception("a code for a new password was not sent")
+
+        if self.store.has_account(address):
+            self._later(send)
+        return address, code_id
+
+    def reset(self, email: str, code: str, code_id: str | None, password: str) -> User:
+        """The user whose password was replaced; all sessions have ended.
+
+        Raises:
+            AuthError: ``invalid_email``, ``weak_password`` (the code stays good),
+                ``invalid_code`` or ``code_expired``.
+        """
+        address = self._address(email)
+        chosen, asked = self._password(password, address), self._try(address, code, code_id)
+        if not self.store.code_open("password_reset", asked, self._now()):
+            raise AuthError("code_expired", _EXPIRED)
+        hashed = passwords.make_hash(chosen)
+        return self._owner(self.store.reset_password(asked, hashed, self._now()))
 
     # ---- providers ----
 
@@ -247,13 +412,27 @@ class AuthService:
             claims["new"] = token_hash(came_with)
         return self._keys.sign("access", claims, self._now(), ACCESS_LIFE)
 
-    def sign_in(self, user: User, old: Visit, user_agent: str | None, ip: str) -> Tokens:
-        """A new session; one that this browser had before ends."""
+    def sign_in(
+        self,
+        user: User,
+        old: Visit,
+        user_agent: str | None,
+        ip: str,
+        password_hash: str | None = None,
+    ) -> Tokens:
+        """A new session; one that this browser had before ends.
+
+        Args:
+            password_hash: What :meth:`login` returned.
+
+        Raises:
+            AuthError: ``invalid_credentials`` if the password was replaced since then.
+        """
         if old.session_id:
             self.store.revoke(self._now(), old.session_id)
         session_id = new_token()
         refresh = f"{session_id}.{new_token()}"
-        self.store.add_session(
+        begun = self.store.add_session(
             session_id=session_id,
             user_id=user.id,
             token_hash=token_hash(refresh),
@@ -261,7 +440,10 @@ class AuthService:
             life=SESSION_LIFE,
             user_agent=user_agent[:200] if user_agent else None,
             ip_hash=self._keys.digest("ip", ip),
+            password_hash=password_hash,
         )
+        if not begun:
+            raise _wrong_password()
         return Tokens(self._access(user, session_id), refresh)
 
     def visit(self, access: str | None, refresh: str | None, renew: bool = True) -> Visit:
