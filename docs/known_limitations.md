@@ -28,10 +28,10 @@ Of 23 `MEDIUM` findings 14 are fixed (M11 on 2026-12-24, ADR-0017; M9 and M20 on
 - Some latency and carry-over figures in the Phase 7 summary and in A-043 have no stored run.
 
 **API (6)**
-- One corrupt scenario row hides the whole list; errors of the state file are a generic 500; saved scenarios have no limit.
+- One corrupt scenario row hides the whole list; errors of the state file are a generic 500.
 - 500 is missing in OpenAPI.
 - Publishing gives up under constant load without a pause; the old file stays valid.
-- There is no check of the `Host` header (the application is local only).
+- There is no check of the `Host` header (nothing is deployed yet; the proxy has to do it).
 - `GET /whatif/scenarios` is not gated by capability, and names saved before 2026-12-26 may hold control characters.
 - "Run the ETL" is the wrong advice for an unpublished hotel profile, which needs `make e6`.
 
@@ -79,7 +79,6 @@ IDs are those of `docs/audits/full_system_audit_post_expansion.md`. None changes
 - A2-06: a corrupt scenario file stays locked on Windows until the API restarts.
 - A2-08: three kinds of errors raised by the server itself (uvicorn) are outside the error model of ADR-0017.
 - A2-10: mixed error codes for unknown ids, a double `Vary` header, loose types (`"0.1"`, `"yes"`), scenario names equal except for their Unicode form.
-- A7-10: no limit on the size of a request; an invalid one is echoed back whole.
 - A7-14: access log lines carry no `trace_id`.
 
 **ETL (5)**
@@ -160,7 +159,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 **A deleted scenario is gone.** There is no undo and no archive. The page asks before it deletes.
 
-**Text in a flat file is read as it is.** Since 2026-12-26 the loader states every option of the CSV reader and lets DuckDB detect nothing (ADR-0019, amendment). Before, a row that starts with `#` could be taken for a comment and left out. A file with a quote that nothing closes is refused, because the loader compares its row count with a second reader. The test fixture gives the same `content_hash` as before; the real hotel file is no longer on this computer, so E6 was not repeated with the new reader.
+**Text in a flat file is read as it is.** Since 2026-12-26 the loader states every option of the CSV reader and lets DuckDB detect nothing (ADR-0019, amendment). Before, a row that starts with `#` could be taken for a comment and left out. A file with a quote that nothing closes is refused, because the loader compares its row count with a second reader. The test fixture gives the same `content_hash` as before; E6 was repeated with the new reader on the real hotel file on 2026-12-30, with the same results.
 
 ## Behaviours to know (Precision Studio, 2026-12-27)
 
@@ -173,6 +172,8 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 **Uploads are for one machine.** Each belongs to the account that sent it, but whoever runs the server can read its files. On a host without a persistent disk they are gone after a restart, and so are the accounts. Only one instance may use a data directory.
 
 **1 GB is the limit of DuckDB, not of the process.** The child process that loads a file needed up to 1249 MiB, and with the API up to 1505 MiB (15 million rows, Windows, ADR-0027). On the Linux machines of the CI it was up to 1368 and 1757 MiB, with 5 million rows. A smaller host needs a lower `DUCKDB_MEMORY_LIMIT` and lower limits for a file; these combinations were not measured.
+
+**A month that a file does not cover is in no total.** A month counts only from its first to its last day, and quarantined rows count as covered. Every page of the data set names the months that are left out, with their dates and rows; a row with a zero value on the missing day completes the month (ADR-0030). A workspace built before 2026-12-30 may still lack a month that only a quarantined row covers; uploading the file again brings it back.
 
 **One file at a time.** While a file is being loaded, the check of another upload waits; a job may take up to 600 seconds. With 5 unused uploads the next one is refused, unless the oldest has lain for more than two minutes; it is removed then, and whoever still wanted it has to upload the file again.
 
