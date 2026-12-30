@@ -149,7 +149,7 @@ def test_a_repeated_filter_value_is_stored_once(client: TestClient) -> None:
     body = {"name": "A", "levers": {}, "filters": {name: [value] * 5000}}
     saved = client.post(URL, json=body)
     assert saved.status_code == 201 and saved.json()["filters"] == {name: [value]}
-    many = {**body, "name": "B", "filters": {name: [f"made up {n}" for n in range(5000)]}}
+    many = {**body, "name": "B", "filters": {name: [f"made up {n}" for n in range(2000)]}}
     assert client.post(URL, json=many).status_code == 422
     assert _names(client) == ["A"]
 

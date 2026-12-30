@@ -54,6 +54,7 @@ def test_meta_schema_describes_the_profile(client: TestClient) -> None:
     assert {k["id"] for k in body["kpis"]} == {"revenue", "profit", "utilization", "margin"}
     assert body["whatif"]["levers"][0]["id"] == "price" and body["capabilities"]["whatif"]
     assert body["data_span"]["first_month"] <= body["data_span"]["last_month"]
+    assert body["data_span"]["left_out_months"] == []
     assert [z["id"] for z in body["zero_modes"]] == ["entry_exit", "delta"]
     assert all(z["description"] for z in body["zero_modes"])
 

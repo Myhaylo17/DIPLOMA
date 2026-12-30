@@ -80,6 +80,7 @@ EXEMPT: dict[str, str] = {
     "IngestJobResponse.rows_passed": "progress of a job; the quality page explains it later",
     "IngestJobResponse.rows_quarantined": "progress of a job; the quality page explains it later",
     "IngestJobResponse.rows_warned": "progress of a job; the quality page explains it later",
+    "LeftOutMonthOut.rows": "row count of a notice, next to the dates it covers",
     "RuleRowsOut.rows": "progress of a job; the quality page explains it later",
     "WorkspaceOut.rows_passed": "row count in the list of data sets, not of the open one",
     "WorkspaceOut.rows_quarantined": "row count in the list of data sets, not of the open one",

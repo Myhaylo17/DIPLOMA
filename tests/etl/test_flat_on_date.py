@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 from decimal import Decimal
 from pathlib import Path
 from typing import Any
@@ -17,6 +17,7 @@ from kpitree.common.settings import Settings
 from kpitree.contracts.ingest import FlatIngest
 from kpitree.contracts.worker import GateCounts
 from kpitree.etl.flat import FlatDataError, _booked_months, run_flat
+from kpitree.metrics.meta import DataSpan, LeftOutMonth, data_span, left_out_months
 from kpitree.metrics.models import Catalog, load_registry
 from kpitree.metrics.upload_profile import UploadSpec, build_profile, to_yaml
 
@@ -171,3 +172,89 @@ def test_what_no_rule_reports_is_said_in_a_note(tmp_path: Path) -> None:
     months, rounded = result.notes
     assert "3 accepted rows of 2024-01 and 2024-04 are in no monthly total" in months
     assert rounded.startswith("2 accepted rows have a value with more than two decimals")
+
+
+def _meta(cfg: Settings) -> tuple[DataSpan, tuple[LeftOutMonth, ...]]:
+    catalog = Catalog.load(REGISTRY, cfg.profile_path(WS))
+    con = db.connect(cfg.analytic_path(WS), read_only=True, settings=cfg)
+    try:
+        span = data_span(con, catalog)
+        return span, left_out_months(con, catalog, span)
+    finally:
+        con.close()
+
+
+def _year(change: dict[str, str | None]) -> str:
+    """Every day of 2024 in two shops at 10; ``change`` gives other amounts, or no rows."""
+    lines = ["d,s,a"]
+    for i in range(366):
+        day = (date(2024, 1, 1) + timedelta(days=i)).isoformat()
+        amount = change.get(day, "10")
+        if amount is not None:
+            lines += [f"{day},x,{amount}", f"{day},y,{amount}"]
+    return "\n".join(lines) + "\n"
+
+
+def test_rejected_rows_of_the_first_day_do_not_remove_the_month(tmp_path: Path) -> None:
+    """Audit BE-1: two unreadable amounts took the 60 accepted rows of January with them."""
+    cfg = _publish(tmp_path, _year({"2024-01-01": "n/a"}), AMOUNT)
+    result = run_flat(WS, cfg.workspace_dir(WS) / "raw" / "source.csv", settings=cfg)
+    assert (result.rows_in, result.rows_quarantined) == (732, 2)
+    months = _query(cfg, "SELECT period, sum(revenue) FROM gold_kpi_agg GROUP BY 1 ORDER BY 1")
+    assert len(months) == 12
+    assert months[0] == (date(2024, 1, 1), Decimal("600.00"))
+    span, left_out = _meta(cfg)
+    assert (span.first_month, span.months_end) == (date(2024, 1, 1), date(2025, 1, 1))
+    assert left_out == () and result.notes == ()
+
+
+def test_months_without_their_first_or_last_day_are_named(tmp_path: Path) -> None:
+    """Closed on 1 January and 31 December: nothing says that the data hold the whole month."""
+    cfg = _publish(tmp_path, _year({"2024-01-01": None, "2024-12-31": None}), AMOUNT)
+    result = run_flat(WS, cfg.workspace_dir(WS) / "raw" / "source.csv", settings=cfg)
+    span, left_out = _meta(cfg)
+    assert (span.first_month, span.last_month) == (date(2024, 2, 1), date(2024, 11, 1))
+    assert left_out == (
+        LeftOutMonth(date(2024, 1, 1), date(2024, 1, 2), date(2024, 1, 31), 60),
+        LeftOutMonth(date(2024, 12, 1), date(2024, 12, 1), date(2024, 12, 30), 60),
+    )
+    assert "120 accepted rows of 2024-01 and 2024-12" in result.notes[0]
+    # Together with the monthly table they are all accepted rows.
+    (kept,) = _query(cfg, "SELECT sum(bookings_count) FROM gold_kpi_agg")[0]
+    assert kept + sum(m.rows for m in left_out) == result.rows_in == 728
+
+
+def test_a_day_with_a_value_of_zero_completes_a_month(tmp_path: Path) -> None:
+    """What the page advises for a day without business."""
+    cfg = _publish(tmp_path, _year({"2024-01-01": "0", "2024-12-31": "0"}), AMOUNT)
+    _run(cfg)
+    span, left_out = _meta(cfg)
+    assert (span.first_month, span.months_end) == (date(2024, 1, 1), date(2025, 1, 1))
+    assert left_out == ()
+
+
+@pytest.mark.parametrize(
+    ("row", "months"),
+    [
+        ("2024-04-30,x,bad", 3),  # a rejected row adds no month that has no accepted one
+        ("2024-03-31,x,bad", 3),  # but it completes the last one
+        ("1024-03-31,x,1", 2),  # a date that was itself rejected says nothing
+        (",x,1", 2),
+        ("2024-13-31,x,1", 2),
+    ],
+)
+def test_what_a_rejected_row_says_about_the_period(tmp_path: Path, row: str, months: int) -> None:
+    last = "2024-03-31" if row.startswith("2024-04") else "2024-03-15"
+    text = f"d,s,a\n2024-01-01,x,1\n2024-02-10,x,1\n{last},x,1\n{row}\n"
+    cfg = _publish(tmp_path, text, AMOUNT)
+    _run(cfg)
+    assert _query(cfg, "SELECT count(DISTINCT period) FROM gold_kpi_agg") == [(months,)]
+    assert len(_meta(cfg)[1]) == 3 - months
+
+
+def test_cancelled_rows_are_counted_among_the_left_out(tmp_path: Path) -> None:
+    text = "d,s,a,z\n2024-01-05,x,1,cancelled\n2024-01-06,x,1,paid\n2024-02-01,x,1,paid\n"
+    text += "2024-03-31,x,1,paid\n"
+    cfg = _publish(tmp_path, text, {**AMOUNT, "status": "z"})
+    _run(cfg)
+    assert _meta(cfg)[1] == (LeftOutMonth(date(2024, 1, 1), date(2024, 1, 5), date(2024, 1, 6), 2),)

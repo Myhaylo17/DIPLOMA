@@ -342,6 +342,36 @@ def test_rows_outside_the_complete_months_are_reported(client: TestClient) -> No
     job = load(client, "late start.csv", csv_bytes(table))
     assert job["status"] == "succeeded", job["error"]
     assert "4 accepted rows of 2024-01 are in no monthly total" in job["notes"][0]
+    # The note is gone with the wizard; the schema of the workspace says it on every page.
+    schema = client.get(f"{API}/meta/schema", params={"profile": job["workspace_id"]}).json()
+    assert schema["data_span"]["left_out_months"] == [
+        {"month": "2024-01-01", "first_day": "2024-01-31", "last_day": "2024-01-31", "rows": 4}
+    ]
+    client.delete(f"{API}/workspaces/{job['workspace_id']}")
+
+
+def test_unreadable_amounts_of_the_first_day_do_not_remove_the_month(client: TestClient) -> None:
+    """Audit BE-1, as the page asks for it: January was "outside the data"."""
+    table: list[tuple[object, ...]] = [
+        (*r[:4], "n/a" if r[0] == date(2024, 1, 1) else r[4], r[5]) for r in rows(12)
+    ]
+    job = load(client, "unreadable start.csv", csv_bytes(table))
+    assert (job["status"], job["rows_quarantined"]) == ("succeeded", 4), job["error"]
+    assert not any("monthly total" in note for note in job["notes"])
+    where = {"profile": job["workspace_id"]}
+    span = client.get(f"{API}/meta/schema", params=where).json()["data_span"]
+    assert (span["first_month"], span["left_out_months"]) == ("2024-01-01", [])
+    months = {
+        "base_from": "2024-01-01",
+        "base_to": "2024-02-01",
+        "period_from": "2024-02-01",
+        "period_to": "2024-03-01",
+    }
+    overview = client.get(f"{API}/overview", params=where | months)
+    assert overview.status_code == 200, overview.text
+    left = [r for r in rows(12) if r[0] == date(2024, 1, 31)]
+    base = overview.json()["kpis"][0]["base"]["value"]
+    assert base == pytest.approx(float(revenue(left, 2024, 1)))
     client.delete(f"{API}/workspaces/{job['workspace_id']}")
 
 

@@ -40,7 +40,9 @@ DEVICE: Final = "kpitree_device"
 OAUTH: Final = "kpitree_oauth"
 OAUTH_PATH: Final = "/api/v1/auth/oauth"
 UPLOAD_PATH: Final = "/api/v1/ingest/upload"
-MAX_BODY: Final = 1024 * 1024
+# Of a JSON body. The largest one the application sends has a few kilobytes. Every invalid value in
+# a body becomes an error of its own, so a large one would cost much more than it weighs.
+MAX_BODY: Final = 64 * 1024
 _SAFE = frozenset({"GET", "HEAD", "OPTIONS"})
 _LOCAL = frozenset({"localhost", "127.0.0.1", "::1"})
 

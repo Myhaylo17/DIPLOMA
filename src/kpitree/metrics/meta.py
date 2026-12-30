@@ -52,6 +52,50 @@ def data_span(con: duckdb.DuckDBPyConnection, catalog: Catalog) -> DataSpan:
     return DataSpan(first, last, d_first, d_last)
 
 
+@dataclass(frozen=True)
+class LeftOutMonth:
+    """A month with accepted rows that no monthly total holds, because it is not complete.
+
+    Attributes:
+        month: First day of the month.
+        first_day: Day of its first accepted row.
+        last_day: Day of its last accepted row.
+        rows: Its accepted rows.
+    """
+
+    month: date
+    first_day: date
+    last_day: date
+    rows: int
+
+
+def left_out_months(
+    con: duckdb.DuckDBPyConnection, catalog: Catalog, span: DataSpan
+) -> tuple[LeftOutMonth, ...]:
+    """Months of a file booked on its dates that the monthly table does not hold (ADR-0030).
+
+    Read from the published tables, so it also answers for a workspace built before this function.
+    Empty for the other profiles: their first or last month is left out by definition (A-005,
+    A-043), not because the data of the user have a gap.
+    """
+    p = catalog.profile
+    daily = p.source.daily
+    if p.ingest is None or p.ingest.spread != "none" or daily is None:
+        return ()
+    t = ident(daily.time_column)
+    counted = " + ".join(
+        ident(p.source.measures[m])
+        for m in ("bookings_count", "cancelled_count")
+        if m in p.source.measures
+    )
+    rows = con.execute(
+        f"SELECT CAST(date_trunc('month', {t}) AS DATE), min({t}), max({t}), sum({counted}) "
+        f"FROM {ident(daily.table)} WHERE {t} < $start OR {t} >= $end GROUP BY 1 ORDER BY 1",
+        {"start": span.first_month, "end": span.months_end},
+    ).fetchall()
+    return tuple(LeftOutMonth(m, first, last, int(n)) for m, first, last, n in rows)
+
+
 def latest_complete_month(con: duckdb.DuckDBPyConnection, catalog: Catalog) -> date:
     """First day of the last complete month of the monthly table."""
     return data_span(con, catalog).last_month

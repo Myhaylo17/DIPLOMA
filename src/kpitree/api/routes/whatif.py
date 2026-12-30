@@ -4,11 +4,11 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping
-from typing import Any, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 import numpy as np
 from fastapi import APIRouter
-from pydantic import BaseModel, Field, ValidationError, model_validator
+from pydantic import BaseModel, Field, ValidationError, computed_field, model_validator
 
 from kpitree.api.context import Ctx, CtxDep, fitted_model
 from kpitree.api.errors import ERROR_RESPONSES, ApiError
@@ -29,6 +29,8 @@ from kpitree.metrics.whatif import (
 router = APIRouter(tags=["whatif"], responses=ERROR_RESPONSES)
 
 MAX_REQUEST_JSON = 1200  # keeps the explain key within its size limit
+SAME = 1e-9  # part of the baseline that two draws may differ by and still be the same number
+MAX_FILTER_VALUES = 5000  # the check stops at the first one over, however many are wrong
 
 
 def point_formula(*, capped: bool) -> str:
@@ -78,7 +80,9 @@ class SimulateRequest(BaseModel):
 
     levers: dict[str, dict[str, float]] = Field(default_factory=dict)
     use_elasticity: bool = True
-    filters: dict[str, list[str]] = Field(default_factory=dict)
+    filters: dict[str, Annotated[list[str], Field(max_length=MAX_FILTER_VALUES)]] = Field(
+        default_factory=dict
+    )
 
     @model_validator(mode="after")
     def _unicode(self) -> Self:
@@ -99,7 +103,12 @@ class IntervalOut(BaseModel):
 
 
 class OutcomeOut(BaseModel):
-    """Distribution of the change of one output over the horizon (UAH)."""
+    """Distribution of the change of one output over the horizon (UAH).
+
+    ``uncertain`` is false when every draw gives the same change: nothing the scenario moves
+    depends on what the model does not know. Then the draws say nothing, and the ends of the
+    intervals and ``probability_positive`` (0 or 1) must not be shown as findings.
+    """
 
     baseline: Num
     point: Num
@@ -108,6 +117,14 @@ class OutcomeOut(BaseModel):
     probability_positive: Num
     quantiles: dict[str, Num]
     intervals: list[IntervalOut]
+
+    @computed_field  # type: ignore[prop-decorator]
+    @property
+    def uncertain(self) -> bool:
+        """Whether the draws differ. Computed, so that results saved earlier have it too."""
+        ends = [i.high.value - i.low.value for i in self.intervals]
+        size = max(abs(self.baseline.value), abs(self.point.value), 1.0)
+        return max(ends, default=0.0) > SAME * size
 
 
 class FanOut(BaseModel):

@@ -114,6 +114,16 @@ SELECT min(start_date), max(start_date),
        bool_and(day(start_date) = 1) OR bool_and(start_date = last_day(start_date))
 FROM silver_bookings;
 
+-- name: covered_dates
+-- Dates of all rows, also of the quarantined ones: a day whose only rows were rejected for their
+-- amount is a day of the file. A rejected row may complete the first and the last month of the
+-- accepted ones, and never adds a month.
+SELECT min(event_date), max(event_date)
+FROM typed
+WHERE event_date >= date_trunc('month', CAST($first AS DATE))
+  AND event_date <= last_day(CAST($last AS DATE))
+  AND NOT ({implausible});
+
 -- name: left_out_months
 SELECT count(*), list(DISTINCT strftime(start_date, '%Y-%m') ORDER BY strftime(start_date, '%Y-%m'))
 FROM silver_bookings
