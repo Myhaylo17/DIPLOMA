@@ -39,6 +39,12 @@ export async function changeUser(client: QueryClient, me: Me): Promise<void> {
   forgetOwnData(client);
 }
 
+/** Asks again who is signed in, unless nobody is: a refusal may mean that the session ended. */
+export function askWhoIsSignedIn(client: QueryClient): void {
+  if (!client.getQueryData<Me>(ME)?.user) return;
+  void client.invalidateQueries({ queryKey: ME }, { cancelRefetch: false });
+}
+
 /** The server no longer knows the session: it was ended in another tab, or it is too old. */
 export function endSession(client: QueryClient): void {
   if (client.getQueryData<Me>(ME)?.user === null) return;

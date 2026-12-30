@@ -114,6 +114,64 @@ async function enter(page: Page): Promise<string> {
   return new URL(page.url()).searchParams.get("profile") ?? "";
 }
 
+test("months that are not complete are named, and an ended session asks for a sign-in", async ({
+  page,
+}) => {
+  const problems = watchConsole(page);
+  // Nothing on 1 January: the month cannot stand against a whole one.
+  const [head, ...rows] = ownFile().text.trimEnd().split("\n");
+  const kept = rows.filter((row) => !row.startsWith("01.01.2024"));
+  const january = kept.filter((row) => /^\d\d\.01\.2024/.test(row)).length;
+  await start(page);
+  await page.locator("input[type=file]").setInputFiles({
+    name: "teams.csv",
+    mimeType: "text/csv",
+    buffer: Buffer.from([head, ...kept].join("\n")),
+  });
+  await wizard(page)
+    .getByRole("textbox", { name: "Workspace name" })
+    .fill(name, { timeout: BUILD_MS });
+  await build(page);
+  const id = await enter(page);
+  const note = page.getByRole("region", { name: "Incomplete months" });
+  for (const route of ["/", "/tree", "/quality"]) {
+    await open(page, `${route}?profile=${id}`);
+    await expect(note).toContainText("One incomplete month is not part of the monthly figures");
+    await expect(note).toContainText(
+      `Jan 2024: the file has ${january} rows, dated 2 Jan 2024 to 31 Jan 2024`,
+    );
+    await check(page);
+  }
+  await page.emulateMedia({ media: "print" });
+  await expect(note).toBeVisible();
+  await page.emulateMedia({ media: "screen" });
+  expect(problems).toEqual([]);
+
+  // The session ends while the workspace is on screen; the clean-up below needs it back.
+  const cookies = await page.context().cookies();
+  await page.context().clearCookies();
+  try {
+    await page
+      .getByRole("navigation")
+      .first()
+      .getByRole("link", { name: /^Overview/ })
+      .click();
+    const refusal = page.getByRole("alert", { name: "Sign in to open this data set" });
+    await expect(refusal).toBeVisible();
+    await check(page);
+    await refusal.getByRole("button", { name: "Sign in" }).click();
+    await expect(page.getByRole("dialog", { name: "Sign in" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(refusal.getByRole("button", { name: "Sign in" })).toBeFocused();
+    await refusal.getByRole("link", { name: /^Open / }).click();
+    await expect(page).not.toHaveURL(/profile=/);
+    await expect(page.getByRole("combobox", { name: "Dataset" })).not.toHaveText(name);
+    await expect(page.getByRole("alert")).toHaveCount(0);
+  } finally {
+    await page.context().addCookies(cookies);
+  }
+});
+
 test("a file becomes a workspace that every page shows, and is deleted again", async ({ page }) => {
   const problems = watchConsole(page);
   // The name stands in the pictures of the documentation.

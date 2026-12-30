@@ -80,7 +80,7 @@ function Stored({
 
 function Chance({ picked }: { picked: Picked }) {
   const { spread, scenario } = picked;
-  if (!spread) return EMPTY;
+  if (!spread?.probability) return EMPTY;
   const draws = scenario.result?.n_draws ?? 0;
   const text = probability(spread.probability.value, draws);
   return scenario.stale ? (
@@ -210,9 +210,25 @@ function Card({
             </dd>
             <dt className="text-ink-muted">P5 to P95</dt>
             <dd className="text-right">
-              <Stored num={spread.low} scenario={s} signed label={`${s.name}, 5th percentile`} />
-              {" to "}
-              <Stored num={spread.high} scenario={s} signed label={`${s.name}, 95th percentile`} />
+              {spread.probability ? (
+                <>
+                  <Stored
+                    num={spread.low}
+                    scenario={s}
+                    signed
+                    label={`${s.name}, 5th percentile`}
+                  />
+                  {" to "}
+                  <Stored
+                    num={spread.high}
+                    scenario={s}
+                    signed
+                    label={`${s.name}, 95th percentile`}
+                  />
+                </>
+              ) : (
+                "No spread"
+              )}
             </dd>
             <dt className="text-ink-muted">P(Δ &gt; 0)</dt>
             <dd className="text-right">
@@ -393,7 +409,7 @@ function Dumbbell({ picked, outcome }: { picked: Picked[]; outcome: OutcomeId })
       id: "chance",
       header: "P(Δ > 0)",
       align: "right",
-      sort: (p) => p.spread?.probability.value ?? null,
+      sort: (p) => p.spread?.probability?.value ?? null,
       format: "share",
       render: (p) => <Chance picked={p} />,
     },

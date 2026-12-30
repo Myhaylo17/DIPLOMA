@@ -6,7 +6,7 @@ import { useAnswer } from "@/components/QueryState";
 import type { Report } from "@/lib/excel";
 import { period, timestamp } from "@/lib/format";
 import { dimensionLabel, metricLabel, useApp, valueWithId } from "@/state/appContext";
-import type { Filters } from "@/state/urlState";
+import type { Filters, Periods } from "@/state/urlState";
 import { pageAt } from "./pages";
 
 export interface ReportScope {
@@ -27,6 +27,9 @@ export function filterText(meta: MetaSchema, filters: Filters | null): string {
   );
   return parts.length > 0 ? parts.join("; ") : "None (all segments)";
 }
+
+export const pairText = (p: Periods): string =>
+  `P0 ${period(p.base_from, p.base_to)} → P1 ${period(p.period_from, p.period_to)}`;
 
 const slug = (text: string) =>
   text
@@ -55,7 +58,6 @@ export function useReport() {
   ): Omit<Report, "columns" | "rows"> => {
     const now = new Date();
     const has = (filter: (typeof page.filters)[number]) => !stored && page.filters.includes(filter);
-    const p = periods;
     return {
       title,
       sheetName: page.label,
@@ -68,14 +70,7 @@ export function useReport() {
             : `${page.label} · ${meta.profile.label} · ${meta.profile.data_label}`,
         ],
         ...(range ? ([["Period", range]] as Report["facts"]) : []),
-        ...(has("period") && !range
-          ? ([
-              [
-                "Period",
-                `P0 ${period(p.base_from, p.base_to)} → P1 ${period(p.period_from, p.period_to)}`,
-              ],
-            ] as Report["facts"])
-          : []),
+        ...(has("period") && !range ? ([["Period", pairText(periods)]] as Report["facts"]) : []),
         ...(has("metric") ? ([["Metric", metricLabel(meta, metricId)]] as Report["facts"]) : []),
         ...(has("dimensions")
           ? ([["Filters", filterText(meta, filters ?? url.filters)]] as Report["facts"])

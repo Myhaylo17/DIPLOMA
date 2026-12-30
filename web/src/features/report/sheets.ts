@@ -356,7 +356,7 @@ export function buildSheets(input: ReportInput): Sheet[] {
             spread.median.value,
             spread.low.value,
             spread.high.value,
-            spread.probability.value,
+            spread.probability?.value ?? null,
             s.result?.extrapolation_risk ? "Yes" : "No",
             s.data_version,
             timestamp(s.created_at),

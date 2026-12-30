@@ -1,9 +1,9 @@
-import { screen, waitFor, within } from "@testing-library/react";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { MetaSchema } from "@/api/types";
 import { fixtures, mockApi } from "@/test/api";
 import { choose, renderApp } from "@/test/render";
-import { PAGES } from "./pages";
+import { PAGE_LIST, PAGES } from "./pages";
 
 describe("AppShell", () => {
   it("shows the profile, its data label and the health badge from the API", async () => {
@@ -195,5 +195,92 @@ describe("AppShell", () => {
     await waitFor(() => {
       expect(screen.queryByRole("alert")).toBeNull();
     });
+  });
+});
+
+describe("months that are not complete", () => {
+  const spanWith = (left_out_months: MetaSchema["data_span"]["left_out_months"]) => ({
+    ...fixtures.meta,
+    data_span: { ...fixtures.meta.data_span, left_out_months },
+  });
+
+  it("are named with their dates and rows on every page of the data set", async () => {
+    mockApi({
+      "/meta/schema": () =>
+        spanWith([
+          { month: "2024-01-01", first_day: "2024-01-02", last_day: "2024-01-31", rows: 60 },
+          { month: "2024-12-01", first_day: "2024-12-02", last_day: "2024-12-02", rows: 1 },
+        ]),
+    });
+    const { router } = renderApp("/");
+    for (const page of PAGE_LIST) {
+      await act(() => router.navigate(page.path));
+      const note = await screen.findByRole("region", { name: "Incomplete months" });
+      expect(note).toHaveTextContent("2 incomplete months are not part of the monthly figures");
+      expect(note).toHaveTextContent("Jan 2024: the file has 60 rows, dated 2 Jan 2024 to 31 Jan");
+      expect(note).toHaveTextContent("Dec 2024: the file has 1 row, dated 2 Dec 2024");
+      expect(note.closest("[data-print=hide]")).toBeNull();
+    }
+  });
+
+  it("say nothing when there are none", async () => {
+    mockApi();
+    renderApp("/");
+    await screen.findByText(/^Data version/);
+    expect(screen.queryByRole("region", { name: "Incomplete months" })).toBeNull();
+  });
+});
+
+describe("the head of a printed page", () => {
+  const [dimension] = fixtures.meta.dimensions;
+  const value = dimension?.values[0] ?? "";
+  const filters = `filters=${encodeURIComponent(JSON.stringify({ [dimension?.id ?? ""]: [value] }))}`;
+  const head = async (url: string) => {
+    mockApi();
+    renderApp(url);
+    const list = await screen.findByTestId("print-scope");
+    const names = [...list.querySelectorAll("dt")].map((e) => e.textContent);
+    const values = [...list.querySelectorAll("dd")].map((e) => e.textContent);
+    return { list, facts: Object.fromEntries(names.map((n, i) => [n, values[i]])) };
+  };
+
+  it("names the data set, both periods, the metric and the filters", async () => {
+    const { list, facts } = await head(
+      `/?${filters}&base_from=2025-01-01&base_to=2025-02-01&period_from=2025-03-01&period_to=2025-04-01`,
+    );
+    const { profile } = fixtures.meta;
+    expect(facts["Data set"]).toBe(`${profile.label} · ${profile.data_label}`);
+    expect(facts["Period"]).toBe("P0 Jan 2025 → P1 Mar 2025");
+    expect(facts["Metric"]).toBeTruthy();
+    expect(facts["Filters"]).toContain(dimension?.label);
+    expect(facts["Filters"]).toContain(value);
+    // On paper only: the filter bar says the same on screen.
+    expect(list).toHaveClass("hidden", "print:grid");
+  });
+
+  it("says that all segments are shown when no filter is set", async () => {
+    expect((await head("/")).facts["Filters"]).toBe("None (all segments)");
+  });
+
+  it("names the range the page works with, not the pair of other pages", async () => {
+    const pair =
+      "base_from=2025-01-01&base_to=2025-02-01&period_from=2025-03-01&period_to=2025-04-01";
+    const bridge = await head(
+      `/tree?view=bridge&bridge_from=2024-01-01&bridge_to=2024-07-01&${pair}`,
+    );
+    expect(bridge.facts["Period"]).not.toContain("P0");
+    expect(bridge.facts["Period"]).toContain("2024");
+  });
+
+  it("names the audited period", async () => {
+    const { facts } = await head("/pit-audit?audit_from=2024-02-01&audit_to=2024-03-01");
+    expect(facts["Period"]).toBe("Feb 2024");
+  });
+
+  it("names the dates of the data where a page has no period", async () => {
+    const { facts } = await head("/what-if");
+    expect(facts["Period"]).toBeUndefined();
+    expect(facts["Data from"]).toBe("1 Jan 2023 – 31 Dec 2025");
+    expect(facts["Filters"]).toBe("None (all segments)");
   });
 });

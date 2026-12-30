@@ -57,6 +57,21 @@ describe("which scenarios are compared", () => {
     expect(spread?.high.value).toBe(stored?.high.value);
     expect(spreadOf(saved("a", 1, { result: null }), "revenue")).toBeNull();
   });
+
+  it("states no chance for a run in which every draw gave the same change", async () => {
+    const sure = {
+      ...simulate,
+      profit: { ...simulate.profit, uncertain: false },
+    } as typeof simulate;
+    const run = saved("a", 1, { result: sure });
+    expect(spreadOf(run, "profit")?.probability).toBeNull();
+    expect(spreadOf(run, "revenue")?.probability).not.toBeNull();
+    mockApi({ "/whatif/scenarios": () => ({ scenarios: [run] }) });
+    renderApp("/scenarios?outcome=profit");
+    const card = await screen.findByRole("region", { name: /^Scenario A/ });
+    expect(card).toHaveTextContent("No spread");
+    expect(card).not.toHaveTextContent("99.9%");
+  });
 });
 
 describe("Scenario Comparison page", () => {

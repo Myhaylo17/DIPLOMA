@@ -132,6 +132,10 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
   if (!main) return null;
   const label = metricLabel(meta, main.id);
   const ci = interval(main.outcome, 0.95);
+  const { uncertain } = main.outcome;
+  // Without a spread the draws are one number, and a share of them would pose as a finding.
+  const spread = moved && uncertain;
+  const why = moved ? "every simulated year gives the same change" : "appears once a lever moves";
   const risky = data.extrapolation_risk;
   const money = { compact: true } as const;
   const statement = unmeasuredStatement(meta, data, data.request.levers ?? {});
@@ -184,7 +188,7 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
           risky={risky}
           flag={flag}
           note={
-            moved ? (
+            spread ? (
               <>
                 middle 95% of {number(data.n_draws)} simulated years;{" "}
                 <Link
@@ -195,11 +199,11 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
                 </Link>
               </>
             ) : (
-              "appears once a lever moves"
+              why
             )
           }
         >
-          {moved && ci ? (
+          {spread && ci ? (
             <span className="estimate -mx-1 inline-flex flex-wrap items-baseline gap-x-2 rounded-xs px-1 text-lg">
               <Num num={ci.low} unit="money" {...money} signed label="Lower bound" />
               <span className="text-sm font-normal text-ink-muted">to</span>
@@ -213,13 +217,9 @@ export function ResultCards({ data, selected, moved }: ResultCardsProps) {
           title={`Probability Δ ${label} > 0`}
           risky={risky}
           flag={flag}
-          note={
-            moved
-              ? `share of simulated years in which ${label} grows`
-              : "appears once a lever moves"
-          }
+          note={spread ? `share of simulated years in which ${label} grows` : why}
         >
-          {moved ? (
+          {spread ? (
             <Num
               num={main.outcome.probability_positive}
               text={probability(main.outcome.probability_positive.value, data.n_draws)}
