@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import logging
 from typing import Annotated, Any, Literal, NoReturn
+from urllib.parse import urlsplit
 
 from fastapi import APIRouter, Path, Query, Request, Response
 from fastapi.responses import RedirectResponse
@@ -25,6 +27,7 @@ from kpitree.auth.passwords import MAX_LENGTH, MIN_LENGTH
 from kpitree.auth.service import CODE_LENGTH, CODE_LIFE, AuthService, Visit, with_error
 from kpitree.auth.store import User
 
+log = logging.getLogger("kpitree.auth")
 router = APIRouter(prefix="/auth", tags=["auth"], responses=ERROR_RESPONSES)
 _STATUS = {
     "invalid_email": 422,
@@ -379,6 +382,7 @@ def logout(
 )
 def oauth_start(
     provider: Provider,
+    request: Request,
     auth: Auth,
     cookies: Cookies,
     next: Annotated[str | None, Query(description="Page to return to.", max_length=4000)] = None,
@@ -388,6 +392,15 @@ def oauth_start(
         url, cookie = auth.start_oauth(provider, next)
     except AuthError as exc:
         _refuse(exc)
+    # On this machine the ports are easily mixed up, and then the way back ends nowhere.
+    opened, public = request.headers.get("host", ""), auth.cfg.public_url
+    if auth.cfg.is_local and opened.lower() != urlsplit(public).netloc:
+        log.warning(
+            "the application is open at %s, but %s will send the browser back to PUBLIC_URL=%s",
+            opened,
+            provider,
+            public,
+        )
     response = RedirectResponse(url, status_code=302, headers={"Cache-Control": "no-store"})
     cookies.keep_oauth(response, cookie)
     return response

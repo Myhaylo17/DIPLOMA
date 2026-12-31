@@ -1,4 +1,4 @@
-.PHONY: load load-heavy e2e screens e5 e5-table e6 figures experiment-data experiments-all setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
+.PHONY: check-auth load load-heavy e2e screens e5 e5-table e6 figures experiment-data experiments-all setup check check-fast lint typecheck imports test test-fast web-check data etl run run-api run-web bench experiments openapi api-types
 
 TIER ?= S
 WEB_DIR := web
@@ -149,6 +149,10 @@ run:
 
 run-api:
 	uv run kpitree-api
+
+# What the sign-in is set up for; EMAIL=you@example.com sends a real test message.
+check-auth:
+	uv run python scripts/check_auth_config.py $(if $(EMAIL),--send-test-email "$(EMAIL)",)
 
 run-web:
 	pnpm --dir $(WEB_DIR) dev

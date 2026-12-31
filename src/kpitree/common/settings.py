@@ -8,6 +8,8 @@ from pathlib import Path
 from pydantic import AliasChoices, Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
+from kpitree.common.env_file import ENV_ENCODING, ENV_FILE
+
 _WORKSPACE_ID = re.compile(r"ws_[0-9a-f]{12}")
 
 
@@ -27,7 +29,12 @@ class Settings(BaseSettings):
     the short names of ``.env.example`` (ADR-0027)."""
 
     model_config = SettingsConfigDict(
-        env_prefix="KPITREE_", env_file=".env", extra="ignore", frozen=True, populate_by_name=True
+        env_prefix="KPITREE_",
+        env_file=ENV_FILE,
+        env_file_encoding=ENV_ENCODING,
+        extra="ignore",
+        frozen=True,
+        populate_by_name=True,
     )
 
     data_dir: Path = Path("data")
