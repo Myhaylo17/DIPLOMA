@@ -1,5 +1,5 @@
 import { ArrowRight, TriangleAlert } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { OUTCOMES, type OutcomeId } from "@/api/contract";
 import { useScenariosQuery } from "@/api/queries";
@@ -463,9 +463,10 @@ function Comparison({ all }: { all: Scenario[] }) {
     setRerun(`${old.name} was run again on current data and saved as ${saved.name}.`);
   };
   // A run ends seconds after its click: it must change the link of that moment, not the one it
-  // started from, and no link at all once the page is left.
+  // started from, and no link at all once the page is left. A layout effect, because a run may also
+  // end between the new link on the screen and the effects after it.
   const latest = useRef<typeof replace | null>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     latest.current = replace;
     return () => {
       latest.current = null;
