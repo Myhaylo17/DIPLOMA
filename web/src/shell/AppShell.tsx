@@ -1,6 +1,7 @@
 import { Tooltip } from "radix-ui";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
+import { useUser } from "@/api/auth";
 import { hasCode } from "@/api/client";
 import { isOwnProfile } from "@/api/ownData";
 import { useHealthQuery, useMetaQuery } from "@/api/queries";
@@ -8,15 +9,17 @@ import { Badge } from "@/components/Badge";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { ErrorState, LoadingState } from "@/components/QueryState";
 import { ExplainProvider } from "@/explain/ExplainDrawer";
-import { OwnLinkNote } from "@/features/auth/OwnLinkNote";
+import { SignedOutScreen } from "@/features/auth/SignedOutScreen";
 import { date, setCurrency } from "@/lib/format";
 import { AppContext, type AppContextValue } from "@/state/appContext";
 import { defaultPeriods, useUrlState } from "@/state/urlState";
 import { CapabilityGate } from "./CapabilityGate";
 import { DataUpdated } from "./DataUpdated";
 import { FilterBar } from "./FilterBar";
+import { LeftOutMonths } from "./LeftOutMonths";
 import { PageActionsSlot } from "./PageActions";
 import { isAvailable, pageAt, type PageDef } from "./pages";
+import { PrintScope } from "./PrintScope";
 import { Sidebar } from "./Sidebar";
 
 const APP_TITLE = "KPI Tree & What-If Simulator";
@@ -76,6 +79,7 @@ function PageHeader({
           ))}
         </dl>
       )}
+      <PrintScope page={page} />
     </header>
   );
 }
@@ -91,6 +95,9 @@ export function AppShell() {
   // A profile without published data knows nothing, not even its neighbours: ask the default one.
   const lost = metaQuery.isError && url.profile !== undefined;
   const fallback = useMetaQuery(undefined, lost).data;
+  // A guest gets the same refusal for an own workspace after the session ended as for a stranger's.
+  const user = useUser();
+  const refused = isOwnProfile(url.profile) && hasCode(metaQuery.error, "unknown_profile");
 
   const app = useMemo<AppContextValue | null>(() => {
     if (!meta) return null;
@@ -132,13 +139,15 @@ export function AppShell() {
         <Sidebar meta={meta} profiles={(meta ?? fallback)?.profiles ?? []} url={url} />
       </div>
       <div className="min-w-0 flex-1">
-        {metaQuery.isError ? (
+        {refused && user === null ? (
+          <main id="main" className="p-6">
+            <h1 className="sr-only">{page.label}</h1>
+            <SignedOutScreen other={fallback?.profile.label} />
+          </main>
+        ) : metaQuery.isError && !(refused && user === undefined) ? (
           <main id="main" className="p-6">
             <h1 className="sr-only">{page.label}</h1>
             <ErrorState error={metaQuery.error} onRetry={() => void metaQuery.refetch()} />
-            {isOwnProfile(url.profile) && hasCode(metaQuery.error, "unknown_profile") && (
-              <OwnLinkNote />
-            )}
             {lost && fallback && (
               <p className="mt-4">
                 <Link to={{ pathname }} className="font-medium text-accent hover:underline">
@@ -161,6 +170,7 @@ export function AppShell() {
                 <DataUpdated version={app.meta.data_version} />
                 <main id="main" className="mx-auto max-w-[1680px] px-6 py-5">
                   <PageHeader page={page} evidence={evidence} actions={setSlot} />
+                  <LeftOutMonths meta={app.meta} />
                   <PageActionsSlot value={slot}>
                     <ErrorBoundary resetKey={page.path}>
                       {isAvailable(page, meta) ? <Outlet /> : <CapabilityGate page={page} />}

@@ -52,6 +52,80 @@ describe("what nothing checks", () => {
   });
 });
 
+describe("a change that is the same in every draw", () => {
+  const sure = {
+    ...simulate,
+    profit: { ...simulate.profit, uncertain: false },
+  } as WhatIfResponse;
+  const card = (name: RegExp) => screen.findByRole("region", { name });
+
+  it("has no probability and no interval, and the cards say why", async () => {
+    mockApi({ "/whatif/simulate": () => sure });
+    const user = userEvent.setup();
+    renderApp(link(0.05));
+    for (const name of [/^Probability Δ/, /^95% CI/]) {
+      const shown = await card(name);
+      expect(shown).toHaveTextContent("—every simulated year gives the same change");
+      expect(within(shown).queryByRole("button")).toBeNull();
+    }
+    expect(screen.queryByText(/99\.9%|0\.1%/)).toBeNull();
+    // The other outcome of the same answer does have a distribution.
+    const group = screen.getByRole("radiogroup", { name: /^Outcome/ });
+    await user.click(within(group).getAllByRole("radio")[0] as HTMLElement);
+    expect(await card(/^Probability Δ/)).toHaveTextContent(/%share of simulated years/);
+  });
+});
+
+describe("the error of the backtest", () => {
+  const { backtest } = fixtures;
+  const note = () => screen.findByRole("note", { name: "Backtest error" });
+  const withError = (wape: number) => ({
+    ...backtest,
+    result: {
+      ...backtest.result,
+      profit: {
+        ...backtest.result?.profit,
+        wape: { value: wape, explain_key: "k" },
+      },
+    },
+  });
+
+  it("warns next to the result when it is above the target, with the number of the API", async () => {
+    const calls = mockApi({ "/whatif/backtest": () => withError(0.4321) });
+    renderApp(`${link(0.05)}&profile=shop`);
+    const shown = await note();
+    expect(shown).toHaveTextContent(/missed by 43\.2% over .+Do not plan on the exact amount/);
+    expect(within(shown).getByRole("link", { name: "See the backtest" })).toHaveAttribute(
+      "href",
+      "/backtest?profile=shop",
+    );
+    const asked = calls.find((c) => c.url.pathname.endsWith("/backtest"));
+    expect(asked?.url.searchParams.get("profile")).toBe("shop");
+  });
+
+  it("follows the outcome, and is a plain line when the error is within the target", async () => {
+    mockApi({ "/whatif/backtest": () => withError(0.12) });
+    renderApp(link(0.05));
+    const shown = await note();
+    expect(shown).toHaveTextContent("missed by 12.0%");
+    expect(shown).not.toHaveTextContent("Do not plan");
+  });
+
+  it("is silent without a backtest", async () => {
+    mockApi({
+      "/whatif/backtest": () => ({
+        ...backtest,
+        status: "insufficient_history",
+        result: null,
+        horizon: null,
+      }),
+    });
+    renderApp(link(0.05));
+    await screen.findByRole("region", { name: /^Probability Δ/ });
+    expect(screen.queryByRole("note", { name: "Backtest error" })).toBeNull();
+  });
+});
+
 describe("levers", () => {
   it("send one request 200 ms after the last move and keep the value in the link", async () => {
     const calls = mockApi();

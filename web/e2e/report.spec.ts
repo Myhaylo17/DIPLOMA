@@ -121,7 +121,11 @@ test("the scenario comparison downloads the same report with its scenarios", asy
   );
   for (const row of rows(sheet)) {
     // Scenario, outcome, levers, filters, elasticity, then the figures.
-    for (const value of row.slice(5, 10)) expect(typeof value).toBe("number");
+    for (const value of row.slice(5, 9)) expect(typeof value).toBe("number");
+    // Without a spread between P5 and P95 there is no probability to state.
+    const [low, high, chance] = row.slice(7, 10).map(Number);
+    const spread = Math.abs((high ?? 0) - (low ?? 0)) > 1;
+    expect(Number.isFinite(chance)).toBe(spread);
   }
 });
 

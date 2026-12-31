@@ -20,7 +20,7 @@ import {
   hasCode,
   isUnknownScenario,
 } from "./client";
-import { endSession, ingestJobKey, profileOf, WORKSPACES } from "./ownData";
+import { askWhoIsSignedIn, endSession, ingestJobKey, profileOf, WORKSPACES } from "./ownData";
 import type {
   BacktestQuery,
   BacktestResponse,
@@ -119,6 +119,8 @@ export function createQueryClient(): QueryClient {
   const rounds = new Map<string | undefined, number[]>();
   const onError = (error: unknown) => {
     if (hasCode(error, "sign_in_required")) endSession(client);
+    // The answer about an own workspace to a session that has ended is the one to a stranger.
+    if (hasCode(error, "unknown_profile")) askWhoIsSignedIn(client);
   };
   const client: QueryClient = new QueryClient({
     mutationCache: new MutationCache({ onError }),

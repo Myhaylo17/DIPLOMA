@@ -1484,6 +1484,8 @@ export interface components {
              * Format: date
              */
             last_month: string;
+            /** Left Out Months */
+            left_out_months: components["schemas"]["LeftOutMonthOut"][];
             /**
              * Months End
              * Format: date
@@ -2162,6 +2164,30 @@ export interface components {
             unit: string;
         };
         /**
+         * LeftOutMonthOut
+         * @description An incomplete month: its accepted rows are in no monthly total, and so on no page that
+         *     compares months.
+         */
+        LeftOutMonthOut: {
+            /**
+             * First Day
+             * Format: date
+             */
+            first_day: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Rows */
+            rows: number;
+        };
+        /**
          * LeverOut
          * @description A What-If slider (values are fractions; 0.10 is +10 %).
          */
@@ -2520,6 +2546,10 @@ export interface components {
         /**
          * OutcomeOut
          * @description Distribution of the change of one output over the horizon (UAH).
+         *
+         *     ``uncertain`` is false when every draw gives the same change: nothing the scenario moves
+         *     depends on what the model does not know. Then the draws say nothing, and the ends of the
+         *     intervals and ``probability_positive`` (0 or 1) must not be shown as findings.
          */
         OutcomeOut: {
             baseline: components["schemas"]["Num"];
@@ -2533,6 +2563,11 @@ export interface components {
             quantiles: {
                 [key: string]: components["schemas"]["Num"];
             };
+            /**
+             * Uncertain
+             * @description Whether the draws differ. Computed, so that results saved earlier have it too.
+             */
+            readonly uncertain: boolean;
         };
         /**
          * OverviewResponse

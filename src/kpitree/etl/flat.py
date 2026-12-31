@@ -404,6 +404,27 @@ def _booked_months(first: date, last: date, *, monthly_file: bool) -> tuple[date
     return start, end
 
 
+def _covered(
+    con: duckdb.DuckDBPyConnection, ingest: FlatIngest, first: date, last: date
+) -> tuple[date, date]:
+    """First and last day the file speaks about, within the months of the accepted rows.
+
+    ``first`` and ``last`` are the dates of accepted rows. A shop that sold on 1 January is covered
+    from that day, also when the amounts of the day could not be read. Rows whose date itself was
+    rejected (missing, implausible) say nothing.
+    """
+    params: dict[str, object] = {"first": first, "last": last}
+    on_date = [
+        r
+        for r in ingest.rules
+        if r.severity == "error" and r.when is not None and r.when.fields == ["event_date"]
+    ]
+    implausible = " OR ".join(_condition(r, params) for r in on_date) or "FALSE"
+    row = fetch_one(con, _sql("covered_dates", implausible=implausible), params)
+    assert row is not None
+    return row[0], row[1]
+
+
 def _check_months(con: duckdb.DuckDBPyConnection, needed: int, first: date, last: date) -> None:
     """Every page compares two months, so an upload needs at least two complete ones."""
     months = int(scalar(con, "SELECT count(DISTINCT period) FROM gold_kpi_agg"))
@@ -457,7 +478,8 @@ def _build_gold(
             start, end = _complete_months(first, last)
         else:
             con.execute(_sql("gold_kpi_daily_on_date", dims=dims))
-            start, end = _booked_months(first, last, monthly_file=monthly_file)
+            covered = _covered(con, ingest, first, last)
+            start, end = _booked_months(*covered, monthly_file=monthly_file)
         con.execute(_sql("gold_kpi_agg", dims=dims), {"start": start, "end": end})
     except duckdb.ConversionException as exc:
         raise FlatDataError(

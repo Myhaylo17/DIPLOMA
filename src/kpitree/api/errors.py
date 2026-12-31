@@ -20,6 +20,8 @@ from kpitree.api.early_answer import AnswerBeforeBody
 from kpitree.common.errors import EngineError, KpiTreeError, RequestError
 
 log = logging.getLogger("kpitree.api")
+MAX_PROBLEMS = 20  # of a request that is not valid; the answer says how many there are in all
+MAX_PROBLEM_TEXT = 200
 
 
 class ErrorResponse(BaseModel):
@@ -113,6 +115,29 @@ def _safe_context(context: dict[str, object]) -> dict[str, Any]:
     }
 
 
+def _clipped(text: str) -> str:
+    return text if len(text) <= MAX_PROBLEM_TEXT else f"{text[:MAX_PROBLEM_TEXT]}…"
+
+
+def validation_details(exc: RequestValidationError) -> dict[str, Any]:
+    """The first problems of a request and their number.
+
+    What was sent is never repeated (``input`` and ``ctx`` of Pydantic), and a name in ``where``,
+    which the client can choose, is cut: the size of the answer does not depend on the request.
+    """
+    errors = exc.errors()
+    return {
+        "errors": [
+            {
+                "where": _clipped(".".join(_clipped(str(p)) for p in e["loc"][:10])),
+                "problem": _clipped(str(e["msg"])),
+            }
+            for e in errors[:MAX_PROBLEMS]
+        ],
+        "total": len(errors),
+    }
+
+
 def install_error_handlers(app: FastAPI) -> None:
     """Register handlers that turn every failure into :class:`ErrorResponse`."""
 
@@ -122,13 +147,8 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     async def _validation(request: Request, exc: RequestValidationError) -> JSONResponse:
-        problems = [
-            {"where": ".".join(str(p) for p in e["loc"]), "problem": str(e["msg"])}
-            for e in exc.errors()
-        ]
-        return _json(
-            request, 422, "validation_error", "The request is not valid.", {"errors": problems}
-        )
+        details = validation_details(exc)
+        return _json(request, 422, "validation_error", "The request is not valid.", details)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(request: Request, exc: StarletteHTTPException) -> JSONResponse:

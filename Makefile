@@ -30,11 +30,16 @@ typecheck:
 imports:
 	uv run lint-imports
 
+# Worker processes of pytest: `auto` is one per physical core, `logical` one per hardware thread, 0
+# runs in one process. A file stays in one process, so its module fixtures are built once.
+PYTEST_WORKERS ?= auto
+PYTEST_PARALLEL := -n $(PYTEST_WORKERS) --dist loadfile
+
 test-fast:
-	uv run pytest -m "not slow and not load" -x -q
+	uv run pytest -m "not slow and not load" -x -q $(PYTEST_PARALLEL)
 
 test:
-	uv run pytest -q
+	uv run pytest -q $(PYTEST_PARALLEL)
 
 # Load and stress tests of the ingest on a server of their own (ADR-0027). Their files go to
 # .claude-tmp/load and are removed; the table goes to experiments/results/history/.
@@ -54,8 +59,9 @@ web-check:
 	else echo "web/ not scaffolded yet, skipping"; fi
 
 # Browser tests on all pages (axe included); running servers are reused, missing ones are started.
+# E2E_ARGS goes to Playwright, such as --shard=1/2.
 e2e:
-	pnpm --dir $(WEB_DIR) test:e2e
+	pnpm --dir $(WEB_DIR) test:e2e $(E2E_ARGS)
 
 # The same, and refresh docs/screens/ from the published database.
 screens:

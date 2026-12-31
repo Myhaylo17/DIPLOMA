@@ -124,7 +124,9 @@ export function dumbbellOption(rows: DumbbellRow[], outcomeLabel: string): Chart
             { label: "Median", value: signed(r.spread.median.value) },
             { label: "P5", value: signed(r.spread.low.value) },
             { label: "P95", value: signed(r.spread.high.value) },
-            { label: "P(Δ > 0)", value: probability(r.spread.probability.value, r.draws) },
+            ...(r.spread.probability
+              ? [{ label: "P(Δ > 0)", value: probability(r.spread.probability.value, r.draws) }]
+              : []),
           ],
           warning: r.stale ? "Saved on older data." : undefined,
         });

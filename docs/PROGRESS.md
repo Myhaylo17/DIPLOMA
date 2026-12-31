@@ -1,7 +1,49 @@
 # Progress
 
+## Faster CI (branch `fix/audit-p1-and-defense-polish`)
+Status: part of pull request #17, waits for the review of the human.
+
+Measured first (the last run of five successful ones and the range of all five, without the queue):
+- `python` 617 s (421 to 617): pytest in one process. No single test is slow. Argon2id is about 1 % (366 hashes in 5.2 s), so its parameters stay the same in the tests.
+- `e2e` 487 s (413 to 576): two workers; two tests waited 60 s each for a second sign-in code.
+- `load` 244 s (208 to 244) and `web` 166 s (104 to 166) were never the longest job.
+- The queue is GitHub's: 25 minutes on 2026-12-30, and 42 minutes without a runner before that, during its incident "Run start delays for Actions runners". On other days 5 to 19 s.
+
+Done:
+- **pytest** in parallel (`pytest-xdist`, one process per file). `make test` and `make check-fast` too; `PYTEST_WORKERS=0` runs them in one process.
+- **Browser tests** in two shards. Their API gives a second code after 30 s; the default stays 60 s and has a test.
+- **Timeouts** of 8 to 12 minutes per job. They do not count the queue.
+- **Load tests** stay as they are on pull requests, 5 million rows included: they run beside longer jobs, so a smaller set would not end the run earlier.
+- **Three hidden faults** that the new timing showed. Two were in tests (an order of tests, an event loop that ended before its job). One was in the application: of two scenarios run again together, the second could put the first one's old run back into the link.
+
+Evidence: run 52950013036 on Linux: `python` 284 s, `e2e` 272 and 231 s, `load` 233 s; the same tests as before (1973 pytest, 179 Playwright, 803 Vitest, 11 load). Its `web` job failed on the fault in the application, which is fixed after it. SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`) equal to the baseline.
+
+## Findings of the full audit (branch `fix/audit-p1-and-defense-polish`, ADR-0030)
+Status: pull request into `main`, waits for the review of the human. Source: the full audit of 2026-12-30; its report is kept locally and is not in git.
+
+Done:
+- **SEC-1.** A JSON body has at most 64 KB (413 before it is read; the upload of files has its own limits). A 422 names at most 20 errors with their total and never repeats the input.
+- **BE-1.** Quarantined rows cover their day, so one bad amount on the first of a month no longer removes the month. Months that are really incomplete stay out of the monthly figures, and every page names them with dates and rows.
+- **FE-3.** A workspace without a session shows "Sign in to open this data set", with the sign-in and a way to the built-in data. A refusal makes the page ask again who is signed in.
+- **PR-1.** No interval and no probability where every simulated year gives the same change, in the cards, the fan chart, the scenario comparison and Excel. Saved scenarios follow the same rule.
+- **PR-2.** The simulator names the backtest error of the outcome on screen; above 15 % it is a warning (A-058).
+- **PR-3.** The head of a printed page names data set, period, metric and filters.
+- **PR-4.** `make e6` ran on the real hotel file (Real data, 119,390 rows): largest relative residual 6.71e-16, 717 rows quarantined, the same as the stored result. The hotel database is in `data/gold/` on this computer.
+
+Evidence (2026-12-30, local, Windows):
+- `make check`: pytest 1973 passed, Vitest 803 passed (40 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe on a copy of `S-42`, no violation: 175 passed, 4 skipped (they need an older release of the data).
+- A running server with a copy of `S-42`: 666 KB of invalid JSON, four in parallel, 413 with 127 bytes, `/health` at most 21 ms.
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`) and `analytic_M.duckdb` equal to the baseline. `app_state.sqlite` has the entries of the E6 load and is otherwise the same.
+
+Open:
+- SEC-2 (deployment) gets a pull request of its own.
+- No independent review of this branch.
+
+Next: the human reviews the pull request; then SEC-2 and Phase 9.
+
 ## Accounts with a password (branch `feat/auth-credentials-signup-signin`, ADR-0029)
-Status: pull request into `main`, waits for the review of the human.
+Status: merged into `main` (PR #16, merge commit `c3a94a9`, 2026-12-29).
 
 Done:
 - **Create account and Sign in** with an address and a password, next to Google, Facebook and the one-time code. A code from the mail confirms the address; "Forgot password?" sets a new password with one.
@@ -19,10 +61,8 @@ Open:
 - No real sign-in with Google or Facebook and no real mail was tried; credentials are needed.
 - A password cannot be changed from inside the account, only over "Forgot password?".
 
-Next: the human reviews the pull request; then Phase 9.
-
 ## Accounts and private workspaces (branch `feat/auth-and-private-workspaces`, ADR-0028)
-Status: pull request into `main`, waits for the review of the human. It builds on `feat/ui-data-ingest` and `feat/scalable-ingest-15m`, which are to be merged first.
+Status: merged into `main` (PR #15, merge commit `3c28423`, 2026-12-28).
 
 Done:
 - **Sign-in** with a code by e-mail (console, SMTP or Resend), Google and Facebook. Guests keep all pages on the built-in data.
@@ -43,10 +83,8 @@ Open:
 - The pictures in `docs/screens/` do not show the account in the sidebar yet.
 - An account cannot be deleted in the application.
 
-Next: the human reviews and merges the three pull requests in order; then Phase 9.
-
 ## Uploads of up to 2 GB and 15 million rows (branch `feat/scalable-ingest-15m`, ADR-0027)
-Status: pull request on top of `feat/ui-data-ingest`, waits for the review of the human.
+Status: merged into `main` (PR #14, merge commit `e73fe78`, 2026-12-28).
 
 Done:
 - **Limits** from the environment (`INGEST_MAX_MB`, `INGEST_MAX_ROWS`, `DUCKDB_MEMORY_LIMIT`, `DUCKDB_THREADS`, `INGEST_TIMEOUT_SEC`), `GET /ingest/limits`, and a wizard that reads them and recommends `.csv.gz` or `.parquet` above two million rows.
@@ -66,10 +104,8 @@ Open:
 - An upload that breaks off starts again; there is no progress bar for the transfer.
 - Smaller memory limits were not measured.
 
-Next: the human reviews both pull requests; `feat/auth-and-private-workspaces` builds on this one.
-
 ## Data ingest through the UI and isolated workspaces (branch `feat/ui-data-ingest`, ADR-0026)
-Status: pull request into `main`, waits for the review of the human.
+Status: merged into `main` (PR #13, merge commit `11394f7`, 2026-12-28).
 
 Done:
 - **Upload.** "Upload dataset" in the sidebar: CSV, Parquet, JSON and NDJSON up to 25 MB, 1,000,000 rows and 100 columns. Three steps: upload, map columns, build and verify. The server suggests a mapping; it asks when dates or decimals can be read in two ways.
@@ -91,8 +127,6 @@ Open:
 - The four skipped tests of Release Diff need an older release.
 - The fixes after the review were checked by tests, not by a second review.
 - Disabled pages still say "Not available for this profile", while the selector says "Dataset".
-
-Next: the human reviews the pull request; then the memory test and Phase 9 as below.
 
 ## Lineage badges and demo scenarios (branch `fix/lineage-badges-and-demo-scenarios`)
 Status: pull request into `main`, waits for the review of the human. Frontend only: `src/kpitree/`, the API and the data did not change.

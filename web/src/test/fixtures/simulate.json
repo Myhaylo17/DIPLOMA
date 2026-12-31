@@ -121,7 +121,8 @@
           "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=revenue.q.0.975"
         }
       }
-    ]
+    ],
+    "uncertain": true
   },
   "profit": {
     "baseline": {
@@ -208,7 +209,8 @@
           "explain_key": "whatif:p=car_rental:q=eyJlIjp0cnVlLCJmIjp7fSwibCI6eyJwcmljZSI6eyJWQU4iOjAuMTh9fX0:n=profit.q.0.975"
         }
       }
-    ]
+    ],
+    "uncertain": true
   },
   "fan_revenue": [
     {

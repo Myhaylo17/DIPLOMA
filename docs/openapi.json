@@ -1874,6 +1874,13 @@
             "title": "Last Month",
             "type": "string"
           },
+          "left_out_months": {
+            "items": {
+              "$ref": "#/components/schemas/LeftOutMonthOut"
+            },
+            "title": "Left Out Months",
+            "type": "array"
+          },
           "months_end": {
             "format": "date",
             "title": "Months End",
@@ -1885,7 +1892,8 @@
           "last_month",
           "months_end",
           "first_day",
-          "last_day"
+          "last_day",
+          "left_out_months"
         ],
         "title": "DataSpanOut",
         "type": "object"
@@ -2629,6 +2637,7 @@
               "items": {
                 "type": "string"
               },
+              "maxItems": 5000,
               "type": "array"
             },
             "title": "Filters",
@@ -3718,6 +3727,38 @@
         "title": "KpiOut",
         "type": "object"
       },
+      "LeftOutMonthOut": {
+        "description": "An incomplete month: its accepted rows are in no monthly total, and so on no page that\ncompares months.",
+        "properties": {
+          "first_day": {
+            "format": "date",
+            "title": "First Day",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "month",
+          "first_day",
+          "last_day",
+          "rows"
+        ],
+        "title": "LeftOutMonthOut",
+        "type": "object"
+      },
       "LeverOut": {
         "description": "A What-If slider (values are fractions; 0.10 is +10 %).",
         "properties": {
@@ -4642,7 +4683,7 @@
         "type": "object"
       },
       "OutcomeOut": {
-        "description": "Distribution of the change of one output over the horizon (UAH).",
+        "description": "Distribution of the change of one output over the horizon (UAH).\n\n``uncertain`` is false when every draw gives the same change: nothing the scenario moves\ndepends on what the model does not know. Then the draws say nothing, and the ends of the\nintervals and ``probability_positive`` (0 or 1) must not be shown as findings.",
         "properties": {
           "baseline": {
             "$ref": "#/components/schemas/Num"
@@ -4672,6 +4713,12 @@
             },
             "title": "Quantiles",
             "type": "object"
+          },
+          "uncertain": {
+            "description": "Whether the draws differ. Computed, so that results saved earlier have it too.",
+            "readOnly": true,
+            "title": "Uncertain",
+            "type": "boolean"
           }
         },
         "required": [
@@ -4681,7 +4728,8 @@
           "median",
           "probability_positive",
           "quantiles",
-          "intervals"
+          "intervals",
+          "uncertain"
         ],
         "title": "OutcomeOut",
         "type": "object"
@@ -6296,6 +6344,7 @@
               "items": {
                 "type": "string"
               },
+              "maxItems": 5000,
               "type": "array"
             },
             "title": "Filters",
@@ -6617,6 +6666,7 @@
               "items": {
                 "type": "string"
               },
+              "maxItems": 5000,
               "type": "array"
             },
             "title": "Filters",
@@ -6961,6 +7011,7 @@
               "items": {
                 "type": "string"
               },
+              "maxItems": 5000,
               "type": "array"
             },
             "title": "Filters",

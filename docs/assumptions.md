@@ -397,7 +397,7 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
   - A row is booked in full on its date. Without a quantity column a row is one unit. Quantities are whole numbers from 1 to 1,000,000,000; negative amounts are quarantined.
   - A column has a type, a date format or a decimal separator when at least 95 % of its values fit. If more than one format or separator fits, the user chooses.
   - 1, true and yes in a status column mean cancelled only if the column name says so (cancel, refund, скасовано and the like); otherwise they mean kept. The job says which.
-  - A month counts when the data cover it from the first to the last day. A file whose dates are all the first, or all the last, day of a month has one row per month, and every month counts. At least two months are needed.
+  - A month counts when the data cover it from the first to the last day. Since 2026-12-30 a quarantined row with a readable date covers its day too, and the pages name the months that are left out (ADR-0030). A file whose dates are all the first, or all the last, day of a month has one row per month, and every month counts. At least two months are needed.
 - Date: 2026-12-28
 - Status: open, the human may choose other rules.
 
@@ -421,3 +421,10 @@ Format: id, question, decision, reason, date. Add a row when a requirement is am
 - Reason: the code proves the mailbox, which is enough for a reset too. A refusal would tell who has an account.
 - Date: 2026-12-29
 - Status: open, the human may choose other rules.
+
+## A-058: from which backtest error the simulator warns
+- Question: the brief asks for a warning about the error of the backtest next to the profit, but names no limit.
+- Decision: the simulator always names the WAPE of the outcome on screen. Above 15 % it is a warning. 15 % is the target of experiment E4 in the KB; the error itself always comes from `GET /whatif/backtest`.
+- Reason: with a limit of our own the reader would have to believe one more number.
+- Date: 2026-12-30
+- Status: open, the human may choose another limit.

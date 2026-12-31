@@ -1,7 +1,8 @@
 /**
  * Signing in as a test does it: the API runs with the console sender, which appends every code to a
- * file (`EMAIL_OUTBOX_FILE`). No route returns a code. One address gets one code of a kind in 60 seconds and
- * five in an hour, so every test has an address of its own and signs in with it once if it can.
+ * file (`EMAIL_OUTBOX_FILE`). No route returns a code. One address gets one code of a kind in 30
+ * seconds (60 on a server that `playwright.config.ts` did not start) and five in an hour, so every
+ * test has an address of its own and signs in with it once if it can.
  */
 import { readFileSync } from "node:fs";
 import { type APIRequestContext, expect, type Page, test } from "@playwright/test";

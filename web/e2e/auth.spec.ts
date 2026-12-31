@@ -112,8 +112,10 @@ test("a workspace belongs to the person who uploaded it", async ({ page, browser
     expect(problems.length).toBeLessThanOrEqual(1);
 
     // A guest with the link, also from the history.
-    await expectRefused(page, link);
-    await expect(page.getByRole("main").getByRole("button", { name: "Sign in" })).toBeVisible();
+    await page.goto(link);
+    await expect(page.getByRole("alert", { name: "Sign in to open this data set" })).toBeVisible();
+    await expect(page.getByText("unknown_profile")).toHaveCount(0);
+    await expect(page.getByRole("main").getByRole("link", { name: /^Open / })).toBeVisible();
     await check(page);
 
     // Another person who signs in right there.

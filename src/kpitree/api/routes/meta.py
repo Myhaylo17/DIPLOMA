@@ -18,6 +18,7 @@ from kpitree.metrics.meta import (
     data_span,
     dimension_values,
     factor_formula,
+    left_out_months,
     metric_tree,
 )
 from kpitree.metrics.models import ProductMetric
@@ -172,6 +173,16 @@ class MatrixAxesOut(BaseModel):
     y_axis: AxisOut
 
 
+class LeftOutMonthOut(BaseModel):
+    """An incomplete month: its accepted rows are in no monthly total, and so on no page that
+    compares months."""
+
+    month: date
+    first_day: date
+    last_day: date
+    rows: int
+
+
 class DataSpanOut(BaseModel):
     """Dates covered by the data (periods are half-open)."""
 
@@ -180,6 +191,7 @@ class DataSpanOut(BaseModel):
     months_end: date
     first_day: date | None
     last_day: date | None
+    left_out_months: list[LeftOutMonthOut]
 
 
 class ZeroModeOut(BaseModel):
@@ -320,5 +332,8 @@ def meta_schema(ctx: CtxDep) -> MetaSchema:
             months_end=span.months_end,
             first_day=span.first_day,
             last_day=span.last_day,
+            left_out_months=[
+                LeftOutMonthOut(**vars(m)) for m in left_out_months(ctx.con, cat, span)
+            ],
         ),
     )

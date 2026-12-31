@@ -22,7 +22,8 @@ export function fanOption(
   data: WhatIfResponse,
   outcome: OutcomeId,
   label: string,
-  moved: boolean,
+  /** False when no lever moved, or when every draw gives the same change. */
+  chance: boolean,
 ): ChartOption {
   const points = data[FAN_FIELD[outcome]] ?? [];
 
@@ -118,8 +119,8 @@ export function fanOption(
               value: `${money(at(p, "0.025"))} to ${money(at(p, "0.975"))}`,
             },
             { label: `Baseline (${month(p.baseline_month)})`, value: money(p.baseline.value) },
-            // Without a lever Δ is zero in every draw, and "< 0.1%" would read as a warning.
-            ...(moved
+            // One and the same Δ in every draw has no chance to state: "> 99.9%" would mislead.
+            ...(chance
               ? [
                   {
                     label: "P(Δ > 0)",

@@ -28,7 +28,8 @@ export interface Spread {
   /** 5th and 95th percentile of the change (the 90 % interval). */
   low: Num;
   high: Num;
-  probability: Num;
+  /** `null` when every draw gave the same change: then there is no distribution to speak of. */
+  probability: Num | null;
   baseline: Num;
 }
 
@@ -41,7 +42,7 @@ export function spreadOf(scenario: Scenario, outcome: OutcomeId): Spread | null 
     median: stored.median,
     low: range.low,
     high: range.high,
-    probability: stored.probability_positive,
+    probability: stored.uncertain ? stored.probability_positive : null,
     baseline: stored.baseline,
   };
 }

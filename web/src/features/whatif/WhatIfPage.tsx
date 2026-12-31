@@ -16,6 +16,7 @@ import { month, number, percent, period } from "@/lib/format";
 import type { ReportScope } from "@/shell/useReport";
 import { dimensionLabel, metricLabel, useApp, valueLabel, valueWithId } from "@/state/appContext";
 import { encodeLevers, type Levers, parseLevers } from "@/state/urlState";
+import { BacktestNote } from "./BacktestNote";
 import { fanOption } from "./charts";
 import { Extrapolated } from "./Extrapolated";
 import { GoalSeekPanel } from "./GoalSeekPanel";
@@ -156,7 +157,8 @@ const scenarioScope = (meta: MetaSchema, data: Simulation): ReportScope => {
 function FanPanel({ data, selected, label, moved }: OutcomePanelProps & { moved: boolean }) {
   const { meta } = useApp();
   const option = useMemo(
-    () => fanOption(data, selected, label, moved),
+    // A chance only where the change differs between the draws.
+    () => fanOption(data, selected, label, moved && (data[selected]?.uncertain ?? false)),
     [data, selected, label, moved],
   );
   const level = (id: string, header: string): Column<FanPoint> => ({
@@ -261,6 +263,7 @@ function Results({ data, moved, draft, onMove, onSet }: ResultsProps) {
         }
       >
         <ResultCards data={data} selected={selected} moved={moved} />
+        <BacktestNote outcome={selected} />
         <Notices notices={data.notices.filter((n) => UNCHECKED.includes(n.code))} />
         <RobustnessPanel data={data} exportScope={scenarioScope(meta, data)} />
       </Tray>

@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api.conftest import API
-from kpitree.api.routes.whatif import whatif_formula
+from kpitree.api.routes.whatif import WhatIfResponse, whatif_formula
 from kpitree.api.scenarios import ScenarioStore
 from kpitree.metrics.models import Catalog
 
@@ -50,6 +50,28 @@ def test_zero_levers_change_nothing(client: TestClient) -> None:
     out = _post(client, {"levers": {}})
     assert out["revenue"]["point"]["value"] == pytest.approx(0.0, abs=1e-6)
     assert out["revenue"]["probability_positive"]["value"] == 0.0
+
+
+def test_a_certain_change_is_marked_as_such(client: TestClient) -> None:
+    """Audit PR-1: a larger fleet moves only a fixed cost here, the same in every draw."""
+    fleet = _post(client, {"levers": {"fleet": {"*": 0.01}}})
+    ends = fleet["profit"]["intervals"][2]
+    assert ends["low"]["value"] == pytest.approx(ends["high"]["value"])
+    assert fleet["profit"]["probability_positive"]["value"] == 0.0
+    assert (fleet["revenue"]["uncertain"], fleet["profit"]["uncertain"]) == (False, False)
+    # The cost of a cost lever depends on the simulated volume, the revenue does not.
+    costs = _post(client, {"levers": {"costs": {"*": 0.02}}})
+    assert (costs["revenue"]["uncertain"], costs["profit"]["uncertain"]) == (False, True)
+    price = _post(client)
+    assert price["revenue"]["uncertain"] and price["profit"]["uncertain"]
+    assert not _post(client, {"levers": {}})["profit"]["uncertain"]
+
+
+def test_a_result_saved_before_the_mark_gets_it(client: TestClient) -> None:
+    for levers, uncertain in (({"fleet": {"*": 0.01}}, False), ({"price": {"*": 0.04}}, True)):
+        old = _post(client, {"levers": levers})
+        del old["profit"]["uncertain"], old["revenue"]["uncertain"]
+        assert WhatIfResponse.model_validate(old).model_dump()["profit"]["uncertain"] == uncertain
 
 
 def test_bad_levers_are_422(client: TestClient) -> None:

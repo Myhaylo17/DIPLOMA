@@ -165,6 +165,9 @@ def test_the_limits_count_per_person_and_for_the_server(tmp_path: Path) -> None:
     app = create_app(cfg)
     with as_user(app, "ann") as ann:
         bob, eve = as_user(app, "bob"), as_user(app, "eve")
+        # One event loop, as on a server. A client of its own ends its loop with every answer, and
+        # with it a job whose thread has not begun yet.
+        bob.portal = ann.portal
         for client in (ann, bob):
             loaded(client, "a.csv", csv_bytes(rows()))
         for client, words in ((ann, "You already have 1"), (eve, "no room")):

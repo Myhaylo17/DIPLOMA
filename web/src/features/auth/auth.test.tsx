@@ -540,13 +540,57 @@ describe("nothing is left for the next person", () => {
     become(null);
     comeBack();
     // The link stays, so that its owner can go on from here.
-    expect(await screen.findByRole("alert")).toHaveTextContent("There is no such data set.");
+    const screenOf = await screen.findByRole("alert", { name: "Sign in to open this data set" });
+    expect(screenOf).toHaveTextContent("your session may have ended");
+    expect(screen.queryByText(/There is no such data set/)).toBeNull();
     expect(screen.queryByRole("button", { name: "Delete workspace" })).toBeNull();
     const main = within(screen.getByRole("main"));
     await user.click(await main.findByRole("button", { name: "Sign in" }));
     await signInAs(user, MAIL);
     expect(await button("Delete workspace")).toBeVisible();
     expect(screen.queryByRole("alert")).toBeNull();
+  });
+
+  it("asks for a sign-in when the session ended while a workspace was open", async () => {
+    // The server answers about an own workspace to a guest as to a stranger: 404, not 401.
+    let ended = false;
+    const { become, to } = ingestServer({
+      uploads: [uploaded],
+      overrides: {
+        "/overview": () =>
+          ended ? refuse(404, "unknown_profile", "There is no such data set.") : fixtures.overview,
+      },
+    });
+    const user = userEvent.setup();
+    const { router } = renderApp(HERE);
+    await button("Delete workspace");
+    const asked = to("/auth/me").length;
+    ended = true;
+    become(null);
+    // No return to the tab, only the next page: its refusal is what tells the application.
+    await user.click(screen.getByRole("link", { name: /^Overview/ }));
+    const screenOf = await screen.findByRole("alert", { name: "Sign in to open this data set" });
+    expect(to("/auth/me").length).toBe(asked + 1);
+    expect(await button("Upload dataset")).toBeVisible();
+    expect(screen.queryByRole("button", { name: /^Account/ })).toBeNull();
+    // The other way out keeps the page and leaves the data set.
+    await user.click(await within(screenOf).findByRole("link", { name: `Open ${base}` }));
+    expect(router.state.location).toMatchObject({ pathname: "/", search: "" });
+  });
+
+  it("does not offer a sign-in for a built-in data set that is unknown", async () => {
+    ingestServer({
+      user: null,
+      overrides: {
+        "/meta/schema": ({ url }) =>
+          url.searchParams.get("profile")
+            ? refuse(404, "unknown_profile", "There is no such data set.")
+            : fixtures.meta,
+      },
+    });
+    renderApp("/quality?profile=nothing");
+    expect(await screen.findByRole("alert")).toHaveTextContent("There is no such data set.");
+    expect(within(screen.getByRole("main")).queryByRole("button", { name: "Sign in" })).toBeNull();
   });
 
   it("drops the data when somebody else signed in in another tab", async () => {

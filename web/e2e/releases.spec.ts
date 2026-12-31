@@ -239,5 +239,9 @@ test("the What-If warning stays away without levers", async ({ page }) => {
   await open(page, "/what-if");
   await expect(page.getByText("No levers moved.")).toBeVisible();
   await expect(page.getByText(/the price effect rests on/)).toHaveCount(0);
-  await expect(page.getByRole("note")).toHaveCount(0);
+  await expect(page.getByText("Reaction not measured")).toHaveCount(0);
+  // The only note there is names the error of the backtest, which does not depend on a lever.
+  await expect(
+    page.getByRole("note").and(page.locator(":not([aria-label='Backtest error'])")),
+  ).toHaveCount(0);
 });
