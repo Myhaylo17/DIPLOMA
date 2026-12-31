@@ -38,9 +38,11 @@ export default defineConfig({
             reuseExistingServer: true,
             timeout: 60_000,
             // Every test signs in from one address, so only the limits per e-mail address stay.
+            // Two tests wait for a second code: 30 s instead of 60 (tests/api checks the default).
             env: {
               EMAIL_PROVIDER: "console",
               EMAIL_OUTBOX_FILE: outbox,
+              OTP_RESEND_SECONDS: "30",
               OTP_IP_RESEND_SECONDS: "0",
               OTP_IP_MAX_PER_HOUR: "1000",
               LOGIN_IP_MAX_FAILURES: "1000",

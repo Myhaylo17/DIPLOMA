@@ -309,6 +309,7 @@ def test_values_that_look_like_sql_or_markup_are_only_values(client: TestClient)
 def test_the_name_of_the_file_is_never_a_path(
     client: TestClient, cfg: Settings, sent: str, shown: str
 ) -> None:
+    cfg.uploads_dir.mkdir(parents=True, exist_ok=True)  # else the first upload of all makes it
     before = {p for p in cfg.data_dir.rglob("*") if cfg.uploads_dir not in p.parents}
     up = uploaded(client, sent, csv_bytes(rows()))
     assert up["file_name"] == shown
