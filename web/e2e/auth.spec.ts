@@ -150,10 +150,8 @@ async function removeAsOwner(browser: Browser, address: string, id: string): Pro
   await context.close();
 }
 
-test("a provider brings the person back to the page, its filters and the upload", async ({
-  page,
-}) => {
-  const address = newAddress("provider");
+/** What a server says whose `.env` has a mail service, Google and Facebook. */
+async function setUpEverything(page: Page): Promise<void> {
   await page.route("**/api/v1/auth/providers", (route) =>
     route.fulfill({
       json: {
@@ -165,9 +163,18 @@ test("a provider brings the person back to the page, its filters and the upload"
         email_delivery: "email",
         resend_after_seconds: 60,
         code_length: 6,
+        password_min_length: 10,
+        password_max_length: 128,
       },
     }),
   );
+}
+
+test("a provider brings the person back to the page, its filters and the upload", async ({
+  page,
+}) => {
+  const address = newAddress("provider");
+  await setUpEverything(page);
   // First the person cancels, then it works.
   let cancelled = false;
   await page.route("**/api/v1/auth/oauth/*/start*", async (route) => {
@@ -315,6 +322,42 @@ test("the sign-in window fits a phone", async ({ page }) => {
     expect(await window.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
     await check(page);
   }
+});
+
+test("Google and Facebook are on both tabs of a phone, and a lost mail is said", async ({
+  page,
+}) => {
+  await setUpEverything(page);
+  const lost = "The code could not be sent: the mail service of this server refused the message.";
+  await page.route("**/api/v1/auth/register", (route) =>
+    route.fulfill({
+      status: 502,
+      json: { code: "email_not_sent", message: lost, trace_id: "t", details: null },
+    }),
+  );
+  await page.setViewportSize({ width: 375, height: 667 });
+  await open(page, "/quality");
+  await signInButton(page).click();
+  const window = page.getByRole("dialog");
+  for (const name of ["Sign in", "Create account"]) {
+    await window.getByRole("tab", { name }).click();
+    for (const provider of ["Google", "Facebook"]) {
+      const link = window.getByRole("link", { name: `Continue with ${provider}` });
+      await expect(link).toBeVisible();
+      await expect(link).toHaveAttribute(
+        "href",
+        `/api/v1/auth/oauth/${provider.toLowerCase()}/start?next=%2Fquality`,
+      );
+    }
+    expect(await window.evaluate((e) => e.scrollWidth <= e.clientWidth)).toBe(true);
+    await check(page);
+  }
+  await window.getByLabel("E-mail address").fill(newAddress("lost"));
+  await window.getByLabel("Password", { exact: true }).fill("four words are enough");
+  await window.getByLabel("Confirm password").fill("four words are enough");
+  await window.getByRole("button", { name: "Create account", exact: true }).click();
+  await expect(window.getByRole("alert")).toHaveText(lost);
+  await check(page);
 });
 
 test("a session that ended in another tab does not lose the wizard", async ({ page, context }) => {
