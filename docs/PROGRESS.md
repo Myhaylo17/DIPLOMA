@@ -1,5 +1,23 @@
 # Progress
 
+## Faster CI (branch `fix/audit-p1-and-defense-polish`)
+Status: part of pull request #17, waits for the review of the human.
+
+Measured first (the last run of five successful ones and the range of all five, without the queue):
+- `python` 617 s (421 to 617): pytest in one process. No single test is slow. Argon2id is about 1 % (366 hashes in 5.2 s), so its parameters stay the same in the tests.
+- `e2e` 487 s (413 to 576): two workers; two tests waited 60 s each for a second sign-in code.
+- `load` 244 s (208 to 244) and `web` 166 s (104 to 166) were never the longest job.
+- The queue is GitHub's: 25 minutes on 2026-12-30, and 42 minutes without a runner before that, during its incident "Run start delays for Actions runners". On other days 5 to 19 s.
+
+Done:
+- **pytest** in parallel (`pytest-xdist`, one process per file). `make test` and `make check-fast` too; `PYTEST_WORKERS=0` runs them in one process.
+- **Browser tests** in two shards. Their API gives a second code after 30 s; the default stays 60 s and has a test.
+- **Timeouts** of 8 to 12 minutes per job. They do not count the queue.
+- **Load tests** stay as they are on pull requests, 5 million rows included: they run beside longer jobs, so a smaller set would not end the run earlier.
+- **Three hidden faults** that the new timing showed. Two were in tests (an order of tests, an event loop that ended before its job). One was in the application: of two scenarios run again together, the second could put the first one's old run back into the link.
+
+Evidence: run 52950013036 on Linux: `python` 284 s, `e2e` 272 and 231 s, `load` 233 s; the same tests as before (1973 pytest, 179 Playwright, 803 Vitest, 11 load). Its `web` job failed on the fault in the application, which is fixed after it. SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`) equal to the baseline.
+
 ## Findings of the full audit (branch `fix/audit-p1-and-defense-polish`, ADR-0030)
 Status: pull request into `main`, waits for the review of the human. Source: the full audit of 2026-12-30; its report is kept locally and is not in git.
 
