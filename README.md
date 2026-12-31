@@ -30,7 +30,7 @@ make run              # API on http://localhost:8000, web on http://localhost:51
 
 Settings and their defaults are in `.env.example`. `docker compose up` does not work yet (Phase 9).
 
-**Signing in.** On your own machine nothing has to be set up: create an account with any address and read the code that confirms it in the log of the API. For a public address set `PUBLIC_URL` (https), `AUTH_SECRET`, and a way to send mail:
+**Signing in.** On your own machine nothing has to be set up: create an account with any address and read the code that confirms it in the terminal of the API. Real mail and the buttons of Google and Facebook need a `.env`, see [Auth setup](#auth-setup). For a public address set `PUBLIC_URL` (https), `AUTH_SECRET`, and a way to send mail:
 
 | Way to sign in | Variables |
 |---|---|
@@ -40,6 +40,66 @@ Settings and their defaults are in `.env.example`. `docker compose up` does not 
 | Facebook | `FACEBOOK_CLIENT_ID`, `FACEBOOK_CLIENT_SECRET`; redirect address `<PUBLIC_URL>/api/v1/auth/oauth/facebook/callback` |
 
 A button appears once both of its values are set. Behind a proxy also set `FORWARDED_ALLOW_IPS` to its address, or all visitors share one limit for codes.
+
+### Auth setup
+
+Copy `.env.example` to `.env` in the root of the repository and fill in only what you need. The file is git-ignored. The API reads it at every start, so restart `make run` after a change. A variable that is already set in the shell wins.
+
+**1. Mail**, one of the two:
+
+*Gmail.* Turn on 2-Step Verification, create an App Password at <https://myaccount.google.com/apppasswords>, and put its 16 letters here. The password of the account does not work.
+
+```ini
+EMAIL_PROVIDER=smtp
+EMAIL_FROM=you@gmail.com
+SMTP_HOST=smtp.gmail.com
+SMTP_USER=you@gmail.com
+SMTP_PASSWORD=abcdefghijklmnop
+```
+
+The port is 587 with STARTTLS if nothing else is set; `SMTP_PORT=465` switches to SSL by itself. Any other mail server that takes a password works the same way. Personal Outlook.com mailboxes refuse passwords over SMTP.
+
+*Resend*, the shortest way: create a key at <https://resend.com/api-keys>. Without a domain of your own, mail comes from `onboarding@resend.dev` and reaches only the address of your Resend account.
+
+```ini
+EMAIL_PROVIDER=resend
+EMAIL_FROM=onboarding@resend.dev
+RESEND_API_KEY=re_...
+```
+
+**2. Google.** In the [Google Cloud Console](https://console.cloud.google.com/auth/clients) set up the consent screen, add yourself as a test user while the app is in testing, and create an OAuth client of the type "Web application" with this Authorized redirect URI:
+
+```text
+http://localhost:5173/api/v1/auth/oauth/google/callback
+```
+
+```ini
+GOOGLE_CLIENT_ID=....apps.googleusercontent.com
+GOOGLE_CLIENT_SECRET=...
+```
+
+**3. Facebook.** At [Meta for Developers](https://developers.facebook.com/apps) create an app with the use case for Facebook Login and allow `email` and `public_profile`. The App ID and the App secret are under App settings, Basic. The Valid OAuth Redirect URI is:
+
+```text
+http://localhost:5173/api/v1/auth/oauth/facebook/callback
+```
+
+While the app is in development mode, Meta may refuse to save a `localhost` address because it allows those by itself; then leave the field empty. Only people with a role in the app can sign in until it is published.
+
+```ini
+FACEBOOK_CLIENT_ID=1234567890
+FACEBOOK_CLIENT_SECRET=...
+```
+
+**4. Check it.** This names a wrong value, prints the redirect addresses to register, and shows what the mail server answered. It prints no secret.
+
+```bash
+uv run python scripts/check_auth_config.py --send-test-email you@gmail.com
+```
+
+The API says the same in one line when it starts: `Auth config: email=smtp (configured) | oauth=google,facebook | public_url=...`.
+
+**Another port.** The addresses above are those of the web server, not of the API on 8000. If you open the application on another port, such as 5174, set `PUBLIC_URL=http://localhost:5174` and register the redirect addresses with that port.
 
 **Second profile (real data).** Download the hotel booking file named in [`e6_hotel_bookings.md`](experiments/results/e6_hotel_bookings.md) (CSV, not part of this repository), then `make e6 HOTEL_CSV=path/to/hotels.csv` and choose it under "Dataset" in the sidebar.
 
