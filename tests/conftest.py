@@ -10,6 +10,7 @@ from pathlib import Path
 import duckdb
 import pytest
 
+import _no_dotenv  # noqa: F401  (before kpitree)
 from _releases import World, query
 from _support import FLAT_CSV, FLAT_PROFILE, PROFILES, REGISTRY, make_settings
 from kpitree.common import db

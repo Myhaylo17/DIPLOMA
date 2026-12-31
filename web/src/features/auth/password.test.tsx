@@ -238,6 +238,25 @@ describe("a new account", () => {
     expect(await account()).toBeVisible();
   });
 
+  it("says that the mail did not leave, and tries again", async () => {
+    const lost = "The code could not be sent: the mail service of this server refused the message.";
+    let works = false;
+    const { user } = await registering({
+      "/auth/register": () =>
+        works
+          ? { email: MAIL, expires_in_seconds: 600, resend_after_seconds: 60 }
+          : refuse(502, "email_not_sent", lost),
+    });
+    await fill(user);
+    await user.keyboard("{Enter}");
+    expect(await screen.findByRole("alert")).toHaveTextContent(lost);
+    expect(await email()).toHaveAccessibleDescription(lost);
+    expect(await password()).toHaveValue(SECRET);
+    works = true;
+    await user.click(await button("Create account"));
+    expect(await code()).toHaveFocus();
+  });
+
   it("goes back to the form with the address, but without the password", async () => {
     const { user } = await registering();
     await fill(user);

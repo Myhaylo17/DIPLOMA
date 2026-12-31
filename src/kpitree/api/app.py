@@ -36,6 +36,7 @@ from kpitree.api.routes import (
 )
 from kpitree.api.scenarios import ScenarioStore
 from kpitree.api.visitor import install_visitors
+from kpitree.auth.diagnose import log_configuration
 from kpitree.auth.service import AuthService
 from kpitree.auth.settings import AuthSettings
 from kpitree.common.logging import configure_logging
@@ -48,6 +49,7 @@ log = logging.getLogger("kpitree.api")
 @asynccontextmanager
 async def _lifespan(app: FastAPI) -> AsyncIterator[None]:
     """Uploads that a stopped process left behind are cleaned up; ours are stopped at the end."""
+    log_configuration(app.state.auth.cfg)
     service: IngestService = app.state.ingest
     await service.start()
     try:

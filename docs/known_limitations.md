@@ -191,7 +191,7 @@ Left for Phase 9: A7-03 with A8-05 (the Docker image does not start), A7-11 (CI 
 
 ## Behaviours to know (accounts, 2026-12-28)
 
-**Google, Facebook and real mail were not tried.** Tests replace the providers, the mail server and Resend with stand-ins that follow their documentation. A real sign-in needs credentials of the host.
+**Google, Facebook and real mail were not tried.** Tests replace the providers and Resend with stand-ins that follow their documentation; SMTP is tested over a real encrypted connection to a mail server of the test. A real sign-in needs credentials of the host. `scripts/check_auth_config.py --send-test-email` tries the mail with them.
 
 **Saved scenarios on a built-in data set are shared.** Whoever opens the application sees them and can delete them, with or without an account. A data set holds 50 of them; then one has to be deleted first. Scenarios on an own workspace are as private as the workspace.
 

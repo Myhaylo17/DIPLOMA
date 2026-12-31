@@ -109,13 +109,6 @@ class AuthService:
         self._mails = ThreadPoolExecutor(2, thread_name_prefix="kpitree-mail")
         self._later = later or self._mails.submit
         self._keys = Keys(cfg.auth_secret.get_secret_value() if cfg.auth_secret else None)
-        if not cfg.is_local:
-            for missing, name in (
-                (cfg.auth_secret is None, "AUTH_SECRET"),
-                (cfg.email_provider == "console", "EMAIL_PROVIDER"),
-            ):
-                if missing:
-                    log.warning("%s is not set for a public address, see .env.example", name)
 
     def close(self) -> None:
         """Send the mails that wait, then close the connections."""
@@ -180,7 +173,9 @@ class AuthService:
             if mail != "password_reset":
                 self.store.drop_code(code_id, self._now())
             raise AuthError(
-                "email_not_sent", "The code could not be sent. Try again in a minute."
+                "email_not_sent",
+                "The code could not be sent: the mail service of this server refused the message "
+                "or did not answer. Try again in a minute.",
             ) from exc
 
     def _try(self, address: str, code: str, code_id: str | None) -> CodeTry:
@@ -381,9 +376,6 @@ class AuthService:
 
     # ---- providers ----
 
-    def _redirect_uri(self, provider: str) -> str:
-        return f"{self.cfg.public_url}/api/v1/auth/oauth/{provider}/callback"
-
     def start_oauth(self, provider: str, next_path: str | None) -> tuple[str, str]:
         """Where to send the browser, and the cookie that has to come back with it.
 
@@ -395,7 +387,10 @@ class AuthService:
             raise AuthError("unknown_provider", "This way to sign in is not set up.")
         state, verifier, nonce = new_token(), new_token(), new_token()
         url = client.start_url(
-            state=state, verifier=verifier, nonce=nonce, redirect_uri=self._redirect_uri(provider)
+            state=state,
+            verifier=verifier,
+            nonce=nonce,
+            redirect_uri=self.cfg.callback_url(provider),
         )
         claims = {
             "provider": provider,
@@ -426,7 +421,7 @@ class AuthService:
                 code=code,
                 verifier=str(claims["verifier"]),
                 nonce=str(claims["nonce"]),
-                redirect_uri=self._redirect_uri(provider),
+                redirect_uri=self.cfg.callback_url(provider),
             )
         except ProviderError as exc:
             log.warning("sign-in with %s failed: %s", provider, exc)

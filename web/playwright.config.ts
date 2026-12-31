@@ -14,6 +14,7 @@ process.env["E2E_OUTBOX"] = outbox;
 
 export default defineConfig({
   testDir: "./e2e",
+  globalSetup: "./e2e/noRealMail.ts",
   // Artifacts stay in the one allowed place for temporary files (CLAUDE.md, file system rule).
   outputDir: "../.claude-tmp/playwright",
   fullyParallel: true,
@@ -39,7 +40,9 @@ export default defineConfig({
             timeout: 60_000,
             // Every test signs in from one address, so only the limits per e-mail address stay.
             // Two tests wait for a second code: 30 s instead of 60 (tests/api checks the default).
+            // The .env of the developer is not read: no real mail, no buttons of providers.
             env: {
+              KPITREE_ENV_FILE: "",
               EMAIL_PROVIDER: "console",
               EMAIL_OUTBOX_FILE: outbox,
               OTP_RESEND_SECONDS: "30",

@@ -1,5 +1,26 @@
 # Progress
 
+## Mail and provider buttons on a local start (branch `fix/auth-email-and-oauth-setup`)
+Status: pull request into `main`, waits for the review of the human.
+
+Why no mail came and no button was shown: there was no `.env` in the repository, so the API used its defaults (`console`, no provider). That part worked as designed, but nothing said so clearly. Faults found in the code on the way:
+- **Every POST from another port than 5173 got 403** `cross_site_request`, registration included. The short form of the Vite proxy replaced the `Host` header, which the check of the origin compares. Vite passes it on now; the check itself is unchanged.
+- **A copied App Password could end in an error 500**: a no-break space in it was an error nobody caught.
+- **Port 465 waited 10 s and failed**, because STARTTLS was the default for every port. The port decides now unless `SMTP_SECURITY` is set.
+- **The log named only the type of a mail error.** It has the answer of the server and a hint now, without secrets, codes and addresses. A user without a password was ignored without a word; it stops the start now.
+- **`.env` was looked for in the working directory**, and one written by `>` of Windows PowerShell (UTF-16) stopped the start. It is the one in the root now, in UTF-8 or UTF-16. From another directory the API still does not start without absolute `KPITREE_*` paths, as before.
+- **The tests read the `.env` of the developer.** They read none now, and the browser tests refuse a running API that sends real mail or has a provider.
+
+Added: one line about the configuration at the start, a frame around the code in the terminal, a warning when the application is open at another address than `PUBLIC_URL`, `scripts/check_auth_config.py` (also `make check-auth EMAIL=...`), and "Auth setup" in the README.
+
+Evidence (2026-12-31, local, Windows):
+- `make check`: pytest 2021 passed, Vitest 805 passed (41 files), mypy, ruff and import-linter clean. `pnpm build` succeeded.
+- Playwright with axe on a copy of `S-42`, no violation: 176 passed, 4 skipped (they need an older release of the data).
+- Running servers: registration through port 5174 was 403 before and is 202 now; another origin still gets 403. With a `.env` both buttons are there, and both providers get the callback address of `PUBLIC_URL`.
+- SHA-256 of `analytic.duckdb` (`aa0cfd432a0f90d3…`) equal to the baseline.
+
+Not tried: real Gmail, Resend, Google and Facebook accounts, which need the credentials of the human.
+
 ## Faster CI (branch `fix/audit-p1-and-defense-polish`)
 Status: part of pull request #17, waits for the review of the human.
 
